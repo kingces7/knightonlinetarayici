@@ -1,15 +1,18 @@
 [
   {
     "tarih": "2026-11-20",
-    "baslik": "Latest changes",
+    "baslik": "Son değişiklikler",
     "maddeler": [
-      "Weapons are now class-restricted: only the matching class can equip them.",
-      "Upgrade (+N) items now show their real defense, attack, durability and requirements.",
-      "Monsters rest for a shorter time between moves and stay closer to their own spawn group.",
-      "New server list: ATAKUM.",
-      "Portals no longer send you back to character selection.",
-      "Right-click menu and browser shortcuts are disabled in game.",
-      "GM Market is visible to Game Masters only."
+      "Silahlar artık sınıfa özel: yalnız ait olduğu sınıf kuşanabilir.",
+      "Yükseltilmiş (+N) eşyalar gerçek savunma, saldırı, dayanıklılık ve şartlarını gösteriyor.",
+      "Canavarlar neredeyse hiç durmadan geziniyor ve kendi doğma gruplarına yakın duruyor.",
+      "Sınıf, seviye ya da stat şartını karşılamayan eşya giyilmeye çalışılınca sebep yazılıyor; elindeki eşya düşmüyor.",
+      "Yeni sunucu listesi: ATAKUM.",
+      "Portal kullanınca artık karakter seçim ekranına dönülmüyor.",
+      "Oyun içinde sağ tık menüsü ve tarayıcı kısayolları kapalı.",
+      "Karakterler 500 National Point ile başlıyor.",
+      "GM Market yalnız oyun yöneticilerine görünür.",
+      "Admin karakteri diğer oyuncular tarafından hedef alınamaz."
     ]
   }
 ]

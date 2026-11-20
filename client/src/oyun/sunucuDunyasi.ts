@@ -178,7 +178,7 @@ export class SunucuDunyasi {
     const tur = canavarTuruSid(n.protoNo, 1);
     if (!tur) { this.bilinmeyenTurler.add(n.protoNo); return; }
     const c = new Canavar(tur, n.x, n.z);
-    c.agKimlik = n.id;
+    c.agKimlik = n.id; c.yonYumusat = true; c.donusHizi = 4.5; // sunucu canavarı yönünü yumuşak çevirir (rad/sn); anlık dönüş yapay görünüyordu
     const r = (n.yon * Math.PI) / 180;
     c.yon = Math.atan2(Math.cos(r), Math.sin(r)) + YON_OFSET;
     this.canavarlar.set(n.id, c);

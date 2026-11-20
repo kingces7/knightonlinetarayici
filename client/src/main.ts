@@ -12,7 +12,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaKonum, magazaYukle, rastgele, type EsyaTanimi } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, type EsyaTanimi } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -442,6 +442,7 @@ async function basla(): Promise<void> {
       }, sohbetGonder: (mod, m) => sohbetGonder(mod, m),
       esyaTasi: (k, h) => {
         const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i];
+        if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i)) { const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; } }
         if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i) && !eliHazirla(e, h.i)) return; // iki elli silah: öbür el önce boşaltılır
         if (sunucuOturumu) { // sunucu modu: mesaj sunucu onayından sonra
           const ms = e && h.tur === 'e' ? `You equipped ${e.ad}.` : e && k.tur === 'e' ? `You unequipped ${e.ad}.` : undefined;
@@ -570,6 +571,18 @@ async function basla(): Promise<void> {
     if (b.k.tur === 'c') oyuncu.envanter[b.k.i] = null; else oyuncu.ekipman[b.k.i] = null;
     hud.mesaj(`You destroyed ${b.e.ad}.`, 'sistem'); envanterYenile();
   };
+  /** Eşyayı giymek için sınıf/seviye/stat şartı: sağlanmıyorsa nedeni yazar (sunucu aynı şartla reddeder; öbür eldeki eşya boşuna çıkarılmasın diye giymeden ÖNCE sorulur). GM kısıtsızdır. */
+  const giyilemezNedeni = (esya: EsyaTanimi): string | null => {
+    if (oyuncu.yonetici) return null;
+    const e = esyaDegeriUygula(esya), taban = oyuncu.sinif % 100;
+    const MESLEK: Record<number, number[]> = { 1: [1, 5, 6], 2: [2, 7, 8], 3: [3, 9, 10], 4: [4, 11, 12], 5: [5, 6], 6: [6], 7: [7, 8], 8: [8], 9: [9, 10], 10: [10], 11: [11, 12], 12: [12] };
+    const ADLAR = ['Warrior', 'Rogue', 'Mage', 'Priest'];
+    if (e.sinif && e.sinif <= 12 && !(MESLEK[e.sinif] ?? [e.sinif]).includes(taban)) return `You cannot equip ${e.ad}: it can only be used by the ${ADLAR[(e.sinif <= 4 ? e.sinif : [1, 1, 2, 2, 3, 3, 4, 4][e.sinif - 5]) - 1] ?? 'matching'} class.`;
+    if (e.gerekSeviye && oyuncu.seviye < e.gerekSeviye) return `You cannot equip ${e.ad}: you need level ${e.gerekSeviye}.`;
+    const s = oyuncu.stat, gerek: [number | undefined, number, string][] = [[e.gerekGuc, s.str, 'Strength'], [e.gerekSta, s.sta, 'Health'], [e.gerekCev, s.dex, 'Dexterity'], [e.gerekZeka, s.int, 'Intelligence'], [e.gerekBuyu, s.cha, 'Magic Power']];
+    for (const [g, mevcut, ad] of gerek) if (g && mevcut < g) return `You cannot equip ${e.ad}: you need ${g} ${ad}.`;
+    return null;
+  };
   /** İki elli silah (ya da öbür elde iki elli silah varken tek elli) giyilirken öbür eldeki eşya önce çantaya alınır; çanta doluysa false. */
   eliHazirla = (e: EsyaTanimi, p: number): boolean => {
     if ((p !== 6 && p !== 8) || !oyuncu.elCakismasi(e, p)) return true;
@@ -583,11 +596,12 @@ async function basla(): Promise<void> {
     if (sunucuOturumu) { // sunucu modu
       const e = oyuncu.envanter[i]; if (!e) return;
       const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('You cannot equip this item.', 'sistem'); return; }
+      const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; }
       if (!eliHazirla(e, p)) return;
       if (sunucuTasi({ tur: 'c', i }, { tur: 'e', i: p }, `You equipped ${e.ad}.`)) envanterYenile();
       return;
     }
-    { const a = oyuncu.envanter[i]; if (a) { const p = oyuncu.ekipmanYuvasiBen(a); if (p >= 0 && !eliHazirla(a, a.yuva === 0 && !oyuncu.yonetici ? 6 : p)) return; } }
+    { const a = oyuncu.envanter[i]; if (a) { const neden = giyilemezNedeni(a); if (neden) { hud.mesaj(neden, 'sistem'); return; } const p = oyuncu.ekipmanYuvasiBen(a); if (p >= 0 && !eliHazirla(a, a.yuva === 0 && !oyuncu.yonetici ? 6 : p)) return; } }
     const e = oyuncu.esyaKusan(i);
     if (!e) { hud.mesaj('You cannot equip this item.', 'sistem'); return; }
     hud.mesaj(`You equipped ${e.ad}.`, 'sistem');

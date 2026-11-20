@@ -1,0 +1,151 @@
+# Canavar gezinmesi (devnotes: hareket yapay/esgudumlu/isinlaniyor): (1) gezinme alani bu portta sifir boyutlu kutuydu -> her adim 'dogma noktasina don' kolunda isinlama/firlama: gercek alan (>=10 m, 2.5 adim) ve kol kapali; (2) yon surekliligi + tek adimlik hedefler + 1-4 adimlik yuruyus zinciri (adim m_sSpeed araliginda, durmadan); (3) bagimsiz dongu: dogus 0-6 sn rastgele gecikme, bekleme her seferinde %60-180.
+--- Npc.cpp.orig
++++ Npc.cpp
+@@ -1,5 +1,5 @@
+ #include "stdafx.h"
+-thread_local bool g_bGmTekVurusKapali = false; // Provoke gibi hasar vermemesi gereken GM skill'lerinde GM tek vurus ozelligi kapatilir (MagicInstance.cpp ExecuteType7)
++thread_local bool g_bGmTekVurusKapali = false; // Provoke gibi hasar vermemesi gereken GM skill'lerinde GM tek vurus ozelligi kapatilir (MagicInstance.cpp ExecuteType7)
+ #include "MagicInstance.h"
+ #include "../shared/DateTime.h"
+ 
+@@ -75,6 +75,7 @@
+ 	m_tFaintingTime = 0;
+ 
+ 	m_nLimitMinX = m_nLimitMinZ = 0;
++	m_fWanderDir = 0.0f; m_bWanderDirSet = false; m_sWanderChain = 0;
+ 	m_nLimitMaxX = m_nLimitMaxZ = 0;
+ 	m_bIsEventNpc = false;
+ 	m_fSecForRealMoveMetor = 0.0f;
+@@ -3081,7 +3082,8 @@
+ 	}
+ 
+ 	StateChange(SetLive() ? (uint8)NpcState::NPC_STANDING : (uint8)NpcState::NPC_LIVE);
+-	return m_sStandTime;
++	// Her canavarin dongusu farkli zamanda baslasin (ayni slot/bolgedeki canavarlar kilit adim yuruyup birlikte durmasin): 0-6 sn rastgele baslangic gecikmesi
++	return m_sStandTime + (time_t)myrand(0, 6000);
+ }
+ #pragma endregion
+ 
+@@ -3326,6 +3328,16 @@
+ 		return m_Delay;
+ 	}
+ 
++	// yuruyus zinciri: varista durmadan ayni dogrultuda siradaki hedef secilir ve adim ayni turda atilir (adimlar arasi tam m_sSpeed, bekleme yok)
++	if (m_byMoveType == 1 && !isReturningSpawnSlot && m_sWanderChain > 0 && IsMovingEnd())
++	{
++		m_curx = m_fPrevX;
++		m_curz = m_fPrevZ;
++		m_sWanderChain--;
++		if (RandomMove())
++			m_iAniFrameCount = 0;
++	}
++
+ 	if (IsMovingEnd())
+ 	{
+ 		m_curx = m_fPrevX;
+@@ -3343,7 +3355,7 @@
+ 		if (isReturningSpawnSlot == true)
+ 			return m_sStandTime / 2;
+ 		else
+-			return m_sStandTime;
++			return (time_t)((float)m_sStandTime * (float)myrand(60, 180) / 100.0f); // yuruyus bitince bekleme her seferinde farkli (bagimsiz dongu)
+ 	}
+ 
+ 	if ((!m_bPathFlag && !StepMove())
+@@ -3533,12 +3545,13 @@
+ 	if (RandomMove())
+ 	{
+ 		m_iAniFrameCount = 0;
++		m_sWanderChain = (short)myrand(0, 3); // bu yuruyus 1-4 adim
+ 		StateChange((uint8)NpcState::NPC_MOVING);
+ 
+ 		if (isReturningSpawnSlot)
+ 			return m_sStandTime / 2;
+ 		else
+-			return m_sStandTime;
++			return (time_t)((float)m_sStandTime * (float)myrand(60, 180) / 100.0f); // bagimsiz dongu: bekleme her seferinde farkli
+ 	}
+ 
+ 	StateChange((uint8)NpcState::NPC_STANDING);
+@@ -3890,6 +3903,14 @@
+ * @brief	Checks whether this NPC/MOB is in its spawn slot area.
+ *
+ */
++// Gezinme alani: dogma noktasinin yaricapi = en az 10 m ve adim uzunlugunun 2.5 kati (bir adim 1.5 sn'de bySpeed1*1.5 m). (isInSpawnRange kutusu bu portta sifir boyutlu kuruluyor (Limit Min = Max), hep yanlis donuyordu;
++// bu yuzden her gezinme adimi "dogma noktasina don" koluna dusup canavari aninda isinliyor ve 4-10 m/sn ile firlatiyordu.)
++bool CNpc::isInWanderRange(float fX, float fZ)
++{
++	float R = m_fSpeed_1 * 2.5f; if (R < 10.0f) R = 10.0f;
++	return fabsf(fX - (float)m_nLimitMinX) <= R && fabsf(fZ - (float)m_nLimitMinZ) <= R;
++}
++
+ #pragma region bool CNpc::isInSpawnRange(int nX, int nZ)
+ bool CNpc::isInSpawnRange(int nX, int nZ)
+ {
+@@ -3940,24 +3961,33 @@
+ 
+ 	if (m_byMoveType == 1)	// we are randomly moving around
+ 	{
+-		if (m_iPatternFrame == 0) { m_pPatternPos.x = (short)m_nInitX; m_pPatternPos.z = (short)m_nInitZ; }
+-
+-		random_x = myrand(-((int)m_fSecForMetor), (int)m_fSecForMetor);
+-		random_z = myrand(-((int)m_fSecForMetor), (int)m_fSecForMetor);
+-		fDestX = GetX() + (float)random_x;
+-		fDestZ = GetZ() + (float)random_z;
+-
+-		if (m_iPatternFrame == 2) {
+-			fDestX = m_pPatternPos.x;
+-			fDestZ = m_pPatternPos.z;
+-			m_iPatternFrame = 0;
++		// Dogal gezinme: onceki yonden en cok ~40 derece sapan, tek adimlik hedefler zincirlenerek (1-4 adim) surekli yuruyus; dogma noktasi etrafindaki gezinme alaninda kalir.
++		{
++			float fYon = m_bWanderDirSet ? m_fWanderDir + (float)myrand(-70, 70) / 100.0f : (float)myrand(0, 628) / 100.0f;
++			float fUzun = m_fSecForMetor * (0.85f + (float)myrand(0, 15) / 100.0f); // en cok bir adim: uzun yuruyus ardisik adimlarla (zincir) yapilir
++			if (fUzun < 1.5f) fUzun = 1.5f;
++			fDestX = GetX() + cosf(fYon) * fUzun;
++			fDestZ = GetZ() + sinf(fYon) * fUzun;
++
++			if (!isInWanderRange(fDestX, fDestZ))
++			{
++				// alanin kenarina varildi: dogma noktasina dogru donup yeni yon sec, hala disardaysa kutuya sikistir
++				float cx = (float)m_nLimitMinX, cz = (float)m_nLimitMinZ;
++				fYon = atan2f(cz - GetZ(), cx - GetX()) + (float)myrand(-90, 90) / 100.0f;
++				fDestX = GetX() + cosf(fYon) * fUzun;
++				fDestZ = GetZ() + sinf(fYon) * fUzun;
++				float R = m_fSpeed_1 * 2.5f; if (R < 10.0f) R = 10.0f;
++				if (fDestX < cx - R) fDestX = cx - R; else if (fDestX > cx + R) fDestX = cx + R;
++				if (fDestZ < cz - R) fDestZ = cz - R; else if (fDestZ > cz + R) fDestZ = cz + R;
++				fYon = atan2f(fDestZ - GetZ(), fDestX - GetX());
++			}
++			m_fWanderDir = fYon; m_bWanderDirSet = true;
+ 		}
+-		else { m_iPatternFrame++; }
+ 
+ 		vStart.Set(GetX(), 0, GetZ());
+ 		vEnd.Set(fDestX, 0, fDestZ);
+ 
+-		if (!isInSpawnRange((int)GetX(), (int)GetZ())) {
++		if (false && !isInWanderRange(GetX(), GetZ())) { // isinlanma/firlama kolu kapali: alan disindaki canavar normal yolla doner (hedef zaten merkeze dogru secilir)
+ 			if (isReturningSpawnSlot) m_fSecForMetor = m_fSpeed_2;
+ 
+ 			GetVectorPosition(vStart, vEnd, m_fSecForMetor, &vNewPos);
+--- Npc.h.orig
++++ Npc.h
+@@ -82,6 +82,9 @@
+ 	_PattenPos m_pPatternPos;	// Npc's previous pattern position
+ 
+ 	short	m_iPatternFrame;		// the pattern frame
++	float	m_fWanderDir;			// gezinme yonu (radyan); yon surekliligi icin son secilen yon
++	bool	m_bWanderDirSet;
++	short	m_sWanderChain;			// yuruyus zinciri: bu yuruyusta durmadan atilacak ek adim sayisi
+ 
+ 	uint8	m_byMoveType;		// NPC's Move Type
+ 	uint8	m_byInitMoveType;	// NPC's Initial Move Type
+@@ -343,6 +346,7 @@
+ 
+ public:
+ 	bool	isInSpawnRange(int nX, int nZ);
++	bool	isInWanderRange(float fX, float fZ);
+ 	bool	RandomMove();
+ 	bool	RandomBackMove();
+ 	bool	IsInPathRange();

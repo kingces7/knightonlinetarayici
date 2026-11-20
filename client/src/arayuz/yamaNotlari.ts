@@ -19,8 +19,8 @@ export class YamaNotlari {
     for (const ad of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'contextmenu', 'wheel']) k.addEventListener(ad, (e) => e.stopPropagation()); // oyun alanına geçmesin
     const baslik = document.createElement('div');
     Object.assign(baslik.style, { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderBottom: '1px solid #8f6128', background: '#2a2014', color: '#ffe9a8', fontWeight: '700', fontSize: '15px' });
-    baslik.textContent = 'Patch Notes';
-    const x = document.createElement('div'); x.textContent = '×'; x.title = 'Close';
+    baslik.textContent = 'Yama Notları';
+    const x = document.createElement('div'); x.textContent = '×'; x.title = 'Kapat';
     Object.assign(x.style, { cursor: 'pointer', fontSize: '20px', lineHeight: '16px', padding: '0 4px', color: '#ffe9a8' });
     x.addEventListener('click', () => this.kapat()); baslik.appendChild(x);
     const gov = document.createElement('div');
