@@ -24,6 +24,10 @@ function main(): number {
     if (dizi.length) ek[s[0]] = dizi;
   }
   const unique = sqlSorgu('SELECT DISTINCT Num FROM ITEM WHERE ItemType = 4 AND Num IS NOT NULL ORDER BY Num').map((r) => Number(r[0]));
+  // Orijinal eşya sınıfı renkleri: ItemType 1 = Magic (mavi), 2 = Rare (sarı) — yükseltilemez; giyilebilir eşya ve takılar (mor yalnız +N yükseltme eşyaları)
+  const GIYILEBILIR = '11,21,22,31,32,41,42,51,52,60,70,71,91,92,93,94,110,181,210,220,230,240';
+  const buyulu = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 1 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
+  const nadir = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 2 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
   // GM Market (GM dükkanı) sekmeleri: +1…+9 yükseltilmiş eşyalar (ItemType 5/11/12, numara sonu 001-009), her seviye ayrı liste
   const yukselt: Record<string, number[]> = {};
   for (let n = 1; n <= 9; n++) yukselt[n] = sqlSorgu(`SELECT Num FROM ITEM WHERE Num % 1000 = ${n} AND ItemType IN (5, 11, 12) AND LEN(ISNULL(strName, '')) > 0 ORDER BY Num`).map((r) => Number(r[0]));
@@ -37,7 +41,7 @@ function main(): number {
   for (const s of sqlSorgu(`SELECT i.Num, ${secim} FROM ITEM i LEFT JOIN ITEM b ON b.Num = (i.Num / 1000) * 1000 WHERE i.Kind IN (11,21,22,31,32,41,42,51,52,60,70,71,91,92,93,94,110,181,210,220,230,240) AND i.Num % 1000 <> 0 AND LEN(ISNULL(i.strName, '')) > 0 AND (b.Num IS NULL OR ${fark}) ORDER BY i.Num`)) deger[s[0]] = s.slice(1).map(Number);
   const hedef = path.join(CIKTI_DIZINI, 'web', 'esya');
   fs.mkdirSync(hedef, { recursive: true });
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, yukselt, ek, deger }));
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, yukselt, ek, deger }));
   console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }

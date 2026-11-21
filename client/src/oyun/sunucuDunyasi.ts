@@ -20,6 +20,7 @@ import { STAT_ANAHTARLARI, statCevabi } from '../../../kopru/protokol/karakter.t
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
 import { ozelHedefCevabi, sohbetPaketi, type SohbetPaketi } from '../../../kopru/protokol/sohbet.ts';
 import { isinlanmaPaketi, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
+import { saldiriYorumu } from '../../../kopru/protokol/digerSavas.ts';
 import { skillPuaniReddi } from '../../../kopru/protokol/skillPuani.ts';
 import { altinDegisti, sinifDegisti } from '../../../kopru/protokol/sinif.ts';
 import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol/oldurme.ts';
@@ -228,7 +229,7 @@ export class SunucuDunyasi {
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; return; }
+    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
     this.oyuncular.set(k.id, o);
     o.modelYukle(irkModeli(k.irk)).then(() => {
@@ -237,7 +238,8 @@ export class SunucuDunyasi {
       const e = k.esyalar, kaynak = (no: number) => (no ? esyaKaynagi(no) : 0);
       o.model?.giyimUygula(k.irk, { bas: kaynak(e.kask.no), govde: kaynak(e.govde.no), bacak: kaynak(e.bacak.no), el: kaynak(e.eldiven.no), ayak: kaynak(e.ayak.no) });
       const sag = esyaTablo(e.sagEl.no), sol = esyaTablo(e.solEl.no);
-      o.model?.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0); void o.model?.plugTak('sag', sag?.no ?? 0); void o.model?.plugTak('sol', sol?.no ?? 0); void o.model?.pelerinTak(k.irk, k.pelerinNo);
+      o.silahTipi = sag?.tip ?? 0;
+      o.model?.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void o.model?.plugTak('sag', sag?.no ?? 0); void o.model?.plugTak('sol', sol?.no ?? 0); void o.model?.pelerinTak(k.irk, k.pelerinNo);
       this.sahne.add(o.grup); this.oyuncuListesi.push(o);
     }).catch((e) => { console.warn('Oyuncu modeli yüklenemedi', k.ad, e); this.oyuncular.delete(k.id); });
   }
@@ -273,11 +275,23 @@ export class SunucuDunyasi {
       if (c && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${c.tur.ad} has been defeated.`, 'sistem');
       return;
     }
+    const yorum = saldiriYorumu(s.sonuc);
+    const hedefCanavar = this.canavarlar.get(s.hedef), hedefOyuncu = this.oyuncular.get(s.hedef);
+    const saldiranOyuncu = this.oyuncular.get(s.saldiran);
+    if (saldiranOyuncu) { // başka bir oyuncu saldırıyor (canavara, bize ya da başka bir oyuncuya): silahına göre saldırı animasyonu, vurulan taraf darbe animasyonu
+      const hk = hedefCanavar?.konum ?? hedefOyuncu?.konum ?? (s.hedef === this.benimSoketNo ? o?.konum : undefined);
+      saldiranOyuncu.saldiriOynat(hk);
+      if (yorum.darbe) { hedefCanavar?.agDarbe(); hedefOyuncu?.darbeOynat(); }
+      return;
+    }
     const c = this.canavarlar.get(s.saldiran);
     if (c && s.hedef === this.benimSoketNo && o) { // canavar bize saldırdı
       c.bak(o.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
       this.kancalar.canavarSaldirdi?.(c);
       if (s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${c.tur.ad} attacks but misses.`, 'bilgi');
+    } else if (c && hedefOyuncu) { // canavar başka bir oyuncuya saldırdı
+      c.bak(hedefOyuncu.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
+      if (yorum.darbe) hedefOyuncu.darbeOynat();
     }
   }
 
@@ -313,7 +327,7 @@ export class SunucuDunyasi {
   private olum(id: number): void {
     if (id === this.benimSoketNo) { if (this.oyuncu && this.oyuncu.can > 0) { this.oyuncu.can = 0; this.kancalar.oyuncuVuruldu?.(0); } return; }
     this.canavarlar.get(id)?.agOlum();
-    const d = this.oyuncular.get(id); if (d) { this.kancalar.oyuncuOldu?.(id); d.can = 0; d.model?.oynatRastgele('olum', 3, false, 0.1); } // başka bir oyuncu öldü
+    const d = this.oyuncular.get(id); if (d) { this.kancalar.oyuncuOldu?.(id); d.olumOynat(); } // başka bir oyuncu öldü
   }
 
   private deneyim(d: { tur: number; deneyim: bigint }): void {

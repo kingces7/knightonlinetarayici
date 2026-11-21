@@ -1,7 +1,7 @@
 // Orijinal eşya bilgisi penceresi (client UIImageTooltipDlg::CalcTooltipStringNumAndWrite): satır sırası ve metinler orijinalden (Texts_us.tbl 2501-2530, 4501-4564).
 // Sıra (kullanıcının oyun ekran görüntülerine göre): ad (ortalı; yükseltilmişse mor) → tür → ırk → meslek (uymuyorsa kırmızı) → saldırı gücü/hızı/menzil → dayanıklılık → savunma →
 //       gereken seviye/güç/dayanıklılık/çeviklik/zekâ/büyü gücü (yetmeyen kırmızı) → Item Grade (yeşil) → fiyat. Ağırlık ve zırh/silah açıklaması gösterilmez.
-import { esyaDegeriUygula, esyaEkAlanlari, esyaUniqueMi, type EsyaTanimi } from '../oyun/veri';
+import { esyaBuyuluMu, esyaDegeriUygula, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, type EsyaTanimi } from '../oyun/veri';
 
 export interface OyuncuOzeti { altin?: number; seviye: number; sinif: number; irk: number; stat: { str: number; sta: number; dex: number; int: number; cha: number } }
 
@@ -16,7 +16,7 @@ const MESLEK_TABAN: Record<number, number[]> = { 1: [1, 5, 6], 2: [2, 7, 8], 3: 
 const IRK_YAZISI: Record<number, string> = { 1: 'Arch Tuarek', 2: 'Tuarek', 3: 'Wrinkle Tuarek', 4: 'Puri Tuarek', 11: 'Barbarian', 12: 'Male El Moradian', 13: 'Female El Moradian' };
 /** Eşya sınıfı (Item_Org sütun 36): 1 düşük, 2 orta, 3 yüksek (5: yüksek sınıfın yükseltme çeşidi). IDS_TOOLTIP_LOW/MIDDLE/HIGH_CLASS (4562-4564). */
 export const ESYA_SINIFI_YAZISI: Record<number, string> = { 1: 'low Class', 2: 'middle Class', 3: 'high Class', 5: 'high Class' }; // Texts.tbl 4562-4564 (küçük harfle); 5 = yüksek sınıfın yükseltme/unique çeşidi
-const AKSA = '#ffffff', KIRMIZI = '#ff4545', YESIL = '#7fff00', MOR = '#c98be0', ALTIN = '#ffe03a';
+const MAVI = '#6aa9ff', AKSA = '#ffffff', KIRMIZI = '#ff4545', YESIL = '#7fff00', MOR = '#c98be0', ALTIN = '#ffe03a';
 /** Orijinal bonus satırı yazıları (Texts_us): veritabanı alanı → satır başlığı. */
 const EK_YAZISI: Record<string, string> = {
   FireDamage: 'Flame Damage', IceDamage: 'Glacier Damage', LightningDamage: 'Lightning Damage', PoisonDamage: 'Poison Damage', HPDrain: 'HP Recovery', MPDamage: 'MP Damage', MPDrain: 'MP Recovery',
@@ -38,10 +38,13 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   // Orijinal renkler (sınıfı ne olursa olsun): yükseltilmiş eşya (+N) → mor ad + "(Upgrade Item)"; unique eşya (ITEM.ItemType = 4) → sarı ad + "(Unique Item)"; unique önceliklidir.
   const unique = esyaUniqueMi(e), arti = unique ? 0 : (e.sunucuNo ?? e.no) % 10; // unique eşyada son haneler özel koddur, yükseltme değildir
   const adMetni = arti > 0 && !/\(\+\d+\)/.test(e.ad) ? `${e.ad}(+${arti})` : e.ad;
-  const yukseltme = !unique && /\(\+\d+\)\s*$/.test(adMetni);
-  const ad = satir(adMetni, unique ? ALTIN : yukseltme ? MOR : AKSA, true); // yığın adedi eşyanın üstünde zaten yazar: ipucu başlığında (N) yok
+  const nadir = !unique && esyaNadirMi(e), buyulu = !unique && !nadir && esyaBuyuluMu(e); // Rare = sarı, Magic = mavi (yükseltilemez)
+  const yukseltme = !unique && !nadir && !buyulu && /\(\+\d+\)\s*$/.test(adMetni);
+  const ad = satir(adMetni, unique || nadir ? ALTIN : buyulu ? MAVI : yukseltme ? MOR : AKSA, true); // yığın adedi eşyanın üstünde zaten yazar: ipucu başlığında (N) yok
   ad.classList.add('baslik'); kok.appendChild(ad);
   if (unique) kok.appendChild(satir('(Unique Item)', ALTIN, true));
+  else if (nadir) kok.appendChild(satir('(Rare Item)', ALTIN, true));
+  else if (buyulu) kok.appendChild(satir('(Magic Item)', MAVI, true));
   else if (yukseltme) kok.appendChild(satir('(Upgrade Item)', MOR, true));
   if (!e.sayilabilir && TUR_YAZISI[e.tip]) kok.appendChild(satir(TUR_YAZISI[e.tip], AKSA, true));
   if (e.irk) kok.appendChild(satir(IRK_YAZISI[e.irk] ?? 'Unconfirmed race', o && o.irk !== e.irk ? KIRMIZI : AKSA, true));
@@ -60,7 +63,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   const gerek = (yazi: string, deger: number | undefined, sahip: number | undefined) => {
     if (deger && deger > 0) kok.appendChild(satir(`${yazi} : ${deger}`, o && (sahip ?? 0) < deger ? KIRMIZI : AKSA));
   };
-  if (unique || yukseltme) for (const { alan, deger } of esyaEkAlanlari(e)) if (EK_YAZISI[alan]) kok.appendChild(satir(`${EK_YAZISI[alan]} : ${deger}`, YESIL)); // bonus satırları yeşil
+  if (unique || yukseltme || nadir || buyulu) for (const { alan, deger } of esyaEkAlanlari(e)) if (EK_YAZISI[alan]) kok.appendChild(satir(`${EK_YAZISI[alan]} : ${deger}`, YESIL)); // bonus satırları yeşil
   gerek('Required Level', e.gerekSeviye, o?.seviye);
   gerek('Required Strength', e.gerekGuc, o?.stat.str);
   gerek('Required Health', e.gerekSta, o?.stat.sta);
@@ -71,7 +74,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   const derece = ESYA_SINIFI_YAZISI[e.sinifDerece ?? 0];
   if (derece && donanim) kok.appendChild(satir(`Item Grade : ${derece}`, YESIL));
   if (unique) kok.appendChild(satir('Unique', YESIL)); // oyundaki sıra: şartlardan sonra, fiyattan önce; parlak yeşil
-  if (e.aciklama && !donanim) { const a = satir(e.aciklama, '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // silah/zırhta açıklama gösterilmez
+  if (e.aciklama && !donanim && !(e.tip >= 91 && e.tip <= 94)) { const a = satir(e.aciklama, '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // silah/zırhta açıklama gösterilmez
   if (e.fiyat > 0 || satin) {
     const fiyat = satin ? e.fiyat : Math.max(1, Math.floor(e.fiyat / 6));
     kok.appendChild(satir(`${satin ? 'Purchasing' : 'Selling'} Price : ${fiyat.toLocaleString('en-US')}`, satin && o && o.altin !== undefined && o.altin < fiyat ? KIRMIZI : AKSA)); // paran yetmiyorsa fiyat kırmızı

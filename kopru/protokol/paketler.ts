@@ -23,7 +23,7 @@ export function oyunGirisCevabi(govde: Uint8Array): { basarili: boolean; ulus: U
 
 export interface KarakterOzeti {
   ad: string; irk: number; sinif: number; seviye: number; yuz: number; sac: number; bolge: number;
-  /** giyili 8 yuva: baş, göğüs, omuz, bacak, eldiven, ayak, sağ el, sol el. */
+  /** giyili 8 yuva, sunucunun gönderdiği sırayla (artan yuva numarası; GameServer DBAgent::LoadCharInfo): baş(1), göğüs(4), omuz(5), sağ el(6), sol el(8), bacak(10), eldiven(12), ayak(13). */
   esyalar: Array<{ no: number; dayaniklilik: number }>;
 }
 

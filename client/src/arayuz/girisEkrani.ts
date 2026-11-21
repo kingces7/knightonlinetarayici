@@ -1,10 +1,12 @@
-// Giriş ve karakter seçim ekranı (Aşama 4): oyunun kendi pencereleri (`re_login_intro`, `re_characterselect`) tam ekran bir katmanda gösterilir.
+// Giriş ve karakter seçim ekranı (Aşama 4): oyunun kendi pencereleri (`giris_orijinal` (resmî ka_login_intro_us), `re_characterselect`) tam ekran bir katmanda gösterilir.
 // Akış: hesap/şifre → sunucuya bağlan → karakter seç → oyuna gir. Gerçek bağlantı `baglan` ile dışarıdan verilir (bu dosya yalnızca arayüzdür).
 import { UiPencere } from './orijinal';
 import { KarakterOlustur } from './karakterOlustur';
 import type { OlusturmaAraclari } from '../ag/sunucu';
-import { kurallar, IRK_MODELLERI } from '../oyun/veri';
+import { kurallar, IRK_MODELLERI, esyaKaynagi, tumEsyalariYukle } from '../oyun/veri';
 import { SecimEkrani } from './secimEkrani';
+import { sinifGrubu } from './girisSahnesi';
+import { girisMuzigiBaslat, girisMuzigiDurdur } from '../oyun/girisMuzigi';
 import { IRK_MESLEKLERI, YENI_KARAKTER_MESAJLARI, sinifKodu } from '../../../kopru/protokol/olustur.ts';
 
 /** `/swap <karakter>` komutunun sessionStorage'a bıraktığı hedef: yeniden girişte bu karakter seçilir. */
@@ -69,12 +71,12 @@ export class GirisEkrani {
   /** Ekranı açar; yüklenemezse false (çağıran oyunu doğrudan gösterir). */
   async ac(): Promise<boolean> {
     try {
-      this.giris = await UiPencere.yukle('re_login_intro');
+      this.giris = await UiPencere.yukle('giris_orijinal'); // resmî USKO giriş düzeni (araclar/arayuz/giris-orijinal-uif.ts üretir)
     } catch (e) { console.warn('Giriş ekranı yüklenemedi', e); return false; }
-    Object.assign(this.katman.style, { position: 'fixed', inset: '0', background: '#000', zIndex: '9000', overflow: 'hidden' });
+    // pointerEvents: kök (#arayuz) `pointer-events: none` olduğu için katman ve çocukları bunu devralırdı: karakter seçim sahnesinin ok/Start/Create düğmeleri tıklanamıyordu (yalnız Enter çalışıyordu)
+    Object.assign(this.katman.style, { position: 'fixed', inset: '0', background: '#000', zIndex: '9000', overflow: 'hidden', pointerEvents: 'auto' });
     Object.assign(this.sahne.style, { position: 'absolute', left: '0', top: '0', width: `${SAHNE_GENISLIK}px`, height: `${SAHNE_YUKSEKLIK}px`, transformOrigin: '0 0' });
     this.katman.appendChild(this.sahne);
-    this.giris.gizleDesen(/^Rose Anim$/); // Myko'nun gül animasyonu kaldırıldı: orijinal (resmî) giriş görseli kullanılır (araclar/arayuz/giris-orijinal.ts)
     this.girisKur(this.giris);
     this.secimKur();
     this.durumKur();
@@ -84,6 +86,7 @@ export class GirisEkrani {
     addEventListener('resize', this.yenidenBoyutla);
     this.yerlestir();
     this.idKutusu.focus();
+    void girisMuzigiBaslat(); // orijinal giriş müziği (Intro_Sound)
     if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); } catch { /* depolama kapalı */ } this.durum('Saved login was removed.'); }
     else if (this.idKutusu.value && oku(KAYIT_SIFRE)) { // kayıtlı hesap ve şifre varsa F5 yeterli: otomatik giriş
       this.sifreKutusu.value = atob(oku(KAYIT_SIFRE)); this.otomatik = true; this.sahneGizle(); setTimeout(() => void this.girisYap(), 150);
@@ -92,6 +95,7 @@ export class GirisEkrani {
   }
 
   kapat(): void {
+    girisMuzigiDurdur();
     this.secimTemizle();
     removeEventListener('resize', this.yenidenBoyutla);
     this.katman.remove();
@@ -108,23 +112,22 @@ export class GirisEkrani {
   // ---------------------------------------------------------------- giriş penceresi
   private girisKur(p: UiPencere): void {
     p.el.style.left = '0'; p.el.style.top = '0';
-    // Bu sürümde kullanılmayanlar: sunucu listesi (sunucu tek, girişten sonra bilinir), krallar/duyurular, boş kutular
-    for (const id of ['Group_ServerListSub', 'Group_introduction_el', 'Group_introduction_ka', 'Group_Notice_1', 'Group_Notice_2', 'Group_Notice_3', 'premium', 'btn_homepage']) p.gizle(id);
-    p.metin('copyright', 'KnightEmpire');
+    // Orijinal UILogin::Load: bildirim kutuları, premium yazısı gizlenir; sunucu listesi giriş yapılınca açılır. Krallar/tanıtım paneli (sunucudan gelen veri) bu sürümde yok.
+    for (const id of ['Group_Notice_1', 'Group_Notice_2', 'Group_Notice_3', 'Premium', 'Group_introduction']) p.gizle(id);
     this.sunucuListesiKur(p);
     this.idKutusu = this.kutuKoy(p, 'Edit_ID', 'text');
     this.sifreKutusu = this.kutuKoy(p, 'Edit_PW', 'password');
     try { this.idKutusu.value = localStorage.getItem(KAYIT_HESAP) ?? ''; } catch { /* depolama kapalı */ }
     const gonder = () => void this.girisYap();
-    p.tikla.set('btn_ok', gonder);                       // (yinelenen kimlik: gerçek giriş düğmesi sonuncusu)
-    p.tikla.set('Btn_Cancel', () => { this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.durum(''); this.idKutusu.focus(); });
-    p.tikla.set('Btn_Option', () => this.durum('Options are not available yet.'));
-    p.tikla.set('btn_remember', () => { this.hatirla = !this.hatirla; for (const el of p.bul('btn_remember')) el.style.opacity = this.hatirla ? '1' : '0.45'; });
+    p.tikla.set('btn_ok', gonder);
+    p.tikla.set('btn_cancel', () => { this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.durum(''); this.idKutusu.focus(); }); // orijinalde oyundan çıkar; tarayıcıda alanları temizler
+    p.tikla.set('btn_option', () => this.durum('Options are not available yet.'));
+    p.tikla.set('btn_homepage', () => this.durum('The homepage is not available yet.'));
     for (const k of [this.idKutusu, this.sifreKutusu]) k.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); });
-    // Bağlanmadan oynamak isteyenler için küçük bağlantı (orijinalde yok; tek oyunculu mod bunsuz erişilemezdi)
+    // Bağlanmadan oynamak için bağlantı orijinalde yok: yalnızca adrese ?cevrimdisi=1 eklenince görünür (geliştirme)
     const cevrimdisi = document.createElement('div');
     cevrimdisi.textContent = 'Play offline (single player)';
-    Object.assign(cevrimdisi.style, { position: 'absolute', left: '700px', top: '668px', width: '300px', textAlign: 'right', color: '#bbb', font: '12px Verdana, Arial, sans-serif', cursor: 'pointer', textDecoration: 'underline', textShadow: '0 1px 2px #000' });
+    Object.assign(cevrimdisi.style, { position: 'absolute', left: '700px', top: '668px', width: '300px', textAlign: 'right', color: '#bbb', font: '12px Verdana, Arial, sans-serif', cursor: 'pointer', textDecoration: 'underline', textShadow: '0 1px 2px #000', display: new URLSearchParams(location.search).has('cevrimdisi') ? '' : 'none' });
     cevrimdisi.addEventListener('click', () => { this.kapat(); this.b.cevrimdisi(); });
     p.el.appendChild(cevrimdisi); this.cevrimdisiEl = cevrimdisi;
   }
@@ -133,15 +136,14 @@ export class GirisEkrani {
   private swapVarMi(): boolean { try { return !!sessionStorage.getItem(SWAP_ANAHTARI); } catch { return false; } }
   private sunucuAcilis = 0;
   private sunucuKarari: ((tamam: boolean) => void) | null = null;
-  /** Oyunun kendi sunucu listesi paneli (re_login_intro / Group_ServerList_01): tek sunucu "ATAKUM". */
+  /** Oyunun kendi sunucu listesi paneli (giris_orijinal / Group_ServerList_01): tek sunucu "ATAKUM". */
   private sunucuListesiKur(p: UiPencere): void {
     p.gizle('Group_ServerList_01');
-    for (let i = 2; i <= 20; i++) { p.gizle(`server_${i}`); p.gizle(`Btn_list_${i}`); }
+    for (let i = 2; i <= 21; i++) p.gizle(`server_${i}`);
     p.metin('server_1', 'ATAKUM');
-    p.dugmeBasili('Btn_list_1', true); // tek sunucu: seçili
     const bitir = (tamam: boolean) => { const k = this.sunucuKarari; this.sunucuKarari = null; p.gizle('Group_ServerList_01'); if (k) k(tamam); };
     p.tikla.set('Btn_Connect', () => bitir(true));
-    for (const e of p.bul('Btn_list_1')) e.addEventListener('dblclick', () => bitir(true));
+    for (const e of p.bul('server_1')) { e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.addEventListener('dblclick', () => bitir(true)); }
     addEventListener('keydown', (e) => {
       if (!this.sunucuKarari || performance.now() - this.sunucuAcilis < 300) return; // şifre kutusundaki Enter paneli açan olayın kendisidir
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); bitir(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); bitir(false); }
@@ -150,9 +152,9 @@ export class GirisEkrani {
   private sunucuSec(): Promise<boolean> {
     const p = this.giris!;
     this.sunucuAcilis = performance.now();
-    p.gizle('Group_Login'); p.goster('Group_ServerList_01'); this.durum('Select a server (double-click or press Enter to connect, Esc to go back).');
+    p.gizle('Group_LogIn'); p.goster('Group_ServerList_01'); this.durum('');
     return new Promise<boolean>((coz) => {
-      this.sunucuKarari = (t) => { p.goster('Group_Login'); this.durum(''); coz(t); };
+      this.sunucuKarari = (t) => { p.goster('Group_LogIn'); this.durum(''); coz(t); };
     });
   }
 
@@ -161,12 +163,12 @@ export class GirisEkrani {
     const alan = p.alan(id); if (!alan) throw new Error(`Alan yok: ${id}`);
     const i = document.createElement('input'); i.type = tur; i.maxLength = 30; i.spellcheck = false; i.autocomplete = tur === 'password' ? 'current-password' : 'username';
     Object.assign(i.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 5px', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '13px Verdana, Arial, sans-serif', pointerEvents: 'auto', userSelect: 'text' });
-    alan.style.pointerEvents = 'auto'; alan.appendChild(i);
+    alan.style.pointerEvents = 'auto'; alan.replaceChildren(); alan.appendChild(i); // UIF'teki örnek yazı ("******") silinir
     return i;
   }
 
   private durumKur(): void {
-    Object.assign(this.durumYazisi.style, { position: 'absolute', left: '21px', top: '606px', width: '978px', textAlign: 'center', color: '#ffe46b', font: 'bold 14px Verdana, Arial, sans-serif', textShadow: '0 1px 3px #000, 0 0 6px #000', pointerEvents: 'none', minHeight: '18px' });
+    Object.assign(this.durumYazisi.style, { position: 'absolute', left: '150px', top: '578px', width: '290px', textAlign: 'center', color: '#ffe46b', font: 'bold 12px Verdana, Arial, sans-serif', textShadow: '0 1px 3px #000, 0 0 6px #000', pointerEvents: 'none', minHeight: '18px' });
   }
   private durum(m: string): void { this.durumYazisi.textContent = m; this.secimUi?.durum(m); if (m && this.ortaYazi.isConnected) this.ortaYazi.textContent = m; }
 
@@ -212,12 +214,12 @@ export class GirisEkrani {
   }
 
   private girisGoster(): void {
-    this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_Login'); this.giris!.goster('copyright'); this.giris!.el.style.display = ''; if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = '';
+    this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.goster('copyright'); this.giris!.el.style.display = ''; if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = '';
   }
 
   /** Bağlantı açıkken karakter oluşturma ekranını açar; oluşturulan karakterin adı ya da iptalde null. */
   private async olusturAc(araclar: OlusturmaAraclari, yuva: number): Promise<string | null> {
-    this.secimUi.gizle(); this.giris!.gizle('Group_Login'); this.giris!.gizle('copyright');
+    this.secimUi.gizle(); this.giris!.gizle('Group_LogIn'); this.giris!.gizle('copyright');
     this.sahne.style.visibility = 'hidden'; // oluşturma ekranı kendi tam ekran katmanını açar
     try { return await new KarakterOlustur({ kok: this.b.kok, araclar, baslangic: kurallar?.yeniKarakter ?? {}, yuva }).ac(); }
     finally { this.sahne.style.visibility = ''; this.secimUi.goster(this.secimUlus); }
@@ -262,51 +264,60 @@ export class GirisEkrani {
   private karakterSec(ilk: SecimKarakteri[], araclar: OlusturmaAraclari): Promise<string> {
     const ui = this.secimUi;
     return new Promise<string>((coz, hata) => {
-      let liste = ilk, dolu = liste.filter((k) => k.ad), sira = 0;
+      type Satir = SecimKarakteri & { irk?: number; esyalar?: { no: number }[] };
+      let liste: Satir[] = ilk, sira = 0; // sira: seçili tahtın numarası (0 orta, 1 sol, 2 sağ; orijinal GameProcCharacterSelect: üç tahtta en çok üç karakter)
       const irkler = new Map<string, number>(); // karakter adı → ırk (3B modeli için)
+      const tahtalar = (): (Satir | null)[] => { const d = liste.filter((k) => k.ad); return [0, 1, 2].map((i) => d[i] ?? null); }; // tahtlar yuvaların sırasıyla dolar
+      const irkiOf = (k: Satir) => irkler.get(k.ad.toLowerCase()) ?? k.irk ?? (k.sinif < 200 ? 1 : 12);
+      // oyundaki kıyafetler: sunucu (DBAgent::LoadCharInfo) yuvaları artan yuva numarasıyla gönderir: baş(1), göğüs(4), omuz(5), sağ el(6), sol el(8), bacak(10), eldiven(12), ayak(13)
+      const giyim = (k: Satir): Record<string, number> => { const e = k.esyalar ?? [], kay = (i: number) => (e[i]?.no ? esyaKaynagi(e[i].no) : 0); return { bas: kay(0), govde: kay(1), bacak: kay(5), el: kay(6), ayak: kay(7) }; };
       const goster = () => {
-        if (!dolu.length) { ui.bilgi('', '', ''); ui.oklariGoster(false); return; }
-        const k = dolu[sira];
-        this.secimUlus = k.sinif < 200 ? 'ka' : 'el';
+        const t = tahtalar(), k = t[sira];
+        this.secimUlus = (t.find((x) => x) ?? { sinif: araclar.ulus === 2 ? 201 : 101 }).sinif < 200 ? 'ka' : 'el';
         ui.goster(this.secimUlus); this.sahne.style.display = 'none'; // giriş resmi yerine 3B oda
-        ui.bilgi(k.ad, k.seviye, sinifAdi(k.sinif)); ui.oklariGoster(dolu.length > 1);
-        void ui.karakterGoster(IRK_MODELLERI[irkler.get(k.ad.toLowerCase()) ?? (k.sinif < 200 ? 1 : 12)] ?? IRK_MODELLERI[12]);
+        ui.tahtlar(t.map((x) => (x ? { irk: irkiOf(x), grup: sinifGrubu(x.sinif), kaynaklar: giyim(x) } : null))); ui.tahtaGit(sira);
+        ui.bilgi(k?.ad ?? '', k?.seviye ?? '', k ? sinifAdi(k.sinif) : ''); ui.oklariGoster(true);
       };
       const olustur = async () => {
+        if (tahtalar().every((x) => x)) { this.durum('There is no free character slot.'); return; }
         const yuva = liste.findIndex((k) => !k.ad);
-        if (yuva < 0) { this.durum('There is no free character slot.'); return; }
+        if (yuva < 0 || yuva > 2) { this.durum('There is no free character slot.'); return; }
         const ad = await this.olusturAc(araclar, yuva);
         if (!ad) return;
-        liste = (await araclar.yenile()).map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif })); dolu = liste.filter((k) => k.ad);
-        sira = Math.max(0, dolu.findIndex((k) => k.ad.toLowerCase() === ad.toLowerCase())); goster(); this.durum('');
+        const l = await araclar.yenile(); for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk);
+        liste = l.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif, irk: y.irk, esyalar: y.esyalar }));
+        sira = Math.max(0, tahtalar().findIndex((k) => k && k.ad.toLowerCase() === ad.toLowerCase())); goster(); this.durum('');
       };
       ui.tikla.create = () => void olustur();
       ui.tikla.back = () => this.karakterIstegi?.hata(new GirisIptal());
       ui.tikla.exit = () => this.karakterIstegi?.hata(new GirisIptal());
-      ui.tikla.left = () => { if (dolu.length) { sira = (sira + dolu.length - 1) % dolu.length; goster(); } };
-      ui.tikla.right = () => { if (dolu.length) { sira = (sira + 1) % dolu.length; goster(); } };
-      // Start ya da Enter: karakter kameraya doğru yürür, ardından oyuna girilir (klasik yükleme ekranı)
-      let yuruyor = false;
+      // Orijinal DoJobLeft/DojobRight: ortadan sola, sağdan ortaya (◀); ortadan sağa, soldan ortaya (▶). Boş tahtlar da seçilebilir.
+      ui.tikla.left = () => { const yeni = sira === 0 ? 1 : sira === 2 ? 0 : 1; if (yeni !== sira) { sira = yeni; goster(); } };
+      ui.tikla.right = () => { const yeni = sira === 0 ? 2 : sira === 1 ? 0 : 2; if (yeni !== sira) { sira = yeni; goster(); } };
+      // Start/Enter/karakter tıklaması: karakter tahttan kalkar (orijinal "selected" animasyonu), ardından oyuna girilir; boş tahtta karakter oluşturma açılır
+      let kalkiyor = false;
       const baslat = async () => {
-        if (!dolu.length) { this.durum('Create a character first.'); return; }
-        if (yuruyor) return; yuruyor = true;
+        const k = tahtalar()[sira];
+        if (!k) { void olustur(); return; }
+        if (kalkiyor) return; kalkiyor = true;
         this.durum('Entering the game…');
-        try { await ui.yuruBaslat(); } catch { /* sahne yoksa doğrudan gir */ }
-        coz(dolu[sira].ad);
+        try { await ui.kalkVeGir(); } catch { /* sahne yoksa doğrudan gir */ }
+        coz(k.ad);
       };
       ui.tikla.start = () => void baslat();
+      ui.tahtTikla = (i) => { if (kalkiyor) return; if (i !== sira) { sira = i; goster(); } else void baslat(); }; // başka tahta tıklanınca kamera oraya döner; seçili tahtın karakterine tıklanınca kalkıp girer
       this.secimTusu = (e: KeyboardEvent) => { if (e.key === 'Enter' && this.sahne.style.visibility !== 'hidden' && ui.el.style.display !== 'none' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); e.stopPropagation(); void baslat(); } };
       addEventListener('keydown', this.secimTusu, true);
-      void araclar.yenile().then((l) => { for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk); goster(); }).catch(() => undefined);
+      void araclar.yenile().then((l) => { for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk); liste = l.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif, irk: y.irk, esyalar: y.esyalar })); goster(); void tumEsyalariYukle().then(goster); }).catch(() => undefined);
       this.karakterIstegi = { coz, hata: (e) => { this.karakterIstegi = null; hata(e); } };
       // Giriş çubuğu ve telif satırı gizlenir
-      this.giris!.gizle('Group_Login'); this.giris!.gizle('copyright'); if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = 'none';
+      this.giris!.gizle('Group_LogIn'); this.giris!.gizle('copyright'); if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = 'none';
       this.durum('');
       const swap = this.swapHedefi();
       if (swap) { void this.swapYap(swap, araclar, coz).then((tamam) => { if (!tamam) { this.sahneAc(); goster(); } }); return; } // /swap: seçim ekranı atlanır; olmazsa normal seçim ekranı kalır
-      if (this.otomatik && dolu.length === 1) { this.durum('Entering the game…'); coz(dolu[0].ad); return; } // F5 otomatik giriş: tek karakter doğrudan oyuna girer
+      if (this.otomatik && liste.filter((k) => k.ad).length === 1) { this.durum('Entering the game…'); coz(liste.find((k) => k.ad)!.ad); return; } // F5 otomatik giriş: tek karakter doğrudan oyuna girer
       this.sahneAc(); goster(); // otomatik giriş burada kaldıysa (birden çok karakter ya da boş hesap) seçim ekranı görünür
-      if (!dolu.length) void olustur(); // boş hesap: doğrudan karakter oluşturma ekranı
+      if (!liste.some((k) => k.ad)) void olustur(); // boş hesap: doğrudan karakter oluşturma ekranı
     });
   }
 }

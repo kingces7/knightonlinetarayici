@@ -120,6 +120,7 @@ export async function tumEsyalariYukle(): Promise<void> {
 /** Eşya ipucu ek bilgisi (araclar: npm run esya-ek): unique eşya numaraları ve sıfırdan farklı bonus/direnç/element alanları ([alanSırası, değer, ...]). */
 let ekAlanlar: string[] = [];
 const ekUnique = new Set<number>();
+const ekBuyulu = new Set<number>(), ekNadir = new Set<number>(); // ItemType 1 (Magic, mavi) ve 2 (Rare, sarı)
 const ekBilgi = new Map<number, number[]>();
 const ekYukselt = new Map<number, number[]>(); // +N (1-9) → yükseltilmiş eşya numaraları
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
@@ -131,15 +132,19 @@ export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savu
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]> };
+    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]> };
     for (const [n, d] of Object.entries(j.deger ?? {})) ekDeger.set(Number(n), d);
     for (const n of j.unique) ekUnique.add(n);
+    for (const n of j.buyulu ?? []) ekBuyulu.add(n);
+    for (const n of j.nadir ?? []) ekNadir.add(n);
     for (const [n, d] of Object.entries(j.ek)) ekBilgi.set(Number(n), d);
     for (const [n, d] of Object.entries(j.yukselt ?? {})) ekYukselt.set(Number(n), d);
     ekAlanlar = j.alanlar;
   } catch { /* ek bilgi yoksa ipucu yalnız temel satırları gösterir */ }
 }
 /** Sunucu eşya numarası (sunucuNo, yoksa no) unique eşya mı (ITEM.ItemType = 4)? */
+export const esyaBuyuluMu = (e: { no: number; sunucuNo?: number }): boolean => ekBuyulu.has(e.sunucuNo ?? e.no);
+export const esyaNadirMi = (e: { no: number; sunucuNo?: number }): boolean => ekNadir.has(e.sunucuNo ?? e.no);
 export const esyaUniqueMi = (e: { no: number; sunucuNo?: number }): boolean => ekUnique.has(e.sunucuNo ?? e.no);
 /** Eşyanın sıfırdan farklı ek alanları: [{ alan: 'StrB', deger: 5 }, ...] (veritabanı sırasıyla). */
 export function esyaEkAlanlari(e: { no: number; sunucuNo?: number }): { alan: string; deger: number }[] {
@@ -202,6 +207,28 @@ export function magazaSayfalari(grup: number): EsyaTanimi[][] | null {
   const g = magazaVeri?.gruplar[String(grup)];
   if (!g || !magazaVeri) return null;
   return g.map((sayfa) => sayfa.filter(Boolean).map((no) => magazaVeri!.esyalar[String(no)]).filter(Boolean));
+}
+
+/**
+ * Mağaza simgeleri önceden indirilip çözülür (eskiden pencere açılınca tek tek indiriliyordu: simgeler gecikmeli beliriyordu).
+ * `Image` nesneleri tutulur ki tarayıcı önbelleği ve çözülmüş görüntü bellekte kalsın. `arkaPlan`: harita açılışında oyunu yavaşlatmamak için küçük gruplar halinde.
+ */
+const onYuklenenSimgeler = new Map<string, HTMLImageElement>();
+const simgeKuyrugu: string[] = []; let simgeKuyrukCalisiyor = false;
+function simgeYukle(url: string): void {
+  if (onYuklenenSimgeler.has(url)) return;
+  const i = new Image(); i.decoding = 'async'; i.src = url; onYuklenenSimgeler.set(url, i);
+  void i.decode().catch(() => undefined); // çözülemeyen (eksik) simge sessizce atlanır; pencere yine kendi arka planını dener
+}
+function simgeKuyruguIsle(): void {
+  if (simgeKuyrukCalisiyor) return; simgeKuyrukCalisiyor = true;
+  const tur = () => { for (let n = 0; n < 12 && simgeKuyrugu.length; n++) simgeYukle(simgeKuyrugu.shift()!); if (simgeKuyrugu.length) setTimeout(tur, 40); else simgeKuyrukCalisiyor = false; };
+  tur();
+}
+export function magazaSimgeleriniOnYukle(grup: number, arkaPlan = false): void {
+  const sayfalar = magazaSayfalari(grup); if (!sayfalar) return;
+  for (const sayfa of sayfalar) for (const e of sayfa) if (e.simge) { if (arkaPlan) { if (!onYuklenenSimgeler.has(e.simge)) simgeKuyrugu.push(e.simge); } else simgeYukle(e.simge); }
+  if (arkaPlan) simgeKuyruguIsle();
 }
 
 /** Canavar seviyesine göre ganimet: altın + 0-2 eşya (ucuz eşyalar daha sık). */

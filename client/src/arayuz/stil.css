@@ -70,6 +70,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 
 /* Pencereler kayarak açılır/kapanır */
 .ui-pencere.kayan { transition: transform .28s cubic-bezier(.2,.85,.25,1), opacity .22s ease-out; }
+/* Tamir modu: fare imleci oyunun çekici (cursorrepair01/02); tıklarken ikinci kare */
+body.tamir-modu, body.tamir-modu * { cursor: url('/arayuz/doku/cursorrepair01.png') 6 6, auto !important; }
+body.tamir-modu:active, body.tamir-modu *:active { cursor: url('/arayuz/doku/cursorrepair02.png') 6 6, auto !important; }
 .ui-pencere.anlik { transition: none !important; } /* sekme geçişlerinde kayma animasyonu olmaz */
 .ui-pencere.kapali { opacity: 0; transform: translateX(var(--kay, 140px)); pointer-events: none; }
 .ui-gunluk { scrollbar-width: thin; scrollbar-color: #8a7340 #0004; user-select: text; }

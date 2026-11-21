@@ -28,6 +28,13 @@ export const SUNUCU_HARITASI: Record<string, string> = {
   eslantzone: 'k_eslant.smd',
 };
 
+/**
+ * Çarpışma yüzleri sunucu .smd'si yerine client'ın kendi `.opd` dosyasından yazılan haritalar. `old_moradon.smd`, client'ın görünen
+ * nesnelerinden farklı (eski) bir yerleşimdir: köprüler farklı yerde/boyda (görünmez duvar), merdivenlerin ve bir binanın çarpışması yok.
+ * Ayrıntı: docs/raporlar/2026-11-21-moradon-carpisma-fast.md
+ */
+export const CARPISMA_OPD = new Set<string>(['14th_oldmoradon']);
+
 export interface IzgaraKaynak { boyut: number; yukseklik: Float32Array }
 
 export interface YukseklikEslesmesi {

@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI, SUNUCU_HARITA_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
 import { saglamYuzler, smdOku, type SmdKapi } from './smd.ts';
-import { SUNUCU_HARITASI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
+import { CARPISMA_OPD, SUNUCU_HARITASI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { hipO } from './karo-denetim.ts';
 import { KAPI_ADLARI } from '../../client/src/oyun/kapiAdlari.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
+import { opdYuzleri } from '../model/n3.ts';
 import { dxtOku, rgbayaCevir, tctOku } from '../doku/dxt.ts';
 import { pngKodla } from '../ortak/png.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
@@ -172,10 +173,16 @@ function sunucuVerisiniYaz(harita: string, hedef: string, arazi: Arazi | null, z
       console.log(`  uyarı: ${nedeni}; --zorla ile yazılıyor, çarpışma/kapı verisi bu haritaya uymayabilir`);
     }
   } else if (!zorla) { console.log(`  çarpışma: ATLANDI. Client haritası (.gtd) okunamadığı için ${dosya} ile eşleşme doğrulanamadı; yazmak için --zorla`); return; }
-  const { yuzler, atlanan } = saglamYuzler(s.yuzler);
+  // Çarpışma yüzleri: varsayılan sunucu .smd'si; CARPISMA_OPD'deki haritalarda client'ın kendi .opd yüzleri (görünen nesnelerle birebir uyar)
+  let kaynakYuzler = s.yuzler, kaynakAdi = dosya;
+  if (CARPISMA_OPD.has(harita.toLowerCase())) {
+    const od = new OyunDosyalari();
+    try { if (od.var(`Zones/${harita}.opd`)) { kaynakYuzler = opdYuzleri(od.oku(`Zones/${harita}.opd`)); kaynakAdi = `${harita}.opd`; } else console.log(`  uyarı: ${harita}.opd yok; çarpışma .smd'den`); } finally { od.kapat(); }
+  }
+  const { yuzler, atlanan } = saglamYuzler(kaynakYuzler);
   fs.writeFileSync(path.join(hedef, 'carpisma.bin'), Buffer.from(yuzler.buffer, yuzler.byteOffset, yuzler.byteLength));
   fs.writeFileSync(path.join(hedef, 'sunucu.json'), JSON.stringify({ kaynak: dosya, kapilar: s.kapilar.map(kapiyiIngilizceyeCevir), nesneOlaylari: s.nesneOlaylari, dogus: s.dogus }, null, 1));
-  console.log(`  çarpışma: ${yuzler.length / 9} üçgen${atlanan ? ` (${atlanan} bozuk üçgen atlandı)` : ''}, ${s.kapilar.length} kapı, ${s.nesneOlaylari.length} nesne olayı (${dosya})`);
+  console.log(`  çarpışma: ${yuzler.length / 9} üçgen${atlanan ? ` (${atlanan} bozuk üçgen atlandı)` : ''}, ${s.kapilar.length} kapı, ${s.nesneOlaylari.length} nesne olayı (çarpışma: ${kaynakAdi}; kapı/olay: ${dosya})`);
 }
 
 function main(argv: string[]): number {

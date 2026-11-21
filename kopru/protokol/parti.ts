@@ -5,6 +5,9 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 /** Parti alt komutları. */
 export const PARTI = { OLUSTUR: 1, DAVET_IZNI: 2, EKLE: 3, CIKAR: 4, SIL: 5, CAN: 6, SEVIYE: 7, SINIF: 8, DEVRET: 0x1c } as const;
 
+/** `PARTY_INSERT` içindeki konum alanı: normalde 1, liderlik devrinde yeni lider için 100 ("liderin yerine geç", PartyLeaderPromote). */
+export const PARTI_LIDER_KONUMU = 100;
+
 /** Parti türü: istemci normal partide -1 (0xFF) yollar (`PartyCreateRequest` örnek paketi: `01 0D00 <ad> FF`). */
 const NORMAL_PARTI = -1;
 
@@ -36,7 +39,7 @@ export const PARTI_HATALARI: Record<number, string> = {
 };
 
 /** Parti üyesi (PARTY_INSERT). */
-export interface PartiUyesi { id: number; ad: string; enCokCan: number; can: number; seviye: number; sinif: number; enCokMana: number; mana: number; ulus: number }
+export interface PartiUyesi { id: number; ad: string; enCokCan: number; can: number; seviye: number; sinif: number; enCokMana: number; mana: number; ulus: number; /** Lider devrinde (PARTY_PROMOTE) sunucu yeni lideri `konum = 100` ile yollar; yalnız o zaman true. */ lider?: boolean }
 
 export type PartiPaketi =
   | { tur: 'uye'; uye: PartiUyesi }
@@ -62,8 +65,8 @@ export function partiPaketi(govde: Uint8Array): PartiPaketi {
     if (kod < 0) return { tur: 'hata', kod, metin: PARTI_HATALARI[kod] ?? `Party request failed (${kod}).` };
     // Başarı: üye bilgisi — `i16 soket, u8 1, string ad, i16 en çok can, i16 can, u8 seviye, u16 sınıf, i16 en çok mana, i16 mana, u8 ulus, u8 0, i16 hedef no, u8 tür, u8 sıra` (gerçek sunucu paketleriyle doğrulandı)
     try {
-      const u = new PaketOkuyucu(govde); u.u8(); const id = u.i16(); u.u8(); const ad = u.yazi();
-      return { tur: 'uye', uye: { id, ad, enCokCan: u.i16(), can: u.i16(), seviye: u.u8(), sinif: u.u16(), enCokMana: u.i16(), mana: u.i16(), ulus: u.u8() } };
+      const u = new PaketOkuyucu(govde); u.u8(); const id = u.i16(); const konum = u.u8(); const ad = u.yazi();
+      return { tur: 'uye', uye: { id, ad, enCokCan: u.i16(), can: u.i16(), seviye: u.u8(), sinif: u.u16(), enCokMana: u.i16(), mana: u.i16(), ulus: u.u8(), ...(konum === PARTI_LIDER_KONUMU ? { lider: true } : {}) } };
     } catch { return { tur: 'diger', altKomut: alt }; } // eksik/kısa paket
   }
   if (alt === PARTI.CIKAR && o.kalan >= 2) return { tur: 'cikti', id: o.i16() };

@@ -3,6 +3,7 @@
 // Kaynaklar:
 //   Data/NPC_Looks.tbl: sütun 22 yürüme, 23-24 saldırı, 25-26 darbe, 27 ölüm sesi (kimlikler Data/sound.tbl'ye; Kecoon/Bulcan/Worm… ile doğrulandı)
 //   Data/Move_Sound.tbl: [tür, yürü1, yürü2, koş1, koş2, koş3] (sound.tbl kimlikleri); tür 11/12/13 = El Morad iri/normal/küçük erkek
+//   Snd/Intro_Sound.ogg: giriş ve karakter seçme ekranı müziği (orijinal client KnightOnline.exe içinde "Intro_Sound")
 //   Snd/<bölge>_<ad>.ogg: bölge müziği (21_moradon.ogg = bölge 21)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,7 +54,7 @@ function main(): number {
     const m = /^(\d+)_.+\.ogg$/.exec(kucuk);
     if (m && !muzik[m[1]]) { const k = kopyala(gercek); if (k) muzik[m[1]] = k; }
   }
-  fs.writeFileSync(path.join(hedef, 'ses.json'), JSON.stringify({ model, adim, muzik }));
+  fs.writeFileSync(path.join(hedef, 'ses.json'), JSON.stringify({ model, adim, muzik, giris: kopyala('Intro_Sound.ogg') }));
   console.log(`${kopyalanan.size} ses dosyası, ${Object.keys(model).length} model, ${Object.keys(adim).length} adım türü, ${Object.keys(muzik).length} bölge müziği -> ${hedef}`);
   return 0;
 }

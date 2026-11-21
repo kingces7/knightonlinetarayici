@@ -17,7 +17,7 @@ const AILELER: [RegExp, string[]][] = [
   [/^attack\d?$/i, ['saldir0', 'saldir1', 'saldir2']], [/^struck\d$/i, ['darbe0', 'darbe1', 'darbe2']], [/^guard$/i, ['savun']],
   [/^dead\d$/i, ['olum0', 'olum1', 'olum2']], [/^talk\d$/i, ['konus0', 'konus1', 'konus2', 'konus3']],
   [/^(spellmagic\d|magic_attack)$/i, ['buyu0', 'buyu1']],
-  [/^(breath_sit|sitdown_breath)$/i, ['otur']], [/^sitdown$/i, ['oturBasla']], [/^0?standup$/i, ['kalk']],
+  [/^pre_select$/i, ['sec_bekle']], [/^selected$/i, ['sec_kalk']], [/^dummy$/i, ['sec_bos']], [/^(breath_sit|sitdown_breath)$/i, ['otur']], [/^sitdown$/i, ['oturBasla']], [/^0?standup$/i, ['kalk']],
 ];
 export function animAdi(ozgun: string, sira: number, kullanilan: string[]): string {
   for (const [desen, aile] of AILELER) {

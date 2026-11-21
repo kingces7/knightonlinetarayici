@@ -44,7 +44,9 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
   for (const n of opd.nesneler) {
     const cocuklar: number[] = [];
     for (const p of n.parcalar) {
-      const animli_ = p.dokular.length > 1 && p.fps > 0;
+      // Gerçek animasyon: birden çok FARKLI doku + fps. Aynı dosya tekrarlanıyorsa (ör. köprü gövdesi obj_mora_bri_bd: iki kez obj_mora_bri_wint.dxt)
+      // animasyon yoktur; animasyonlu parçalar derinlik yazmadığı için suyun/ışınlanma efektinin altında kalıp kaplamayı bozuyordu.
+      const animli_ = new Set(p.dokular.map((d) => d.toLowerCase())).size > 1 && p.fps > 0;
       const mi = meshAl(p.mesh, p.dokular[0] ?? '', animli_);
       if (mi === null) continue;
       let ekstra: Record<string, unknown> | undefined;

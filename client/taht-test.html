@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>taht-test</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{position:fixed;left:0;top:0;width:1280px;height:720px}</style></head>
+<body>
+<!-- Geliştirme aracı (üretim derlemesine girmez): giriş yapmadan taht salonu sahnesini gösterir.
+     Adres: /taht-test.html?ulus=ka&t=1:0.0.0.0.0,2:0.0.0.0.0,3:0.0.0.0.0&sec=1   (t = tahtlar [orta,sol,sağ]: ırk:bas.govde.bacak.el.ayak görünüm kaynakları; sec = seçili tahta) -->
+<script type="module">
+import { GirisSahnesi, SAHNE_AYAR } from '/src/arayuz/girisSahnesi.ts';
+const q = new URLSearchParams(location.search);
+const ulus = q.get('ulus') === 'el' ? 'el' : 'ka';
+if (q.has('ky')) SAHNE_AYAR[ulus].kamera[1] = Number(q.get('ky')); if (q.has('by')) SAHNE_AYAR[ulus].bakis[1] = Number(q.get('by')); if (q.has('kz')) SAHNE_AYAR[ulus].kamera[2] = Number(q.get('kz'));
+const gs = new GirisSahnesi(ulus);
+document.body.appendChild(gs.tuval);
+await gs.yukle(); gs.boyutla(1280, 720, Number(q.get('olcek') ?? 1)); gs.baslat();
+const yuvalar = ['bas', 'govde', 'bacak', 'el', 'ayak'];
+gs.tahtlariAyarla((q.get('t') ?? '').split(',').filter(Boolean).slice(0, 3).map((x) => { if (x === '-') return null; const [irk, k, grup] = x.split(':'); const v = (k ?? '0.0.0.0.0').split('.').map(Number); return { irk: Number(irk), grup: grup ?? 'w', kaynaklar: Object.fromEntries(yuvalar.map((y, i) => [y, v[i] ?? 0])) }; }));
+gs.tahtaGit(Number(q.get('sec') ?? 0));
+window.gs = gs; window.hazir = true;
+// sınama: seçim animasyonlarını kare kare örnekler (z: 0-1 klip oranı). bekle = oturma döngüsü, kalk = "selected" (tahttan kalkış)
+const kemikler = ['Chest', 'Neck', 'Head'];
+window.ornekle = (klip, z, hover = 0) => { for (const t of gs.tahtlar) { const m = t.model; if (!m) continue;
+  m.oynat(klip, true, 0); const k = m.klipler.get(klip); m.karistirici.setTime(z * k.duration); m.kok.updateMatrixWorld(true);
+  if (klip === 'sec_bekle') { t.taban = new Map(); for (const ad of kemikler) { const b = m.kok.getObjectByName(ad); if (b) t.taban.set(b, b.quaternion.clone()); } t.bakis = hover; } else t.taban = null; } };
+</script></body></html>

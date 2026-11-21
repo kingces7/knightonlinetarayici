@@ -65,7 +65,7 @@ export class KarakterOnizleme {
   ciz(dt: number, silah = 0, kalkan = 0, ekipman: ({ no: number } | null)[] = []): void {
     if (!this.model) return;
     this.model.giyimAyarla(ekipman, modeldenIrk(this.modelNo));
-    this.model.silahAyarla(elSilahiTipi(ekipman as { tip?: number }[]), solSilahTipi(ekipman as { tip?: number }[]));
+    this.model.silahAyarla(elSilahiTipi(ekipman as { tip?: number }[]), solSilahTipi(ekipman as { tip?: number }[]), (ekipman[6] as { agirlik?: number } | null)?.agirlik ?? 0);
     void this.model.plugTak('sag', silah); void this.model.plugTak('sol', kalkan);
     this.model.guncelle(dt);
     if (this.yuruSure > 0) { // kameraya doğru yürüyüş

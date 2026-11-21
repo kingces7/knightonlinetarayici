@@ -12,7 +12,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, type EsyaTanimi } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, type EsyaTanimi } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -28,6 +28,7 @@ import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
 import { PaketYazici } from '../../kopru/protokol/ikili.ts';
 import { liderDevretIstegi, partiDavetCevabi, partiDavetiIstegi, partidenCikarIstegi, partiyiDagitIstegi, type PartiUyesi } from '../../kopru/protokol/parti.ts';
+import { PartiDurumu } from '../../kopru/protokol/partiDurumu.ts';
 import { ALTIN_NO as BANKA_ALTIN, BANKA_ISLEMI, SAYFA_YUVASI, bankaAcIstegi, bankaIslemIstegi, type BankaCevabi } from '../../kopru/protokol/banka.ts';
 import { oturmaIstegi, statArtirmaIstegi } from '../../kopru/protokol/karakter.ts';
 import { MAGAZA_HATALARI, MAGAZA_MENZILI, satinAlmaIstegi, satisIstegi, type MagazaCevabi } from '../../kopru/protokol/magaza.ts';
@@ -40,6 +41,7 @@ import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/proto
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
 import { ALTIN_NO, GANIMET_HATALARI, esyaAlmaIstegi, kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
 import { BECERI_HATALARI, BECERI_KOMUTU, beceriIstegi, type BeceriPaketi } from '../../kopru/protokol/beceri.ts';
+import { beceriAnimFazi, beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
 import { hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
 import { CanavarYoneticisi, type YerlesimKaydi } from './oyun/yerlesim';
 import { beceriVurusu, canavarVurusu, oyuncuVurusu, vurusAraligi } from './oyun/savas';
@@ -52,6 +54,7 @@ const SIS = new THREE.Color(0x9fb4c8);
 /** Hedefin boyuna göre menzil: büyük canavarın merkezi uzaktadır (orijinal DistanceExceptRadius). */
 const menzilDe = (h: { secimYaricapi: number }) => SALDIRI_MENZILI + Math.max(0, h.secimYaricapi - 0.8);
 const SALDIRI_MENZILI = 5.0; // sunucu melee için 15 birim + silah menziline izin verir (User.cpp isInAttackRange); client temkinli ama içine girmeden vurur
+let sonSehirDonus = -Infinity; // Town komutunun son kullanım zamanı (ms)
 /** Town komutunun ışınlandığı Moradon şehir noktası (kullanıcı verdi). */
 const SEHIR_NOKTASI: [number, number] = [304, 341];
 /**
@@ -127,21 +130,21 @@ async function basla(): Promise<void> {
   let pvpSaldiriyor = false; // R ile seçili oyuncuya sürekli temel saldırı
   let pvpSonCanSn = 0;
   let secilenOyuncu: DigerOyuncu | null = null; // tıklanarak seçilen diğer oyuncu (parti daveti için)
-  let partidayiz = false; // davet gönderdiysek parti kurulmuştur (sonraki davetler PARTY_INSERT)
-  /** Parti üyeleri, sunucunun gönderdiği sırayla (ilk üye = lider). */
-  let partiUyeleri: PartiUyesi[] = [];
+  /** Parti durumu (üye listesi, lider, partideyim): sunucu WIZ_PARTY paketlerinden; mantık `kopru/protokol/partiDurumu.ts` içinde testlidir. */
+  /** Kendi kaydımız (liderin kendisi sunucu listesinde gelmez; parti penceresine bu eklenir). */
+  const benKaydi = (): PartiUyesi => ({ id: benimSoketNo, ad: oyuncu.ad, enCokCan: oyuncu.enCok, can: Math.ceil(oyuncu.can), seviye: oyuncu.seviye, sinif: oyuncu.sinif, enCokMana: oyuncu.enCokMana, mana: Math.ceil(oyuncu.mana), ulus: Math.floor(oyuncu.sinif / 100) });
+  const parti = new PartiDurumu(() => benimSoketNo, () => benKaydi());
   /** Son skill attığımız düşman oyuncu: o oyuncu birkaç sn içinde ölürse öldürme sayılır (Moradon PK bölgesi olmadığı için sunucu KILLASSIST yollamaz). */
   let sonPvpHedefi: { id: number; t: number } | null = null; let pvpSeri = 0, pvpSonOldurme = -999;
-  const partiTemizle = () => { partiUyeleri = []; partidayiz = false; };
-  /** Parti listesi: lider kendini sunucudan almaz (sunucu yalnızca katılanları bildirir); bu yüzden kendimiz listeye başa eklenir. */
-  const partiListesi = (): PartiUyesi[] => (partiUyeleri.length && !partiUyeleri.some((u) => u.id === benimSoketNo) ? [{ id: benimSoketNo, ad: oyuncu.ad, enCokCan: oyuncu.enCok, can: Math.ceil(oyuncu.can), seviye: oyuncu.seviye, sinif: oyuncu.sinif, enCokMana: oyuncu.enCokMana, mana: Math.ceil(oyuncu.mana), ulus: Math.floor(oyuncu.sinif / 100) }, ...partiUyeleri] : partiUyeleri);
+  /** Arayüze verilen parti listesi: lider başta. */
+  const partiListesi = (): PartiUyesi[] => parti.liste(benKaydi());
   const partiDavetEt = () => {
     if (!sunucuOturumu) { hud.mesaj('Party invitations need a server connection.', 'sistem'); return; }
     if (secilenOyuncu && !digerOyuncular.includes(secilenOyuncu)) secilenOyuncu = null; // ayrılmış oyuncu
     if (!secilenOyuncu) { hud.mesaj('Click a player first, then press Party.', 'sistem'); return; }
-    sunucuOturumu.gonder(WIZ.PARTI, partiDavetiIstegi(secilenOyuncu.ad, partidayiz));
+    sunucuOturumu.gonder(WIZ.PARTI, partiDavetiIstegi(secilenOyuncu.ad, parti.partide));
     hud.mesaj(`You invited ${secilenOyuncu.ad} to a party.`, 'sistem');
-    partidayiz = true;
+    parti.davetGonderildi();
   };
   let sonCanIstegi = 0;
   let sonIstenenHedef: Canavar | null = null; // sunucudan can bilgisi istenen son hedef
@@ -191,6 +194,7 @@ async function basla(): Promise<void> {
       sahne.add(n.grup); npcler.push(n);
     }));
   } catch { /* bu haritada NPC verisi yok */ }
+  for (const n of npcler) if (n.tanim.satis > 0 && n.tanim.satis !== 999000) magazaSimgeleriniOnYukle(n.tanim.satis, true); // bu haritadaki satıcıların simgeleri arka planda önceden indirilir (pencere açılınca gecikme olmasın; GM Market ~1000 simge: yalnız tıklanınca)
 
   // Işınlanma kapıları: sunucu haritasındaki WARP_GATE (tür 5) nesneleri; sağ tıkla kullanılır (yanına gider, kapı listesi açılır).
   const kapilar: { indeks: number; sahip: number; konum: THREE.Vector2; kutu: THREE.Mesh }[] = [];
@@ -253,11 +257,11 @@ async function basla(): Promise<void> {
    * Hoodwink ve Leg cutting (Warrior 1. ağaç) animasyonu elindeki silaha uyar: tablodaki kılıç animasyonu (131 sword02_B) yerine silahın kendi ailesinin B animasyonu oynar. Leg cutting, Hoodwink ile aynı animasyonu kullanır.
    */
   const SILAH_AILESI_ANIM: Record<number, number> = { 11: 116, 21: 128, 31: 112, 41: 120, 51: 126, 22: 134, 32: 132, 42: 122, 52: 124 }; // silah türü (tip) → ailenin A animasyonu
-  const animSec = (no: number): number | undefined => {
+  const animSec = (no: number, silahTip = oyuncu.silah?.tip ?? 0): number | undefined => {
     const tabloAnim = arayuz?.beceriAnimNo(no);
     const agacBir = [1055, 1065, 2055, 2065].includes(Math.floor(no / 100)) && (no % 100 === 5 || no % 100 === 20); // Hoodwink, Leg cutting
     if (!agacBir) return tabloAnim;
-    const aile = SILAH_AILESI_ANIM[oyuncu.silah?.tip ?? 0];
+    const aile = SILAH_AILESI_ANIM[silahTip];
     return aile !== undefined ? aile + 1 : 131; // B animasyonu; silah tanınmazsa Hoodwink'in tablodaki animasyonu
   };
   /** Yakın dövüş skill animasyonu: çok vuruşlu skill'lerde orijinaldeki gibi iAct[0..2] art arda oynar (eskiden yalnız ilki oynuyordu). Toplam süreyi döndürür. */
@@ -329,10 +333,46 @@ async function basla(): Promise<void> {
     }
     if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
   };
+  /** Başka bir oyuncunun yakın dövüş skill'i: çok vuruşlu skill'lerde iAct[0..2] art arda (kendi karakterimizdeki beceriAnimiOynat gibi). */
+  const digerBeceriAnimi = (o: DigerOyuncu, no: number, animNo: number | undefined) => {
+    const kombo = arayuz?.beceriKombo(no);
+    if (!kombo || kombo.length < 2 || animNo !== arayuz?.beceriAnimNo(no)) { o.beceriAnimOynat(animNo); return; }
+    let toplam = o.beceriAnimOynat(kombo[0]) || 0.8;
+    for (let i = 1; i < kombo.length; i++) {
+      const an = kombo[i], baslangic = toplam;
+      setTimeout(() => { if (!o.olu) o.beceriAnimOynat(an); }, baslangic * 1000);
+      toplam += o.model?.numaraSure(an) || 0.8;
+    }
+  };
+  /**
+   * Başka bir oyuncunun skill'i (sunucu bölgeye yayar: 1 hazırlık, 2 uçuş, 3 etki): kullananın skill animasyonu, uçan efekt ve vurulan canavar/oyuncunun darbe animasyonu.
+   * Kendisinde/hedefte oynayan efektleri ETKI'de `beceriSunucudan` zaten ekler. Süreli ya da okçuluk skill'inde animasyon hazırlıkta, anlık skill'de etkide oynar (kendi akışımızla aynı).
+   */
+  const digerBeceriFazi = (o: DigerOyuncu, p: BeceriPaketi) => {
+    const v = kurallar?.beceri[String(p.no)]; if (!v) return;
+    const benimHedef = p.hedef === benimSoketNo;
+    const hedefCanavar = sunucuDunyasi?.canavarlar.get(p.hedef) ?? null, hedefDigeri = sunucuDunyasi?.oyuncular.get(p.hedef) ?? null;
+    const hedefKonum = hedefCanavar?.konum ?? hedefDigeri?.konum ?? (benimHedef ? oyuncu.konum : null);
+    const hedefGrup = hedefCanavar?.grup ?? hedefDigeri?.grup ?? (benimHedef ? oyuncu.grup : null);
+    const animNo = animSec(p.no, o.silahTipi);
+    const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut), animFazi = beceriAnimFazi(v.tip, v.hazirlik ?? 0);
+    if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
+    if (faz === 'hazirlik') {
+      if (animFazi === 'hazirlik') { if (v.tip === 2) o.beceriAnimOynat(animNo ?? 26, true); else o.beceriAnimOynat(animNo); }
+    } else if (faz === 'ucus') {
+      ucanEfektOynat(efektNo(p.no).ucan, o.grup, hedefGrup);
+      const vurus = v.tip === 1 ? arayuz?.beceriVurusAnim(p.no) : undefined;
+      if (vurus) o.beceriAnimOynat(vurus);
+    } else if (faz === 'etki') {
+      if (animFazi === 'etki' && animNo) digerBeceriAnimi(o, p.no, animNo);
+      if (dusmana && p.hedef !== p.kullanan) { hedefCanavar?.agDarbe(); hedefDigeri?.darbeOynat(); }
+    }
+  };
   /** Sunucudan gelen skill paketi: başarıda efektler (ve kendi buff'ımız), reddedilirse mesaj. */
   const beceriSunucudan = (p: BeceriPaketi) => {
     const benim = p.kullanan === benimSoketNo;
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
+    if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
       if (benim) { oyuncu.beceriBekleme.delete(p.no); hud.mesaj(BECERI_HATALARI[p.veri[3]] ?? 'The skill failed.', 'sistem'); }
       return;
@@ -458,6 +498,10 @@ async function basla(): Promise<void> {
       partiDavet: () => partiDavetEt(),
       // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
       sehreDon: () => {
+        // Orijinal sunucu kuralı (CUser::Home): ölüyken, canı azami canın yarısının altındayken (kaçış engeli) ya da 1,2 sn'lik bekleme dolmadan town atılamaz.
+        if (oyuncu.olu) return;
+        if (oyuncu.can < oyuncu.enCok / 2) { hud.mesaj('Caution: HP is less than 50%, does not meet the required amount to be moved to town.', 'sistem'); return; }
+        const simdi = performance.now(); if (simdi - sonSehirDonus < 1200) return; sonSehirDonus = simdi;
         const [x, z] = ayar.sehir ?? ayar.baslangic ?? SEHIR_NOKTASI;
         kalk(); oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null;
         if (sunucuOturumu) { const p = (m: number) => Math.round(m * 10); const y = p(arazi.yukseklikAl(x, z)); sunucuOturumu.gonder(WIZ.HAREKET, new PaketYazici().u16(p(x)).u16(p(z)).u16(y).i16(0).u8(0).u16(p(x)).u16(p(z)).u16(y).baytlar()); }
@@ -540,7 +584,7 @@ async function basla(): Promise<void> {
     const ozel = /^\/(\S+)\s+(.+)$/.exec(mesaj);
     if (ozel) { ozelBekleyen = { ad: ozel[1], mesaj: ozel[2] }; sunucuOturumu.gonder(WIZ.SOHBET_HEDEFI, ozelHedefIstegi(ozel[1])); return true; }
     const tur = mod === 'shout' ? SOHBET_TURU.BAGIRMA : mod === 'party' ? SOHBET_TURU.PARTI : mod === 'clan' ? SOHBET_TURU.KLAN : SOHBET_TURU.GENEL;
-    if (tur === SOHBET_TURU.PARTI && !partidayiz) { hud.mesaj('You are not in a party.', 'sistem'); return true; }
+    if (tur === SOHBET_TURU.PARTI && !parti.partide) { hud.mesaj('You are not in a party.', 'sistem'); return true; }
     sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(tur, mesaj)); return true;
   };
   const DUYURU_TURLERI = new Set([7, 8, 11, 17, 24, 25, 26, 27, 28, 29]); // PUBLIC, WAR_SYSTEM, MONUMENT, ANNOUNCEMENT, CLAN/KROWAZ/DEATH/CHAOS duyuruları, ANNOUNCEMENT_WHITE
@@ -751,6 +795,7 @@ async function basla(): Promise<void> {
   let acilacakNpc: Npc | null = null;
   /** Sol tık / B ile seçilen NPC (yalnız hedef halkası; dükkân/konuşma sağ tıkla açılır). */
   let secilenNpc: Npc | null = null;
+  let secilenKapi: (typeof kapilar)[number] | null = null; // sol tıkla seçilen ışınlanma kapısı (yeşil halka)
   /** NPC'ye tıklayınca: satış grubu olan tüccar mağaza açar; diğer NPC işlevleri henüz yok. */
   /** Açık mağaza: hangi NPC'nin hangi satış grubu (sunucu alım/satımı bunu ister). */
   let aktifMagaza: { npc: Npc; grup: number } | null = null;
@@ -775,7 +820,8 @@ async function basla(): Promise<void> {
     const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) return;
     if (!sunucuOturumu) { hud.mesaj('Repairs need a server connection.', 'sistem'); return; }
     const azami = e.dayanim ?? 0, simdiki = e.suru ?? azami;
-    if (azami <= 1 || simdiki >= azami) { hud.mesaj('This item does not need repairs.', 'sistem'); return; }
+    if (azami <= 1) { hud.mesaj('This item cannot be repaired.', 'sistem'); return; }
+    if (simdiki >= azami) { hud.mesaj('This item does not need repairs.', 'sistem'); return; }
     const h = magazaHazir(); if (!h) return;
     tamirBekleyen.push({ k, e });
     sunucuOturumu.gonder(WIZ.ESYA_TAMIR, esyaTamirIstegi(k.tur === 'e' ? 1 : 2, k.i, h.id, e.sunucuNo ?? e.no));
@@ -865,8 +911,9 @@ async function basla(): Promise<void> {
   const npcEtkilesim = (n: Npc) => {
     if (arayuz?.npcPencereAcik()) return; // açık bir NPC penceresi varken yenisi açılmaz
     const sayfalar = n.tanim.satis > 0 ? magazaSayfalari(n.tanim.satis) : null;
+    if (sayfalar) magazaSimgeleriniOnYukle(n.tanim.satis); // henüz inmediyse hemen (konuşma menüsü okunurken inerler)
     if (sayfalar && arayuz) { // mağazası olan her NPC (Inn Hostess hariç: o ayrı menü): önce orijinal konuşma menüsü (alışveriş / tamir / takas / ayrıl)
-      const magazaAc = (tamir: boolean) => { arayuz.diyalogKapat(); aktifMagaza = { npc: n, grup: n.tanim.satis }; arayuz.magazaAc(n.ad, sayfalar); if (tamir) hud.mesaj('Right-click an item to repair it.', 'sistem'); };
+      const magazaAc = (tamir: boolean) => { arayuz.diyalogKapat(); aktifMagaza = { npc: n, grup: n.tanim.satis }; if (tamir) { arayuz.tamirBaslat(); return; } arayuz.magazaAc(n.ad, sayfalar); }; // tamir: mağaza açılmaz; envanter açılır, imleç çekiç olur (sağ tıkla tamir)
       arayuz.diyalogDuz(n.ad, 'A great blacksmith like me is hard to find. Tell me if you need anything...', [
         { yazi: 'I want to trade.', sec: () => magazaAc(false) },
         { yazi: 'I want to repair.', sec: () => magazaAc(true) },
@@ -1043,6 +1090,9 @@ async function basla(): Promise<void> {
     if (e.button !== 0 || oyuncu.olu) return;
     isin.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), kamera.kamera);
     const npcVurus = isin.intersectObjects(npcler.map((n) => n.secimKutusu))[0];
+    const kapiSecim = isin.intersectObjects(kapilar.map((x) => x.kutu))[0];
+    if (kapiSecim && (!npcVurus || kapiSecim.distance < npcVurus.distance)) { secilenKapi = kapilar.find((x) => x.kutu === kapiSecim.object) ?? null; secilenNpc = null; oyuncu.hedef = null; return; } // portala sol tık: yalnız seçer (yeşil halka); sağ tık kullanır
+    secilenKapi = null;
     if (npcVurus) {
       const n = npcler.find((x) => x.secimKutusu === npcVurus.object)!;
       // Sol tık NPC'ye yalnızca onu seçer (hedef halkası); alışveriş/konuşma SAĞ tıkla açılır.
@@ -1101,7 +1151,7 @@ async function basla(): Promise<void> {
     // Elde taşınan silah/kalkan modeli (ekipman değişince yenilenir)
     oyuncu.grup.visible = !oyuncu.blinkli || Math.floor(simdiSn() * 6) % 2 === 0; // göz kırpma: titreşir
     oyuncu.model?.giyimAyarla(giyimEkipmani(oyuncu.ekipman), modeldenIrk(oyuncu.modelNo));
-    oyuncu.model?.silahAyarla(elSilahiTipi(oyuncu.ekipman), solSilahTipi(oyuncu.ekipman));
+    oyuncu.model?.silahAyarla(elSilahiTipi(oyuncu.ekipman), solSilahTipi(oyuncu.ekipman), oyuncu.ekipman[6]?.agirlik ?? 0);
     if (oyuncu.model) oyuncu.model.hareketCarpani = oyuncu.hizCarpani;
     if (oyuncu.model) oyuncu.model.savasDurusu = !!oyuncu.hedef && !oyuncu.hedef.olu;
     void oyuncu.model?.plugTak('sag', oyuncu.ekipman[6]?.no ?? 0);
@@ -1380,11 +1430,14 @@ async function basla(): Promise<void> {
     kamera.kamera.updateMatrixWorld(); // etiketler bu karenin kamera konumuna göre hesaplanır (gecikme/kayma olmasın)
     hud.npcEtiketGuncelle(npcler, izdusum);
     hud.digerEtiketGuncelle(digerOyuncular, izdusum);
+    oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken sarı
     hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide);
     // Hedef (agro) halkası: oyunun kendi yeşil halka resmi (Misc/target_symbol_plane), seçili canavarın ayağında
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
-    const th: { grup: THREE.Group; secimYaricapi: number } | null = oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc); // seçili oyuncunun (PvP) ayağında da yeşil halka
+    if (secilenKapi && (oyuncu.hedef || secilenNpc || oyuncu.konum.distanceTo(secilenKapi.konum) > 60)) secilenKapi = null;
+    const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(arazi.yukseklikAl(secilenKapi.konum.x, -secilenKapi.konum.y) ) } as unknown as THREE.Group, secimYaricapi: 1.6 } : null;
+    const th: { grup: THREE.Group; secimYaricapi: number } | null = kapiHedefi ?? (oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc)); // seçili oyuncunun (PvP) ayağında da yeşil halka
     halka.visible = !!th;
     if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(Math.max(1.2, th.secimYaricapi * 2.6)); }
     cizici.render(sahne, kamera.kamera);
@@ -1401,7 +1454,7 @@ async function basla(): Promise<void> {
      */
     sunucuyaBaglan: async (hesap: string, sifre: string, kopru?: string, karakter?: string, secici?: Parameters<typeof sunucuyaBaglan>[4]) => {
       await tumEsyalariYukle(); // sunucu her eşyayı verebilir: tüm eşya tablosu
-      sunucuDunyasi?.tumunuKaldir(); sunucuOturumu?.kapat(); hareketGonderici = null;
+      sunucuDunyasi?.tumunuKaldir(); sunucuOturumu?.kapat(); hareketGonderici = null; parti.temizle(); // yeni oturum: eski parti bilgisi geçersiz
       const s = await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici);
       sunucuOturumu = s; ulusKaydet(s.ulus); // yükleme ekranı ulusa göre (Karus/El Morad)
       const hedefHarita = BOLGE_HARITASI[s.bolge]; // karakter başka bir bölgedeyse (ör. Luferson) o haritaya geçilir; kayıtlı giriş yeniden girer
@@ -1438,16 +1491,16 @@ async function basla(): Promise<void> {
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
         diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
         parti: (p) => {
-          if (p.tur === 'hata') { partidayiz = false; hud.mesaj(p.metin, 'sistem'); }
-          else if (p.tur === 'uye') { const i = partiUyeleri.findIndex((u) => u.id === p.uye.id); if (i >= 0) partiUyeleri[i] = p.uye; else { partiUyeleri.push(p.uye); if (p.uye.id !== benimSoketNo) hud.mesaj(`${p.uye.ad} joined the party.`, 'sistem'); } partidayiz = true; if (partiUyeleri.length >= 2 && arayuz && !arayuz.genel.acik('re_el_party')) void arayuz.genel.ac('re_el_party'); }
-          else if (p.tur === 'cikti') { const u = partiUyeleri.find((x) => x.id === p.id); if (p.id === benimSoketNo) { partiTemizle(); hud.mesaj('You left the party.', 'sistem'); } else if (u) { partiUyeleri = partiUyeleri.filter((x) => x.id !== p.id); hud.mesaj(`${u.ad} left the party.`, 'sistem'); if (partiUyeleri.length < 2) partiTemizle(); } }
-          else if (p.tur === 'dagildi') { partiTemizle(); hud.mesaj('The party was disbanded.', 'sistem'); }
-          else if (p.tur === 'can') { const u = partiUyeleri.find((x) => x.id === p.id); if (u) { u.enCokCan = p.enCokCan; u.can = p.can; u.enCokMana = p.enCokMana; u.mana = p.mana; } }
-          else if (p.tur === 'seviye') { const u = partiUyeleri.find((x) => x.id === p.id); if (u) u.seviye = p.seviye; }
-          else if (p.tur === 'sinif') { const u = partiUyeleri.find((x) => x.id === p.id); if (u) u.sinif = p.sinif; }
-          else if (p.tur === 'davet') {
+          const o = parti.uygula(p);
+          if (o.olay === 'hata') hud.mesaj(o.metin, 'sistem');
+          else if (o.olay === 'katildi') hud.mesaj(`${o.ad} joined the party.`, 'sistem');
+          else if (o.olay === 'ayrildi') hud.mesaj(o.ben ? 'You left the party.' : `${o.ad} left the party.`, 'sistem');
+          else if (o.olay === 'dagildi') hud.mesaj('The party was disbanded.', 'sistem');
+          else if (o.olay === 'liderDegisti') hud.mesaj(o.ben ? 'You are now the party leader.' : `${o.ad} is now the party leader.`, 'sistem');
+          if (p.tur === 'uye' && parti.uyeSayisi >= 2 && arayuz && !arayuz.genel.acik('re_el_party')) void arayuz.genel.ac('re_el_party'); // parti kurulunca pencere iki tarafta da (lider dahil) kendiliğinden açılır
+          if (p.tur === 'davet') {
             // Biri bizi partiye çağırıyor: kabul/ret sunucuya bildirilir
-            const kabul = confirm(`${p.ad} invites you to a party. Accept?`);
+            const kabul = !arayuz?.partiEngelliMi() && confirm(`${p.ad} invites you to a party. Accept?`); // Command > Party > Block party: davetler otomatik reddedilir
             sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul));
             hud.mesaj(kabul ? `You accepted ${p.ad}'s party invitation.` : 'You declined the party invitation.', 'sistem');
           }

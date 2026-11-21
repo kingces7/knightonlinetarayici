@@ -1,6 +1,7 @@
 // Ses: karakter/canavar sesleri, adım sesleri ve bölge müziği (araclar/oyun/ses.ts → /ses/ses.json ve .ogg dosyaları).
 // Tarayıcılar kullanıcı etkileşiminden önce ses çalmaya izin vermez; ilk tıklama/tuşta etkinleşir. M tuşu sesi kapatır/açar.
 import * as THREE from 'three';
+import { testOrtami } from './testOrtami';
 
 interface ModelSesi { yuru: string | null; saldir: string[]; darbe: string[]; olum: string | null }
 interface SesVerisi { model: Record<string, ModelSesi>; adim: Record<string, { yuru: string[]; kos: string[] }>; muzik: Record<string, string> }
@@ -84,7 +85,7 @@ export class Ses {
 
   /** Bölge müziği (Snd/<bölge>_<ad>.ogg), döngülü ve kısık. */
   muzikCal(bolge: number): void {
-    const d = this.veri?.muzik[String(bolge)]; if (!d || this.muzik) return;
+    const d = this.veri?.muzik[String(bolge)]; if (!d || this.muzik || testOrtami()) return;
     this.muzik = new Audio(`/ses/${d}`); this.muzik.loop = true; this.muzik.volume = 0.22; this.muzik.muted = this.sessiz;
     void this.muzik.play().catch(() => { /* ilk etkileşimde başlar */ });
   }

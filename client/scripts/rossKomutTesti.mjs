@@ -1,0 +1,22 @@
+﻿// Geliştirme aracı (ross): Command (H) penceresinde klavye gezintisini ve alt menüleri dener. Edge CDP 9333.
+import { chromium } from 'playwright-core';
+const klasor = process.argv[2];
+const t = await chromium.connectOverCDP('http://127.0.0.1:9333');
+const s = await (t.contexts()[0] ?? await t.newContext()).newPage();
+const h = []; s.on('pageerror', (e) => h.push(e.message));
+await s.setViewportSize({ width: 1600, height: 900 });
+await s.goto('http://localhost:5173/?giris=0');
+await s.waitForFunction(() => window.ke?.arayuz?.(), null, { timeout: 120000 }); await s.waitForTimeout(3000);
+const d = () => s.evaluate(() => { const a = window.ke.arayuz(); const c = a.cmd; return { ust: c.ust, alt: c.alt, odak: c.odak, altListe: c.altListe.map((x) => x[0]) }; });
+const r = {};
+await s.keyboard.press('KeyH'); await s.waitForTimeout(800); r.ac = await d();
+await s.screenshot({ path: `${klasor}/c1.png`, clip: { x: 1200, y: 40, width: 400, height: 640 } });
+await s.keyboard.press('ArrowDown'); r.trade = await d();
+await s.keyboard.press('Tab'); await s.keyboard.press('ArrowDown'); r.altTab = await d();
+await s.screenshot({ path: `${klasor}/c2.png`, clip: { x: 1200, y: 40, width: 400, height: 640 } });
+await s.keyboard.press('Enter'); await s.waitForTimeout(300);
+await s.keyboard.press('Tab'); await s.keyboard.press('ArrowDown'); r.party = await d();
+await s.keyboard.press('Tab'); await s.keyboard.press('ArrowDown'); await s.keyboard.press('ArrowDown'); await s.keyboard.press('Enter'); await s.waitForTimeout(300);
+r.bilgi = await s.evaluate(() => (window.ke.arayuz().bilgiListe?.kanallar?.get('bilgi')?.el.innerText ?? '').split('\n').slice(-3));
+await s.screenshot({ path: `${klasor}/c3.png`, clip: { x: 1200, y: 40, width: 400, height: 640 } });
+console.log(JSON.stringify({ h, r })); await s.close(); await t.close();

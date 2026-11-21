@@ -354,18 +354,55 @@ export class DigerOyuncu extends Varlik {
     this.grup.add(this.model.kok);
     this.model.oynat('bekle');
   }
+  /** Saldırı/skill/darbe animasyonu sürerken (sn) hareket ve bekleme animasyonları üstüne yazmaz. */
+  animKilidi = 0;
+  /** Sağ elindeki silahın türü (skill animasyonunun silaha göre seçimi için; sunucudaki giyili yuvadan). */
+  silahTipi = 0;
+  private hareketEdiyor(): boolean { return (!!this.agHedef && this.agHiz > 0) || (this.suruyor && this.agHiz > 0 && performance.now() / 1000 - this.sonPaketSn < 1.5); }
+  /** Temel saldırı (WIZ_ATTACK): hedefe döner, silahına göre saldırı animasyonunu oynar (yürürken yalnız üst gövde, orijinaldeki gibi). */
+  saldiriOynat(hedef?: THREE.Vector2): void {
+    if (!this.model || this.olu) return;
+    if (hedef) this.bak(hedef);
+    if (this.hareketEdiyor()) { this.model.ustSaldiri(); return; }
+    this.animKilidi = this.model.oynat(Math.random() < 0.5 ? 'saldir0' : 'saldir1', false, 0.08);
+  }
+  /** Vurulunca darbe animasyonu (orijinal PSA_STRUCK: yürürken yalnız üst gövde). */
+  darbeOynat(): void {
+    if (!this.model || this.olu) return;
+    if (this.hareketEdiyor()) { this.model.darbeOynat(true); return; }
+    this.animKilidi = this.model.oynatRastgele('darbe', 3, false, 0.05);
+  }
+  /** Skill animasyonu (numara skill tablosundan; yay için 26). Süreyi (sn) döndürür; yürürken yalnız üst gövde. */
+  beceriAnimOynat(animNo: number | undefined, yay = false): number {
+    if (!this.model || this.olu) return 0;
+    if (this.hareketEdiyor()) { this.model.ustSaldiri(animNo); return 0; }
+    const sure = this.model.beceriOynat(animNo, yay);
+    this.animKilidi = Math.max(this.animKilidi, sure);
+    return sure;
+  }
+  olumOynat(): void {
+    this.can = 0; this.agHedef = null; this.suruyor = false; this.animKilidi = 0;
+    this.model?.oynatRastgele('olum', 3, false, 0.1);
+  }
+  /** Yeniden doğuş (USER_INOUT tür 3): ölü poz bırakılır, tam canla ayağa kalkar. */
+  canlan(): void {
+    this.can = this.enCok = Math.max(1, this.enCok); this.agHedef = null; this.suruyor = false; this.animKilidi = 0;
+    this.model?.oynat('bekle', true, 0.1);
+  }
   guncelle(dt: number): void {
     this.model?.guncelle(dt);
+    if (this.olu) return; // ölü: ölüm animasyonu son karede kalır (eskiden hemen ayağa kalkıyordu)
+    const kilit = this.animKilidi > 0; if (kilit) this.animKilidi -= dt;
     const hareketAnimi = this.agHiz > 3.5 ? 'kos' : 'yuru';
     if (this.agHedef && this.agHiz > 0) {
       const bitti = this.yuru(this.agHedef, this.agHiz * dt);
-      this.model?.oynat(hareketAnimi);
-      if (bitti) { this.agHedef = null; if (!this.suruyor) this.model?.oynat('bekle'); }
+      if (!kilit) this.model?.oynat(hareketAnimi);
+      if (bitti) { this.agHedef = null; if (!this.suruyor && !kilit) this.model?.oynat('bekle'); }
     } else if (this.suruyor && this.agHiz > 0 && performance.now() / 1000 - this.sonPaketSn < 1.5) {
       // varış noktasına ulaştı ama oyuncu hâlâ yürüyor (bir sonraki saniyelik paket gecikti): aynı yönde devam
       this.hareketEt(this.yonV.clone().multiplyScalar(this.agHiz * dt));
-      this.model?.oynat(hareketAnimi);
-    } else if (this.model?.aktifAd !== 'bekle') this.model?.oynat('bekle');
+      if (!kilit) this.model?.oynat(hareketAnimi);
+    } else if (!kilit && this.model?.aktifAd !== 'bekle') this.model?.oynat('bekle');
   }
 }
 
@@ -581,12 +618,14 @@ export class Oyuncu extends Varlik {
 }
 
 // ---------------------------------------------------------------- Ganimet kutusu
+/** Orijinal client (PlayerBase.h): ceset (ve içindeki ganimet) TIME_CORPSE_REMAIN = 90 sn kalır; son TIME_CORPSE_REMOVE = 10 sn'de yavaşça (saydamlaşarak) kaybolur. Sunucu ganimeti kendisi silmez. */
+export const KUTU_KALMA_SURESI = 90, KUTU_SOLMA_SURESI = 10;
 export class GanimetKutusu {
   readonly grup = new THREE.Group();
   readonly konum: THREE.Vector2;
   altin: number;
   esyalar: EsyaTanimi[];
-  omur = 60;
+  omur = KUTU_KALMA_SURESI;
   /** Sunucu modu: sunucudaki torba numarası (0 = yerel kutu), eşyaların kutudaki sunucu yuvaları (esyalar ile aynı sırada) ve Coin'ın yuvası. İçerik 0x24 cevabıyla dolar. */
   /** Kutuyu bırakan (ölü) canavar: ölü canavarın üstüne tıklamak da kutuyu açar. */
   sahip: Canavar | null = null;
@@ -633,6 +672,10 @@ export class GanimetKutusu {
   guncelle(dt: number, arazi: Arazi): void {
     this.zaman += dt; this.omur -= dt;
     this.grup.position.set(this.konum.x, arazi.yukseklikAl(this.konum.x, this.konum.y), -this.konum.y); // yerde durur (orijinalde kutu dönmez/zıplamaz)
+    if (this.omur < KUTU_SOLMA_SURESI) { // orijinal: son 10 sn saydamlaşarak kaybolur
+      const a = Math.max(0, this.omur / KUTU_SOLMA_SURESI);
+      this.grup.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && me !== this.secimKutusu) { const m = me.material as THREE.Material; m.transparent = true; m.opacity = a; } });
+    }
   }
   get bos(): boolean { return this.altin <= 0 && this.esyalar.length === 0; }
 }

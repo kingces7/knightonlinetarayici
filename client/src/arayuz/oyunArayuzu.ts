@@ -324,6 +324,7 @@ export class OyunArayuzu {
       void p.el.offsetWidth; // başlangıç konumu işlensin, sonra kayarak gelsin
       p.el.classList.remove('kapali');
     } else {
+      if (ad === 'envanter' && this.tamirModu) this.tamirModuDegistir(false); // envanter (X) kapanınca tamir modu da biter
       this.acik.delete(ad); p.el.classList.add('kapali');
       setTimeout(() => { if (!this.acik.has(ad)) p.el.style.display = 'none'; }, 300);
     }
@@ -344,6 +345,7 @@ export class OyunArayuzu {
 
   /** Kısayol tuşlarını işler; işlendiyse true. */
   tus(kod: string): boolean {
+    if (this.genel.acik('re_el_cmdlist') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(kod) && this.komutTusu(kod)) return true; // Command açıkken klavye gezintisi
     if (kod === 'KeyN') { this.yamaNotlari ??= new YamaNotlari(this.b.kok); this.yamaNotlari.degistir(); return true; }
     if (kod === 'Escape' && this.yamaNotlari?.acik) { this.yamaNotlari.kapat(); return true; }
     if (kod === 'KeyU') {
@@ -368,6 +370,7 @@ export class OyunArayuzu {
     if (rakam) { this.cubukKullan(Number(rakam[1]) - 1); return true; }
     const genelTus = GENEL_TUSLAR[kod]; if (genelTus) { void this.genel.degistir(genelTus); return true; }
     if (kod === 'Escape' && this.magazaYeni?.acik) { this.magazaYeni.kapat(); return true; }
+    if (kod === 'Escape' && this.tamirModu) { this.tamirModuDegistir(false); this.ac('envanter', false); return true; } // tamir modundan çık: imleç normale döner
     if (kod === 'Escape' && this.isinlanma?.acik) { this.isinlanma.kapat(); return true; }
     if (kod === 'Escape' && this.diyalog?.acik) { this.diyalog.kapat(); return true; }
     if (kod === 'Escape' && this.genel.enUsttekiniKapat()) return true;
@@ -528,7 +531,7 @@ export class OyunArayuzu {
   // ---------------------------------------------------------------- banka (re_el_warehouse)
   /** Bankayı açar: üstte depo sayfası (6×4), altta çanta; yuvaya tıklayınca eşya öbür tarafa geçer. */
   depoAc(): void {
-    this.npcPencereAcilis = performance.now();
+    this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     this.depoSayfa = 0; this.depoImza = ''; this.ac('depo', true);
     // Sağ kenara boşluksuz yaslanır (mağaza gibi), üstten 10 px; görev çubuğunun üstünde kalacak şekilde ölçeklenir.
     const p = this.pencereler.depo; p.olcekAyarla(1);
@@ -671,7 +674,7 @@ export class OyunArayuzu {
   private diyalog: DiyalogPenceresi | null = null;
   /** NPC diyalog menüsü (sunucudan gelen SelectMsg): pencere ilk kullanımda yüklenir. */
   diyalogGoster(npcAdi: string, konusmaNo: number, dugmeler: number[]): void {
-    this.npcPencereAcilis = performance.now();
+    this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     if (!this.diyalog) {
       void DiyalogPenceresi.olustur({ sec: (i) => this.b.diyalogSec?.(i), kapandi: () => this.b.diyalogKapandi?.(), olcek: () => arayuzOlcegi(), oyuncuAdi: () => this.b.oyuncu.ad }, this.b.kok).then((d) => { this.diyalog = d; d.goster(npcAdi, konusmaNo, dugmeler); });
       return;
@@ -680,7 +683,7 @@ export class OyunArayuzu {
   }
   /** Hazır metinle diyalog (görev NPC konuşması): düğmelerin her biri kendi işlevini çalıştırır. `konusmaNo` Quest_Talk numarası. */
   diyalogMetinle(npcAdi: string, konusmaNo: number, dugmeler: { metinNo: number; sec: () => void }[]): void {
-    this.npcPencereAcilis = performance.now();
+    this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     const ac = (d: DiyalogPenceresi) => d.gosterMetin(npcAdi, d.konusmaMetni(konusmaNo), dugmeler.map((x) => ({ yazi: d.dugmeMetni(x.metinNo), sec: x.sec })));
     if (this.diyalog) { ac(this.diyalog); return; }
     void DiyalogPenceresi.olustur({ sec: (i) => this.b.diyalogSec?.(i), kapandi: () => this.b.diyalogKapandi?.(), olcek: () => arayuzOlcegi(), oyuncuAdi: () => this.b.oyuncu.ad }, this.b.kok).then((d) => { this.diyalog = d; ac(d); });
@@ -690,7 +693,7 @@ export class OyunArayuzu {
    * `pasif` seçenek gri görünür ve tıklanmaz.
    */
   diyalogDuz(npcAdi: string, konusma: string, dugmeler: DuzSecenek[]): void {
-    this.npcPencereAcilis = performance.now();
+    this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     this.isinlanma?.kapat();
     const ac = (d: DiyalogPenceresi) => d.gosterMetin(npcAdi, konusma, dugmeler);
     if (this.diyalog) { ac(this.diyalog); return; }
@@ -701,7 +704,7 @@ export class OyunArayuzu {
   /** Işınlanma kapısı listesi: oyunun kendi Zone List penceresi (El Morad için re_el_warp, Karus için re_ka_warp). */
   private isinlanma: IsinlanmaPenceresi | null = null; private isinlanmaUlus = 0;
   isinlanmaListesi(satirlar: KapiSatiri[]): void {
-    this.npcPencereAcilis = performance.now();
+    this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     this.diyalog?.sessizKapat();
     const ulus = Math.floor(this.b.oyuncu.sinif / 100) === 1 ? 1 : 2;
     if (this.isinlanma && this.isinlanmaUlus === ulus) { this.isinlanma.goster(satirlar); return; }
@@ -717,6 +720,10 @@ export class OyunArayuzu {
       for (const e of p.bul(`base_choice${i}`)) { e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.addEventListener('click', () => { this.partiSecili = i; const u = this.b.parti?.().uyeler[i]; if (u) this.b.partiSec?.(u.id); this.partiCiz(p); }); }
       for (const id of [`btn_up_${i}`, `btn_down_${i}`, `btn_commander_zoom_${i}`]) p.goster(id, false); // sıra değiştirme okları bu sürümde yok
     }
+    // Her üye satırında beş can çubuğu üst üste durur (normal + zehir/yavaşlama/ölümsüz/kalıcı hasar katmanları); hepsi açıkken üstteki koyu katman asıl can çubuğunu örtüyordu.
+    // Yalnız normal çubuk (progress_hp_N) gösterilir. Başlıktaki varsayılan "999" (str_Count) ne olduğu belirsiz bir sayaç: gizli.
+    for (let i = 0; i < 8; i++) for (const k of ['lasting', 'drop', 'slow', 'undead']) p.gizle(`progress_hp_${i}_${k}`);
+    p.gizle('str_Count');
     const sec = () => this.b.parti?.().uyeler[this.partiSecili];
     p.tikla.set('btn_out', () => { const u = sec(), pt = this.b.parti?.(); if (u && pt) { if (u.id === pt.benimId && pt.uyeler[0]?.id === pt.benimId && pt.uyeler.length > 1) this.b.partiDagit?.(); else this.b.partiAyril?.(u.id); } this.partiSecili = -1; });
     p.tikla.set('btn_chief', () => { const u = sec(); if (u) this.b.partiLider?.(u.id); this.partiSecili = -1; });
@@ -784,10 +791,17 @@ export class OyunArayuzu {
     this.tamirModu = ac; this.sonEnvanterImza = ''; this.b.ipucuGizle();
     document.body.classList.toggle('tamir-modu', ac);
     const d = this.pencereler.magaza.bul('btn_ok1')[0]; if (d) d.style.filter = ac ? 'brightness(1.6) sepia(1) hue-rotate(60deg)' : '';
-    if (ac) this.b.mesaj('Repair mode: click an item to repair it.');
+    if (ac) this.b.mesaj('Repair mode: right-click an item to repair it. Press Esc or close the window to stop.');
   }
+  /** Tamirci NPC diyaloğunda "I want to repair": envanter açılır, imleç çekiç olur; sağ tıkla tamir, Esc/X ile çıkış. */
+  tamirBaslat(): void {
+    this.npcPencereAcilis = performance.now(); this.diyalogKapat(); this.ac('envanter', true); this.tamirModuDegistir(true);
+  }
+  tamirModuAcikMi(): boolean { return this.tamirModu; }
+  /** Başka bir NPC penceresi/diyaloğu açılınca tamir ekranı kapanır (imleç eski haline döner). */
+  private tamirModuKapat(): void { if (!this.tamirModu) return; this.tamirModuDegistir(false); this.ac('envanter', false); }
   magazaAc(npcAdi: string, sayfalar: EsyaTanimi[][]): void {
-    this.npcPencereAcilis = performance.now();
+    this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     // Mağaza + envanter tek "Store" penceresi (magazaPenceresi.ts); eski ayrı mağaza/envanter pencereleri kullanılmaz.
     this.magazaAdi = npcAdi; this.magazaSayfalar = sayfalar;
     this.ac('envanter', false);
@@ -1368,35 +1382,108 @@ export class OyunArayuzu {
    * Command penceresi (referans oyunun komut listesi): üstte sohbet komutları, altta eylemler. Tek tık seçer, çift tık çalıştırır.
    * Town → Moradon şehir noktası (305, 342). Greeting/Provoke → oyuncu animasyonu. Exit → çıkış menüsü.
    */
-  private komutListesi(p: UiPencere): void {
-    const UST = ['Private', 'Trade', 'Party', 'Clan', 'Knights', 'Guardian Monster', 'King', 'GM'];
-    const ALT: [string, () => void][] = [
-      ['PM', () => this.sohbetKomutu('/private ')],
-      ['Town', () => this.b.sehreDon()],
-      ['Exit', () => { void this.genel.ac('re_exitmenu'); }],
-      ['Greeting', () => this.b.emote(104)], ['Greeting2', () => this.b.emote(105)], ['Greeting3', () => this.b.emote(106)],
-      ['Provoke', () => this.b.emote(107)], ['Provoke2', () => this.b.emote(108)], ['Provoke3', () => this.b.emote(109)],
-      ['Save', () => this.b.mesaj('Your character is saved automatically on the server.')],
-      ['Recommend', () => this.b.mesaj('Recommend is not available yet.')],
-      ['Individual_Battle', () => this.b.mesaj('Individual battle is not available yet.')],
+  // Command penceresi durumu: hangi üst satır seçili, hangi bölge (üst/alt liste) etkin, alt liste ve satır öğeleri.
+  private cmd = { ust: 0, alt: 0, odak: 'ust' as 'ust' | 'alt', pencere: null as UiPencere | null, ustSatir: [] as HTMLElement[], altSatir: [] as HTMLElement[], altListe: [] as [string, () => void][], cerceve: null as HTMLElement | null, yenile: null as (() => void) | null, cerceveGoster: null as (() => void) | null };
+  private takasEngelli = false; private partiEngelli = false;
+  /** Gelen parti davetleri engelli mi (Command > Party > Block party). main.ts davet gelince sorar. */
+  partiEngelliMi(): boolean { return this.partiEngelli; }
+  private yok(): void { this.b.mesaj('This feature is not available yet.'); }
+
+  /** Üst sekmeye göre alt menü. Trade / Party / Clan özel menülere sahiptir; diğerleri (Private, Knights…) genel komut listesini gösterir. */
+  private komutAltMenusu(ust: string): [string, () => void][] {
+    const b = this.b;
+    if (ust === 'Trade') return [
+      ['Trade', () => this.yok()], // takas protokolü (WIZ_EXCHANGE) client'ta yok: sunucu/protokol işi
+      ['Block Trade', () => { this.takasEngelli = true; b.mesaj('Trade requests are now blocked.'); }],
+      ['Allow Trade', () => { this.takasEngelli = false; b.mesaj('Trade requests are now allowed.'); }],
+      ['Merchant', () => this.yok()], // pazar kurma (WIZ_MERCHANT) client'ta yok
     ];
-    const doldur = (kap: HTMLElement | undefined, satirlar: [string, () => void][], renk: string, varsayilan = 0) => {
-      if (!kap) return;
-      kap.replaceChildren();
-      Object.assign(kap.style, { overflowY: 'auto', overflowX: 'hidden', pointerEvents: 'auto', scrollbarWidth: 'none' });
-      let secili: HTMLElement | null = null;
-      for (const [ad, calistir] of satirlar) {
-        const s = document.createElement('div'); s.textContent = ad;
-        Object.assign(s.style, { color: renk, font: '600 14px Segoe UI, Tahoma, sans-serif', height: '20px', lineHeight: '20px', paddingLeft: '3px', cursor: 'pointer', border: '1px solid transparent', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap', boxSizing: 'border-box' });
-        s.addEventListener('click', () => { if (secili) secili.style.borderColor = 'transparent'; secili = s; s.style.borderColor = '#31e05a'; });
-        s.addEventListener('dblclick', calistir);
-        s.addEventListener('pointerdown', (e) => e.stopPropagation());
-        kap.appendChild(s);
-        if (satirlar[varsayilan]?.[0] === ad) { secili = s; s.style.borderColor = '#31e05a'; } // pencere açıldığında yeşil seçim çerçevesi hazır durur (orijinal görünüm)
-      }
+    if (ust === 'Party') return [
+      ['Party', () => b.partiDavet()],
+      ['Quit party', () => { const pt = b.parti?.(); if (!pt || pt.uyeler.length < 2) { b.mesaj('You are not in a party.'); return; } b.partiAyril?.(pt.benimId); }],
+      ['Seeking party', () => b.mesaj('Not available yet.')], // içeriği ces ile konuşulacak (YAPILACAKLAR)
+      ['Block party', () => { this.partiEngelli = true; b.mesaj('Party invitations are now blocked.'); }],
+      ['Allow party', () => { this.partiEngelli = false; b.mesaj('Party invitations are now allowed.'); }],
+    ];
+    if (ust === 'Clan') return [
+      ['Join clan', () => this.yok()], // klan protokolü (WIZ_KNIGHTS_PROCESS) client'ta yok
+      ['Quit clan', () => this.yok()],
+      ['Ban from clan', () => b.mesaj('Only the clan leader or assistant can ban members.')], // klan sistemi gelince rol denetimi: Member kimseyi alamaz/atamaz
+    ];
+    return [
+      ['PM', () => this.sohbetKomutu('/private ')],
+      ['Town', () => b.sehreDon()],
+      ['Exit', () => { void this.genel.ac('re_exitmenu'); }],
+      ['Greeting', () => b.emote(104)], ['Greeting2', () => b.emote(105)], ['Greeting3', () => b.emote(106)],
+      ['Provoke', () => b.emote(107)], ['Provoke2', () => b.emote(108)], ['Provoke3', () => b.emote(109)],
+      ['Save', () => b.mesaj('Your character is saved automatically on the server.')],
+      ['Recommend', () => b.mesaj('Recommend is not available yet.')],
+      ['Individual_Battle', () => b.mesaj('Individual battle is not available yet.')],
+    ];
+  }
+
+  private static readonly KOMUT_UST = ['Private', 'Trade', 'Party', 'Clan', 'Knights', 'Guardian Monster', 'King', 'GM'];
+  private komutListesi(p: UiPencere): void {
+    const UST = OyunArayuzu.KOMUT_UST, c = this.cmd;
+    Object.assign(c, { ust: 0, alt: 0, odak: 'ust', pencere: p, ustSatir: [], altSatir: [] });
+    const ustKap = p.alan('list_curtailment'), altKap = p.alan('list_content');
+    const hazirla = (kap: HTMLElement | undefined) => { if (kap) { kap.replaceChildren(); Object.assign(kap.style, { overflowY: 'auto', overflowX: 'hidden', pointerEvents: 'auto', scrollbarWidth: 'none' }); } };
+    hazirla(ustKap); hazirla(altKap);
+    const satir = (ad: string, renk: string): HTMLElement => {
+      const s = document.createElement('div'); s.textContent = ad;
+      Object.assign(s.style, { color: renk, font: '600 14px Segoe UI, Tahoma, sans-serif', height: '20px', lineHeight: '20px', paddingLeft: '3px', cursor: 'pointer', border: '1px solid transparent', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap', boxSizing: 'border-box' });
+      s.addEventListener('pointerdown', (e) => e.stopPropagation()); return s;
     };
-    doldur(p.alan('list_curtailment'), UST.map((ad): [string, () => void] => [ad, () => this.sohbetKomutu('/' + ad.toLowerCase().replace(/ /g, '') + ' ')]), '#f5e800', 0);
-    doldur(p.alan('list_content'), ALT, '#ffffff', 0); // üstte Private, altta PM seçili başlar (kullanıcı isteği)
+    // Sarı çerçeve: etkin bölgeyi (üst liste ya da alt liste) tamamen çevreler; Tab ile öbürüne geçer
+    c.cerceve?.remove();
+    const cer = c.cerceve = document.createElement('div');
+    Object.assign(cer.style, { position: 'absolute', border: '2px solid #f5e800', boxSizing: 'border-box', pointerEvents: 'none', zIndex: '5', borderRadius: '2px', boxShadow: '0 0 4px #f5e80088' });
+    p.el.appendChild(cer);
+    const vurgula = () => {
+      c.ustSatir.forEach((e, i) => { e.style.borderColor = i === c.ust ? '#31e05a' : 'transparent'; });
+      c.altSatir.forEach((e, i) => { e.style.borderColor = i === c.alt ? '#31e05a' : 'transparent'; });
+      c.altSatir[c.alt]?.scrollIntoView({ block: 'nearest' }); c.ustSatir[c.ust]?.scrollIntoView({ block: 'nearest' });
+      const kap = c.odak === 'ust' ? ustKap : altKap; if (!kap) return;
+      Object.assign(cer.style, { left: `${(parseFloat(kap.style.left) || 0) - 3}px`, top: `${(parseFloat(kap.style.top) || 0) - 3}px`, width: `${(parseFloat(kap.style.width) || kap.offsetWidth) + 6}px`, height: `${(parseFloat(kap.style.height) || kap.offsetHeight) + 6}px` });
+    };
+    const altYenile = () => {
+      c.altListe = this.komutAltMenusu(UST[c.ust]); c.alt = 0; c.altSatir = [];
+      altKap?.replaceChildren();
+      c.altListe.forEach(([ad, calistir], i) => {
+        const s = satir(ad, '#ffffff');
+        s.addEventListener('click', () => { c.alt = i; c.odak = 'alt'; vurgula(); });
+        s.addEventListener('dblclick', calistir);
+        altKap?.appendChild(s); c.altSatir.push(s);
+      });
+      vurgula();
+    };
+    UST.forEach((ad, i) => {
+      const s = satir(ad, '#f5e800');
+      s.addEventListener('click', () => { c.ust = i; c.odak = 'ust'; altYenile(); });
+      s.addEventListener('dblclick', () => this.komutUstCalistir(ad));
+      ustKap?.appendChild(s); c.ustSatir.push(s);
+    });
+    c.yenile = altYenile; c.cerceveGoster = vurgula;
+    altYenile();
+  }
+  /** Üst sekmede Enter / çift tık: Trade, Party, Clan alt menüye geçer; öbürleri sohbet satırına ön ek yazar. */
+  private komutUstCalistir(ad: string): void {
+    if (ad === 'Trade' || ad === 'Party' || ad === 'Clan') { this.komutTusu('Tab'); return; }
+    this.sohbetKomutu('/' + ad.toLowerCase().replace(/ /g, '') + ' ');
+  }
+  /** Command açıkken klavye: oklar üst/alt listede gezer, Tab bölge değiştirir, Enter çalıştırır. İşlendiyse true. */
+  private komutTusu(kod: string): boolean {
+    const c = this.cmd;
+    if (!c.pencere || !c.yenile || !c.cerceveGoster) return false;
+    const UST = OyunArayuzu.KOMUT_UST;
+    if (kod === 'Tab') { c.odak = c.odak === 'ust' ? 'alt' : 'ust'; c.cerceveGoster(); return true; }
+    if (kod === 'Enter') { if (c.odak === 'alt') c.altListe[c.alt]?.[1](); else this.komutUstCalistir(UST[c.ust]); return true; }
+    const yon = kod === 'ArrowUp' || kod === 'ArrowLeft' ? -1 : kod === 'ArrowDown' || kod === 'ArrowRight' ? 1 : 0;
+    if (!yon) return false;
+    if (c.odak === 'ust') { c.ust = (c.ust + yon + UST.length) % UST.length; c.yenile(); }
+    else if (kod === 'ArrowUp' || kod === 'ArrowDown') { c.alt = (c.alt + yon + c.altListe.length) % c.altListe.length; c.cerceveGoster(); }
+    else return false;
+    return true;
   }
   /** Komut listesinden sohbet girişine ön ek yazar ve odaklar. */
   private sohbetKomutu(onEk: string): void { const g = this.sohbetGiris; if (!g) return; g.value = onEk; g.focus(); }
@@ -1723,7 +1810,7 @@ export class OyunArayuzu {
       el.onmouseleave = () => this.b.ipucuGizle();
       el.onclick = this.tamirModu && e ? () => this.b.tamirEt?.(konum) : null;
       // SAĞ tık: giy / çıkar (mağaza açıkken çanta eşyası satılır). SOL tuşla sürükle-bırak: yuvalar arası taşı / yer değiştir.
-      el.oncontextmenu = (ev) => { ev.preventDefault(); if (sagTik) { this.b.ipucuGizle(); sagTik(); } };
+      el.oncontextmenu = (ev) => { ev.preventDefault(); if (this.tamirModu) { if (e) this.b.tamirEt?.(konum); return; } if (sagTik) { this.b.ipucuGizle(); sagTik(); } }; // tamir modunda sağ tık: tamir (giyme/çıkarma değil)
       el.draggable = false; // sürükleme fare olaylarıyla (envanterSurukleKur) yapılır
     };
     // Mağaza açıkken çanta eşyasına tıklamak onu NPC'ye satar; değilse kuşanır
