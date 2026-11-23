@@ -96,7 +96,7 @@ export class EfektYoneticisi {
       if (o.azami !== null && o.t >= o.azami + SONME) { for (const s of o.parcalar) s.bitti = true; }
       let canli = false;
       for (const s of o.parcalar) { if (!s.bitti) { this.parcaGuncelle(o, s, dt); if (!s.bitti) canli = true; } }
-      if (!canli) { o.grup.removeFromParent(); for (const s of o.parcalar) { for (const t of s.taneler) t.mat.dispose(); s.mats?.forEach((m) => m.dispose()); } this.aktif.splice(i, 1); }
+      if (!canli) { o.grup.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh) me.geometry.dispose(); }); /* halka (PlaneGeometry) ve şerit (BufferGeometry) efektlerinin kendi geometrisi: her oynatımda yeni üretiliyordu (bold, GPU sızıntısı); Sprite'ların ortak geometrisi Mesh değildir, dokunulmaz */ o.grup.removeFromParent(); for (const s of o.parcalar) { for (const t of s.taneler) t.mat.dispose(); s.mats?.forEach((m) => m.dispose()); } this.aktif.splice(i, 1); }
     }
   }
 
@@ -130,7 +130,7 @@ export class EfektYoneticisi {
     // Tahta (billboard) ve zemin tahtası: tek parça, ömür boyunca görünür; solma giriş/çıkış
     const toplam = p.solmaGiris + omur + p.solmaCikis;
     const bitisT = Math.min(toplam, p.solmaGiris + Math.min(omur, Math.max(o.sure, 0.3)) + p.solmaCikis);
-    if (t >= bitisT) { s.mesh?.removeFromParent(); s.bitti = true; return; }
+    if (t >= bitisT) { s.mesh?.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh) me.geometry.dispose(); }); /* parçanın kendi geometrisi (halka PlaneGeometry / şerit BufferGeometry); grup temizliğinden önce çıkarıldığı için burada boşaltılır (bold) */ s.mesh?.removeFromParent(); s.bitti = true; return; }
     let alfa = son;
     if (p.solmaGiris > 0 && t < p.solmaGiris) alfa = t / p.solmaGiris * son;
     const kalan = bitisT - t;
@@ -148,7 +148,7 @@ export class EfektYoneticisi {
       (s.mesh as THREE.Group).children.forEach((c, n) => { c.position.copy(konum); c.scale.set(bx, by, 1); const m = s.mats![n]; m.map = s.dokular[kare] ?? null; m.opacity = alfa; m.rotation = (p.donusHizi[0] ?? 0) * t; m.needsUpdate = true; });
     } else if (p.tur === 4) {
       if (!s.mesh) {
-        const m = new THREE.MeshBasicMaterial({ map: s.dokular[0] ?? null, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        const m = new THREE.MeshBasicMaterial({ map: s.dokular[0] ?? null, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
         const ek = p.kaynakKarisim === 5 && p.hedefKarisim === 2 || p.kaynakKarisim === 2 && p.hedefKarisim === 2; if (ek) m.blending = THREE.AdditiveBlending;
         const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); g.rotation.x = -Math.PI / 2; g.renderOrder = 2; s.mesh = g; o.grup.add(g);
       }
@@ -162,7 +162,7 @@ export class EfektYoneticisi {
           const g = new THREE.BufferGeometry();
           const konum = new Float32Array(mm.konum.length); for (let n = 0; n < mm.konum.length; n += 3) { konum[n] = mm.konum[n]; konum[n + 1] = mm.konum[n + 1]; konum[n + 2] = -mm.konum[n + 2]; } // z yansıması
           g.setAttribute('position', new THREE.BufferAttribute(konum, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(mm.uv), 2)); g.setIndex(mm.indeks);
-          const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+          const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
           const ek = p.kaynakKarisim === 5 && p.hedefKarisim === 2 || p.kaynakKarisim === 2 && p.hedefKarisim === 2;
           if (ek) m.blending = THREE.AdditiveBlending;
           else if (!(p.kaynakKarisim === 5 && p.hedefKarisim === 6) && D3D_KARISIM[p.kaynakKarisim] !== undefined && D3D_KARISIM[p.hedefKarisim] !== undefined) { m.blending = THREE.CustomBlending; m.blendSrc = D3D_KARISIM[p.kaynakKarisim] as unknown as THREE.BlendingSrcFactor; m.blendDst = D3D_KARISIM[p.hedefKarisim]; }

@@ -92,9 +92,10 @@ export class SecimEkrani {
   }
 
   private yerlestir(): void {
-    const o = Math.min(innerWidth / W, innerHeight / H);
-    this.sahne.style.scale = String(o);
-    this.sahne.style.left = `${(innerWidth - W * o) / 2}px`; this.sahne.style.top = `${(innerHeight - H * o) / 2}px`;
+    // Arayüz katmanı pencerenin tamamı; orijinal 1024×768 tasarım, pencereye sığacak biçimde (en küçük oran) ölçeklenip ortalanır
+    this.sahne.style.width = `${innerWidth}px`; this.sahne.style.height = `${innerHeight}px`; this.sahne.style.scale = '1'; this.sahne.style.left = '0'; this.sahne.style.top = '0';
+    const u = Math.min(innerWidth / 1024, innerHeight / 768);
+    Object.assign(this.uiKatman.style, { transform: `scale(${u})`, left: `${(innerWidth - 1024 * u) / 2}px`, top: `${(innerHeight - 768 * u) / 2}px` });
     this.gs?.boyutla(innerWidth, innerHeight); // tuval pencerenin tamamı (oran farklıysa kırpma/şerit yok; görüş açısı girisSahnesi'nde oranla ayarlanır)
   }
 

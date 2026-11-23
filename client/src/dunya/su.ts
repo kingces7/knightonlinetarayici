@@ -66,8 +66,8 @@ export class Su {
     const doku = (yol: string): THREE.Texture => { const t = yukleyici.load(`${klasor}/${yol}`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t; };
     const dalga = doku(v.dalga);
     const kostikler = Array.from({ length: v.kostik }, (_, i) => doku(`su/caust${String(i).padStart(2, '0')}.png`));
-    const taban = new THREE.MeshBasicMaterial({ map: dalga, color: 0x8fb4c8, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: false });
-    const kostikM = new THREE.MeshBasicMaterial({ map: kostikler[0] ?? null, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: false });
+    const taban = new THREE.MeshBasicMaterial({ map: dalga, color: 0x8fb4c8, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: false, forceSinglePass: true }); // tek geçiş: iki geçişte three.js her karede gölgelendiriciyi yeniden hesaplıyordu
+    const kostikM = new THREE.MeshBasicMaterial({ map: kostikler[0] ?? null, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: false, forceSinglePass: true });
     uzaktaSol(kostikM); // yalnız toplamalı kostik katmanı uzakta solar; ana su sönmez (uzaktaki su sisle karışır: sis rengi + 150-600 m)
     const grup = new THREE.Group(); grup.name = 'su';
     for (const r0 of v.nehirler) {

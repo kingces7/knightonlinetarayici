@@ -1,4 +1,5 @@
 // KnightEmpire — tarayıcı istemcisi giriş noktası (tek oyunculu mod).
+import { davetGoster } from './arayuz/davetPenceresi';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
@@ -393,7 +394,7 @@ async function basla(): Promise<void> {
   type Kural = NonNullable<typeof kurallar>['beceri'][string];
   let alanHedefi: { no: number; v: Kural } | null = null;
   let alanBasildi = false; const alanNoktasi = new THREE.Vector2();
-  const alanHalka = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 96), new THREE.MeshBasicMaterial({ color: 0x8fd6e6, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthTest: false }));
+  const alanHalka = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 96), new THREE.MeshBasicMaterial({ color: 0x8fd6e6, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthTest: false, forceSinglePass: true }));
   alanHalka.rotation.x = -Math.PI / 2; alanHalka.renderOrder = 999; alanHalka.visible = false; sahne.add(alanHalka);
   const alanHedeflemeBasla = (no: number, v: Kural) => {
     if (alanHedefi?.no === no) { alanHedeflemeBitir(); hud.mesaj('Area targeting cancelled.', 'sistem'); return; }
@@ -568,7 +569,7 @@ async function basla(): Promise<void> {
       if (swap[1].toLowerCase() === oyuncu.ad.toLowerCase()) { hud.mesaj(`You are already playing ${oyuncu.ad}.`, 'sistem'); return true; }
       try { sessionStorage.setItem(SWAP_ANAHTARI, swap[1]); } catch { hud.mesaj('Cannot switch characters: browser storage is blocked.', 'sistem'); return true; }
       hud.mesaj(`Switching to ${swap[1]}… the game will reload.`, 'sistem');
-      setTimeout(() => haritayaGec(HARITA.toLowerCase(), 3500), 800);
+      setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 800);
       return true;
     }
     const kmt = /^\/(stats[ıiİI]f[ıiİI]rla|skills[ıiİI]f[ıiİI]rla)\s*$/i.exec(mesaj.trim()); // GM: kendi stat/skill puanlarını ücretsiz sıfırlar (sunucu +statsifirla / +skillsifirla); sonra karakter yeniden yüklenir
@@ -576,7 +577,7 @@ async function basla(): Promise<void> {
       const stat = /^stat/i.test(kmt[1]);
       sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.GENEL, stat ? '+statsifirla' : '+skillsifirla'));
       hud.mesaj(stat ? 'Resetting your stat points… the game will reload.' : 'Resetting your skill points… the game will reload.', 'sistem');
-      setTimeout(() => haritayaGec(HARITA.toLowerCase(), 3500), 1200);
+      setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 1200);
       return true;
     }
     const esyaKmt = /^\/item\s+(\d{6,9})(?:\s+(\d{1,4}))?\s*$/i.exec(mesaj.trim()); // GM: "/item <eşya numarası> [adet]" → sunucu "+item" (her eşya: +N'liler ve unique'ler dahil; unique listesi docs/unique-esyalar.csv)
@@ -914,7 +915,8 @@ async function basla(): Promise<void> {
     if (sayfalar) magazaSimgeleriniOnYukle(n.tanim.satis); // henüz inmediyse hemen (konuşma menüsü okunurken inerler)
     if (sayfalar && arayuz) { // mağazası olan her NPC (Inn Hostess hariç: o ayrı menü): önce orijinal konuşma menüsü (alışveriş / tamir / takas / ayrıl)
       const magazaAc = (tamir: boolean) => { arayuz.diyalogKapat(); aktifMagaza = { npc: n, grup: n.tanim.satis }; if (tamir) { arayuz.tamirBaslat(); return; } arayuz.magazaAc(n.ad, sayfalar); }; // tamir: mağaza açılmaz; envanter açılır, imleç çekiç olur (sağ tıkla tamir)
-      arayuz.diyalogDuz(n.ad, 'A great blacksmith like me is hard to find. Tell me if you need anything...', [
+      const selam = /Accessory/i.test(n.ad) ? 'Rings, necklaces, earrings and belts, all made with care. Take a look at my accessories.' : /Armor/i.test(n.ad) ? 'Good armor keeps you alive. Tell me if you need anything...' : 'A great blacksmith like me is hard to find. Tell me if you need anything...'; // aksesuar/zırh satıcısına demirci cümlesi yakışmaz
+      arayuz.diyalogDuz(n.ad, selam, [
         { yazi: 'I want to trade.', sec: () => magazaAc(false) },
         { yazi: 'I want to repair.', sec: () => magazaAc(true) },
         { yazi: 'I want to exchange.', sec: () => undefined, pasif: true },
@@ -1046,6 +1048,9 @@ async function basla(): Promise<void> {
   };
   const ISINLANMA_HATALARI: Record<number, string> = { 0: 'You cannot use this gate right now.', 3: 'You cannot enter during the Castle Siege War.', 4: 'You cannot enter during the Lunar War.', 5: 'You cannot enter when you have 0 national points.', 255: 'You cannot use this gate.' };
   let bekleyenBolge: { harita: string } | null = null;
+  /** Harita/karakter geçişinde sayfa yenilenmeden önceki bekleme: yalnız kapanış paketinin gitmesi için. Eski oturum sunucuda hâlâ açıksa
+   *  girisEkrani.ts "already in the game" yanıtında 0,6 sn aralıkla yeniden dener (eskiden burada sabit 3,5 sn + 0,4 sn beklenirdi). */
+  const GECIS_BEKLEME_MS = 500;
   /** `karakter` verilirse (girişte karakter başka bölgedeyse) yeni sayfa o karakterle girer; verilmezse `/swap` hedefi korunur, yoksa mevcut karakter. */
   const haritayaGec = (harita: string, gecikmeMs: number, karakter?: string) => {
     const q = new URLSearchParams(location.search); q.set('harita', harita);
@@ -1131,7 +1136,7 @@ async function basla(): Promise<void> {
   // ---------------- Oyun kuralları ----------------
   const deneyimKazan = (miktar: number) => {
     oyuncu.deneyim += miktar;
-    hud.mesaj(`You gained ${miktar} experience.`, 'odul');
+    hud.mesaj(`You gained ${miktar} experience.`, 'exp'); // orijinal: exp satırı sarı (0xffffff00)
     while (oyuncu.deneyim >= gerekenDeneyim(oyuncu.seviye)) {
       oyuncu.deneyim -= gerekenDeneyim(oyuncu.seviye);
       oyuncu.seviye++;
@@ -1334,7 +1339,7 @@ async function basla(): Promise<void> {
         hud.mesaj(`${c.tur.ad} hits you for ${net} damage.`, 'hasar');
         if (oyuncu.olu) {
           hud.mesaj(`You were slain by ${c.tur.ad}.`, 'hasar'); oyuncu.hedef = null;
-          if (ayar.deneyimKaybi && oyuncu.seviye >= 6) { const kayip = Math.floor(gerekenDeneyim(oyuncu.seviye) / 20); deneyimKaybet(kayip); hud.mesaj(`You lost ${kayip.toLocaleString('en-US')} experience.`, 'hasar'); }
+          if (ayar.deneyimKaybi && oyuncu.seviye >= 6) { const kayip = Math.floor(gerekenDeneyim(oyuncu.seviye) / 20); deneyimKaybet(kayip); hud.mesaj(`You lost ${kayip.toLocaleString('en-US')} experience.`, 'exp'); }
         }
         // canavar vurunca otomatik saldırı başlamaz (kullanıcı isteği)
       }
@@ -1356,7 +1361,7 @@ async function basla(): Promise<void> {
     for (let i = kutular.length - 1; i >= 0; i--) {
       const k = kutular[i];
       k.guncelle(dt, arazi);
-      if (k.omur <= 0) { sahne.remove(k.grup); kutular.splice(i, 1); }
+      if (k.omur <= 0) { sahne.remove(k.grup); k.bellekSalla(); kutular.splice(i, 1); }
     }
   };
 
@@ -1385,10 +1390,11 @@ async function basla(): Promise<void> {
       a.konum.x -= nx * it; a.konum.y -= ny * it; b.konum.x += nx * it; b.konum.y += ny * it;
     }
   };
+  const izdusumP = new THREE.Vector3(), izdusumB = new THREE.Vector3(); // performans (bold): her çağrıda yeni Vector3 üretilmez (çöp toplayıcı baskısı)
   const izdusum = (c: Canavar | Npc | Oyuncu | DigerOyuncu) => {
-    const p = c.grup.position.clone();
+    const p = izdusumP.copy(c.grup.position);
     // Oyuncu adları baş kemiğinin hizasına oturur: model grubun orijininden yana kaydığında (yakın zumda) ad karakterin soluna/sağına kaymasın.
-    if ((c instanceof Oyuncu || c instanceof DigerOyuncu) && c.model) { const b = new THREE.Vector3(); if (c.model.basKonumu(b)) { p.x = b.x; p.z = b.z; } }
+    if ((c instanceof Oyuncu || c instanceof DigerOyuncu) && c.model) { const b = izdusumB; if (c.model.basKonumu(b)) { p.x = b.x; p.z = b.z; } }
     p.y += c instanceof Npc ? Math.max(c.boy, c.etiketY) + 0.1 : c instanceof Oyuncu || c instanceof DigerOyuncu ? 2.1 : Math.max(c.boy, c.etiketY) + 0.1; // canavar adı isabet alanının hemen üstünde
     kamera.kamera.updateMatrixWorld(); // bu karenin kamera konumuna göre (önceki kareye göre kayma/gecikme olmasın)
     const ekran = p.project(kamera.kamera);
@@ -1396,10 +1402,21 @@ async function basla(): Promise<void> {
   };
 
   const saat = new THREE.Clock();
+  // Performans (bold): ekran dışındaki canavar/NPC'lerin animasyonu seyrekleşir ve kemik matrisleri hesaplanmaz; görünür olanlar çizimden önce tam güncellenir.
+  const gorusAlani = new THREE.Frustum(), gorusMatrisi = new THREE.Matrix4(), gorusKuresi = new THREE.Sphere();
+  const ekranDisiniAyarla = (liste: readonly (Canavar | Npc)[]) => {
+    for (const c of liste) {
+      const m = c.model; if (!m) continue;
+      gorusKuresi.center.copy(c.grup.position); gorusKuresi.center.y += c.boy / 2; gorusKuresi.radius = Math.max(c.boy, c.secimYaricapi * 2) + 2;
+      const gorunur = gorusAlani.intersectsSphere(gorusKuresi);
+      if (gorunur) { if (m.ekranDisi) m.yakala(); c.grup.matrixWorldAutoUpdate = true; } else { m.ekranDisi = true; c.grup.matrixWorldAutoUpdate = false; }
+    }
+  };
   document.getElementById('yukleniyor')?.remove();
   if (yukleme) { yukleme.ilerle(1, 'Welcome to KnightEmpire!'); const y = yukleme; yukleme = null; setTimeout(() => y.kapat(), 500); }
   cizici.setAnimationLoop(() => {
     const dt = Math.min(saat.getDelta(), 0.1);
+    if (document.body.dataset.girisAcik === '1') return; // giriş/taht salonu katmanı oyun kanvasını tamamen örter (bold): arkadaki oyun sahnesi çizilmez ve güncellenmez
     oyuncuGuncelle(dt);
     // Orijinal (PACKET_INTERVAL_REQUEST_TARGET_HP = 2 sn): seçili sunucu canavarının canı 2 sn'de bir yeniden istenir.
     if (sunucuOturumu && oyuncu.hedef?.agModu && simdiSn() - sonCanIstegi > 2) { sonCanIstegi = simdiSn(); sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(oyuncu.hedef.agKimlik)); }
@@ -1426,7 +1443,7 @@ async function basla(): Promise<void> {
     }
     hud.guncelle(oyuncu, oyuncu.hedef, !oyuncu.hedef && secilenOyuncu ? secilenOyuncu : null);
     arayuz?.guncelle(dt);
-    hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
+    hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef, oyuncu.seviye);
     kamera.kamera.updateMatrixWorld(); // etiketler bu karenin kamera konumuna göre hesaplanır (gecikme/kayma olmasın)
     hud.npcEtiketGuncelle(npcler, izdusum);
     hud.digerEtiketGuncelle(digerOyuncular, izdusum);
@@ -1440,6 +1457,8 @@ async function basla(): Promise<void> {
     const th: { grup: THREE.Group; secimYaricapi: number } | null = kapiHedefi ?? (oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc)); // seçili oyuncunun (PvP) ayağında da yeşil halka
     halka.visible = !!th;
     if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(Math.max(1.2, th.secimYaricapi * 2.6)); }
+    kamera.kamera.updateMatrixWorld(); gorusAlani.setFromProjectionMatrix(gorusMatrisi.multiplyMatrices(kamera.kamera.projectionMatrix, kamera.kamera.matrixWorldInverse));
+    ekranDisiniAyarla(canavarlar); ekranDisiniAyarla(npcler);
     cizici.render(sahne, kamera.kamera);
   });
   (window as unknown as { ke: unknown }).ke = { dostNpclar: () => [...(sunucuDunyasi?.dostNpclar.values() ?? [])], cizici, kapilar, kapiyaGit, partiUyeleri: () => partiListesi(), oldurmeSayaci, efektler, gorevDurumlari, secilenAyarla: (d: DigerOyuncu | null) => { secilenOyuncu = d; }, npcler, sahne, kamera, oyuncu, canavarlar, digerOyuncular, kutular, arazi, hud, savas, yonetici, ses, npcTikla: npcEtkilesim, arayuz: () => arayuz, deneyimKaybet, ganimetUret,
@@ -1459,7 +1478,7 @@ async function basla(): Promise<void> {
       sunucuOturumu = s; ulusKaydet(s.ulus); // yükleme ekranı ulusa göre (Karus/El Morad)
       const hedefHarita = BOLGE_HARITASI[s.bolge]; // karakter başka bir bölgedeyse (ör. Luferson) o haritaya geçilir; kayıtlı giriş yeniden girer
       if (hedefHarita && hedefHarita !== HARITA.toLowerCase() && (!navigator.webdriver || parametre.has('bolgeYonlendir'))) {
-        haritayaGec(hedefHarita, 3500, s.benim.ad); // oyuncu.ad henüz güncellenmedi (varsayılan "kingces"): seçilen karakterin adı verilir
+        haritayaGec(hedefHarita, GECIS_BEKLEME_MS, s.benim.ad); // oyuncu.ad henüz güncellenmedi (varsayılan "kingces"): seçilen karakterin adı verilir
         return { ad: s.benim.ad, seviye: s.benim.seviye, altin: s.benim.altin, can: s.benim.can, bolge: s.bolge, yonlendirildi: hedefHarita } as never;
       }
       const ozet = sunucuVerisiniUygula(oyuncu, s.benim, arazi, s.bolge, HARITA);
@@ -1472,7 +1491,7 @@ async function basla(): Promise<void> {
       if (s.karsilama) hud.mesaj(s.karsilama, 'sistem');
       // Canlı dünya: yerel (tek oyunculu) canavarlar kaldırılır; canavarlar artık sunucudan gelir.
       yonetici = null;
-      for (const c of canavarlar) { sahne.remove(c.grup); hud.etiketKaldir(c); }
+      for (const c of canavarlar) { sahne.remove(c.grup); c.bellekSalla(); hud.etiketKaldir(c); }
       canavarlar.length = 0; oyuncu.hedef = null; oyuncu.saldiriyor = false;
       benimSoketNo = s.benim.soketNo;
       sunucuDunyasi = new SunucuDunyasi(sahne, canavarlar, digerOyuncular, hud, s.benim.soketNo, oyuncu, {
@@ -1500,9 +1519,9 @@ async function basla(): Promise<void> {
           if (p.tur === 'uye' && parti.uyeSayisi >= 2 && arayuz && !arayuz.genel.acik('re_el_party')) void arayuz.genel.ac('re_el_party'); // parti kurulunca pencere iki tarafta da (lider dahil) kendiliğinden açılır
           if (p.tur === 'davet') {
             // Biri bizi partiye çağırıyor: kabul/ret sunucuya bildirilir
-            const kabul = !arayuz?.partiEngelliMi() && confirm(`${p.ad} invites you to a party. Accept?`); // Command > Party > Block party: davetler otomatik reddedilir
-            sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul));
-            hud.mesaj(kabul ? `You accepted ${p.ad}'s party invitation.` : 'You declined the party invitation.', 'sistem');
+            const cevapla = (kabul: boolean) => { sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul)); hud.mesaj(kabul ? `You accepted ${p.ad}'s party invitation.` : 'You declined the party invitation.', 'sistem'); };
+            if (arayuz?.partiEngelliMi()) cevapla(false); // Command > Party > Block party: davetler otomatik reddedilir
+            else void davetGoster(document.body, { baslik: 'Party Invitation', mesaj: `${p.ad} invites you to a party.`, sure: 30, sonuc: cevapla }); // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; 30 sn sonra ret)
           }
         },
         isinlanma: (p) => {
@@ -1521,7 +1540,7 @@ async function basla(): Promise<void> {
           } else if (alt === BOLGE_DEGISIMI.YUKLENDI && bekleyenBolge) {
             const h = bekleyenBolge.harita; bekleyenBolge = null;
             sunucuOturumu?.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENDI));
-            setTimeout(() => haritayaGec(h, 3500), 400);
+            haritayaGec(h, GECIS_BEKLEME_MS); // bölge değişimi: sabit 3,9 sn bekleme kaldırıldı (eski oturum kapanmadıysa yeni girişte kısa aralıklarla yeniden denenir)
           }
         },
         yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); hud.mesaj('You have been revived.', 'sistem'); },

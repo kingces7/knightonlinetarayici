@@ -1,21 +1,34 @@
-// Geliştirme aracı: Inn Hostess ve Sundries konuşma menüleri (ekran görüntüsü) + seçenekler. KO_HESAP/KO_SIFRE ile (kotest). Kullanım: node scripts/npcDiyalogTesti.mjs <klasor>
+// Geliştirme aracı: NPC konuşma menüleri (Inn Hostess, Sundries, Weapon/Armor/Accessory tüccarı) — menü açılır mı, seçenekler çalışır mı (mağaza/depo açılır, "Walk away" kapatır, tamir seçeneği tamir modunu açar).
+// Yalnız kotest: KO_HESAP=.. KO_SIFRE=.. [KO_KARAKTER=KoTestK]  Kullanım: node scripts/npcDiyalogTesti.mjs <klasör>   (Edge: --headless=new --remote-debugging-port=9333)
 import { chromium } from 'playwright-core';
 const [klasor = '.'] = process.argv.slice(2);
-const t = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11'] });
-const s = await t.newPage({ viewport: { width: 1280, height: 720 } });
+const t = await chromium.connectOverCDP(process.env.KO_CDP ?? 'http://127.0.0.1:9333');
+const s = await (t.contexts()[0] ?? await t.newContext()).newPage();
 const hatalar = []; s.on('pageerror', (e) => hatalar.push(e.message));
-await s.goto('http://localhost:5173/?giris=0'); await s.waitForFunction(() => window.ke, null, { timeout: 120000 }); await s.waitForTimeout(2500);
-await s.evaluate(([h, p]) => window.ke.sunucuyaBaglan(h, p), [process.env.KO_HESAP, process.env.KO_SIFRE]);
-await s.evaluate(() => { window.__m = []; const o = window.ke.hud.mesaj.bind(window.ke.hud); window.ke.hud.mesaj = (m, tur) => { window.__m.push(m); o(m, tur); }; });
-const dene = async (ad, x, z, dosya, secenek) => {
-  await s.evaluate(([x, z]) => window.ke.sunucuIsinla(x, z), [x, z]); await s.waitForTimeout(3000);
-  const var_ = await s.evaluate((ad) => { const n = window.ke.npcler.find((n) => n.tanim.ad.includes(ad)); if (!n) return null; window.ke.npcTikla(n); return n.ad; }, ad);
-  await s.waitForTimeout(1500); await s.screenshot({ path: `${klasor}/${dosya}.png` });
-  const yazilar = await s.evaluate(() => [...document.querySelectorAll('.ui-yazi span')].filter((e) => e.offsetParent && e.closest('[data-ad], div')).map((e) => e.textContent).filter((x) => x && x.length > 2).slice(0, 12));
-  console.log(ad, JSON.stringify(var_), JSON.stringify(yazilar));
-  if (secenek) { await s.evaluate((t) => { [...document.querySelectorAll('div')].find((e) => e.children.length === 0 && e.textContent === t)?.click(); }, secenek); await s.waitForTimeout(2000); await s.screenshot({ path: `${klasor}/${dosya}_sec.png` }); console.log('seçenek', secenek, 'mağaza/depo açık:', await s.evaluate(() => { const a = window.ke.arayuz(); return [a.npcPencereAcik(), !!document.querySelector('[class*=ui-]') ]; })); }
-};
-await dene('Neria', 396, 395, 'inn');
-await dene('Zarta', 320, 308, 'sundries', 'I want to trade.');
-console.log('mesajlar', JSON.stringify(await s.evaluate(() => window.__m.slice(-5))), 'hatalar', JSON.stringify(hatalar));
-await t.close();
+await s.setViewportSize({ width: 1600, height: 900 });
+await s.goto('http://localhost:5173/?giris=0&sessiz'); await s.waitForFunction(() => window.ke?.arayuz?.(), null, { timeout: 180000 }); await s.waitForTimeout(2500);
+await s.evaluate(([h, p, k]) => window.ke.sunucuyaBaglan(h, p, undefined, undefined, async (y) => (y.find((x) => x.ad === k) ?? y.find((x) => x.ad)).ad), [process.env.KO_HESAP, process.env.KO_SIFRE, process.env.KO_KARAKTER ?? 'KoTestK']);
+await s.waitForTimeout(4000);
+let sorun = 0; const kontrol = (ad, tamam, ek = '') => { console.log(`${tamam ? 'TAMAM' : 'HATA '} ${ad} ${ek}`); if (!tamam) sorun++; };
+const npcAc = (parca) => s.evaluate(async (parca) => { const n = window.ke.npcler.find((x) => x.tanim.ad.includes(parca)); if (!n) return null; window.ke.sunucuIsinla(n.konum.x + 2, n.konum.y); await new Promise((r) => setTimeout(r, 3500)); window.ke.npcTikla(n); await new Promise((r) => setTimeout(r, 1500)); return n.tanim.ad; }, parca);
+const kapat = () => s.evaluate(() => { const a = window.ke.arayuz(); a.diyalogKapat?.(); a.npcPencereleriniKapat?.(); });
+const durum = () => s.evaluate(() => { const a = window.ke.arayuz(); return { diyalog: !!a.diyalog?.acik, npcPencere: a.npcPencereAcik(), depo: a.acik.has('depo'), tamir: document.body.classList.contains('tamir-modu') }; });
+const dugme = (i) => s.evaluate((i) => { const b = document.querySelector(`.ui-pencere:not(.kapali) [data-id="btn_${i}"]`); b?.click(); return !!b; }, i);
+const secim = async (i) => { await dugme(i); await s.waitForTimeout(1800); };
+
+for (const [parca, dosya] of [['Neria', 'inn'], ['Zarta', 'sundries'], ['Gargameth', 'silah'], ['Hesta', 'zirh'], ['Hera', 'taki']]) {
+  const ad = await npcAc(parca); kontrol(`${parca}: NPC bulundu`, !!ad, ad ?? '');
+  if (!ad) continue;
+  const d = await durum(); kontrol(`${parca}: konuşma menüsü açıldı`, d.diyalog);
+  await s.screenshot({ path: `${klasor}/npcdiyalog_${dosya}.png` });
+  const gecerli = parca === 'Neria';
+  await secim(0); const d1 = await durum(); kontrol(`${parca}: ilk seçenek ${gecerli ? 'depoyu' : 'mağazayı'} açtı`, gecerli ? d1.depo : d1.npcPencere && !d1.diyalog);
+  await kapat(); await s.waitForTimeout(500);
+  if (parca !== 'Neria' && parca !== 'Zarta') {
+    await npcAc(parca); await secim(1); const d2 = await durum(); kontrol(`${parca}: "I want to repair" tamir modunu açtı`, d2.tamir); await kapat();
+    await s.keyboard.press('Escape'); await s.waitForTimeout(400);
+    await npcAc(parca); await secim(3); const d3 = await durum(); kontrol(`${parca}: "Walk away" menüyü kapattı`, !d3.diyalog && !d3.npcPencere); await kapat();
+  }
+}
+console.log(sorun ? `${sorun} HATA` : 'hepsi tamam', 'sayfa hataları', JSON.stringify(hatalar));
+await s.close(); await t.close();

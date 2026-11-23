@@ -114,7 +114,7 @@ export async function tumEsyalariYukle(): Promise<void> {
   void esyaEkYukle();
   if (tumEsya.size) return;
   try {
-    for (const e of await (await fetch('/esya/tum.json')).json() as EsyaTanimi[]) tumEsya.set(e.no, { ...e, simge: e.simge ? `/esya/${e.simge}` : '' });
+    for (const e of await (await fetch('/esya/tum.json')).json() as EsyaTanimi[]) tumEsya.set(e.no, { ...e, ad: esyaAdiIngilizce(e.ad), simge: e.simge ? `/esya/${e.simge}` : '' }); // 'GÜNLÜK' (Türkçe 'günlük') bozuk karakterle gelir: İngilizce 'DAY'
   } catch { /* tüm liste yoksa yalnız küçük liste kullanılır */ }
 }
 /** Eşya ipucu ek bilgisi (araclar: npm run esya-ek): unique eşya numaraları ve sıfırdan farklı bonus/direnç/element alanları ([alanSırası, değer, ...]). */
@@ -129,6 +129,8 @@ export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savu
   const d = ekDeger.get(e.sunucuNo ?? e.no); if (!d) return e;
   return { ...e, savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8] };
 }
+/** Türkçe/bozuk eşya adlarını İngilizceye çevirir (tablo değişmez). */
+export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.NL.K\]?/g, (_, n) => `[${n} ${n === '1' ? 'DAY' : 'DAYS'}]`).replace(/\bHazir Paket\b/g, 'Ready Pack').replace(/\((\d+) Adet\)/g, '($1 pcs)');
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {

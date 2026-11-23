@@ -9,7 +9,7 @@
 //   int32 dogusSayisi, her biri 20 bayt {float x,y,z, alanZ, alanX}   (nokta numarası = sıra)
 //   int32 kapiSayisi, her biri 320 bayt (_WARP_INFO, hizalamasız: id@0 ad@2 duyuru@34 ücret@292 bölge@296 x,y,z,r@300 millet@316)
 export interface SmdDogus { x: number; y: number; z: number; alanZ: number; alanX: number; nokta: number }
-export interface SmdKapi { id: number; ad: string; duyuru: string; bolge: number; x: number; y: number; z: number; r: number; millet: number; ucret: number }
+export interface SmdKapi { id: number; ad: string; duyuru: string; bolge: number; x: number; y: number; z: number; r: number; millet: number; ucret: number; /** kaydın dosyadaki başlangıç ofseti (yama araçları için) */ ofset?: number }
 export interface Smd {
   boyut: number; birim: number;
   yukseklik: Float32Array;
@@ -110,11 +110,13 @@ export function smdOku(b: Buffer): Smd {
     const korece = new TextDecoder('euc-kr');
     const cs = (a: number, c: number) => { const m = b.subarray(a, a + c); const e = m.indexOf(0); return korece.decode(e < 0 ? m : m.subarray(0, e)); };
     for (let i = 0; i < n && o + WARP_BOYU <= b.length; i++) {
-      kapilar.push({
+      const kayit: SmdKapi = {
         id: b.readInt16LE(o), ad: cs(o + 2, 32), duyuru: cs(o + 34, 256), ucret: b.readUInt32LE(o + 292),
         bolge: b.readInt16LE(o + 296), x: b.readFloatLE(o + 300), y: b.readFloatLE(o + 304), z: b.readFloatLE(o + 308),
         r: b.readFloatLE(o + 312), millet: b.readInt16LE(o + 316),
-      });
+      };
+      Object.defineProperty(kayit, 'ofset', { value: o, enumerable: false }); // JSON'a yazılmaz
+      kapilar.push(kayit);
       o += WARP_BOYU;
     }
   }

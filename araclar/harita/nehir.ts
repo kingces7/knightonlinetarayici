@@ -52,3 +52,16 @@ export function nehirUcgenleri(r: Nehir): number[] {
   }
   return ind;
 }
+
+/** Su üçgeninin merkezi arazinin bu kadar metre (SU_DERIN_ESIK) üstündeyse üçgen "asılı su" sayılıp atılır: 20 m'den derin su yoktur; dungeon_a'da su şeridi (y 90) 53 m'lik zeminin 37 m üstünde asılı çiziliyor, Guard Tower'lar "suda" görünüyordu. */
+export const SU_DERIN_ESIK = 20;
+export function asiliSuUcgenleriniAyikla(ind: number[], k: number[][], arazi: (x: number, z: number) => number): { ind: number[]; atlanan: number } {
+  const cikti: number[] = []; let atlanan = 0;
+  for (let t = 0; t + 2 < ind.length; t += 3) {
+    const [a, b, c] = [k[ind[t]], k[ind[t + 1]], k[ind[t + 2]]];
+    const cx = (a[0] + b[0] + c[0]) / 3, cz = (a[2] + b[2] + c[2]) / 3, cy = (a[1] + b[1] + c[1]) / 3;
+    if (cy - arazi(cx, cz) > SU_DERIN_ESIK) { atlanan++; continue; }
+    cikti.push(ind[t], ind[t + 1], ind[t + 2]);
+  }
+  return { ind: cikti, atlanan };
+}

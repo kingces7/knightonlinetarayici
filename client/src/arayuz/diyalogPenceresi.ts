@@ -35,8 +35,16 @@ export class DiyalogPenceresi {
     const talk = p.alan('txt_talk'); if (talk) Object.assign(talk.style, { overflowY: 'auto', alignItems: 'flex-start', pointerEvents: 'auto', color: '#f2e7c9' });
   }
 
+  /** Özgün metni bozuk ("???") olan, oyuncuya görünen iki konuşmanın İngilizce karşılığı (tablo değişmez). */
+  private static readonly KONUSMA_DUZELT: Record<number, string> = {
+    44479: "My five scouts are patrolling Krowaz's land. Find them and bring me the reconnaissance diaries they write.", // [White Shadow] Scout Chief (Valencia)
+    45034: 'Fresh goods for sale! Take a look and see if anything catches your eye.', // [Peddler] Hemes
+  };
   private metin(no: number | undefined, tablo: Record<string, string>): string {
     if (no === undefined || no < 0) return '';
+    const duz = tablo === this.konusma ? DiyalogPenceresi.KONUSMA_DUZELT[no] : undefined;
+    const ham = tablo[String(no)] ?? '';
+    if (duz && (ham.match(/\?/g)?.length ?? 0) >= ham.length * 0.3) return this.temizle(duz); // yalnız bozuk (çoğu soru işareti) kayıtlar değiştirilir
     return this.temizle(tablo[String(no)] ?? '');
   }
   private temizle(s: string): string { return s.replace(/<selfname>/gi, this.k.oyuncuAdi()).replace(/\|/g, '\n').replace(/\^/g, '').trim(); }

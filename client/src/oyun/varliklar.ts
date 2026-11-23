@@ -68,6 +68,14 @@ export abstract class Varlik {
     this.secimKutusu.position.y = boy / 2;
     this.grup.add(this.secimKutusu);
   }
+  /**
+   * Sahneden KALICI olarak kalkarken GPU belleğini boşaltır (bold, 2026-11-23): her klonun kendi iskeleti (bone texture) ve seçim kutusu geometrisi vardır;
+   * önbellekteki ORTAK geometri/malzeme/doku (aynı modelin bütün kopyaları) dispose EDİLMEZ. Çağrılmayınca savaşta dakikada ~300 doku/~90 geometri GPU'da kalıyordu.
+   */
+  bellekSalla(): void {
+    this.grup.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) m.skeleton?.dispose(); });
+    this.secimKutusu.geometry.dispose(); (this.secimKutusu.material as THREE.Material).dispose();
+  }
   get olu(): boolean { return this.can <= 0; }
 
   /** Ayağın bulunduğu yükseklik (arazi ya da köprü/kat zemini). null = henüz yerleştirilmedi. */
@@ -523,7 +531,7 @@ export class Oyuncu extends Varlik {
     if (no === this.modelNo) return;
     const eski = this.model;
     await this.modelYukle(no);
-    if (eski) this.grup.remove(eski.kok);
+    if (eski) { this.grup.remove(eski.kok); eski.kok.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) m.skeleton?.dispose(); }); } // eski modelin kendi iskelet dokusu (GPU) boşaltılır; ortak geometri/malzeme/dokuya dokunulmaz (bold)
   }
   async modelYukle(no: number): Promise<void> {
     this.modelNo = no;
@@ -535,6 +543,8 @@ export class Oyuncu extends Varlik {
   /** Statüler (Knight Online savaşçı başlangıç değerleri) ve harcanmamış statü puanı. */
   /** Sınıf numarası: 201 = El Morad Savaşçı (Warrior). Başlangıç statüleri NewChrValue.tbl'den, katsayılar sunucu COEFFICIENT tablosundan. */
   sinif = 201;
+  /** Sunucudan gelen kimlik/durum bilgileri (karakter penceresi): ulus (1 Karus, 2 El Morad), ırk, ulus puanı, dirençler, ağırlık (onda birlik birim; 0 = sunucu yok). */
+  ulus = 2; irk = 12; ulusPuani = 0; direnc = { ates: 0, buz: 0, simsek: 0, buyu: 0, hastalik: 0, zehir: 0 }; agirlik = 0; azamiAgirlik = 0;
   stat = { str: 65, sta: 65, dex: 60, int: 50, cha: 50 };
   bonusPuan = 0;
   /** Statü sıfırlama için başlangıç değerleri. */
@@ -667,6 +677,15 @@ export class GanimetKutusu {
     this.secimKutusu = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
     this.secimKutusu.position.y = 0.5;
     this.grup.add(this.secimKutusu);
+  }
+  /** Kutu kalkarken (bold): kendi malzeme kopyaları ve seçim kutusu geometrisi boşaltılır; model kullanılıyorsa modelin ORTAK geometrisi/dokusu dispose edilmez. */
+  bellekSalla(): void {
+    const ortak = !!GanimetKutusu.model;
+    this.grup.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      if (!ortak || o === this.secimKutusu) m.geometry.dispose();
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose(); // malzemeler kutuya özel (klon); doku (map) ortak kalır
+    });
   }
 
   guncelle(dt: number, arazi: Arazi): void {

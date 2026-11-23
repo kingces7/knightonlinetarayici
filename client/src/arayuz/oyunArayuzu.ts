@@ -1,3 +1,7 @@
+import { girdiSor } from './davetPenceresi';
+import { sinifAdi } from './girisEkrani';
+const IRK_ADLARI: Record<number, string> = { 1: 'Arch Tuarek', 2: 'Tuarek', 3: 'Wrinkle Tuarek', 4: 'Puri Tuarek', 11: 'Barbarian', 12: 'Human', 13: 'Human' };
+import { seviyeFarkiRengi } from './hud';
 import * as THREE from 'three';
 // Orijinal oyun arayüzünün (re_el_* pencereleri) oyun verisine bağlanması.
 //   U: karakter durumu (re_el_page_state) · K: skill (re_el_skill) · I: envanter (re_el_inventory)
@@ -513,11 +517,12 @@ export class OyunArayuzu {
     const hd = hd0 ?? this.opHedef;
     if (!hd || hd.olu) { if (h.el.style.display !== 'none') h.el.style.display = 'none'; return; }
     h.el.style.display = '';
-    // Seviye farkına göre renk çubuğu (grpg_level_0..3); eşikler tahmin: orijinal kural bilinmiyor
+    // Seviye farkına göre renk (orijinal CGameBase::GetIDColorByLevelDifference): canavar adı 7 renkten biri; can çubuğu (grpg_level_0..3) aynı eşiklerle gruplanır
     const fark = hd.tur.seviye - this.b.oyuncu.seviye;
-    const k = fark <= -5 ? 0 : fark <= 1 ? 1 : fark <= 5 ? 2 : 3;
+    const k = fark >= 5 ? 3 : fark >= 2 ? 2 : fark >= -4 ? 1 : 0;
     for (let i = 0; i < 4; i++) h.goster(`grpg_level_${i}`, i === k);
     h.metin('name', hd.tur.ad);
+    if (hd0) { const r = seviyeFarkiRengi(fark); for (const e of h.bul('name')) { e.style.color = r; e.querySelectorAll<HTMLElement>('*').forEach((x) => { x.style.color = r; }); } }
     if (this.hedefAdi !== hd.tur.ad) { this.hedefAdi = hd.tur.ad; this.hedefAdiSigdir(hd.tur.ad); }
     h.metin('Text_Health', ''); // referans görünüm: çubuğun üstünde yazı yok, can çubuğun doluluğundan izlenir
     // Can çubuğu: ön katman gerçek canı anında gösterir; arkadaki katman (orijinaldeki "geriden gelen") ~0,8 sn'de yavaşça akarak kaybolan canı gösterir.
@@ -536,6 +541,11 @@ export class OyunArayuzu {
     // Sağ kenara boşluksuz yaslanır (mağaza gibi), üstten 10 px; görev çubuğunun üstünde kalacak şekilde ölçeklenir.
     const p = this.pencereler.depo; p.olcekAyarla(1);
     const [sl, st, sr, sb] = p.sinir(), altBos = this.gorev.boyut[1] * this.gorevOlcegi() + 14;
+    if (!p.el.querySelector(':scope > .depo-zemin')) { // üst (depo) bölümünün dokusu yarı saydam: arkadaki oyun görünüyordu; envanterle aynı koyu zemin
+      const z = document.createElement('div'); z.className = 'depo-zemin';
+      Object.assign(z.style, { position: 'absolute', left: `${sl}px`, top: `${st}px`, width: `${sr - sl}px`, height: `${sb - st}px`, background: '#14100c', zIndex: '-1', pointerEvents: 'none' });
+      p.el.style.isolation = 'isolate'; p.el.insertBefore(z, p.el.firstChild);
+    }
     const ol = Math.max(0.4, Math.min(arayuzOlcegi(), (innerWidth - 16) / (sr - sl), (innerHeight - altBos - 14) / (sb - st)));
     p.olcekAyarla(ol); const [, t2, r2] = p.sinir();
     p.el.style.left = `${innerWidth - r2 * ol}px`; p.el.style.top = `${10 - t2 * ol}px`;
@@ -716,6 +726,7 @@ export class OyunArayuzu {
   private partiPenceresi: UiPencere | null = null; private partiSecili = -1;
   private partiKur(p: UiPencere): void {
     this.partiPenceresi = p; p.goster('Base_menu', false);
+    for (let i = 0; i < 8; i++) for (const satir of p.bul(`Base_Party${i}`)) for (const x of satir.querySelectorAll<HTMLElement>('*')) if (!x.closest(`[data-id="base_choice${i}"]`)) x.style.pointerEvents = 'none'; // can/mana çubukları ve yazılar satır tıklamasını yutuyordu: satırın her yerine tıklayınca üye seçilir
     for (let i = 0; i < 8; i++) {
       for (const e of p.bul(`base_choice${i}`)) { e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.addEventListener('click', () => { this.partiSecili = i; const u = this.b.parti?.().uyeler[i]; if (u) this.b.partiSec?.(u.id); this.partiCiz(p); }); }
       for (const id of [`btn_up_${i}`, `btn_down_${i}`, `btn_commander_zoom_${i}`]) p.goster(id, false); // sıra değiştirme okları bu sürümde yok
@@ -734,7 +745,7 @@ export class OyunArayuzu {
     for (let i = 0; i < 8; i++) {
       const u = uyeler[i]; p.goster(`Base_Party${i}`, !!u);
       if (!u) continue;
-      p.metin(`str_name${i}`, `${u.ad}${i === 0 ? ' (Leader)' : ''}  Lv.${u.seviye}`);
+      p.metin(`str_name${i}`, `${u.ad}${i === 0 ? ' (L)' : ''} Lv.${u.seviye}`); for (const e of p.bul(`str_name${i}`)) { e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'clip'; } // orijinal yerleşim: ad çubukların altında tek satır (uzun yazı iki satıra bölünüp çubuğa biniyordu); (L) = lider
       p.ilerleme(`progress_hp_${i}`, u.enCokCan ? u.can / u.enCokCan : 0); p.ilerleme(`progress_mp_${i}_curse`, u.enCokMana ? u.mana / u.enCokMana : 0);
       for (const e of p.bul(`base_choice${i}`)) e.style.outline = i === this.partiSecili ? '1px solid #8fd6e6' : '';
     }
@@ -1329,8 +1340,8 @@ export class OyunArayuzu {
   /** Sohbet penceresine satır ekler. */
   sohbetYaz(metin: string, renk = '#ffffff'): void { this.sohbetListe?.ekle('sohbet', metin, renk); }
   /** Bilgi (hasar, ganimet, sistem) penceresine satır ekler (Information sekmesi). */
-  bilgiMesaji(metin: string, tur: 'bilgi' | 'hasar' | 'odul' | 'sistem' = 'bilgi'): void {
-    const renk = { hasar: '#ff8a7a', odul: '#ffd76b', sistem: '#8fd0ff', bilgi: '#dddddd' }[tur];
+  bilgiMesaji(metin: string, tur: 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp' = 'bilgi'): void {
+    const renk = { hasar: '#ff8a7a', odul: '#ffd76b', sistem: '#8fd0ff', bilgi: '#dddddd', exp: '#ffff00' }[tur];
     this.bilgiListe?.ekle('bilgi', metin, renk);
   }
   /** Bilgi penceresinin Merchant Chat sekmesine tüccar (özel dükkân) sohbeti ekler. */
@@ -1564,7 +1575,15 @@ export class OyunArayuzu {
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) {
       const sp = el.querySelector('span'); const m = sp?.textContent ?? '';
       if (m.startsWith('Green')) el.style.color = RENK.cevrimici;
-      else if (m.startsWith('Blue') && sp) { sp.textContent = 'Red : In a Party'; el.style.color = RENK.parti; }
+      else if (m.startsWith('Blue') && sp) {
+        sp.textContent = 'Red : In a Party'; el.style.color = RENK.parti;
+        // yanındaki nokta simgesi dokuda mavi: aynı satırdaki küçük resim kırmızıya çevrilir (mavi ≈ 210° → kırmızı)
+        const y = parseFloat(el.style.top) || 0, x = parseFloat(el.style.left) || 0;
+        for (const r of el.parentElement?.querySelectorAll<HTMLElement>(':scope > .ui-t4') ?? []) {
+          const ry = parseFloat(r.style.top) || 0, rx = parseFloat(r.style.left) || 0, rh = parseFloat(r.style.height) || 0;
+          if (Math.abs(ry + rh / 2 - (y + (parseFloat(el.style.height) || 0) / 2)) < 6 && rx < x && x - rx < 32 && rh <= 20) r.style.filter = 'hue-rotate(150deg) saturate(1.4)';
+        }
+      }
       else if (m.startsWith('Grey')) el.style.color = RENK.cevrimdisi;
     }
     const ciz = () => {
@@ -1579,11 +1598,13 @@ export class OyunArayuzu {
       }
     };
     const kaydet = () => { try { localStorage.setItem('ke_dostlar', JSON.stringify(this.dostlar)); } catch { /* depolama kapalı */ } };
-    p.tikla.set('btn_add', () => {
-      const ad = (prompt('Friend name to add:') ?? '').trim().slice(0, 20);
-      if (!ad || this.dostlar.length >= 11 || this.dostlar.some((f) => f.ad.toLowerCase() === ad.toLowerCase())) return;
+    p.tikla.set('btn_add', () => void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Enter the name of the friend to add.', maks: 20, sonuc: (metin) => { // oyunun kendi mesaj kutusu (tarayıcı prompt() yerine)
+      const ad = (metin ?? '').slice(0, 20);
+      if (!ad) return;
+      if (this.dostlar.length >= 11) { this.b.mesaj('Your friend list is full.'); return; }
+      if (this.dostlar.some((f) => f.ad.toLowerCase() === ad.toLowerCase())) { this.b.mesaj(`${ad} is already on your friend list.`); return; }
       this.dostlar.push({ ad, durum: 'cevrimdisi' }); kaydet(); ciz(); // sunucu olmadığı için herkes çevrimdışı görünür
-    });
+    } }));
     p.tikla.set('Btn_Delete', () => { if (this.dostSecili >= 0 && this.dostlar[this.dostSecili]) { this.dostlar.splice(this.dostSecili, 1); this.dostSecili = -1; kaydet(); ciz(); } });
     p.tikla.set('btn_refresh', ciz);
     ciz();
@@ -1613,13 +1634,14 @@ export class OyunArayuzu {
 
   private durumCiz(): void {
     const p = this.pencereler.durum, o = this.b.oyuncu;
-    p.metin('Text_Id', o.ad); p.metin('Text_Nation', 'El Morad'); p.metin('Text_Class', 'Warrior'); p.metin('Text_Race', 'Human');
+    p.metin('Text_Id', o.ad); p.metin('Text_Nation', o.ulus === 1 ? 'Karus' : 'El Morad'); p.metin('Text_Class', sinifAdi(o.sinif)); p.metin('Text_Race', IRK_ADLARI[o.irk] ?? 'Human');
     p.metin('Text_Level', o.seviye);
     // Referans düzen: Text_Exp satırı Hit Point, Text_RealmPoint Mana Point, Text_Cash Experience Points, Text_tl_Cash National Point gösterir.
     p.metin('Text_Exp', `${Math.ceil(o.can)} / ${o.enCok}`); p.metin('Text_RealmPoint', `${Math.ceil(o.mana)} / ${o.enCokMana}`);
-    p.metin('Text_Cash', `${o.deneyim} / ${o.azamiDeneyimSunucu ?? gerekenDeneyim(o.seviye)}`); p.metin('Text_tl_Cash', 0);
+    p.metin('Text_Cash', `${o.deneyim} / ${o.azamiDeneyimSunucu ?? gerekenDeneyim(o.seviye)}`); p.metin('Text_tl_Cash', o.ulusPuani); // National Point: sunucudaki ulus puanı
     p.metin('Text_AP', o.toplamVurus()); p.metin('Text_GP', o.savunma());
-    p.metin('Text_Weight', `${o.envanter.filter(Boolean).length} / 28`);
+    p.metin('Text_Weight', o.azamiAgirlik > 0 ? `${Math.floor(o.agirlik / 10)} / ${Math.floor(o.azamiAgirlik / 10)}` : `${o.envanter.filter(Boolean).length} / 28`); // sunucu ağırlığı onda birlik birimle gelir
+    p.metin('Text_RegistFire', o.direnc.ates); p.metin('Text_RegistIce', o.direnc.buz); p.metin('Text_RegistLightR', o.direnc.simsek); p.metin('Text_RegistMagic', o.direnc.buyu); p.metin('Text_RegistCurse', o.direnc.hastalik); p.metin('Text_RegistPoison', o.direnc.zehir);
     p.metin('Text_BonusPoint', o.bonusPuan);
     p.metin('Text_Strength', o.stat.str); p.metin('Text_Stamina', o.stat.sta); p.metin('Text_Dexterity', o.stat.dex);
     { // sınıfın baskın statları (etiket ve değer) pastel okyanus mavisi

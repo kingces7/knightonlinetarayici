@@ -39,3 +39,6 @@ Sonunda şunları yaz:
 - Test sonucu (geçti/kaldı, çıktının özeti)
 - Doğrulanmamış ya da bilinmeyen alanlar
 - Bir sonraki adım önerisi
+
+## Standart görev raporu (zorunlu)
+Her görevin sonunda müdüre `docs/ajanlar/RAPOR-SABLONU.md` biçiminde rapor ver: **1. Değiştirilen dosyalar, 2. Yapılan işlemler, 3. Bağımlı olduğu sistemler, 4. Test sonuçları, 5. Bilinen hatalar, 6. Diğer ajanların dikkat etmesi gereken noktalar.** Başlık atlanmaz (boşsa "Yok").

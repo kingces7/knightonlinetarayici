@@ -40,6 +40,9 @@ export class KarakterModeli {
   aktifAd = '';
   /** Animasyon hız çarpanları (ad -> çarpan); varsayılan 1. */
   readonly hizlar = new Map<string, number>();
+  /** Performans: ekran dışındayken animasyon ~0,1 sn'de bir (biriken süreyle) ilerler; ekrana girince `yakala()` ile çizimden önce tam güncellenir. */
+  ekranDisi = false;
+  private birikenDt = 0;
 
   private constructor(kok: THREE.Object3D, klipler: THREE.AnimationClip[]) {
     this.kok = kok;
@@ -341,7 +344,14 @@ export class KarakterModeli {
   }
   get oturuyor(): boolean { return this.oturHedef === 1; }
 
+  /** Ekran dışında biriken animasyon süresini hemen uygular (karakter görünür olduğunda, çizimden önce). */
+  yakala(): void {
+    this.ekranDisi = false;
+    if (this.birikenDt > 0) { const d = this.birikenDt; this.birikenDt = 0; this.guncelle(d); }
+  }
+
   guncelle(dt: number): void {
+    if (this.ekranDisi) { this.birikenDt += dt; if (this.birikenDt < 0.1) return; dt = this.birikenDt; this.birikenDt = 0; }
     const kb = this.kemikler;
     if (this.kayit && kb) { // önceki karede eklenen oturma pozunu geri al
       kb.ayak.forEach((a, i) => a.kemik.quaternion.copy(this.kayit!.q[i]));

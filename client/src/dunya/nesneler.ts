@@ -40,7 +40,7 @@ export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE
       for (const ad of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(ad)) g.deleteAttribute(ad);
       if (!g.attributes.normal) g.computeVertexNormals();
       const std = m.material as THREE.MeshStandardMaterial;
-      const mat = new THREE.MeshLambertMaterial({ map: kare(anim.kareler[0]), transparent: std.transparent, alphaTest: std.alphaTest, side: THREE.DoubleSide, depthWrite: false });
+      const mat = new THREE.MeshLambertMaterial({ map: kare(anim.kareler[0]), transparent: std.transparent, alphaTest: std.alphaTest, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }); // tek geçiş (orijinal motor gibi); iki geçişte three.js her karede gölgelendiriciyi yeniden hesaplıyordu
       const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1;
       ayriMeshler.push(mesh);
       animlar.push({ fps: anim.fps, kareler: anim.kareler.map(kare), malzeme: mat });
@@ -70,7 +70,7 @@ export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE
     if (std.map) std.map.anisotropy = anizotropi; // eğik bakılan yüzeylerde (zemin, duvar) dokular bulanıklaşmasın
     const yeni = new THREE.MeshLambertMaterial({
       map: std.map ?? null, transparent: std.transparent, alphaTest: std.alphaTest || (std.map && !std.transparent ? 0 : 0),
-      side: std.side, depthWrite: !std.transparent,
+      side: std.side, depthWrite: !std.transparent, forceSinglePass: true, // saydam+çift yüz: tek geçiş (bkz. yukarı)
     });
     if (std.alphaTest > 0) { yeni.alphaTest = std.alphaTest; yeni.transparent = false; yeni.depthWrite = true; }
     // Aynı dokulu tüm nesneler tek geometri olunca bütün harita hep çiziliyordu (görüş alanı kırpması işe yaramaz). Üçgenler HUCRE metrelik karelere bölünür:

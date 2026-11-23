@@ -1,0 +1,93 @@
+// Davet penceresi (parti daveti vb.): tarayıcı confirm() yerine oyunun kendi genel mesaj kutusu (MessageBox.uif: Text_title, Text_Message, btn_yes, btn_no).
+// Accept / Decline düğmeleri; Enter kabul, Esc ret; süre dolunca otomatik ret. Aynı anda tek davet: yenisi gelince eskisi reddedilir.
+import { UiPencere } from './orijinal';
+
+export interface DavetSecenek {
+  baslik: string;
+  mesaj: string;
+  kabulYazisi?: string; retYazisi?: string;
+  /** Zaman aşımı (sn); dolunca ret sayılır. */
+  sure?: number;
+  /** Cevap: true = kabul, false = ret (süre dolması dahil). */
+  sonuc: (kabul: boolean) => void;
+}
+
+let aktif: { kapat: (kabul: boolean) => void } | null = null;
+
+function dugmeYazisi(p: UiPencere, id: string, yazi: string): void {
+  for (const el of p.bul(id)) for (const sp of el.querySelectorAll('span')) sp.textContent = yazi;
+}
+
+/** Davet penceresini ekranın ortasında açar. Dönen işlev pencereyi cevapsız kapatır. */
+export async function davetGoster(ust: HTMLElement, s: DavetSecenek): Promise<() => void> {
+  aktif?.kapat(false); // önceki davet reddedilir
+  const p = await UiPencere.yukle('MessageBox');
+  let bitti = false, zamanlayici = 0;
+  const kapat = (kabul: boolean | null) => {
+    if (bitti) return; bitti = true; clearInterval(zamanlayici); removeEventListener('keydown', tus, true);
+    p.el.remove(); if (aktif?.kapat === kapatDis) aktif = null;
+    if (kabul !== null) s.sonuc(kabul);
+  };
+  const kapatDis = (k: boolean) => kapat(k);
+  const tus = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement) return;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); kapat(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(false); }
+  };
+  p.gizle('btn_ok'); p.gizle('Edit_Common');
+  dugmeYazisi(p, 'btn_yes', s.kabulYazisi ?? 'Accept'); dugmeYazisi(p, 'btn_no', s.retYazisi ?? 'Decline');
+  p.metin('Text_title', s.baslik);
+  p.tikla.set('btn_yes', () => kapat(true)); p.tikla.set('btn_no', () => kapat(false));
+  let kalan = s.sure ?? 30;
+  const yaz = () => p.metin('Text_Message', `${s.mesaj}\n(${kalan}s)`);
+  yaz(); zamanlayici = window.setInterval(() => { kalan--; if (kalan <= 0) kapat(false); else yaz(); }, 1000);
+  // ortada, oyun pencerelerinin üstünde
+  Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
+  for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center' });
+  ust.appendChild(p.el); addEventListener('keydown', tus, true);
+  aktif = { kapat: kapatDis };
+  return () => kapat(null);
+}
+
+export interface GirdiSecenek {
+  baslik: string;
+  mesaj: string;
+  /** En çok karakter (varsayılan 20). */
+  maks?: number;
+  /** Onay: girilen metin (boşlukları kırpılmış); iptal: null. */
+  sonuc: (metin: string | null) => void;
+}
+
+/** Metin sorma kutusu (tarayıcı prompt() yerine): aynı MessageBox penceresi, ortadaki Edit_Common alanına gerçek bir <input> konur.
+ *  Confirm (btn_yes) / Enter onaylar, Cancel (btn_no) / Esc iptal eder; süre sınırı yoktur. */
+export async function girdiSor(ust: HTMLElement, s: GirdiSecenek): Promise<() => void> {
+  const p = await UiPencere.yukle('MessageBox');
+  let bitti = false;
+  const girdi = document.createElement('input');
+  const kapat = (metin: string | null, bildir = true) => {
+    if (bitti) return; bitti = true; removeEventListener('keydown', tus, true); p.el.remove();
+    if (bildir) s.sonuc(metin);
+  };
+  const onayla = () => kapat(girdi.value.trim());
+  const tus = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); onayla(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(null); }
+    else if (e.target === girdi) e.stopPropagation(); // yazarken oyun kısayolları (I, K, M…) çalışmasın
+  };
+  p.gizle('btn_ok');
+  p.metin('Text_title', s.baslik); p.metin('Text_Message', s.mesaj);
+  p.tikla.set('btn_yes', onayla); p.tikla.set('btn_no', () => kapat(null));
+  Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
+  for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
+  const mesaj = p.alan('Text_Message'); if (mesaj) Object.assign(mesaj.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center' });
+  const alan = p.alan('Edit_Common');
+  if (alan) {
+    alan.replaceChildren(); alan.style.pointerEvents = 'auto';
+    girdi.type = 'text'; girdi.maxLength = s.maks ?? 20; girdi.spellcheck = false; girdi.autocomplete = 'off';
+    Object.assign(girdi.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 5px', background: '#000', border: '1px solid #8f6128', outline: '0', color: '#fff', font: '13px Verdana, Arial, sans-serif', userSelect: 'text' });
+    alan.appendChild(girdi);
+  }
+  ust.appendChild(p.el); addEventListener('keydown', tus, true);
+  setTimeout(() => girdi.focus(), 0);
+  return () => kapat(null, false);
+}

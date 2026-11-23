@@ -5,6 +5,17 @@ import { opdOku, pmeshOku } from '../model/n3.ts';
 import { GlbYazici } from '../model/gltf.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 
+/**
+ * Haritaya sonradan eklenen görünür nesneler (orijinalde yalnız görünmez çarpışma duvarı olan yerler için). `ornek`: aynı .opd'deki bir nesnenin adı; ilk örneği
+ * kopyalanır, konum/dönüş/ölçek değiştirilir (konum = Knight Online x, y (yer), z; dönüş = kuaterniyon x,y,z,w).
+ */
+export interface EkNesne { ornek: string; konum: [number, number, number]; donus: [number, number, number, number]; olcek: [number, number, number] }
+export const EK_NESNELER: Record<string, EkNesne[]> = {
+  // (346,458): orijinal .opd'de z≈458'de x 296-378 boyunca yüksekliği sonsuz görünmez çarpışma duvarı vardır; görünür duvarlar arasındaki 340-351 aralığı (rampanın girişi) görünür bir şey kapatmıyordu.
+  // Moradon'un kendi çit nesnesi (obj_mora_fence, ~10 m) aralığa konur: duvar artık gerçek bir engel olarak görünür.
+  '14th_oldmoradon': [{ ornek: 'obj_mora_fence', konum: [345.6, 13.3, 457.6], donus: [0, 0.7071, 0, 0.7071], olcek: [0.38, 0.38, 0.38] }],
+};
+
 export interface NesneRaporu { animli: number; nesne: number; atlanan: number; model: number; eksikModel: number; doku: number; sifreliDoku: number; boyut: number }
 
 /** Animasyonlu dokular (ateş, duman, ışınlanma işareti…): parçada birden çok doku ve fps varsa kareler `anim/<ad>.png` olarak ayrıca yazılır, düğüme `extras.anim` eklenir. */
@@ -41,6 +52,11 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
     return sonuc;
   };
 
+  for (const ek of EK_NESNELER[harita] ?? []) {
+    const kaynak = opd.nesneler.find((n) => n.ad === ek.ornek);
+    if (!kaynak) continue;
+    opd.nesneler.push({ ...structuredClone(kaynak), konum: ek.konum, donus: ek.donus, olcek: ek.olcek });
+  }
   for (const n of opd.nesneler) {
     const cocuklar: number[] = [];
     for (const p of n.parcalar) {

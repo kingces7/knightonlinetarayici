@@ -1,0 +1,39 @@
+--- a/GameServer/Npc.cpp
++++ b/GameServer/Npc.cpp
+@@ -674,7 +674,7 @@
+ 
+ float CNpc::GetRewardModifier(uint8 byLevel)
+ {
+-	return 1.0f;
++	// KnightEmpire: orijinal seviye farki exp carpani yeniden acik (eskiden "return 1.0f;" ile kapatilmisti)
+ 	int iLevelDifference = GetLevel() - byLevel;
+ 
+ 	if (iLevelDifference <= -14)
+--- a/GameServer/User.cpp
++++ b/GameServer/User.cpp
+@@ -2682,7 +2682,7 @@
+ 	if (nPartyMembers < 2) nPartyMembers = 1;
+ 
+ 	// Calculate the amount to adjust the XP/NP based on level difference.
+-	float fModifier = 1;// pNpc->GetPartyRewardModifier(nTotalLevel, nPartyMembers);
++	float fModifier = pNpc->GetPartyRewardModifier(nTotalLevel, nPartyMembers); // KnightEmpire: orijinal parti carpani
+ 
+ 	if (iNpcExp > 0)
+ 	{
+@@ -2706,8 +2706,14 @@
+ 		if (pUser == nullptr || pUser->isDead() || !pUser->isInRange(pNpc, RANGE_50M))
+ 			continue;
+ 
+-		if (nFinalExp > 0 && !pUser->JackPotExp(nFinalExp))
+-			pUser->ExpChange(string_format("monster (2)exp protoid=%d", protoid), nFinalExp);
++		// KnightEmpire: orijinal parti exp paylasimi (1299 User.cpp): toplam exp x (1 + 0,3 x (uye-1)), uyeye seviyesi oraninda
++		if (nFinalExp > 0 && nTotalLevel > 0) {
++			TempValue = (nFinalExp * (1 + fPartyModifierXP * (nPartyMembers - 1))) * (double)pUser->GetLevel() / (double)nTotalLevel;
++			int iExp = (int)TempValue;
++			if (TempValue > iExp) iExp++;
++			if (iExp > 0 && !pUser->JackPotExp(iExp))
++				pUser->ExpChange(string_format("monster (2)exp protoid=%d", protoid), iExp);
++		}
+ 
+ 		if (iNpcLoyalty > 0) {
+ 			TempValue = (nFinalLoyalty * (1 + fPartyModifierNP * (nPartyMembers - 1))) * (double)pUser->GetLevel() / (double)nTotalLevel;

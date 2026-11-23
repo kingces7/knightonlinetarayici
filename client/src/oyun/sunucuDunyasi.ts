@@ -29,7 +29,7 @@ import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.t
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
 import { almaCevabi, kutuIcerigi, type AlmaCevabi, type KutuIcerigi } from '../../../kopru/protokol/ganimet.ts';
 import {
-  SALDIRI_SONUCU, esyaDustu, canDegisti, deneyimDegisti, hedefCan, olum, saldiriSonucu, seviyeDegisti, yenidenDogusCevabi,
+  SALDIRI_SONUCU, esyaDustu, canDegisti, deneyimDegisti, hedefCan, olum, saldiriSonucu, seviyeDegisti, yenidenDogusCevabi, agirlikDegisti,
 } from '../../../kopru/protokol/savas.ts';
 
 /** Savaş olaylarında ana döngünün yapacağı yan işler (ses, ayağa kalkma, arayüz yenileme). */
@@ -164,8 +164,9 @@ export class SunucuDunyasi {
       case WIZ.OLUM: this.olum(olum(p.govde).id); break;
       case WIZ.DENEYIM_DEGISTI: this.deneyim(deneyimDegisti(p.govde)); break;
       case WIZ.SEVIYE_DEGISTI: this.seviye(seviyeDegisti(p.govde)); break;
+      case WIZ.AGIRLIK_DEGISTI: if (this.oyuncu) this.oyuncu.agirlik = agirlikDegisti(p.govde).agirlik; break; // karakter penceresindeki Weight
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
-      default: ((window as unknown as { __op?: string[] }).__op ??= []).push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; // diğer paketler sonraki adımlarda
+      default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
     }
   }
 
@@ -210,7 +211,7 @@ export class SunucuDunyasi {
   private kaldir(id: number): void {
     const c = this.canavarlar.get(id); if (!c) return;
     this.canavarlar.delete(id);
-    this.sahne.remove(c.grup);
+    this.sahne.remove(c.grup); c.bellekSalla(); // GPU belleği (bold)
     const i = this.liste.indexOf(c); if (i >= 0) this.liste.splice(i, 1);
     this.hud.etiketKaldir(c);
   }
@@ -247,7 +248,7 @@ export class SunucuDunyasi {
   private oyuncuKaldir(id: number): void {
     const o = this.oyuncular.get(id); if (!o) return;
     this.oyuncular.delete(id);
-    this.sahne.remove(o.grup);
+    this.sahne.remove(o.grup); o.bellekSalla(); // GPU belleği (bold)
     const i = this.oyuncuListesi.indexOf(o); if (i >= 0) this.oyuncuListesi.splice(i, 1);
     this.hud.digerEtiketKaldir(o);
   }
@@ -334,16 +335,17 @@ export class SunucuDunyasi {
     const o = this.oyuncu; if (!o) return;
     const yeni = Number(d.deneyim), fark = yeni - o.deneyim;
     o.deneyim = yeni;
-    if (fark > 0) this.hud.mesaj(`You gained ${fark} experience.`, 'odul');
+    if (fark > 0) this.hud.mesaj(`You gained ${fark.toLocaleString("en-US")} experience.`, "exp"); // orijinal: sarı
+    else if (fark < 0) this.hud.mesaj(`You lost ${(-fark).toLocaleString('en-US')} experience.`, 'exp'); // orijinal client: IDS_MSG_FMT_EXP_LOST (aynı sarı renk) (seviye değişmediyse)
   }
 
-  private seviye(s: { id: number; seviye: number; bosPuan: number; bosSkillPuani: number; azamiDeneyim: bigint; deneyim: bigint; enCokCan: number; can: number; enCokMana: number; mana: number }): void {
+  private seviye(s: { id: number; seviye: number; bosPuan: number; bosSkillPuani: number; azamiDeneyim: bigint; deneyim: bigint; enCokCan: number; can: number; enCokMana: number; mana: number; azamiAgirlik?: number; agirlik?: number }): void {
     if (s.id !== this.benimSoketNo) { const d = this.oyuncular.get(s.id); if (d) d.seviye = s.seviye; return; }
     const o = this.oyuncu; if (!o) return;
     const yukseldi = s.seviye > o.seviye;
     o.seviye = s.seviye; o.bonusPuan = s.bosPuan; o.skillPuanlari[0] = s.bosSkillPuani; o.azamiDeneyimSunucu = Number(s.azamiDeneyim); o.deneyim = Number(s.deneyim);
     o.enCok = s.enCokCan; o.can = s.can; o.enCokMana = s.enCokMana; o.mana = s.mana;
-    this.sonSunucuCan = s.can;
+    this.sonSunucuCan = s.can; if (s.azamiAgirlik !== undefined) { o.azamiAgirlik = s.azamiAgirlik; o.agirlik = s.agirlik ?? o.agirlik; }
     this.hud.mesaj(yukseldi ? `Level up! You are now level ${s.seviye}.` : `You are now level ${s.seviye}.`, 'sistem');
     this.kancalar.seviyeAtlandi?.();
   }

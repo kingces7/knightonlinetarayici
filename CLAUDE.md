@@ -32,12 +32,13 @@ değiştirilmeden kullanılacak.
 
 ## Ajanlar ve oturumlar
 Projede birden fazla Claude oturumu/ajanı çalışır:
-- **Ana oturum:** müdür (veri, eşyalar, sunucu, protokol, GM işleri)
-- **Ayrı oturumlar:** bugger (veri hata taraması), fast (harita)
-- **Alt ajanlar** (`.claude/agents/`): ross (UI), hata-tarayici, format-cozucu (ve sistem ajanları)
+- **Ana oturum:** müdür (bütün projenin teknik koordinasyonu)
+- **Ayrı oturumlar:** bugger (ana oyun sistemleri), bold (kod kalitesi, entegrasyon, uyumluluk, performans), ross (yalnız arayüz), fast (harita, canavar, NPC, görev ve drop verileri)
+- **Alt ajanlar** (`.claude/agents/`): hata-tarayici, format-cozucu (ve sistem ajanları)
+- Roller ve dosya sahipliği: `docs/ajanlar/EKIP.md`
 
 Her oturum/ajan işe başlarken **kendi talimat dosyasını okur**: ayrı oturumlar `docs/ajanlar/<ad>.md`, alt ajanlar `.claude/agents/<ad>.md` (liste ve iş bölümü: `docs/ajanlar/README.md`).
-Müdür alt ajanları (ross, hata-tarayici, format-cozucu) çağırabilir ve arka planda çalıştırabilir. Yeni ajan/oturum eklenince oraya talimat dosyası ve liste satırı eklenir.
+Müdür alt ajanları (hata-tarayici, format-cozucu) çağırabilir ve arka planda çalıştırabilir. Yeni ajan/oturum eklenince oraya talimat dosyası ve liste satırı eklenir.
 
 ## Kesin kurallar
 1. **Orijinal oyun dosyaları asla depoya girmez.** Oyun dosyaları depo klasörünün **dışında**,

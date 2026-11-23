@@ -16,7 +16,7 @@ export interface UygulamaOzeti {
 }
 
 export function sunucuVerisiniUygula(o: Oyuncu, m: BenimBilgim, arazi: Arazi, bolge: number, yuklenenHarita: string): UygulamaOzeti {
-  o.sinif = m.sinif;
+  o.sinif = m.sinif; o.ulus = m.ulus; o.irk = m.irk; o.ulusPuani = m.ulusPuani; o.direnc = { ...m.direnc }; o.agirlik = m.agirlik; o.azamiAgirlik = m.azamiAgirlik;
   o.seviye = m.seviye;
   o.deneyim = Number(m.deneyim);
   o.azamiDeneyimSunucu = Number(m.azamiDeneyim);

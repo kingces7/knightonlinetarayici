@@ -83,6 +83,7 @@ export class GirisEkrani {
     this.sahne.append(this.giris.el, this.durumYazisi);
     this.secimUi = new SecimEkrani(this.katman); // karakter seçim ekranı (tam ekran 3B taht odası): karakterSec'te gösterilir
     this.b.kok.appendChild(this.katman);
+    document.body.dataset.girisAcik = '1'; // performans (bold): katman oyun kanvasını tamamen örter; main.ts döngüsü bu sürece oyun sahnesini çizmez/güncellemez
     addEventListener('resize', this.yenidenBoyutla);
     this.yerlestir();
     this.idKutusu.focus();
@@ -99,6 +100,7 @@ export class GirisEkrani {
     this.secimTemizle();
     removeEventListener('resize', this.yenidenBoyutla);
     this.katman.remove();
+    delete document.body.dataset.girisAcik;
   }
 
   /** 1024×768'lik sahneyi pencereye orantılı sığdırır (kenarlar siyah). */
@@ -123,7 +125,7 @@ export class GirisEkrani {
     p.tikla.set('btn_cancel', () => { this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.durum(''); this.idKutusu.focus(); }); // orijinalde oyundan çıkar; tarayıcıda alanları temizler
     p.tikla.set('btn_option', () => this.durum('Options are not available yet.'));
     p.tikla.set('btn_homepage', () => this.durum('The homepage is not available yet.'));
-    for (const k of [this.idKutusu, this.sifreKutusu]) k.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); });
+    for (const k of [this.idKutusu, this.sifreKutusu]) k.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); else if (e.key === 'Tab') { e.preventDefault(); (k === this.idKutusu ? this.sifreKutusu : this.idKutusu).focus(); } }); // Tab: ID ↔ Password (orijinal FocusCircular; resmî UIF'te Edit_PW DOM'da önce geldiği için varsayılan sıra bozuktu)
     // Bağlanmadan oynamak için bağlantı orijinalde yok: yalnızca adrese ?cevrimdisi=1 eklenince görünür (geliştirme)
     const cevrimdisi = document.createElement('div');
     cevrimdisi.textContent = 'Play offline (single player)';
@@ -189,8 +191,8 @@ export class GirisEkrani {
       for (let deneme = 0; ; deneme++) {
         try { await this.b.baglan(hesap, sifre, (k, a) => this.karakterSec(k, a)); break; }
         catch (e) {
-          if (deneme >= 12 || !/already in the game/i.test((e as Error).message ?? '') || !(this.otomatik || this.swapVarMi())) throw e;
-          this.durum('Waiting for the previous session to close…'); await new Promise((r) => setTimeout(r, 2500));
+          if (deneme >= 50 || !/already in the game/i.test((e as Error).message ?? '') || !(this.otomatik || this.swapVarMi())) throw e; // ~30 sn
+          this.durum('Waiting for the previous session to close…'); await new Promise((r) => setTimeout(r, 600)); // harita geçişinde sabit bekleme yok: kısa aralıkla yeniden denenir
         }
       }
       try { if (this.hatirla) { localStorage.setItem(KAYIT_HESAP, hesap); localStorage.setItem(KAYIT_SIFRE, btoa(sifre)); } else { localStorage.removeItem(KAYIT_HESAP); localStorage.removeItem(KAYIT_SIFRE); } } catch { /* depolama kapalı */ }
