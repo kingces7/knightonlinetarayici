@@ -14,6 +14,31 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [ ] **Zeminin birebir görünümü:** geçiş karolarının gerçek karışım kuralı ve karo yön kodlarının anlamı (renk haritası artık okunabiliyor, kural araştırılacak).
 - [x] **Çarpışma** — sunucu `.smd` çarpışma üçgenleriyle duvarlar, zemin yüksekliği ve dik yamaç sınırı uygulanıyor (Moradon). Belge: [formatlar/smd.md](formatlar/smd.md). Kalan: `new_runawar` için sunucu `.smd` eşleşmesi, kapıların/kolların işlevi, kameranın duvardan geçmesi.
 
+## 🤖 Yaşayan botlar — Aşama 1 (2026-11-28, müdür doğruladı)
+
+Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alınan commit 913fc3c) kullanılamazdı: yanlış sütunlu SQL, ortak `pass123` şifresi depoda, `_Bot` adları, rastgele hedef ID'leri, yapılmamış "1 bot testi". Hepsi yeniden yapıldı.
+
+- [x] **Hesaplar** (bugger): 50 hesap, TB_USER + CHECK_ACCOUNT (`botlar/hesap-uret.ts`). Rastgele ayrı şifreler yalnız `donusturulmus/botlar/hesaplar.json` (git dışı). Oyuncu gibi adlar ("bot" geçmez; 1105 dolu adla çakışma denetlendi). Geri alma: `araclar/sunucu/botlar-hesap-sil.sql`.
+- [x] **Karakterler** (bugger): protokolle oluşturuldu (`botlar/karakter-olustur.ts`). 25 Karus + 25 El Morad, ulus başına warrior 7 / rogue 6 / mage 6 / priest 6. Irk/sınıf kuralı sunucunun `NewCharValid`'inden. SQL doğrulama 50/50: seviye 1, 0 coin, Moradon (bölge 21), eşyasız. Sunucu başlangıç eşyası vermiyor. Botlar giriş sunucusuna (15100) da bağlanıyor (premium satırı için şart).
+- [x] **Bot beyni ve yönetmen** (bugger): `botlar/durum-makinesi.ts` (8 Hz): canavarları sunucu paketlerinden öğrenir, çarpışmaya uyar, temel saldırı yapar, ganimet toplar, oturup dinlenir, ölünce yeniden doğar, keşfe çıkar. `botlar/yonetmen.ts`: 5'er 5'er bağlar, kopanı yeniden bağlar. Başlatma `node botlar/yonetmen.ts [--adet N] [--sure sn]`, durdurma `node botlar/durdur.ts`. **GameServer yeniden başlatılmadan önce botlar durdurulur.**
+- [x] **Canlı test** (bugger, 2026-11-28): 1 bot 2 dk, 5 bot 5 dk: 147 öldürme, 0 kopma, sunucu CPU %3–6. Test edilen 5 bot sonra sıfırlandı (kullanıcı kararı); yedekler `*_YEDEK_20261128`.
+- [x] **Yol bulma** (fast): `botlar/harita/yolBul.ts`. Bugger'ın bulduğu 3 hata düzeltildi (4 m birim, x*N+z sırası, A* g değeri). Dünya metre API'si `dunyaYolBul`. Duvar = eğimi 60°'den dik üçgen. 16 test geçiyor.
+- [x] **Telemetri** (bold): ortak `Olay` biçimi `araclar/performans/botlar-telemetri.ts`. Olaylar `donusturulmus/botlar/kayit/olaylar-*.jsonl`, anlık durum `anlik-*.jsonl`. Öğrenme eğrisi: `node client/scripts/boldBotAstama1.mjs --rapor`. Performans: `node araclar/performans/botlar-perf.ts`. Denetim: [raporlar/2026-11-28-bold-bot-denetim.md](raporlar/2026-11-28-bold-bot-denetim.md).
+- [x] **Canlı izleme paneli** (ross): `/botlar.html`, veri `/botlar/durum.json`. Bot yokken "Şu an bağlı bot yok"; veri 60 sn'den eskiyse uyarı verir. Örnek veri yalnız `?ornek=1` ile ve "ÖRNEK VERİ" şeridiyle gösterilir.
+- [x] devnotes 21 (Amon flash açıklaması, ross): doğrulandı; ham etiket yok. **Açık:** Hepa hatıra silahlarında `<selfname>` oyuncu adıyla değişmiyor.
+- [ ] **50 botun birlikte canlı çalıştırılması** ve 50 bot altında performans ölçümü (kullanıcıyla birlikte).
+- [ ] Doğrulanmadı: canlıda ölüp yeniden doğma; fast'in 60° duvar eşiği oyunda; `dunya.ts`'in fast'in `dunyaYolBul`'una geçişi (isteğe bağlı).
+- [ ] Kalıcı öğrenme eğrileri (1/6/24 sa) panele bağlı değil; `clientFps` null.
+- [ ] **Aşama 2:** şehir döngüsü (satma, iksir/ekipman alma, giyme), stat/skill puanı, skill kullanımı. **Aşama 3:** harita geçişi, parti, ticaret, Türkçe sohbet (API anahtarı ve bütçe kullanıcıdan).
+
+## ⚔️ Savaş görünümü (2026-11-28, bugger)
+- [x] devnotes 26: vuruş klibi aralığın son 0,4 sn'sinde kesiliyordu ve menzil sınırında koş/dur titremesi vardı (~60/sn). Düzeldi: klip sonuna kadar oynuyor, kovalamaya eşik payı eklendi. Kalkana özgü ayrı bir hata bulunmadı. Headless testte 14/14 geçti; **oyunda kullanıcı doğrulaması bekliyor.**
+- [x] devnotes 27: R'ye basınca süren vuruş/skill animasyonu anında kesilir, skill kilidi kalkar (orijinal `Action(PSA_BASIC)`). Rapor: [raporlar/2026-11-28-bugger-devnotes-26-27.md](raporlar/2026-11-28-bugger-devnotes-26-27.md).
+
+## 🚫 Ardream kaldırıldı (2026-11-28, fast; kullanıcı kararı)
+- [x] Ardream (72), Clan War Ardream (77), Mini Ardream (115): ZONE_INFO1098 Status=0 (yedek `ZONE_INFO1098_YEDEK_20261128`, SQL `araclar/sunucu/ardream-kaldir.sql`, geri alma bölümüyle). Client kapı listelerinden çıkarıldı (`ERISIME_KAPALI_BOLGELER`). GameServer 2026-11-28 01:10'da yeniden başlatıldı.
+- [ ] Luferson → Moradon dönüş kapısı veride var (Luferson kapısı (447,1616), warp 111 → Moradon). Oyunda denenmedi.
+
 ## 🧩 Eksikler ve sonraki işler (2026-11-14 oturumundan)
 
 **NPC ve dünya**
@@ -356,7 +381,8 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Moradon'daki iki ışınlanma kapısı (Karus 4014, El Morad 4013) sağ tıkla kullanılır; kapı listesi orijinal görünümlü menüyle açılır; seçim → bölge değişimi → harita yeniden yüklenir (kayıtlı girişle otomatik). Protokol: `kopru/protokol/isinlanma.ts` (+ test).
 - [x] Kök neden: sunucu Moradon için `1098moradon_0826.smd` kullanıyordu; kapılar client'ta olmayan x≈800-840'taydı (seçim "kapıya yakın değil" diye reddediliyordu). `ZONE_INFO1098` bölge 21 → `old_moradon.smd` yapıldı (`araclar/sunucu/moradon-smd.sql`, özgün değer yedekli). **Sunucu yeniden başlatılınca geçerli olur.**
 - [x] Işınlanma uçtan uca doğrulandı (2026-11-18): El Morad kapısı (kotestkar → El Morad Castle 1594,411) ve Karus kapısı (PvPRobot → Luferson 441,1622); `client/scripts/isinlanmaTesti.mjs`.
-- [ ] Haritası olmayan bölgeler (Delos, Ronark Land, Ardream) kapı listesinde gri. (Kaynak tarafı: client'ta dosyası hiç olmayan bölgeler 65 Moradon War, 67 Test Zone, 88 Lk War, 109 Moradon War (kısmen); liste için `npm run harita-eslesme -- --eksik`. Sunucu `.smd`'si client haritasıyla uyuşmayan 32 bölge: `formatlar/smd.md`.)
+- [x] Ardream kaldırıldı (fast, 2026-11-28, kullanıcı kararı "Oyunda Ardream olmayacak"): `araclar/sunucu/ardream-kaldir.sql` (zone 72 Status=0, yedek `ZONE_INFO1098_YEDEK_20261128`, geri alma bölümü dosyada); `araclar/harita/cli.ts` `ERISIME_KAPALI_BOLGELER=[72]` ile kapı verisinden çıkarıldı, 4 harita `sunucu.json` + 4 bot `harita-*.json` yenilendi; `KAPI_ADLARI`'ndan Ardream silindi. Harita dosyaları silinmedi. Kullanıcı kararıyla "Clan War Ardream" (77) ve "Mini Ardream" (115) de kapatıldı (`ERISIME_KAPALI_BOLGELER=[72,77,115]`); GameServer 2026-11-28 01:10'da yeniden başlatıldı.
+- [ ] Haritası olmayan bölgeler (Delos, Ronark Land) kapı listesinde gri. (Kaynak tarafı: client'ta dosyası hiç olmayan bölgeler 65 Moradon War, 67 Test Zone, 88 Lk War, 109 Moradon War (kısmen); liste için `npm run harita-eslesme -- --eksik`. Sunucu `.smd`'si client haritasıyla uyuşmayan 32 bölge: `formatlar/smd.md`.)
 - [ ] `Town` komutu Moradon koordinatına ışınlar (Luferson/El Morad'da yanlış yer).
 
 ## Büyük haritalarda performans (2026-11-18, El Morad / Luferson)
@@ -660,6 +686,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 
 ## Müdür notları (2026-11-23, bold raporlarından)
 - [ ] **(fast)** Luferson'a (karus2004) geçen karakter için Moradon'a geri dönen kapı bulunamadı (bold 7 kapıyı taradı). Orijinal dönüş yolu (kapı / town / NPC) kontrol edilmeli.
+  - **fast (2026-11-28) veri/kod incelemesi:** Luferson şehir kapısı `K_OBJECTPOS1098` ZoneID 1, ControlNpcID 11 (karus2004 `.smd` nesne 4006, (447,1616)); kapı grubu = `sWarpID / 10` = 11 → hedef warp 111 "Moradon" (bölge 21, (263,300), r=5, ulus 1). Sunucu listesi (`GetWarpList`) bu hedefi eklemeli: Moradon Status=1, Karus ulusu, izin kontrolü yok. `sehir-erisim` ile kapı ulaşılabilir (sorun yok). **Veriye göre kapı VAR; bold'un "bulunamadı" tespiti doğrulanmadı.** Canlı test gerekli: Karus hesabıyla Luferson kapısı (447,1616) sağ tık → listede "Moradon" var mı? Yoksa GameServer günlüğü ve paket (WIZ_WARP_LIST) incelenir. Test hesabı şifresi müdürden istenecek.
+  - Not: warp 111 duyurusu "no transport fee" diyor ama ücret alanı 1000 (kapı ücreti yalnız hedef bölgede kullanılır; bilgi notu).
 - [ ] **(bugger)** Harita geçişinde `main.ts` içindeki sabit ~3,9 sn bekleme kısaltılabilir (eski oturumun kapanma riski incelenerek); geçiş toplamı tahmini 10-13 sn.
 - [ ] **(bugger, kural)** Sahneden kalıcı kaldırılan Varlik/GanimetKutusu için `sahne.remove` ardından `bellekSalla()` çağrılmalı (bold GPU sızıntı düzeltmesi, `client/scripts/boldSizinti.mjs 240` ile ölçülür).
 - [ ] **(kullanıcı kararı)** Test hesabı şifresi 39431ef commit'inde GitHub'da: şifre değişikliği önerildi.
@@ -668,3 +696,16 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] Harita geçişi kısaltması ölçüldü (bold, 4. tur): kapı Moradon→Luferson onaydan oyunda hazıra 3,0-3,5 sn (eskiden ~10-13 sn tahmin), `/swap` aynı bölge 4,3 sn, farklı bölge 6,9 sn; bekleme ekranı/çifte giriş yok.
 - [ ] `/swap` ile başka BÖLGEDEKİ karaktere geçiş iki sayfa yenilemesi yapıyor (6,9 sn): hedef karakterin bölgesi yenilemeden önce biliniyorsa ilk yenileme doğrudan doğru haritaya yapılabilir (~2,5 sn kazanç). Karakter listesi paketinde bölge var mı kontrol edilmeli (bugger).
 - [x] `test-karakter-sil-bold.sql` hayalet hesap yuvası hatası düzeltildi (ana karakter kalınca KoBold yuvaları ve bCharNum temizlenmiyordu).
+
+## Yapay zekâ botları (kullanıcı kararları, 2026-11-23)
+- Karar: **~50 bot**, online oyunculardan **birebir ayırt edilemez** görünür; ırk ve sınıfa **dengeli** dağılır; oyuna girip dünyayı keşfeder, canavar keser, ticaret yapar, birlikte vakit geçirir.
+- Karar: **bot sohbetleri tamamen Türkçe** (oyun içeriğinin İngilizce kuralına bilinçli istisna; yalnız bot chat'i).
+- Mevcut altyapı (müdür incelemesi): sunucuda `BotHandler.cpp` (~2.300 satır: CBot sınıfı, giriş botu Moradon 264,302'de doğup şehre/Hemes'e yürür, `FindMonsterAttack`, pazar botu + `SendMerchantChat`, otomatik doğma zamanlayıcısı, GM komutları `+user_bots`, `bot_login`, `botfarmer`, `sbot`). Veritabanı: `USER_BOTS` 340 hazır bot (tam ekipmanlı, seviye 1-60, 7 ırk, 4 sınıf; Karus 140 / El Morad 200), `BOT_MERCHANT_DATA` 199, `MERCHANT_BOT_INFO` 900. Bot yürüyüşü düz çizgi (çarpışmasız) — keşif için yol bulma gerekir.
+- Plan: (1) 5 bot denemesi (client'ta gerçek oyuncu gibi görünüyor mu), (2) 50 dengeli bot + roller + doğma noktaları, (3) davranış yönetmeni (keşif, av, şehir, ticaret döngüsü, buluşma, parti), (4) Türkçe sohbet (Claude Haiku 5.5; API anahtarı ve bütçe kullanıcı kararı).
+
+## Entegrasyon riskleri (bold, 2026-11-23) — rapor: docs/raporlar/2026-11-23-bold-entegrasyon-riskleri.md
+- [ ] `WIZ_LOYALTY_CHANGE` (0x2A) client'ta işlenmiyor: National Point (Character penceresi) savaştan sonra güncellenmiyor, yalnız girişte okunuyor (bugger, kolay).
+- [ ] Dost listesi yalnız yerel (`localStorage`); sunucunun `WIZ_FRIEND_PROCESS` (0x49) paketi kullanılmıyor: karar gerekir (bugger/müdür).
+- [ ] Canlı oyunda gelen ama işlenmeyen paketler: 0x83 TERRAIN_EFFECTS (en sık, ~0,5/sn), 0xE9 XSafe (UIINFO/PUS), 0x2E/0xC4 NOTICE, 0x5E ZONEABILITY, 0x5F EVENT, 0x69 MERCHANT_INOUT, 0x99 USER_ACHIEVE, 0xC0 CAPTCHA.
+- [ ] `docs/protokol.md`: sunucunun ürettiği 127 opcode'dan 50'si hiç belgelenmemiş (liste: `node araclar/performans/paket-kapsami.ts`).
+- [ ] 50 bot kararı gelince: 1/10/25/50 bot için client FPS/yığın/GPU ve sunucu CPU ölçümü (bold).

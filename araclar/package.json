@@ -40,7 +40,8 @@
     "gokyuzu": "node oyun/gokyuzu.ts",
     "tara": "node tarama/tarayici.ts",
     "pelerin": "node oyun/pelerin.ts",
-    "esya-ek": "node oyun/esya-ek.ts"
+    "esya-ek": "node oyun/esya-ek.ts",
+    "harita-botlar": "node harita/botlar-json.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

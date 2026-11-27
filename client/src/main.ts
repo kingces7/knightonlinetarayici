@@ -55,6 +55,8 @@ const SIS = new THREE.Color(0x9fb4c8);
 /** Hedefin boyuna göre menzil: büyük canavarın merkezi uzaktadır (orijinal DistanceExceptRadius). */
 const menzilDe = (h: { secimYaricapi: number }) => SALDIRI_MENZILI + Math.max(0, h.secimYaricapi - 0.8);
 const SALDIRI_MENZILI = 5.0; // sunucu melee için 15 birim + silah menziline izin verir (User.cpp isInAttackRange); client temkinli ama içine girmeden vurur
+/** Sürekli saldırıda kovalama eşik payı (m): menzil + KOVALAMA_PAYI aşılınca yürünür, menzil − DURMA_PAYI'nda durulur (titreme önleme, devnotes 26). */
+const KOVALAMA_PAYI = 0.6, DURMA_PAYI = 0.8;
 let sonSehirDonus = -Infinity; // Town komutunun son kullanım zamanı (ms)
 /** Town komutunun ışınlandığı Moradon şehir noktası (kullanıcı verdi). */
 const SEHIR_NOKTASI: [number, number] = [304, 341];
@@ -750,6 +752,19 @@ async function basla(): Promise<void> {
 
   const tuslar = new Set<string>();
   let otoIleri = false; // E ile açılan otomatik ilerleme
+  /**
+   * Devnotes 27 (combo): R (sürekli saldırı aç/kapa) süren vuruş ya da skill animasyonunu HEMEN keser.
+   * Orijinal: CommandEnableAttackContinous → s_pPlayer->Action(PSA_BASIC, …): AnimationClear + bekleme duruşu (PSA_ATTACK/SPELLMAGIC → BASIC izinli).
+   * Skill animasyon kilidi de kalkar; saldırı açıldıysa silah aralığı dolunca temel saldırı yeni vuruşla başlar. Büyü hazırlığı (cast) kesilmez (orijinal IsCasting).
+   * Yürürken (üst gövde vuruşu) dokunulmaz: hareket animasyonu sürer.
+   */
+  const saldiriAniminiKes = () => {
+    const m = oyuncu.model;
+    if (!m || buyuHazirlik || oyuncu.olu || m.oturuyor) return;
+    const kesilecek = oyuncu.animKilidi > 0 || m.aktifAd.startsWith('saldir');
+    oyuncu.animKilidi = 0;
+    if (kesilecek && m.aktifAd !== 'kos' && m.aktifAd !== 'yuru') m.oynat('bekle', true, 0.05);
+  };
   addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return; // sohbet yazarken oyun tuşları çalışmasın
     tuslar.add(e.code);
@@ -774,12 +789,12 @@ async function basla(): Promise<void> {
     }
     if (e.code === 'KeyS') oyuncu.saldiriyor = false; // S: temel saldırıyı durdurur (hedef seçili kalır)
     if (!e.repeat && e.code === 'KeyR' && !oyuncu.hedef && sunucuOturumu && secilenOyuncu && digerOyuncular.includes(secilenOyuncu)) { // PvP: R seçili oyuncuya sürekli saldırıyı aç/kapa
-      pvpSaldiriyor = !pvpSaldiriyor; hud.mesaj(pvpSaldiriyor ? 'Auto attack on.' : 'Auto attack off.', 'sistem'); return;
+      pvpSaldiriyor = !pvpSaldiriyor; saldiriAniminiKes(); hud.mesaj(pvpSaldiriyor ? 'Auto attack on.' : 'Auto attack off.', 'sistem'); return;
     }
-    if (!e.repeat && e.code === 'KeyR' && oyuncu.saldiriyor) { oyuncu.saldiriyor = false; hud.mesaj('Auto attack off.', 'sistem'); } // R: sürekli saldırıyı aç/kapa (orijinal CommandToggleAttackContinous)
+    if (!e.repeat && e.code === 'KeyR' && oyuncu.saldiriyor) { oyuncu.saldiriyor = false; saldiriAniminiKes(); hud.mesaj('Auto attack off.', 'sistem'); } // R: sürekli saldırıyı aç/kapa (orijinal CommandToggleAttackContinous)
     else if (!e.repeat && e.code === 'KeyR') {
       if (!oyuncu.hedef || oyuncu.hedef.olu) { hud.mesaj('Select a target first.', 'sistem'); return; } // hedefi oyuncu seçer: R kendiliğinden en yakın canavara agro almaz
-      if (oyuncu.hedef && !oyuncu.hedef.olu) oyuncu.saldiriyor = true; // orijinalde yürürken de R ile saldırı açılır; yürüme sürer
+      if (oyuncu.hedef && !oyuncu.hedef.olu) { oyuncu.saldiriyor = true; saldiriAniminiKes(); } // orijinalde yürürken de R ile saldırı açılır; yürüme sürer
     }
     if (e.code === 'Escape' && alanHedefi) { alanHedeflemeBitir(); return; }
     if (e.code === 'Escape') { if (!oyuncu.hedef) void arayuz?.genel.degistir('re_exitmenu'); oyuncu.hedef = null; hud.ganimetAc(null); } // seçili hedef yoksa Esc çıkış menüsünü açar
@@ -1224,12 +1239,22 @@ async function basla(): Promise<void> {
       oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); // silahın gecikmesi (eşya tablosu)
       oyuncu.savastanBeri = 0;
       let animSure = 0;
-      if (!hareketli) animSure = oyuncu.model?.oynat(Math.random() < 0.5 ? 'saldir0' : 'saldir1', false, 0.08) ?? 0;
+      // Süren vuruş klibi yarıda kesilip baştan başlatılmaz (orijinal PSA_ATTACK döngüsü; devnotes 26): klip bitince saldiriAnimDongusu yenisini başlatır.
+      if (!hareketli) { if (!oyuncu.model?.saldiriKlibiSuruyor()) animSure = saldiriAnimiBaslat(); }
       else oyuncu.model?.ustSaldiri(); // orijinal: hareket ederken saldırı ANI_ATTACK_WITH_WEAPON_WHEN_MOVE (yalnız üst gövde)
       ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
       // Orijinal: darbe, silahın hareket izi hedefe değdiği anda (saldırı animasyonunun ortalarında) işler; sabit 0,45 sn yerine klibin ≈%55'i.
       vurusZamanlayici.push({ kalan: animSure > 0 ? Math.max(0.2, Math.min(0.8, animSure * 0.55)) : 0.45, hedef: h });
     };
+    /** Rastgele A0/A1 vuruş klibini başlatır (orijinal JudgeAnimationAttack: breath + 1 + rand()%2); süresini döndürür. */
+    const saldiriAnimiBaslat = (): number => oyuncu.model?.oynat(Math.random() < 0.5 ? 'saldir0' : 'saldir1', false, 0.08) ?? 0;
+    /**
+     * Orijinal PlayerBase::TickAnimation: sürekli saldırıda (PSA_ATTACK, döngülü) vuruş klibi SONUNA KADAR oynar, bitince yenisi başlar;
+     * vuruşlar arasında bekleme duruşuna dönülmez. (Eskiden aralığın son 0,4 sn'sinde 'bekle'ye geçiliyordu: 2,2 sn'lik B vuruşları %45'te kesiliyordu.)
+     * Yalnız bir vuruş klibi zaten başlamışsa sürer; ilk vuruşu saldirTik başlatır.
+     */
+    const saldiriAnimDongusu = () => { if (oyuncu.animKilidi <= 0 && oyuncu.model?.aktifAd.startsWith('saldir') && !oyuncu.model.saldiriKlibiSuruyor()) saldiriAnimiBaslat(); };
+    if (!(oyuncu.hedef && oyuncu.saldiriyor) && !pvpSaldiriyor) kovalama = false;
     const pvpHedef = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
     if (!pvpHedef || oyuncu.olu || oyuncu.hedef) pvpSaldiriyor = false;
     const menzilde = !!oyuncu.hedef && oyuncu.saldiriyor && oyuncu.konum.distanceTo(oyuncu.hedef.konum) <= menzilDe(oyuncu.hedef);
@@ -1255,31 +1280,36 @@ async function basla(): Promise<void> {
         oyuncu.model?.oynat('bekle');
       } else { if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat(hareketAnimi()); if (menzilde && oyuncu.hedef) saldirTik(oyuncu.hedef, true); }
     } else if (pvpHedef && pvpSaldiriyor && !oyuncu.hedef) { // PvP temel saldırı: menzile yürü, bak, vur (isabet/hasarı sunucu belirler)
-      const menzil = SALDIRI_MENZILI + 0.3;
-      if (oyuncu.konum.distanceTo(pvpHedef.konum) > menzil) {
-        oyuncu.yuru(pvpHedef.konum, hizAl() * dt, menzil - 0.5);
+      const menzil = SALDIRI_MENZILI + 0.3, d = oyuncu.konum.distanceTo(pvpHedef.konum);
+      if (!kovalama && d > menzil + KOVALAMA_PAYI) kovalama = true; // eşik payı: menzil sınırında koş↔bekle titremesin (devnotes 26)
+      if (kovalama) {
+        if (oyuncu.yuru(pvpHedef.konum, hizAl() * dt, menzil - DURMA_PAYI)) kovalama = false;
         if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat(hareketAnimi());
         hareketEdiyor = true;
       } else {
         oyuncu.bak(pvpHedef.konum);
         if (oyuncu.saldiriSayaci <= 0 && oyuncu.animKilidi <= 0 && !pvpHedef.olu) {
           oyuncu.blinkBitis = 0; oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); oyuncu.savastanBeri = 0;
-          oyuncu.model?.oynat(Math.random() < 0.5 ? 'saldir0' : 'saldir1', false, 0.08);
+          if (!oyuncu.model?.saldiriKlibiSuruyor()) saldiriAnimiBaslat();
           ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
           const id = pvpHedef.kimlik; setTimeout(() => { sunucuOturumu?.gonder(WIZ.SALDIRI, saldiriIstegi(id, (oyuncu.silah?.gecikme ?? 100) + 10, 10)); sunucuOturumu?.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(id)); }, 350);
         }
-        if (oyuncu.saldiriSayaci > 0 && oyuncu.saldiriSayaci < 0.4 && oyuncu.animKilidi <= 0) oyuncu.model?.oynat('bekle');
+        saldiriAnimDongusu();
       }
     } else if (oyuncu.hedef && oyuncu.saldiriyor) {
-      const h = oyuncu.hedef;
-      if (oyuncu.konum.distanceTo(h.konum) > menzilDe(h)) { // menzil dışı: hedefe yürü (hareket eden canavarı da izler)
-        oyuncu.yuru(h.konum, hizAl() * dt, menzilDe(h) - 0.3);
+      const h = oyuncu.hedef, d = oyuncu.konum.distanceTo(h.konum), menzil = menzilDe(h);
+      // Eşik payı (devnotes 26): hedef menzil sınırında hareket ederken her karede "dışarıda → koş / içeride → bekle" kararı titreme yapıyordu.
+      // Menzil + KOVALAMA_PAYI aşılınca kovalamaya başlanır, menzil − DURMA_PAYI'na girince durulur; arada vurmaya devam edilir.
+      if (!kovalama && d > menzil + KOVALAMA_PAYI) kovalama = true;
+      if (kovalama) { // menzil dışı: hedefe yürü (hareket eden canavarı da izler); menzildeyse yürürken vurur (orijinal: üst gövde)
+        if (oyuncu.yuru(h.konum, hizAl() * dt, menzil - DURMA_PAYI)) kovalama = false;
         if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat(hareketAnimi());
+        if (d <= menzil) saldirTik(h, true);
         hareketEdiyor = true;
       } else {
         oyuncu.bak(h.konum);
         saldirTik(h, false);
-        if (oyuncu.saldiriSayaci > 0 && oyuncu.saldiriSayaci < 0.4 && oyuncu.animKilidi <= 0) oyuncu.model?.oynat('bekle'); // vuruşlar arasında silahlı bekleme duruşu
+        saldiriAnimDongusu(); // vuruş klibi bitince yenisi (orijinal PSA_ATTACK döngüsü); arada 'bekle'ye geçilmez
       }
     } else if (oyuncu.animKilidi > 0) {
       /* skill animasyonu oynuyor */
@@ -1294,6 +1324,8 @@ async function basla(): Promise<void> {
   };
   let adimMesafe = 0;
   let hareketEdiyor = false; // bu karede yürünüyor mu (skill animasyonu yürümeyi bölmesin)
+  /** Sürekli saldırıda hedefe yürüme sürüyor mu (eşik payı için; devnotes 26). */
+  let kovalama = false;
   let oncekiKameraAci = kamera.aci;
 
   const canavarlariGuncelle = (dt: number) => {

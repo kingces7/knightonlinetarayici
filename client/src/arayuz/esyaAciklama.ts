@@ -54,7 +54,8 @@ function renkCoz(r: string): string | null {
 /** İşaretli açıklamayı renkli/kalın parçalara çevirir ve `hedef`e ekler. Eksik kapanışlar (açık kalan <font>, <b>) hoşgörülür. */
 export function aciklamaIsle(hedef: HTMLElement, ham: string, varsayilanRenk: string): void {
   const renkler: string[] = [varsayilanRenk]; let kalin = false, alt = false;
-  const parcalar = ham.split(/(<[^>]*>)/);
+  // Tablo sütunu ~255 karakterde kesildiği için sonda yarım kalan etiket (`<font c`) olabilir; ham yazı olarak görünmesin
+  const parcalar = ham.replace(/<[^>]*$/, '').split(/(<[^>]*>)/);
   const ekle = (metin: string) => {
     if (!metin) return;
     const sp = document.createElement('span'); sp.textContent = metin; sp.style.color = renkler[renkler.length - 1];
@@ -64,11 +65,12 @@ export function aciklamaIsle(hedef: HTMLElement, ham: string, varsayilanRenk: st
   for (const p of parcalar) {
     if (!p.startsWith('<')) { ekle(p); continue; }
     const etiket = p.slice(1, -1).trim().toLowerCase();
+    if (!/^\/?(font|b|u|i|p|br)(\s|\/|$)/.test(etiket)) { ekle(p); continue; } // işaret değil, yazının parçası (ör. "<Horse Trainer>", "<selfname>")
     if (etiket.startsWith('font')) { const m = /color\s*=\s*@?([#\w]+)@?/i.exec(p); renkler.push((m && renkCoz(m[1])) || renkler[renkler.length - 1]); }
     else if (etiket === '/font') { if (renkler.length > 1) renkler.pop(); }
     else if (etiket === 'b') kalin = true; else if (etiket === '/b') kalin = false;
     else if (etiket === 'u') alt = true; else if (etiket === '/u') alt = false;
-    else if (etiket === 'p' || etiket === '/p' || etiket === 'br') ekle(' ');
-    // bilinmeyen etiketler yok sayılır (ham yazı olarak görünmez)
+    else if (etiket === 'p' || etiket === '/p' || /^br\b/.test(etiket)) ekle(' ');
+    // <i> gibi tanınan ama işlenmeyen işaretler yok sayılır (ham yazı olarak görünmez)
   }
 }

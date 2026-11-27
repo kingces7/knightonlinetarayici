@@ -62,6 +62,7 @@ if (SENARYO.includes('pencere')) {
 }
 
 await s.screenshot({ path: process.env.BOLD_GORSEL ? `${process.env.BOLD_GORSEL}-son.png` : 'bold-son.png' });
+yaz('bilinmeyen_paketler (client işlemiyor)', await s.evaluate(() => { const g = {}; for (const x of (window.__op ?? [])) { const [op, ...b] = x.split(':'); const k = g[op] ??= { adet: 0, ornek: b.join(':') }; k.adet++; } return g; }));
 yaz('hatalar', hatalar.slice(0, 5));
 if (JSON_DOSYA) fs.writeFileSync(JSON_DOSYA, JSON.stringify({ tarih: new Date().toISOString(), bayraklar: e.bayraklar, sonuc }, null, 1));
 await e.kapat();

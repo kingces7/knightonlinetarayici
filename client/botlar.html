@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightEmpire Bot Paneli</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; font-family: 'Segoe UI', Tahoma, sans-serif; background: #0b0d10; color: #eee; }
+
+    .container { max-width: 1600px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; min-height: 100vh; }
+
+    h1 { font-size: 28px; color: #f0d48a; text-shadow: 0 2px 8px #000; letter-spacing: 2px; }
+    .panel { background: linear-gradient(#1b1f27aa, #0f1217aa); border: 1px solid #6b5a32; border-radius: 4px; }
+    .status-bar { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; padding: 10px 16px; font-size: 13px; }
+    .status-item { display: flex; gap: 8px; align-items: center; }
+    .status-label { color: #aaa; }
+    .status-value { color: #f0d48a; font-weight: 600; }
+
+    /* Uyarı şeritleri */
+    .banner { display: none; padding: 10px 16px; border-radius: 4px; font-size: 13px; line-height: 1.4; border: 1px solid; }
+    .banner.goster { display: block; }
+    .banner.ornek { background: #2a1f3a; border-color: #8a6bd1; color: #d9c8ff; font-weight: 600; }
+    .banner.eski { background: #3a2a12; border-color: #d19a3b; color: #ffd98a; }
+    .banner.hata { background: #3a1616; border-color: #d15b5b; color: #ffb3b3; }
+
+    .controls { display: flex; gap: 12px; align-items: center; padding: 10px 16px; flex-wrap: wrap; }
+    .control-group { display: flex; gap: 8px; align-items: center; }
+    .control-label { font-size: 12px; color: #aab; text-transform: uppercase; }
+    select, input { padding: 6px 8px; background: #000a; border: 1px solid #333; color: #eee; border-radius: 2px; font-size: 12px; cursor: pointer; }
+    select:focus, input:focus { outline: none; border-color: #f0d48a; }
+
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #2a2416; border-bottom: 1px solid #6b5a32; }
+    th { padding: 8px 10px; text-align: left; color: #f0d48a; font-weight: 600; font-size: 12px; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid #1a1f27; font-size: 12px; }
+    tbody tr.veri:hover { background: #ffffff08; }
+    tbody tr.level-up { animation: flash 0.8s ease-out; }
+    @keyframes flash { 0% { background: #ffd76b66; } 100% { background: transparent; } }
+    tr.bos td { text-align: center; padding: 36px 10px; color: #aab; font-size: 14px; line-height: 1.6; }
+    tr.bos td small { display: block; color: #778; font-size: 12px; }
+
+    .bot-name { color: #f0d48a; font-weight: 600; }
+    .race-karus { color: #9fafff; }
+    .race-morad { color: #ff9fa9; }
+    .level { text-align: center; color: #ffd76b; font-weight: 600; }
+    .map { color: #8fd0ff; }
+    .pos { color: #778; font-size: 11px; white-space: nowrap; }
+    .status { text-align: center; font-weight: 600; padding: 2px 6px; border-radius: 2px; display: inline-block; min-width: 50px; background: #333; color: #aaa; white-space: nowrap; }
+    .status.idle, .status.dinlenme { background: #333; color: #aaa; }
+    .status.yuruyus, .status.ganimet { background: #2a4a2a; color: #9fe39f; }
+    .status.savas { background: #4a2a2a; color: #ff8a7a; }
+    .status.oldu { background: #3a2a2a; color: #d99a9a; }
+    .status.giris { background: #2a3a4a; color: #9fcfff; }
+    .status.koptu, .status.offline { background: #4a3a1a; color: #ffcf7a; }
+    .hp { display: inline-block; width: 70px; height: 6px; background: #000a; border: 1px solid #333; border-radius: 3px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+    .hp > i { display: block; height: 100%; background: #c0392b; }
+    .hp-text { color: #999; font-size: 11px; }
+
+    .personality { display: flex; gap: 6px; justify-content: center; }
+    .emoji { font-size: 13px; cursor: help; }
+    .last-event { color: #aab; font-size: 11px; }
+    .time { color: #666; font-size: 11px; }
+
+    .charts-section { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-panel { padding: 16px; }
+    .chart-panel h3 { color: #f0d48a; margin-bottom: 8px; font-size: 14px; }
+    .chart-note { color: #889; font-size: 11px; margin-bottom: 10px; line-height: 1.4; }
+    .chart-title { color: #aab; font-size: 11px; margin: 10px 0 6px; text-transform: uppercase; }
+    .chart-empty { color: #667; font-size: 12px; padding: 14px 0; }
+    svg.spark { width: 100%; height: 70px; display: block; background: #0006; border: 1px solid #222; border-radius: 3px; }
+    svg.spark polyline { fill: none; stroke: #f0d48a; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .spark-axis { display: flex; justify-content: space-between; color: #667; font-size: 10px; margin-top: 2px; }
+    .events { font-size: 12px; color: #bbb; line-height: 1.6; max-height: 150px; overflow-y: auto; }
+
+    .footer { text-align: center; color: #666; font-size: 11px; margin-top: 16px; }
+    @media (max-width: 800px) { .charts-section { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⚔ KnightEmpire Bot Paneli</h1>
+
+    <div class="banner ornek" id="bannerOrnek"></div>
+    <div class="banner hata" id="bannerHata"></div>
+    <div class="banner eski" id="bannerEski"></div>
+
+    <div class="panel status-bar">
+      <div class="status-item"><span class="status-label">Sunucu CPU:</span><span class="status-value" id="serverCpu">-</span></div>
+      <div class="status-item"><span class="status-label">Client FPS:</span><span class="status-value" id="clientFps">-</span></div>
+      <div class="status-item"><span class="status-label">Bağlı bot:</span><span class="status-value" id="botsOnline">0</span></div>
+      <div class="status-item"><span class="status-label">Verinin zamanı:</span><span class="status-value" id="dataTime">-</span></div>
+      <div class="status-item"><span class="status-label">Son okuma:</span><span class="status-value" id="lastUpdate">-</span></div>
+    </div>
+
+    <div class="panel controls">
+      <div class="control-group">
+        <span class="control-label">Harita:</span>
+        <select id="mapFilter"><option value="">Hepsi</option></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">Durum:</span>
+        <select id="statusFilter"><option value="">Hepsi</option></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">Sırala:</span>
+        <select id="sortBy">
+          <option value="level-desc">Seviye (yüksekten düşüğe)</option>
+          <option value="level-asc">Seviye (düşükten yükseğe)</option>
+          <option value="map">Harita adı</option>
+          <option value="name">Ad</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Ad</th><th>Irk / Sınıf</th><th>Seviye</th><th>Harita</th><th>Konum</th><th>Durum</th><th>Can</th><th>Kişilik</th><th>Son olay</th><th>Zaman</th>
+          </tr>
+        </thead>
+        <tbody id="botsTable">
+          <tr class="bos"><td colspan="11">Yükleniyor...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="charts-section">
+      <div class="panel chart-panel">
+        <h3>Seçili botun seviyesi</h3>
+        <p class="chart-note">Bu grafik yalnız bu sayfa açıkken gözlenen değerleri gösterir; kalıcı bir öğrenme eğrisi değildir (kalıcı kayıt: <code>donusturulmus/botlar/kayit/</code>).</p>
+        <div class="control-group" style="margin-bottom: 8px;">
+          <span class="control-label">Bot:</span>
+          <select id="botSelect" style="flex: 1;"><option value="">Seçilmedi</option></select>
+        </div>
+        <div id="botChart"><div class="chart-empty">Bir bot seçin.</div></div>
+      </div>
+
+      <div class="panel chart-panel">
+        <h3>Bütün botların ortalama seviyesi</h3>
+        <p class="chart-note">Yalnız bu sayfa açıkken gözlenen değerler.</p>
+        <div id="avgChart"><div class="chart-empty">Henüz veri yok.</div></div>
+        <div class="chart-title">Gözlenen seviye atlamaları</div>
+        <div class="events" id="levelEvents"><div class="chart-empty">Henüz seviye atlayan bot gözlenmedi.</div></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      2 saniyede bir yenilenir | veri: <code id="kaynakYol"></code>
+    </div>
+  </div>
+
+  <script>
+    const PARAMS = new URLSearchParams(location.search);
+    const ORNEK = PARAMS.get('ornek');                       // null | '1' (taze örnek) | 'eski' (eski zamanlı örnek)
+    const API_URL = ORNEK ? '/botlar-ornek.json' : '/botlar/durum.json';
+    const UPDATE_INTERVAL = 2000;
+    const ESKI_SN = 60;                                       // zaman bundan eskiyse uyarı
+    const GECMIS_MAX = 1800;                                  // örnek başına 1 saat (2 sn aralık)
+
+    const DURUM_ADI = {
+      giris: 'Giriş yapıyor', idle: 'Boşta', yuruyus: 'Yürüyor', savas: 'Savaşta', dinlenme: 'Dinleniyor',
+      ganimet: 'Ganimet topluyor', oldu: 'Öldü', koptu: 'Bağlantı koptu', offline: 'Çevrimdışı',
+    };
+    const BAGLI_DEGIL = new Set(['giris', 'koptu', 'offline']);
+    const KISILIK = [['cesaret', 'Cesaret'], ['merak', 'Merak'], ['sosyallik', 'Sosyallik'], ['sabir', 'Sabır'], ['acgozluluk', 'Açgözlülük']];
+
+    let botData = { botlar: [], zaman: null, serverCpu: null, clientFps: null };
+    let hicVeriAlindi = false;
+    let okumaHatasi = null;                                   // string | null
+    let currentSort = 'level-desc', currentMapFilter = '', currentStatusFilter = '', selectedBotId = '';
+    let sonSeviye = new Map();                                // id -> son görülen seviye
+    let seviyeAtlayan = new Set();                            // yalnız bir sonraki çizimde vurgulanır
+    const botGecmis = new Map();                              // id -> [{t, v}]
+    const ortGecmis = [];                                     // [{t, v}]
+    const atlamalar = [];                                     // {t, ad, eski, yeni}
+    let bekliyor = false;
+
+    const $ = (id) => document.getElementById(id);
+    $('kaynakYol').textContent = API_URL;
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text == null ? '' : String(text);
+      return div.innerHTML;
+    }
+    const cssAd = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    const durumYazisi = (d) => DURUM_ADI[d] || (d ? String(d) : '-');
+    const saat = (t) => new Date(t).toLocaleTimeString('tr-TR');
+
+    $('mapFilter').addEventListener('change', (e) => { currentMapFilter = e.target.value; renderTable(); });
+    $('statusFilter').addEventListener('change', (e) => { currentStatusFilter = e.target.value; renderTable(); });
+    $('sortBy').addEventListener('change', (e) => { currentSort = e.target.value; renderTable(); });
+    $('botSelect').addEventListener('change', (e) => { selectedBotId = e.target.value; renderCharts(); });
+
+    // ---------------------------------------------------------------- veri okuma
+    /** Dosyayı okur ve biçimini denetler. Hata durumunda Error fırlatır (iletisi kullanıcıya gösterilir). */
+    async function veriOku() {
+      let response;
+      try { response = await fetch(API_URL, { cache: 'no-store' }); }
+      catch (e) { throw new Error('Veri dosyasına ulaşılamadı (web sunucusu kapalı olabilir).'); }
+      if (response.status === 404) throw new Error(`Veri dosyası bulunamadı (${API_URL}). Bot yönetmeni henüz hiç çalışmamış olabilir.`);
+      if (!response.ok) throw new Error(`Veri dosyası okunamadı (HTTP ${response.status}).`);
+      const metin = await response.text();
+      let data;
+      try { data = JSON.parse(metin.replace(/^﻿/, '')); }
+      catch (e) { throw new Error(`Veri dosyası geçerli JSON değil (${API_URL}); dosya yok ya da yarım yazılmış olabilir.`); }
+      if (!data || typeof data !== 'object' || !Array.isArray(data.botlar)) throw new Error('Veri dosyasının biçimi beklenenden farklı ("botlar" listesi yok).');
+      return data;
+    }
+
+    async function fetchBotData() {
+      if (bekliyor) return;
+      bekliyor = true;
+      try {
+        const data = await veriOku();
+        if (ORNEK === '1') data.zaman = new Date().toISOString(); // taze örnek: eski uyarısı çıkmasın
+        islemeAl(data);
+        okumaHatasi = null;
+        hicVeriAlindi = true;
+      } catch (error) {
+        okumaHatasi = error.message;
+        console.error('Bot paneli okuma hatası:', error);
+      } finally {
+        bekliyor = false;
+        $('lastUpdate').textContent = saat(Date.now()) + (okumaHatasi ? ' (başarısız)' : '');
+        render();
+      }
+    }
+
+    /** Yeni veriden seviye geçmişini ve seviye atlamalarını çıkarır. */
+    function islemeAl(data) {
+      const t = Date.now();
+      seviyeAtlayan = new Set();
+      const yeniSeviye = new Map();
+      let toplam = 0, adet = 0;
+      for (const b of data.botlar) {
+        const id = String(b.id);
+        const sv = Number(b.seviye) || 0;
+        yeniSeviye.set(id, sv);
+        if (sonSeviye.has(id) && sv > sonSeviye.get(id) && sonSeviye.get(id) > 0) {
+          seviyeAtlayan.add(id);
+          atlamalar.unshift({ t, ad: b.adı, eski: sonSeviye.get(id), yeni: sv });
+          if (atlamalar.length > 50) atlamalar.pop();
+        }
+        if (sv > 0) { toplam += sv; adet++; }
+        const g = botGecmis.get(id) || []; g.push({ t, v: sv }); if (g.length > GECMIS_MAX) g.shift(); botGecmis.set(id, g);
+      }
+      sonSeviye = yeniSeviye;
+      if (adet) { ortGecmis.push({ t, v: toplam / adet }); if (ortGecmis.length > GECMIS_MAX) ortGecmis.shift(); }
+      botData = data;
+    }
+
+    // ---------------------------------------------------------------- çizim
+    function render() {
+      renderBanners();
+      renderStatus();
+      updateFilters();
+      renderTable();
+      renderCharts();
+    }
+
+    function setBanner(id, metin) {
+      const el = $(id);
+      el.textContent = metin || '';
+      el.classList.toggle('goster', !!metin);
+    }
+
+    function veriYasi() {
+      const z = botData.zaman ? Date.parse(botData.zaman) : NaN;
+      return Number.isFinite(z) ? Math.max(0, Math.round((Date.now() - z) / 1000)) : null;
+    }
+
+    function renderBanners() {
+      setBanner('bannerOrnek', ORNEK ? 'ÖRNEK VERİ — bunlar gerçek bot değil. Panel geliştirme için client/botlar-ornek.json dosyasından okunuyor.' : '');
+      if (okumaHatasi) setBanner('bannerHata', okumaHatasi + (hicVeriAlindi ? ' Aşağıda son başarılı okuma görünüyor.' : ''));
+      else setBanner('bannerHata', '');
+      if (!hicVeriAlindi) { setBanner('bannerEski', ''); return; }
+      const yas = veriYasi();
+      if (yas === null) setBanner('bannerEski', 'Veride geçerli bir zaman bilgisi yok — veri eski olabilir, bot yönetmeni çalışmıyor olabilir.');
+      else if (yas > ESKI_SN) setBanner('bannerEski', `Veri eski (${yaziYas(yas)} önce yazılmış) — bot yönetmeni çalışmıyor olabilir.`);
+      else setBanner('bannerEski', '');
+    }
+
+    function yaziYas(sn) {
+      if (sn < 120) return `${sn} sn`;
+      if (sn < 7200) return `${Math.round(sn / 60)} dk`;
+      if (sn < 172800) return `${Math.round(sn / 3600)} saat`;
+      return `${Math.round(sn / 86400)} gün`;
+    }
+
+    function renderStatus() {
+      const n = botData.botlar.length;
+      const bagli = botData.botlar.filter((b) => !BAGLI_DEGIL.has(b.durum)).length;
+      const cpu = Number(botData.serverCpu);
+      $('serverCpu').textContent = n && botData.serverCpu != null && Number.isFinite(cpu) ? cpu.toFixed(1) + '%' : '-';
+      const fps = Number(botData.clientFps);
+      $('clientFps').textContent = n && botData.clientFps != null && Number.isFinite(fps) && fps > 0 ? String(Math.round(fps)) : '-';
+      $('botsOnline').textContent = hicVeriAlindi ? `${bagli} / ${n}` : '-';
+      const yas = veriYasi();
+      $('dataTime').textContent = hicVeriAlindi && botData.zaman && yas !== null ? `${saat(botData.zaman)} (${yaziYas(yas)} önce)` : '-';
+    }
+
+    /** Seçenekleri yalnız değiştiyse yeniden kurar (açık açılır liste her yenilemede kapanmasın). Seçili değeri döndürür. */
+    function setOptions(select, ilk, secenekler) {
+      const hepsi = [['', ilk], ...secenekler];
+      const var_ = [...select.options].map((o) => [o.value, o.textContent]);
+      if (JSON.stringify(var_) !== JSON.stringify(hepsi)) {
+        const secili = select.value;
+        select.innerHTML = '';
+        for (const [v, y] of hepsi) { const o = document.createElement('option'); o.value = v; o.textContent = y; select.appendChild(o); }
+        select.value = secenekler.some(([v]) => v === secili) ? secili : '';
+      }
+      return select.value;
+    }
+
+    function updateFilters() {
+      const botlar = botData.botlar;
+      currentMapFilter = setOptions($('mapFilter'), 'Hepsi', [...new Set(botlar.map((b) => b.harita).filter(Boolean))].sort().map((m) => [m, m]));
+      currentStatusFilter = setOptions($('statusFilter'), 'Hepsi', [...new Set(botlar.map((b) => b.durum).filter(Boolean))].sort().map((d) => [d, durumYazisi(d)]));
+      selectedBotId = setOptions($('botSelect'), 'Seçilmedi', botlar.map((b) => [String(b.id), `${b.adı} (Sv. ${b.seviye})`]));
+    }
+
+    function bosMesaj() {
+      if (!hicVeriAlindi) return 'Henüz veri alınamadı.<small>Yukarıdaki uyarıya bakın.</small>';
+      if (botData.botlar.length === 0) {
+        return 'Şu an bağlı bot yok.<small>Bot yönetmeni çalışmıyor ya da henüz hiçbir botu bağlamamış olabilir. Bot başlatıldığında liste burada kendiliğinden dolar.</small>';
+      }
+      return 'Seçili filtrelere uyan bot yok.<small>Harita ya da durum filtresini "Hepsi" yapın.</small>';
+    }
+
+    function renderTable() {
+      const tbody = $('botsTable');
+      const bots = botData.botlar.filter((bot) => {
+        if (currentMapFilter && bot.harita !== currentMapFilter) return false;
+        if (currentStatusFilter && bot.durum !== currentStatusFilter) return false;
+        return true;
+      });
+
+      bots.sort((a, b) => {
+        switch (currentSort) {
+          case 'level-desc': return (b.seviye || 0) - (a.seviye || 0);
+          case 'level-asc': return (a.seviye || 0) - (b.seviye || 0);
+          case 'map': return String(a.harita || '').localeCompare(String(b.harita || ''));
+          case 'name': return String(a.adı || '').localeCompare(String(b.adı || ''));
+          default: return 0;
+        }
+      });
+
+      if (!bots.length) { tbody.innerHTML = `<tr class="bos"><td colspan="11">${bosMesaj()}</td></tr>`; return; }
+
+      tbody.innerHTML = bots.map((bot, idx) => {
+        const kisilik = bot.kisilik || {};
+        const can = Number(bot.can) || 0, canMax = Number(bot.canMax) || 0;
+        const canYuzde = canMax > 0 ? Math.max(0, Math.min(100, Math.round(can / canMax * 100))) : 0;
+        const sinif = String(bot.sınıfı ?? '');
+        return `
+        <tr class="veri ${seviyeAtlayan.has(String(bot.id)) ? 'level-up' : ''}">
+          <td>${idx + 1}</td>
+          <td><span class="bot-name">${escapeHtml(bot.adı)}</span></td>
+          <td><span class="${bot.ırkı === 'Karus' ? 'race-karus' : 'race-morad'}">${escapeHtml(bot.ırkı)}</span> / ${escapeHtml(sinif)}</td>
+          <td class="level">${bot.seviye ? escapeHtml(bot.seviye) : '-'}</td>
+          <td class="map">${escapeHtml(bot.harita || '-')}</td>
+          <td class="pos">${bot.harita ? `${escapeHtml(bot.x)}, ${escapeHtml(bot.z)}` : '-'}</td>
+          <td><span class="status ${cssAd(bot.durum)}">${escapeHtml(durumYazisi(bot.durum))}</span></td>
+          <td>${canMax > 0 ? `<span class="hp"><i style="width:${canYuzde}%"></i></span><span class="hp-text">${can}/${canMax}</span>` : '<span class="hp-text">-</span>'}</td>
+          <td><div class="personality">${KISILIK.map(([k, ad]) => `<span class="emoji" title="${ad}: ${Number(kisilik[k] ?? 0).toFixed(2)}">${kisilikSimge(Number(kisilik[k] ?? 0))}</span>`).join('')}</div></td>
+          <td class="last-event">${escapeHtml(bot.sonOlay || '-')}</td>
+          <td class="time">${escapeHtml(bot.olayZaman || '-')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    // Kişilik değeri 0..1: düşük ◇, orta ◆, yüksek ★ (üzerine gelince değer yazar)
+    function kisilikSimge(v) { return v < 0.3 ? '◇' : v < 0.7 ? '◆' : '★'; }
+
+    // ---------------------------------------------------------------- grafikler (yalnız bu sayfa açıkken gözlenen veri)
+    function sparkline(noktalar, birim) {
+      if (noktalar.length < 2) return '<div class="chart-empty">Grafik için en az iki ölçüm gerekir; bekleyin.</div>';
+      const t0 = noktalar[0].t, t1 = noktalar[noktalar.length - 1].t;
+      let mn = Math.min(...noktalar.map((p) => p.v)), mx = Math.max(...noktalar.map((p) => p.v));
+      const gercekMn = mn, gercekMx = mx;
+      if (mx - mn < 1) { mx = mn + 1; }              // yalnız çizim ölçeği; yazılar gerçek en düşük/en yüksek değeri gösterir
+      const pts = noktalar.map((p) => `${((p.t - t0) / Math.max(1, t1 - t0) * 300).toFixed(1)},${(58 - (p.v - mn) / (mx - mn) * 50).toFixed(1)}`).join(' ');
+      const dk = Math.max(1, Math.round((t1 - t0) / 60000));
+      return `<svg class="spark" viewBox="0 0 300 66" preserveAspectRatio="none"><polyline points="${pts}"/></svg>
+        <div class="spark-axis"><span>en düşük ${gercekMn.toFixed(birim)}</span><span>son ${noktalar[noktalar.length - 1].v.toFixed(birim)}</span><span>en yüksek ${gercekMx.toFixed(birim)} · ${dk} dk</span></div>`;
+    }
+
+    function renderCharts() {
+      if (!selectedBotId) $('botChart').innerHTML = '<div class="chart-empty">Bir bot seçin.</div>';
+      else $('botChart').innerHTML = sparkline(botGecmis.get(selectedBotId) || [], 0);
+
+      $('avgChart').innerHTML = ortGecmis.length ? sparkline(ortGecmis, 1) : '<div class="chart-empty">Henüz veri yok (seviyesi olan bot bekleniyor).</div>';
+
+      $('levelEvents').innerHTML = atlamalar.length
+        ? atlamalar.map((a) => `${saat(a.t)} — ${escapeHtml(a.ad)}: Sv. ${a.eski} → ${a.yeni}`).join('<br>')
+        : '<div class="chart-empty">Henüz seviye atlayan bot gözlenmedi.</div>';
+    }
+
+    // ---------------------------------------------------------------- başlat
+    fetchBotData();
+    setInterval(fetchBotData, UPDATE_INTERVAL);
+  </script>
+</body>
+</html>

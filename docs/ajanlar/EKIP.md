@@ -26,6 +26,9 @@ Not: item/envanter **mantığı** BUGGER'ın, envanter/market **arayüzü** ROSS
 | **ross** | **Yalnız kullanıcı arayüzü (UI)**: pencereler, HUD, giriş ekranı ve taht salonu arayüzü, düğmeler, yazılar, ipuçları, tarayıcı kilidi | `client/src/arayuz/` (`girisSahnesi.ts` hariç), `client/src/arayuz/stil.css`, `araclar/arayuz/` |
 | **fast** | **Harita, canavar, NPC, görev ve drop verileri**: harita dönüştürme/çarpışma/kapılar; canavar ve NPC tabloları ve yerleşimi (slotlar), görev (quest) ve diyalog verisi, ganimet/drop tabloları | `araclar/harita/`, `donusturulmus/web/harita/`, `araclar/oyun/` (canavar/NPC/görev/ganimet/mağaza verisi üreticileri), veritabanında `K_MONSTER`, `K_NPC`, `K_NPCPOS1098`, `K_MONSTER_ITEM`, `MAKE_ITEM_GROUP*`, `QUEST_*`, `ITEM_SELLTABLE` (yedekli SQL, `araclar/sunucu/*.sql`), sunucu harita dosyaları (`.smd`, yedekli) |
 
+## Yaşayan botlar (2026-11-23)
+Mimari: `docs/botlar/MIMARI.md`. Bot yönetmeni ve beyni `botlar/` → **bugger**; yol bulma ve harita bilgisi `botlar/harita/` → **fast**; telemetri, öğrenme eğrileri, performans → **bold**; canlı izleme paneli `client/botlar.html` → **ross**.
+
 ## Ortak dosyalar (küçük, cerrahi düzenleme; önce yeniden oku; sahibine haber ver)
 - `client/src/main.ts` — oyun döngüsü ve bağlantı noktası: **bugger** sahibi; ross (UI bağlama), fast (harita/canavar yükleme), bold (performans) küçük değişiklik yapabilir.
 - `client/src/oyun/veri.ts` — veri yükleyici: **fast** (canavar/NPC/görev/drop/eşya verisi) ve **bugger** (oyun mantığı) ortak.

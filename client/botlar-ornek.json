@@ -1,0 +1,14 @@
+{
+  "_not": "ORNEK VERI: yalnizca botlar.html?ornek=1 ile paneli gelistirirken kullanilir. Gercek bot degildir; sunucuda bu adlarda hesap yoktur.",
+  "botlar": [
+    { "id": "ornek-1", "adı": "ÖrnekBot1", "ırkı": "Karus", "sınıfı": "Warrior", "seviye": 12, "harita": "Luferson", "x": 421, "z": 1644, "durum": "savas", "can": 340, "canMax": 520, "kisilik": { "cesaret": 0.9, "merak": 0.3, "sosyallik": 0.5, "sabir": 0.4, "acgozluluk": 0.7 }, "sonOlay": "oldur", "olayZaman": "12:00:01" },
+    { "id": "ornek-2", "adı": "ÖrnekBot2", "ırkı": "El Morad", "sınıfı": "Mage", "seviye": 9, "harita": "Moradon", "x": 512, "z": 480, "durum": "yuruyus", "can": 210, "canMax": 210, "kisilik": { "cesaret": 0.2, "merak": 0.8, "sosyallik": 0.6, "sabir": 0.7, "acgozluluk": 0.2 }, "sonOlay": "harita", "olayZaman": "11:59:40" },
+    { "id": "ornek-3", "adı": "ÖrnekBot3", "ırkı": "Karus", "sınıfı": "Priest", "seviye": 15, "harita": "Luferson", "x": 430, "z": 1650, "durum": "dinlenme", "can": 400, "canMax": 400, "kisilik": { "cesaret": 0.5, "merak": 0.5, "sosyallik": 0.95, "sabir": 0.9, "acgozluluk": 0.1 }, "sonOlay": "seviye", "olayZaman": "11:58:12" },
+    { "id": "ornek-4", "adı": "ÖrnekBot4", "ırkı": "El Morad", "sınıfı": "Rogue", "seviye": 7, "harita": "Moradon", "x": 520, "z": 470, "durum": "idle", "can": 180, "canMax": 260, "kisilik": { "cesaret": 0.6, "merak": 0.1, "sosyallik": 0.3, "sabir": 0.2, "acgozluluk": 0.9 }, "sonOlay": "", "olayZaman": "" },
+    { "id": "ornek-5", "adı": "ÖrnekBot5", "ırkı": "Karus", "sınıfı": "Rogue", "seviye": 0, "harita": "", "x": 0, "z": 0, "durum": "giris", "can": 0, "canMax": 0, "kisilik": { "cesaret": 0.4, "merak": 0.4, "sosyallik": 0.4, "sabir": 0.4, "acgozluluk": 0.4 }, "sonOlay": "", "olayZaman": "" },
+    { "id": "ornek-6", "adı": "ÖrnekBot6", "ırkı": "El Morad", "sınıfı": "Warrior", "seviye": 11, "harita": "Moradon", "x": 500, "z": 455, "durum": "koptu", "can": 0, "canMax": 480, "kisilik": { "cesaret": 0.8, "merak": 0.2, "sosyallik": 0.2, "sabir": 0.3, "acgozluluk": 0.6 }, "sonOlay": "oldu", "olayZaman": "11:50:03" }
+  ],
+  "zaman": "2026-01-01T00:00:00.000Z",
+  "serverCpu": 4.2,
+  "clientFps": null
+}

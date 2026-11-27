@@ -1,0 +1,6 @@
+{
+  "name": "knightempire-botlar",
+  "private": true,
+  "description": "KnightEmpire yasayan botlar (Node + TypeScript; kopru/protokol kullanir). Calistirma: kopru/package.json botlar-* betikleri",
+  "type": "module"
+}

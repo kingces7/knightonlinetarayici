@@ -1,0 +1,137 @@
+// Bot yönetmeni: botları 5'er 5'er oyun sunucusuna bağlar, her birine bir beyin (durum-makinesi.ts) verir, kopanı yeniden bağlar,
+// telemetriyi yazar (telemetri.ts) ve temizce kapanır (Ctrl+C, `node botlar/durdur.ts` ya da --sure dolunca).
+//
+// Kullanım:  node botlar/yonetmen.ts [--adet 50] [--sure <sn>] [--grup 5] [--aralik <ms>]
+//   --adet: kaç bot (varsayılan hepsi). 50'den azsa ulus/sınıf gruplarından sırayla seçilir (1 bot = Karus Warrior, 5 bot = karışık).
+//   --sure: bu kadar saniye sonra kendiliğinden kapanır (test için).
+import fs from 'node:fs';
+import { BotBaglantisi, girisSunucusu, hesapGirisi, oyunaGir } from './baglanti.ts';
+import { BotBeyni, type OrtakHedefler } from './durum-makinesi.ts';
+import { Telemetri, type PanelSatiri } from './telemetri.ts';
+import { botSec } from './dagilim.ts';
+import { BOT_KLASORU, DURDUR_DOSYASI, MESLEK_ADI, PID_DOSYASI, ULUS_ADI, bekle, hesaplariOku, saat, type BotHesabi } from './ortak.ts';
+
+function arguman(ad: string, varsayilan: number): number {
+  const i = process.argv.indexOf(`--${ad}`);
+  const v = i >= 0 ? Number(process.argv[i + 1]) : NaN;
+  return Number.isFinite(v) && v > 0 ? v : varsayilan;
+}
+
+interface Yuva { h: BotHesabi; beyin: BotBeyni | null; baglaniyor: boolean; deneme: number; sonrakiDeneme: number; sonDurum: string; sonSatir: PanelSatiri | null }
+
+const ADET = arguman('adet', 50), SURE = arguman('sure', 0), GRUP = arguman('grup', 5), ARALIK = arguman('aralik', 4000);
+
+const tumHesaplar = hesaplariOku().botlar.filter((b) => b.olusturuldu);
+if (!tumHesaplar.length) { console.error('Oluşturulmuş bot karakteri yok: önce node botlar/karakter-olustur.ts'); process.exit(1); }
+const yuvalar: Yuva[] = botSec(tumHesaplar, ADET).map((h) => ({ h, beyin: null, baglaniyor: false, deneme: 0, sonrakiDeneme: 0, sonDurum: 'giris', sonSatir: null }));
+const telemetri = new Telemetri();
+
+// aynı canavara en çok 2 bot
+const hedefler = new Map<string, Set<string>>();
+const ortak: OrtakHedefler = {
+  kacBot: (bolge, id) => hedefler.get(`${bolge}:${id}`)?.size ?? 0,
+  al: (bolge, id, bot) => { const k = `${bolge}:${id}`; (hedefler.get(k) ?? hedefler.set(k, new Set()).get(k)!).add(bot); },
+  birak: (bolge, id, bot) => { const k = `${bolge}:${id}`, s = hedefler.get(k); if (s) { s.delete(bot); if (!s.size) hedefler.delete(k); } },
+};
+
+let kapaniyor = false;
+
+async function baglan(y: Yuva): Promise<void> {
+  y.baglaniyor = true; y.deneme++;
+  let b: BotBaglantisi | null = null;
+  try {
+    await girisSunucusu(y.h.hesap, y.h.sifre); // gerçek client gibi: önce giriş sunucusu, sonra oyun sunucusu
+    b = new BotBaglantisi(y.h.karakter);
+    const ulus = await hesapGirisi(b, y.h.hesap, y.h.sifre);
+    if (ulus !== y.h.ulus) throw new Error(`hesabın ulusu ${ulus} (beklenen ${y.h.ulus}); karakter oluşturulmuş mu?`);
+    telemetri.olay(y.h.id, y.h.karakter, 'login', { hesapGirisi: true });
+    const { benim, sec } = await oyunaGir(b, y.h.hesap, y.h.karakter);
+    if (kapaniyor) { b.kapat(); return; }
+    const beyin = new BotBeyni(y.h, b, benim, sec.bolge ?? 21, (tur, bilgi) => telemetri.olay(y.h.id, y.h.karakter, tur, bilgi), ortak);
+    beyin.baslat();
+    y.beyin = beyin; y.deneme = 0;
+    telemetri.olay(y.h.id, y.h.karakter, 'oturum-basladi', { bolge: sec.bolge, x: Math.round(benim.x), z: Math.round(benim.z), seviye: benim.seviye, coin: benim.altin, soket: benim.soketNo });
+    console.log(`[${saat()}] + ${y.h.karakter} (${ULUS_ADI[y.h.ulus]} ${MESLEK_ADI[y.h.meslek]}) oyunda: ${beyin.dunya.bolgeAdi} (${Math.round(benim.x)}, ${Math.round(benim.z)}), seviye ${benim.seviye}, can ${benim.can}/${benim.azamiCan}, coin ${benim.altin}`);
+  } catch (e) {
+    b?.kapat();
+    const bekleme = Math.min(120000, 10000 * 2 ** Math.min(4, y.deneme - 1));
+    y.sonrakiDeneme = Date.now() + bekleme;
+    console.log(`[${saat()}] ! ${y.h.karakter}: giriş başarısız (${(e as Error).message}); ${Math.round(bekleme / 1000)} sn sonra yeniden`);
+  } finally { y.baglaniyor = false; }
+}
+
+async function baglantiDongusu(): Promise<void> {
+  while (!kapaniyor) {
+    const simdi = Date.now();
+    // kopanları ayıkla
+    for (const y of yuvalar) {
+      if (y.beyin && y.beyin.b.kapandi) {
+        const neden = y.beyin.b.kapanmaNedeni;
+        y.sonSatir = y.beyin.panelSatiri(); y.beyin.durdur(); y.sonDurum = 'koptu'; y.beyin = null;
+        telemetri.olay(y.h.id, y.h.karakter, 'oturum-bitti', { neden });
+        y.sonrakiDeneme = simdi + 8000;
+        console.log(`[${saat()}] - ${y.h.karakter} bağlantısı koptu (${neden}); 8 sn sonra yeniden bağlanacak`);
+      }
+    }
+    const grup = yuvalar.filter((y) => !y.beyin && !y.baglaniyor && simdi >= y.sonrakiDeneme).slice(0, GRUP);
+    if (grup.length) { await Promise.all(grup.map((y) => baglan(y))); await bekle(ARALIK); }
+    else await bekle(1000);
+  }
+}
+
+function satirlar(): PanelSatiri[] {
+  return yuvalar.map((y) => y.beyin ? y.beyin.panelSatiri() : y.sonSatir ? { ...y.sonSatir, durum: y.baglaniyor ? 'giris' : y.sonDurum } : {
+    id: y.h.id, adı: y.h.karakter, ırkı: ULUS_ADI[y.h.ulus], sınıfı: MESLEK_ADI[y.h.meslek], seviye: 0, harita: '', x: 0, z: 0,
+    durum: y.baglaniyor ? 'giris' : y.sonDurum, can: 0, canMax: 0, kisilik: y.h.kisilik, sonOlay: '', olayZaman: '',
+  });
+}
+
+async function kapat(neden: string): Promise<void> {
+  if (kapaniyor) return;
+  kapaniyor = true;
+  console.log(`[${saat()}] Yönetmen kapanıyor (${neden})...`);
+  for (const y of yuvalar) {
+    if (!y.beyin) continue;
+    y.beyin.durdur(); y.beyin.b.kapat('yönetmen durdurdu');
+    telemetri.olay(y.h.id, y.h.karakter, 'oturum-bitti', { neden: 'yönetmen durdurdu', seviye: y.beyin.seviye, oldurme: y.beyin.oldurme, olum: y.beyin.olum, coin: y.beyin.kazanilanCoin });
+    y.sonSatir = y.beyin.panelSatiri(); y.beyin = null; y.sonDurum = 'offline';
+  }
+  telemetri.bosalt();
+  telemetri.durumYaz(satirlar());
+  try { fs.rmSync(PID_DOSYASI, { force: true }); fs.rmSync(DURDUR_DOSYASI, { force: true }); } catch { /* yok */ }
+  await bekle(500);
+  console.log(`[${saat()}] Bütün bot bağlantıları kapatıldı.`);
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------- başlat
+fs.mkdirSync(BOT_KLASORU, { recursive: true });
+if (fs.existsSync(PID_DOSYASI)) {
+  const eski = Number(fs.readFileSync(PID_DOSYASI, 'utf8'));
+  let calisiyor = false;
+  try { process.kill(eski, 0); calisiyor = true; } catch { /* süreç yok */ }
+  if (calisiyor) { console.error(`Başka bir yönetmen çalışıyor (PID ${eski}). Önce: node botlar/durdur.ts`); process.exit(1); }
+}
+fs.rmSync(DURDUR_DOSYASI, { force: true });
+fs.writeFileSync(PID_DOSYASI, String(process.pid));
+process.on('SIGINT', () => void kapat('Ctrl+C'));
+process.on('SIGTERM', () => void kapat('SIGTERM'));
+process.on('uncaughtException', (e) => { console.error(`[yönetmen] yakalanmamış hata: ${e.stack ?? e}`); });
+process.on('unhandledRejection', (e) => { console.error(`[yönetmen] yakalanmamış söz: ${(e as Error)?.stack ?? e}`); });
+
+console.log(`[${saat()}] Yönetmen: ${yuvalar.length} bot (${yuvalar.map((y) => y.h.karakter).join(', ')}), ${GRUP}'er ${GRUP}'er bağlanacak${SURE ? `, ${SURE} sn sonra kapanacak` : ''}. PID ${process.pid}`);
+const baslangic = Date.now();
+setInterval(() => {
+  telemetri.bosalt(); telemetri.durumYaz(satirlar());
+  if (fs.existsSync(DURDUR_DOSYASI)) void kapat('durdurma isteği');
+  if (SURE && Date.now() - baslangic >= SURE * 1000) void kapat(`${SURE} sn doldu`);
+}, 2000);
+setInterval(() => { const a = yuvalar.flatMap((y) => (y.beyin ? [y.beyin.anlik()] : [])); telemetri.anlikYaz(a); }, 30000);
+setInterval(() => telemetri.cpuOlc(), 15000);
+setInterval(() => {
+  const aktif = yuvalar.filter((y) => y.beyin);
+  const d = new Map<string, number>(); for (const y of aktif) d.set(y.beyin!.durum, (d.get(y.beyin!.durum) ?? 0) + 1);
+  const ozet = aktif.map((y) => `${y.h.karakter}:${y.beyin!.durum} L${y.beyin!.seviye} ${y.beyin!.can}/${y.beyin!.canMax} (${Math.round(y.beyin!.x)},${Math.round(y.beyin!.z)}) k${y.beyin!.oldurme} ö${y.beyin!.olum} c${y.beyin!.kazanilanCoin}`);
+  console.log(`[${saat()}] ${aktif.length}/${yuvalar.length} bağlı [${[...d].map(([k, v]) => `${k} ${v}`).join(', ')}]${aktif.length <= 10 ? '\n    ' + ozet.join('\n    ') : ''}`);
+}, 20000);
+void baglantiDongusu();

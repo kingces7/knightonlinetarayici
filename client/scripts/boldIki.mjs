@@ -32,5 +32,6 @@ const gec = [];
 for (let i = 0; i < 15; i++) { const b = `bold${i}x${(Math.random() * 1e4) | 0}`; await B.evaluate(() => document.querySelector('[data-id=edit0] input')?.focus()); await B.keyboard.type(b); const t0 = Date.now(); await B.keyboard.press('Enter'); await bekle(500); const t = await A.evaluate((b) => window.__g.find((y) => y.b === b)?.t ?? null, b); if (t) gec.push(t - t0); }
 gec.sort((a, b) => a - b); console.log('B→A sohbet (ms) n=' + gec.length, gec.length ? JSON.stringify({ min: gec[0], p50: gec[gec.length >> 1], max: gec[gec.length - 1] }) : 'yok (yakın çevre sohbeti A\'ya gelmiyor olabilir)');
 console.log('A görünen diğer oyuncu:', await A.evaluate(() => window.ke.digerOyuncular.length), ' B:', await B.evaluate(() => window.ke.digerOyuncular.length));
+for (const [ad, s] of [['A', A], ['B', B]]) console.log('bilinmeyen paketler ' + ad + ':', JSON.stringify(await s.evaluate(() => { const g = {}; for (const x of (window.__op ?? [])) { const [op, ...b] = x.split(':'); const k = g[op] ??= { adet: 0, ornek: b.join(':') }; k.adet++; } return g; })));
 for (const s of [A, B]) await s.evaluate(() => window.ke.sunucudanAyril?.()).catch(() => {});
 await e.kapat();

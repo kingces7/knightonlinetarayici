@@ -10,7 +10,13 @@
     "baslat": "node src/baslat.ts",
     "hesap-sayfasi": "node src/hesap-sayfasi.ts",
     "test": "node --test",
-    "kontrol": "tsc --noEmit"
+    "kontrol": "tsc --noEmit",
+    "botlar": "node ../botlar/yonetmen.ts",
+    "botlar-durdur": "node ../botlar/durdur.ts",
+    "botlar-hesap": "node ../botlar/hesap-uret.ts",
+    "botlar-karakter": "node ../botlar/karakter-olustur.ts",
+    "botlar-test": "node --test ../botlar/*.test.ts ../botlar/harita/*.test.ts",
+    "botlar-kontrol": "tsc -p ../botlar/tsconfig.json"
   },
   "dependencies": {
     "ws": "^8.18.0"

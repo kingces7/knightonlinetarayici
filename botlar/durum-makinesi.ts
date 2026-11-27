@@ -1,0 +1,480 @@
+// Bot beyni (Aşama 1): her bot, sunucuya bağlı gerçek bir oyuncu client'ıdır; bu sınıf onun "elleri ve gözleri"dir.
+// Dünyayı yalnız sunucunun yolladığı paketlerden öğrenir (canavarlar: NPC_BOLGESI/NPC_LISTESI/NPC_GIRIS_CIKIS/NPC_HAREKET; can: HP_CHANGE…)
+// ve yalnız gerçek client'ın yolladığı paketleri yollar (WIZ_MOVE, WIZ_ATTACK, WIZ_TARGET_HP, WIZ_STATE_CHANGE, WIZ_REGENE, ganimet).
+// Döngü 8 Hz (50 bot tek süreçte). Durumlar: idle → yuruyus (keşif) / savas → ganimet → dinlenme; oldu → yeniden doğma.
+import { WIZ } from '../kopru/protokol/opcode.ts';
+import { HareketGonderici } from '../kopru/protokol/hareket.ts';
+import {
+  SALDIRI_SONUCU, canDegisti, deneyimDegisti, esyaDustu, hedefCan, hedefCanIstegi, olum, saldiriIstegi, saldiriSonucu, seviyeDegisti, yenidenDogusCevabi, yenidenDogusIstegi,
+} from '../kopru/protokol/savas.ts';
+import { GIRIS_CIKIS, kimlikIstegi, npcBolgesi, npcGirisCikis, npcHareket, npcListesi, type BenimBilgim, type NpcBilgisi } from '../kopru/protokol/paketler.ts';
+import { ALTIN_NO, GANIMET_KODU, almaCevabi, esyaAlmaIstegi, kutuAcmaIstegi, kutuIcerigi } from '../kopru/protokol/ganimet.ts';
+import { oturmaIstegi } from '../kopru/protokol/karakter.ts';
+import { altinDegisti } from '../kopru/protokol/sinif.ts';
+import { manaDegisti } from '../kopru/protokol/beceri.ts';
+import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi } from '../kopru/protokol/isinlanma.ts';
+import type { Paket } from '../kopru/protokol/kanal.ts';
+import type { OlayBot } from '../araclar/performans/botlar-telemetri.ts';
+import type { BotBaglantisi } from './baglanti.ts';
+import { Dunya } from './dunya.ts';
+import { MESLEK_ADI, ULUS_ADI, hataYaz, type BotHesabi } from './ortak.ts';
+import type { OlayTuru, PanelSatiri } from './telemetri.ts';
+
+/** Döngü aralığı (ms): 8 Hz. */
+export const TIK_MS = 125;
+/** Koşu hızı (m/sn): client'ın oyuncu hızı (client/src/main.ts OYUNCU_HIZI 4,5). Sunucu sınırı 4,5–9 (User.cpp SpeedHackUser). */
+export const KOSU_HIZI = 4.5;
+/** Yakın dövüş mesafesi (m): bu kadar yaklaşınca durup vurur (sunucu 15 m'ye kadar kabul eder: Unit::isInAttackRange). */
+export const VURUS_MESAFESI = 2.2;
+/** İki saldırı arası (sn): sunucu en az 0,9 sn ister (PLAYER_R_HIT_REQUEST_INTERVAL); elde silah yokken gecikme ≥ 100. */
+const SALDIRI_ARALIGI = [1.15, 1.45] as const;
+const SALDIRI_GECIKMESI = 110, SALDIRI_MENZILI = 10;
+
+export type DurumAdi = 'giris' | 'idle' | 'yuruyus' | 'savas' | 'dinlenme' | 'ganimet' | 'oldu' | 'koptu';
+
+export interface CanavarKaydi { id: number; protoNo: number; seviye: number; x: number; z: number; olu: boolean; gorulme: number }
+
+/** Botlar arası ortak bilgi (yönetmen sağlar): aynı canavara en çok 2 bot saldırsın, oyuncu gibi dağılsınlar. */
+export interface OrtakHedefler { kacBot(bolge: number, id: number): number; al(bolge: number, id: number, bot: string): void; birak(bolge: number, id: number, bot: string): void }
+
+export type OlayYazici = (tur: OlayTuru, bilgi?: Record<string, unknown>) => void;
+
+/** Saldırılabilecek en yüksek canavar seviyesi farkı: cesur bot biraz daha güçlüye de gider. */
+export function seviyeToleransi(cesaret: number): number { return cesaret > 0.7 ? 3 : cesaret > 0.4 ? 2 : 1; }
+/** Bu canın altında (saldırı altında değilken) oturup dinlenir. */
+export function dinlenmeEsigi(cesaret: number): number { return 0.3 + 0.3 * (1 - cesaret); }
+
+/** En yakın uygun canavar: canlı, seviyesi uygun, arama yarıçapında, ulaşılabilir; zaten 2 botun hedefi olanlar atlanır. */
+export function hedefSec(
+  canavarlar: Iterable<CanavarKaydi>, x: number, z: number, seviye: number, cesaret: number, yaricap: number,
+  ulasilir: (c: CanavarKaydi) => boolean, kalabalik: (c: CanavarKaydi) => boolean,
+): CanavarKaydi | null {
+  const ust = seviye + seviyeToleransi(cesaret);
+  let en: CanavarKaydi | null = null, enD = yaricap;
+  for (const c of canavarlar) {
+    if (c.olu || c.seviye <= 0 || c.seviye > ust) continue;
+    const d = Math.hypot(c.x - x, c.z - z);
+    if (d >= enD || kalabalik(c) || !ulasilir(c)) continue;
+    en = c; enD = d;
+  }
+  return en;
+}
+
+const rastgele = (a: number, b: number) => a + Math.random() * (b - a);
+
+export class BotBeyni {
+  readonly h: BotHesabi;
+  readonly b: BotBaglantisi;
+  readonly soketNo: number;
+  durum: DurumAdi = 'idle';
+  dunya: Dunya;
+  x: number; z: number; y: number;
+  can: number; canMax: number; mana: number; manaMax: number;
+  seviye: number; deneyim: bigint; altin: number;
+  kazanilanCoin = 0;
+  readonly esyalar = new Map<number, number>(); // eşya no → toplam alınan adet
+  oldurme = 0; olum = 0;
+  sonOlay = 'login'; sonOlayZamani = Date.now();
+
+  readonly canavarlar = new Map<number, CanavarKaydi>();
+  #olayYaz: OlayYazici;
+  #ortak: OrtakHedefler;
+  #hareket: HareketGonderici;
+  #zamanlayici: ReturnType<typeof setInterval> | null = null;
+  #sonTik = Date.now();
+  // hareket
+  #yol: Array<{ x: number; z: number }> = [];
+  #yolHedefi: { x: number; z: number } | null = null;
+  #ilerlemeKontrol = { t: 0, x: 0, z: 0 };
+  #beklemeBitis = 0;
+  readonly #ziyaret = new Set<string>();
+  // savaş
+  #hedef: CanavarKaydi | null = null;
+  #hedefBaslangic = 0;
+  #sonSaldiri = 0;
+  #sonrakiSaldiriAraligi = 1.3;
+  #saldirgan: { id: number; zaman: number } | null = null;
+  readonly #vurulanlar = new Map<number, number>(); // canavar id → son vuruş zamanı (ganimet sahipliği için)
+  // dinlenme / ölüm
+  #oturuyor = false;
+  #olu = false;
+  #dogusZamani = 0;
+  #dogusIstendi = 0;
+  // ganimet
+  readonly #torbalar = new Map<number, { x: number; z: number; zaman: number; acildi: number }>();
+  #alinacaklar: Array<{ torba: number; no: number; yuva: number }> = [];
+  #bekleyenBolge: number | null = null;
+
+  constructor(h: BotHesabi, b: BotBaglantisi, benim: BenimBilgim, bolge: number, olayYaz: OlayYazici, ortak: OrtakHedefler) {
+    this.h = h; this.b = b; this.soketNo = benim.soketNo;
+    this.#olayYaz = olayYaz; this.#ortak = ortak;
+    this.dunya = Dunya.yukle(bolge);
+    this.x = benim.x; this.z = benim.z; this.y = this.dunya.zeminY(benim.x, benim.z);
+    this.can = benim.can; this.canMax = benim.azamiCan; this.mana = benim.mana; this.manaMax = benim.azamiMana;
+    this.seviye = benim.seviye; this.deneyim = benim.deneyim; this.altin = benim.altin;
+    this.#hareket = this.#yeniHareket();
+    this.#beklemeBitis = Date.now() + rastgele(1500, 6000); // girişte biraz etrafa bakar
+  }
+
+  #yeniHareket(): HareketGonderici {
+    // azami hız 45: client'ın normal koşu hızı (savaşçı client'ı 67 izin verir ama 4,5 m/sn koşar)
+    return new HareketGonderici((govde) => this.b.gonder(WIZ.HAREKET, govde), 45);
+  }
+
+  baslat(): void {
+    this.b.dinleyici = (p) => this.paketIsle(p);
+    for (const p of this.b.kuyruguBosalt()) this.paketIsle(p); // oyuna girerken gelenler (NPC bölgesi vb.)
+    this.#sonTik = Date.now();
+    this.#zamanlayici = setInterval(() => { try { this.tik(); } catch (e) { hataYaz(`tik:${(e as Error).message}`, `[${this.h.karakter}] tik hatası: ${(e as Error).stack ?? e}`); } }, TIK_MS);
+  }
+
+  durdur(): void {
+    if (this.#zamanlayici) clearInterval(this.#zamanlayici);
+    this.#zamanlayici = null;
+    this.b.dinleyici = null;
+    this.#hedefBirak();
+  }
+
+  #olay(tur: OlayTuru, bilgi?: Record<string, unknown>, metin?: string): void {
+    this.sonOlay = metin ?? tur; this.sonOlayZamani = Date.now();
+    this.#olayYaz(tur, bilgi);
+  }
+
+  // ------------------------------------------------------------------ paketler
+  paketIsle(p: Paket): void {
+    switch (p.opcode) {
+      case WIZ.NPC_BOLGESI: {
+        const idler = npcBolgesi(p.govde), liste = new Set(idler);
+        for (const id of [...this.canavarlar.keys()]) if (!liste.has(id)) { this.canavarlar.delete(id); if (this.#hedef?.id === id) this.#hedefBirak(); }
+        const eksik = idler.filter((id) => !this.canavarlar.has(id));
+        if (eksik.length) this.b.gonder(WIZ.NPC_LISTESI, kimlikIstegi(eksik));
+        break;
+      }
+      case WIZ.NPC_LISTESI: for (const n of npcListesi(p.govde).npcler) this.#npcEkle(n); break;
+      case WIZ.NPC_GIRIS_CIKIS: {
+        const g = npcGirisCikis(p.govde);
+        if (g.tur === GIRIS_CIKIS.CIKIS) { this.canavarlar.delete(g.id); if (this.#hedef?.id === g.id) this.#hedefBirak(); }
+        else if (g.npc) this.#npcEkle(g.npc);
+        break;
+      }
+      case WIZ.NPC_HAREKET: { const m = npcHareket(p.govde), c = this.canavarlar.get(m.id); if (c) { c.x = m.x; c.z = m.z; c.gorulme = Date.now(); } break; }
+      case WIZ.SALDIRI: {
+        const s = saldiriSonucu(p.govde);
+        if (s.saldiran === this.soketNo && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.#oldurdum(s.hedef);
+        else if (s.hedef === this.soketNo && this.canavarlar.has(s.saldiran)) this.#saldirgan = { id: s.saldiran, zaman: Date.now() };
+        break;
+      }
+      case WIZ.HEDEF_CAN: { const t = hedefCan(p.govde); if (t.can <= 0) this.#canavarOldu(t.id); break; }
+      case WIZ.CAN_DEGISTI: {
+        const c = canDegisti(p.govde);
+        if (c.can < this.can && c.saldiran !== 0xffff && this.canavarlar.has(c.saldiran)) this.#saldirgan = { id: c.saldiran, zaman: Date.now() };
+        this.can = c.can; this.canMax = c.enCok;
+        break;
+      }
+      case WIZ.MANA_DEGISTI: { const m = manaDegisti(p.govde); this.mana = m.mana; this.manaMax = m.enCok; break; }
+      case WIZ.OLUM: {
+        const id = olum(p.govde).id;
+        if (id === this.soketNo) this.#oldum(); else this.#canavarOldu(id);
+        break;
+      }
+      case WIZ.DENEYIM_DEGISTI: this.deneyim = deneyimDegisti(p.govde).deneyim; break;
+      case WIZ.SEVIYE_DEGISTI: {
+        const s = seviyeDegisti(p.govde);
+        if (s.id !== this.soketNo) break;
+        const eski = this.seviye;
+        this.seviye = s.seviye; this.canMax = s.enCokCan; this.can = s.can; this.manaMax = s.enCokMana; this.mana = s.mana; this.deneyim = s.deneyim;
+        if (s.seviye !== eski) { this.#olay('seviye', { seviye: s.seviye, onceki: eski }, `seviye ${s.seviye}`); console.log(`[${this.h.karakter}] seviye ${eski} → ${s.seviye}`); }
+        break;
+      }
+      case WIZ.ESYA_DUSTU: {
+        const d = esyaDustu(p.govde), c = this.canavarlar.get(d.canavarId), vurus = this.#vurulanlar.get(d.canavarId);
+        if (vurus !== undefined && Date.now() - vurus < 60000) this.#torbalar.set(d.torbaNo, { x: c?.x ?? this.x, z: c?.z ?? this.z, zaman: Date.now(), acildi: 0 });
+        break;
+      }
+      case WIZ.KUTU_AC: {
+        const k = kutuIcerigi(p.govde);
+        if (!this.#torbalar.has(k.torbaNo)) break;
+        if (!k.dolu || !k.yuvalar.length) { this.#torbalar.delete(k.torbaNo); break; }
+        const sirali = [...k.yuvalar].sort((a, b) => (a.no === ALTIN_NO ? -1 : 0) - (b.no === ALTIN_NO ? -1 : 0)); // önce altın
+        for (const y of sirali) this.#alinacaklar.push({ torba: k.torbaNo, no: y.no, yuva: y.yuva });
+        break;
+      }
+      case WIZ.ESYA_AL: {
+        const a = almaCevabi(p.govde);
+        if (a.kod === GANIMET_KODU.TEK || a.kod === GANIMET_KODU.PARTI_BANA || a.kod === GANIMET_KODU.PARTI_ALTIN) {
+          if (a.no === ALTIN_NO && a.altin !== undefined) {
+            const fark = a.altin - this.altin; this.altin = a.altin;
+            if (fark > 0) { this.kazanilanCoin += fark; this.#olay('coin', { miktar: fark, toplam: a.altin }, `+${fark} coin`); }
+          } else if (a.no) {
+            const adet = a.adet ?? 1; this.esyalar.set(a.no, (this.esyalar.get(a.no) ?? 0) + adet);
+            this.#olay('esya', { no: a.no, adet }, `eşya ${a.no}`);
+          }
+        } else if (a.kod === GANIMET_KODU.AGIRLIK_YOK) this.#alinacaklar = [];
+        break;
+      }
+      case WIZ.ALTIN_DEGISTI: this.altin = altinDegisti(p.govde).toplam; break;
+      case WIZ.YENIDEN_DOGUS: {
+        const y = yenidenDogusCevabi(p.govde);
+        this.#isinla(y.x, y.z);
+        this.#olu = false; this.#dogusIstendi = 0; this.durum = 'idle';
+        this.#beklemeBitis = Date.now() + rastgele(2000, 5000);
+        break;
+      }
+      case WIZ.BOLGE_DEGISIMI: {
+        const alt = p.govde[0];
+        if (alt === BOLGE_DEGISIMI.ISINLANMA) {
+          const t = bolgeIsinlanmasi(p.govde); if (!t) break;
+          if (t.bolge === this.dunya.bolge) { this.#isinla(t.x, t.z); break; }
+          this.#bekleyenBolge = t.bolge; this.x = t.x; this.z = t.z;
+          this.b.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENIYOR));
+        } else if (alt === BOLGE_DEGISIMI.YUKLENDI && this.#bekleyenBolge !== null) {
+          const yeni = this.#bekleyenBolge; this.#bekleyenBolge = null;
+          this.b.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENDI));
+          try { this.dunya = Dunya.yukle(yeni); } catch (e) { console.error(`[${this.h.karakter}] bölge ${yeni} haritası yok: ${(e as Error).message}`); }
+          this.canavarlar.clear(); this.#hedefBirak(); this.#torbalar.clear(); this.#isinla(this.x, this.z);
+          this.#olay('harita', { bolge: yeni, harita: this.dunya.bolgeAdi }, `harita ${this.dunya.bolgeAdi}`);
+        }
+        break;
+      }
+      default: break; // diğer paketler (oyuncular, sohbet, hava…) Aşama 1'de kullanılmıyor
+    }
+  }
+
+  #npcEkle(n: NpcBilgisi): void {
+    if (n.tur !== 1) return; // yalnız canavarlar (tür 1); dost NPC'ler Aşama 2'de (mağaza)
+    const var_ = this.canavarlar.get(n.id);
+    if (var_) { var_.x = n.x; var_.z = n.z; var_.olu = false; var_.seviye = n.seviye; var_.gorulme = Date.now(); return; }
+    this.canavarlar.set(n.id, { id: n.id, protoNo: n.protoNo, seviye: n.seviye, x: n.x, z: n.z, olu: false, gorulme: Date.now() });
+  }
+
+  #canavarOldu(id: number): void {
+    const c = this.canavarlar.get(id);
+    if (c) c.olu = true;
+    if (this.#hedef?.id === id) this.#hedefBirak();
+  }
+
+  #oldurdum(id: number): void {
+    const c = this.canavarlar.get(id);
+    this.oldurme++;
+    this.#olay('oldur', { canavar: c?.protoNo ?? null, seviye: c?.seviye ?? null, toplam: this.oldurme }, `öldürdü (${this.oldurme})`);
+    this.#canavarOldu(id);
+  }
+
+  #oldum(): void {
+    if (this.#olu) return;
+    this.#olu = true; this.olum++; this.durum = 'oldu';
+    this.#hedefBirak(); this.#yol = []; this.#yolHedefi = null; this.#alinacaklar = []; this.#oturuyor = false;
+    const s = this.#saldirgan && Date.now() - this.#saldirgan.zaman < 10000 ? this.canavarlar.get(this.#saldirgan.id) : undefined;
+    this.#olay('oldu', { saldiran: s?.protoNo ?? null, x: Math.round(this.x), z: Math.round(this.z), toplam: this.olum }, 'öldü');
+    this.#dogusZamani = Date.now() + rastgele(3000, 4000 + 6000 * (1 - this.h.kisilik.sabir));
+  }
+
+  #isinla(x: number, z: number): void {
+    this.x = x; this.z = z; this.y = this.dunya.zeminY(x, z);
+    this.#yol = []; this.#yolHedefi = null;
+    this.#hareket = this.#yeniHareket(); // ışınlanma sıçramasını hareket sanmasın
+  }
+
+  #hedefBirak(): void {
+    if (this.#hedef) this.#ortak.birak(this.dunya.bolge, this.#hedef.id, this.h.id);
+    this.#hedef = null;
+  }
+
+  // ------------------------------------------------------------------ karar döngüsü
+  tik(): void {
+    const simdi = Date.now(), dt = Math.min(0.5, (simdi - this.#sonTik) / 1000);
+    this.#sonTik = simdi;
+    if (this.b.kapandi) { this.durum = 'koptu'; return; }
+    if (this.#bekleyenBolge !== null) return;
+
+    if (this.#olu) {
+      this.durum = 'oldu';
+      if (simdi >= this.#dogusZamani && (!this.#dogusIstendi || simdi - this.#dogusIstendi > 10000)) { this.b.gonder(WIZ.YENIDEN_DOGUS, yenidenDogusIstegi()); this.#dogusIstendi = simdi; }
+      return;
+    }
+
+    // ganimet alma kuyruğu (her tikte bir parça; gerçek oyuncu da tek tek tıklar)
+    if (this.#alinacaklar.length) { const a = this.#alinacaklar.shift()!; this.b.gonder(WIZ.ESYA_AL, esyaAlmaIstegi(a.torba, a.no, a.yuva)); }
+
+    const saldirgan = this.#saldirgan && simdi - this.#saldirgan.zaman < 5000 ? this.canavarlar.get(this.#saldirgan.id) : undefined;
+    const k = this.h.kisilik;
+
+    // oturuyor: can dolunca ya da saldırı gelince kalkar
+    if (this.#oturuyor) {
+      if (saldirgan || this.can >= this.canMax * 0.95) { this.#kalk(); this.#beklemeBitis = simdi + rastgele(500, 2000); }
+      else { this.durum = 'dinlenme'; this.#durgun(dt); return; }
+    }
+
+    // can azaldı, saldırı yok: otur
+    if (!saldirgan && !this.#hedef && this.can < this.canMax * dinlenmeEsigi(k.cesaret)) {
+      if (this.#hareket.hareketli) { this.#durgun(dt); return; }
+      this.#otur(); this.durum = 'dinlenme'; return;
+    }
+
+    // saldırı altında: korkak bot canı çok azsa kaçar, değilse karşılık verir
+    if (saldirgan && !saldirgan.olu) {
+      if (this.can < this.canMax * 0.2 && k.cesaret < 0.35) { this.#hedefBirak(); this.#kac(dt); return; }
+      if (this.#hedef?.id !== saldirgan.id) this.#hedefAyarla(saldirgan);
+    }
+
+    // ganimet torbası
+    if (!this.#hedef && this.#ganimet(dt, simdi)) return;
+
+    // savaş
+    if (this.#hedef) { this.#savas(dt, simdi); return; }
+
+    // yeni hedef ara
+    if (simdi >= this.#beklemeBitis || this.#yolHedefi) {
+      const c = hedefSec(this.canavarlar.values(), this.x, this.z, this.seviye, k.cesaret, 25 + k.merak * 45,
+        (c) => this.dunya.bilesenNo(c.x, c.z) === this.dunya.bilesenNo(this.x, this.z),
+        (c) => this.#ortak.kacBot(this.dunya.bolge, c.id) >= 2);
+      if (c) { this.#hedefAyarla(c); this.#savas(dt, simdi); return; }
+    }
+
+    // keşif
+    if (this.#yolHedefi) { this.durum = 'yuruyus'; if (this.#yuru(dt)) { this.#yolHedefi = null; this.#beklemeBitis = simdi + rastgele(1500, 2000 + 7000 * k.sabir); } return; }
+    if (simdi < this.#beklemeBitis) { this.durum = 'idle'; this.#durgun(dt); return; }
+    const hedef = this.#kesifNoktasi();
+    if (hedef) { this.#yolaCik(hedef.x, hedef.z); this.durum = 'yuruyus'; }
+    else { this.#beklemeBitis = simdi + 3000; this.#durgun(dt); }
+  }
+
+  #hedefAyarla(c: CanavarKaydi): void {
+    this.#hedefBirak();
+    this.#hedef = c; this.#hedefBaslangic = Date.now();
+    this.#ortak.al(this.dunya.bolge, c.id, this.h.id);
+    this.#yol = []; this.#yolHedefi = null;
+    this.b.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(c.id)); // client da hedef seçince canını ister
+  }
+
+  #savas(dt: number, simdi: number): void {
+    const c = this.#hedef!;
+    this.durum = 'savas';
+    const d = Math.hypot(c.x - this.x, c.z - this.z);
+    // 40 sn'de öldüremediyse ya da çok uzaklaştıysa bırak (takılı kalmasın)
+    if (simdi - this.#hedefBaslangic > 40000 || d > 90 || c.olu) { this.#hedefBirak(); this.#beklemeBitis = simdi + rastgele(500, 1500); this.#durgun(dt); return; }
+    if (d > VURUS_MESAFESI) {
+      // canavar hareket ettikçe yol yenilenir
+      if (!this.#yolHedefi || Math.hypot(this.#yolHedefi.x - c.x, this.#yolHedefi.z - c.z) > 3) {
+        if (!this.#yolaCik(c.x, c.z)) { this.#hedefBirak(); this.#durgun(dt); return; }
+      }
+      this.#yuru(dt, VURUS_MESAFESI * 0.8);
+      return;
+    }
+    this.#yol = []; this.#yolHedefi = null;
+    this.#durgun(dt);
+    if (this.#hareket.hareketli) return; // önce dur ("durdu" paketi gitsin)
+    if (simdi - this.#sonSaldiri >= this.#sonrakiSaldiriAraligi * 1000) {
+      this.b.gonder(WIZ.SALDIRI, saldiriIstegi(c.id, SALDIRI_GECIKMESI, SALDIRI_MENZILI));
+      this.b.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(c.id));
+      this.#vurulanlar.set(c.id, simdi);
+      this.#sonSaldiri = simdi; this.#sonrakiSaldiriAraligi = rastgele(SALDIRI_ARALIGI[0], SALDIRI_ARALIGI[1]);
+      if (this.#vurulanlar.size > 200) for (const [id, t] of this.#vurulanlar) if (simdi - t > 120000) this.#vurulanlar.delete(id);
+    }
+  }
+
+  /** Yakındaki torbaya gider ve açar. Bir iş yaptıysa true. */
+  #ganimet(dt: number, simdi: number): boolean {
+    for (const [no, t] of this.#torbalar) if (simdi - t.zaman > 45000) this.#torbalar.delete(no);
+    if (!this.#torbalar.size) return false;
+    // en yakın torba
+    let enNo = -1, en: { x: number; z: number; zaman: number; acildi: number } | null = null, enD = Infinity;
+    for (const [no, t] of this.#torbalar) { const d = Math.hypot(t.x - this.x, t.z - this.z); if (d < enD) { enD = d; en = t; enNo = no; } }
+    if (!en) return false;
+    if (enD > 60) { this.#torbalar.delete(enNo); return false; }
+    this.durum = 'ganimet';
+    if (enD > 2.5) {
+      if (!this.#yolHedefi || Math.hypot(this.#yolHedefi.x - en.x, this.#yolHedefi.z - en.z) > 1) { if (!this.#yolaCik(en.x, en.z)) { this.#torbalar.delete(enNo); return false; } }
+      this.#yuru(dt, 1.5);
+      return true;
+    }
+    this.#durgun(dt);
+    if (this.#hareket.hareketli) return true;
+    if (!en.acildi) { en.acildi = simdi; this.b.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(enNo)); return true; }
+    if (simdi - en.acildi > 4000 && !this.#alinacaklar.length) { this.#torbalar.delete(enNo); this.#beklemeBitis = simdi + rastgele(300, 1200); }
+    return true;
+  }
+
+  #kac(dt: number): void {
+    this.durum = 'yuruyus';
+    const g = this.dunya.meta?.baslangic ?? { x: this.x, z: this.z };
+    if (!this.#yolHedefi || Math.hypot(this.#yolHedefi.x - g.x, this.#yolHedefi.z - g.z) > 5) this.#yolaCik(g.x, g.z);
+    this.#yuru(dt);
+  }
+
+  #otur(): void { if (this.#oturuyor) return; this.#oturuyor = true; this.b.gonder(WIZ.DURUM_DEGISTI, oturmaIstegi(true)); }
+  #kalk(): void { if (!this.#oturuyor) return; this.#oturuyor = false; this.b.gonder(WIZ.DURUM_DEGISTI, oturmaIstegi(false)); }
+
+  /** Keşif noktası: gezilmemiş 32 m'lik bölgelere öncelik; meraklı bot daha uzağa gider. Aşama 1'de doğum noktasından en çok ~260 m. */
+  #kesifNoktasi(): { x: number; z: number } | null {
+    const k = this.h.kisilik, mevcut = this.dunya.bilesenNo(this.x, this.z);
+    const merkez = this.dunya.meta?.baslangic ?? { x: this.x, z: this.z };
+    const menzil = 40 + k.merak * 110, evdenUzak = 80 + k.merak * 180;
+    let en: { x: number; z: number } | null = null, enPuan = -Infinity;
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2, r = rastgele(15, menzil);
+      const x = this.x + Math.cos(a) * r, z = this.z + Math.sin(a) * r;
+      if (!this.dunya.yurunebilir(x, z) || this.dunya.bilesenNo(x, z) !== mevcut) continue;
+      const ev = Math.hypot(x - merkez.x, z - merkez.z);
+      if (ev > evdenUzak) continue;
+      const anahtar = `${Math.floor(x / 32)},${Math.floor(z / 32)}`;
+      const puan = (this.#ziyaret.has(anahtar) ? 0 : 1 + k.merak) + Math.random() * 0.8 - ev / (evdenUzak * 2);
+      if (puan > enPuan) { enPuan = puan; en = { x, z }; }
+    }
+    return en;
+  }
+
+  #yolaCik(hx: number, hz: number): boolean {
+    let hedef = { x: hx, z: hz };
+    if (!this.dunya.yurunebilir(hx, hz)) { const y = this.dunya.enYakinYurunebilir(hx, hz); if (!y) return false; hedef = y; }
+    const yol = this.dunya.yol(this.x, this.z, hedef.x, hedef.z);
+    if (!yol) return false;
+    this.#yol = yol; this.#yolHedefi = { x: hx, z: hz };
+    this.#ilerlemeKontrol = { t: Date.now(), x: this.x, z: this.z };
+    return true;
+  }
+
+  /** Yol boyunca ilerler; hedefe `yakin` m kalınca true döner. Takılırsa yolu bırakır. */
+  #yuru(dt: number, yakin = 0.6): boolean {
+    if (this.#oturuyor) this.#kalk();
+    const n = this.#yol[0];
+    if (!n) { this.#durgun(dt); return true; }
+    const son = this.#yol.length === 1;
+    const d = Math.hypot(n.x - this.x, n.z - this.z);
+    if (d <= (son ? yakin : 0.8)) { this.#yol.shift(); if (!this.#yol.length) { this.#durgun(dt); return true; } }
+    const h = this.#yol[0];
+    const yeni = this.dunya.ilerle(this.x, this.z, this.y, h.x, h.z, KOSU_HIZI * dt);
+    this.x = yeni.x; this.z = yeni.z; this.y = yeni.y;
+    this.#ziyaret.add(`${Math.floor(this.x / 32)},${Math.floor(this.z / 32)}`);
+    this.#hareket.guncelle(this.x, this.z, this.y, dt);
+    // takılma denetimi: 2 sn'de beklenen yolun %25'i alınmadıysa yol bırakılır
+    const simdi = Date.now();
+    if (simdi - this.#ilerlemeKontrol.t > 2000) {
+      const alinan = Math.hypot(this.x - this.#ilerlemeKontrol.x, this.z - this.#ilerlemeKontrol.z);
+      if (alinan < KOSU_HIZI * 2 * 0.25) { this.#yol = []; this.#yolHedefi = null; this.#beklemeBitis = simdi + 500; if (this.#hedef) this.#hedefBirak(); }
+      this.#ilerlemeKontrol = { t: simdi, x: this.x, z: this.z };
+    }
+    return false;
+  }
+
+  /** Yerinde dur (hareket göndericisine "kıpırdamadı" bilgisi: gerekirse "durdu" paketi gider). */
+  #durgun(dt: number): void { this.#hareket.guncelle(this.x, this.z, this.y, dt); }
+
+  // ------------------------------------------------------------------ telemetri
+  panelSatiri(): PanelSatiri {
+    return {
+      id: this.h.id, adı: this.h.karakter, ırkı: ULUS_ADI[this.h.ulus], sınıfı: MESLEK_ADI[this.h.meslek], seviye: this.seviye,
+      harita: this.dunya.bolgeAdi, x: Math.round(this.x), z: Math.round(this.z), durum: this.durum, can: this.can, canMax: this.canMax,
+      kisilik: this.h.kisilik, sonOlay: this.sonOlay, olayZaman: new Date(this.sonOlayZamani).toLocaleTimeString('tr-TR'),
+    };
+  }
+
+  anlik(): OlayBot {
+    return {
+      id: this.h.id, ad: this.h.karakter, seviye: this.seviye, can: this.can, mana: this.mana, coin: this.kazanilanCoin,
+      esya: [...this.esyalar].map(([no, adet]) => ({ id: no, ad: String(no), adet })),
+      ulus: ULUS_ADI[this.h.ulus], sinif: MESLEK_ADI[this.h.meslek], harita: this.dunya.bolgeAdi,
+      konum: { x: Math.round(this.x * 10) / 10, y: Math.round(this.y * 10) / 10, z: Math.round(this.z * 10) / 10 },
+    };
+  }
+}

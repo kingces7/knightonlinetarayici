@@ -249,6 +249,15 @@ export class KarakterModeli {
     if (ustGovde && this.klipler.has(ad) && (this.aktifAd === 'kos' || this.aktifAd === 'yuru') && this.oturAsama === 'yok') { this.ustSaldiri(undefined, ad); return; }
     this.oynatRastgele('darbe', 3, false, 0.05);
   }
+  /**
+   * Bir temel saldırı klibi (saldir0/saldir1) hâlâ oynuyor mu? Orijinal (PlayerBase::TickAnimation, PSA_ATTACK döngülü): sürekli saldırıda vuruş klibi
+   * sonuna kadar oynar, bitince yenisi (A0/A1 rastgele) başlar; vuruşlar arasında bekleme duruşuna dönülmez.
+   */
+  saldiriKlibiSuruyor(): boolean {
+    if (!this.aktif || !this.aktifAd.startsWith('saldir')) return false;
+    const sure = this.aktif.getClip().duration;
+    return this.aktif.isRunning() && this.aktif.time < sure - 1e-3;
+  }
   /** Numaralı animasyonu (ör. 104 selamlama) bir kez oynatır; süresini (sn) döndürür, yoksa 0. */
   /** Numaralı animasyonun süresi (sn); yoksa 0. */
   numaraSure(no: number): number { const ad = this.klipNo(no); return ad ? (this.klipler.get(ad)?.duration ?? 0) : 0; }

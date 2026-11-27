@@ -19,6 +19,11 @@ import { nehirleriOku, nehirUcgenleri, asiliSuUcgenleriniAyikla } from './nehir.
 
 const KARO_PX = 128;
 const ATLAS_KOLON = 16;
+/**
+ * Erişimi kapatılan bölgeler (kullanıcı kararı 2026-11-28, Devnotes 28): bu bölgelere giden kapılar sunucu.json'dan çıkarılır.
+ * 72 = Ardream, 77 = Clan War Ardream, 115 = Mini Ardream. Sunucu tarafında da bölge DB'de kapalı (ZONE_INFO1098 Status=0, bkz. araclar/sunucu/ardream-kaldir.sql).
+ */
+const ERISIME_KAPALI_BOLGELER = new Set<number>([72, 77, 115]);
 
 /**
  * Yön kodu (0-7) için karo içi (a = +x, b = +z) → doku (u, v) dönüşümü: orijinal N3Terrain tablosu (karo-denetim.ts `hipO`), v aşağı doğru artar.
@@ -181,7 +186,7 @@ function sunucuVerisiniYaz(harita: string, hedef: string, arazi: Arazi | null, z
   }
   const { yuzler, atlanan } = saglamYuzler(kaynakYuzler);
   fs.writeFileSync(path.join(hedef, 'carpisma.bin'), Buffer.from(yuzler.buffer, yuzler.byteOffset, yuzler.byteLength));
-  fs.writeFileSync(path.join(hedef, 'sunucu.json'), JSON.stringify({ kaynak: dosya, kapilar: s.kapilar.map(kapiyiIngilizceyeCevir), nesneOlaylari: s.nesneOlaylari, dogus: s.dogus }, null, 1));
+  fs.writeFileSync(path.join(hedef, 'sunucu.json'), JSON.stringify({ kaynak: dosya, kapilar: s.kapilar.filter((k) => !ERISIME_KAPALI_BOLGELER.has(k.bolge)).map(kapiyiIngilizceyeCevir), nesneOlaylari: s.nesneOlaylari, dogus: s.dogus }, null, 1));
   console.log(`  çarpışma: ${yuzler.length / 9} üçgen${atlanan ? ` (${atlanan} bozuk üçgen atlandı)` : ''}, ${s.kapilar.length} kapı, ${s.nesneOlaylari.length} nesne olayı (çarpışma: ${kaynakAdi}; kapı/olay: ${dosya})`);
 }
 
