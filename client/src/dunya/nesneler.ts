@@ -15,7 +15,7 @@ export function nesneAnimasyonunuIlerlet(animlar: DokuAnimasyonu[], saniye: numb
   }
 }
 
-export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE.Group & { animlar?: DokuAnimasyonu[] }> {
+export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[] }> {
   const gltf = await new GLTFLoader().loadAsync(url);
   gltf.scene.updateMatrixWorld(true);
   const gruplar = new Map<THREE.Material, THREE.BufferGeometry[]>();
@@ -29,9 +29,11 @@ export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE
   };
   const animlar: DokuAnimasyonu[] = [];
   const ayriMeshler: THREE.Mesh[] = [];
+  const kutular: THREE.Box3[] = []; // birleştirmeden önce her parçanın dünya sınır kutusu (ör. portal tabanının boyutu için)
   gltf.scene.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
+    kutular.push(new THREE.Box3().setFromObject(m));
     const anim = (m.userData as { anim?: { fps: number; kareler: string[] } }).anim;
     if (anim) {
       // Animasyonlu parça birleştirilmez: kendi malzemesi ve dünya konumlu kendi geometrisi olur
@@ -60,8 +62,8 @@ export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE
     if (!gruplar.has(mat)) gruplar.set(mat, []);
     gruplar.get(mat)!.push(g.index ? g.toNonIndexed() : g);
   });
-  const sonuc = new THREE.Group() as THREE.Group & { animlar?: DokuAnimasyonu[] };
-  sonuc.name = 'nesneler'; sonuc.animlar = animlar;
+  const sonuc = new THREE.Group() as THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[] };
+  sonuc.name = 'nesneler'; sonuc.animlar = animlar; sonuc.kutular = kutular;
   for (const m of ayriMeshler) sonuc.add(m);
   for (const [mat, geos] of gruplar) {
     const birlesik = mergeGeometries(geos, false);

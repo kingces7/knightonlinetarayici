@@ -118,7 +118,8 @@ async function basla(): Promise<void> {
   const halka = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halkaDoku, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   halka.visible = false; halka.renderOrder = 2; sahne.add(halka);
   let dokuAnimlari: DokuAnimasyonu[] = [];
-  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`); dokuAnimlari = n.animlar ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  let nesneKutulari: THREE.Box3[] = [];
+  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
   durum('Loading characters…');
   await Promise.all([animBilgisiYukle(), silahBilgisiYukle(), pelerinBilgisiYukle(), esyalariYukle(), kurallariYukle(), magazaYukle(), ganimetYukle(), iksirleriYukle()]);
 
@@ -200,7 +201,16 @@ async function basla(): Promise<void> {
   for (const n of npcler) if (n.tanim.satis > 0 && n.tanim.satis !== 999000) magazaSimgeleriniOnYukle(n.tanim.satis, true); // bu haritadaki satıcıların simgeleri arka planda önceden indirilir (pencere açılınca gecikme olmasın; GM Market ~1000 simge: yalnız tıklanınca)
 
   // Işınlanma kapıları: sunucu haritasındaki WARP_GATE (tür 5) nesneleri; sağ tıkla kullanılır (yanına gider, kapı listesi açılır).
-  const kapilar: { indeks: number; sahip: number; konum: THREE.Vector2; kutu: THREE.Mesh }[] = [];
+  const kapilar: { indeks: number; sahip: number; konum: THREE.Vector2; kutu: THREE.Mesh; yaricap: number }[] = [];
+  // Seçim halkası yarıçapı: kapı noktasına merkezi 3 m'den yakın, 20 m'den küçük harita parçalarının (portal modeli) en uzak yatay kenarı + %10; bulunamazsa 1,6 m.
+  const kapiYaricapi = (x: number, z: number) => {
+    let r = 0;
+    for (const b of nesneKutulari) {
+      if (b.max.x - b.min.x > 20 || b.max.z - b.min.z > 20 || Math.hypot((b.min.x + b.max.x) / 2 - x, (b.min.z + b.max.z) / 2 - z) > 3) continue;
+      r = Math.max(r, Math.abs(b.min.x - x), Math.abs(b.max.x - x), Math.abs(b.min.z - z), Math.abs(b.max.z - z));
+    }
+    return r > 0 ? r * 1.1 : 1.6;
+  };
   const kapiMetinleri = new Map<number, { ad: string; duyuru: string }>(); // kapı no → İngilizce ad/duyuru (sunucu bunları .smd'den Korece gönderir; oyunda Korece yazı görünmez)
   try {
     const sj = await (await fetch(`/harita/${HARITA}/sunucu.json`)).json() as { kapilar?: { id: number; ad: string; duyuru: string }[]; nesneOlaylari: { sahip: number; indeks: number; tur: number; durum: number; x: number; y: number; z: number }[] };
@@ -209,7 +219,7 @@ async function basla(): Promise<void> {
       if (n.tur !== 5 || n.durum !== 1) continue;
       const kutu = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 6, 10), new THREE.MeshBasicMaterial({ visible: false }));
       kutu.position.set(n.x, Math.max(n.y, arazi.yukseklikAl(n.x, -n.z)) + 3, -n.z); sahne.add(kutu);
-      kapilar.push({ indeks: n.indeks, sahip: n.sahip, konum: new THREE.Vector2(n.x, n.z), kutu });
+      kapilar.push({ indeks: n.indeks, sahip: n.sahip, konum: new THREE.Vector2(n.x, n.z), kutu, yaricap: kapiYaricapi(n.x, -n.z) });
     }
   } catch { /* bu haritada kapı verisi yok */ }
 
@@ -1546,7 +1556,7 @@ async function basla(): Promise<void> {
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
     if (secilenKapi && (oyuncu.hedef || secilenNpc || oyuncu.konum.distanceTo(secilenKapi.konum) > 60)) secilenKapi = null;
-    const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(secilenKapi.kutu.position.y - 3) } as unknown as THREE.Group, secimYaricapi: 1.6 } : null;
+    const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(secilenKapi.kutu.position.y - 3) } as unknown as THREE.Group, secimYaricapi: secilenKapi.yaricap } : null;
     const th: { grup: THREE.Group; secimYaricapi: number } | null = kapiHedefi ?? (oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc)); // seçili oyuncunun (PvP) ayağında da yeşil halka
     halka.visible = !!th;
     if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(Math.max(1.2, th.secimYaricapi * 2.6)); }
