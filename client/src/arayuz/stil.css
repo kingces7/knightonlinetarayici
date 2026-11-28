@@ -47,8 +47,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .ipucu, .ipucu * { font-weight: 700; } /* eşya bilgisi: bütün satırlar kalın (kullanıcı isteği); renkler yerinde kalır */
 .ipucu .st { color: #9fe39f; } .ipucu .ac { color: #bbb; font-size: 12px; margin: 4px 0; } .ipucu .fi { color: #ffd76b; font-size: 12px; }
 
-.olum { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #400a0a88; font-size: 32px; color: #ffb3a7; text-shadow: 0 2px 8px #000; pointer-events: auto; }
-.olum .dugme { width: 160px; font-size: 16px; }
 
 .etiketler { position: absolute; inset: 0; overflow: hidden; }
 @font-face { font-family: 'MGBasic'; src: url('/fonts/mgbasic.ttf'); }

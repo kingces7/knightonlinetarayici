@@ -39,9 +39,13 @@ function main(): number {
   const secim = kolonlar.map((k) => `CAST(i.${k} AS int)`).join(', ');
   const fark = kolonlar.map((k) => `i.${k} <> b.${k}`).join(' OR ');
   for (const s of sqlSorgu(`SELECT i.Num, ${secim} FROM ITEM i LEFT JOIN ITEM b ON b.Num = (i.Num / 1000) * 1000 WHERE i.Kind IN (11,21,22,31,32,41,42,51,52,60,70,71,91,92,93,94,110,181,210,220,230,240) AND i.Num % 1000 <> 0 AND LEN(ISNULL(i.strName, '')) > 0 AND (b.Num IS NULL OR ${fark}) ORDER BY i.Num`)) deger[s[0]] = s.slice(1).map(Number);
+  // Mağazaya satış kuralı (sunucu NPCHandler.cpp ItemTrade, type 2): SellNpcType = 1 ve SellNpcPrice > 0 ise o fiyat; yoksa SellPrice = 1 (tam fiyat bayrağı: coin/külçe vb.) ise alış fiyatının tamamı; aksi hâlde alış fiyatı / 6.
+  const tamFiyat = sqlSorgu('SELECT Num FROM ITEM WHERE SellPrice = 1 AND Num IS NOT NULL ORDER BY Num').map((r) => Number(r[0]));
+  const satisNpc: Record<string, number> = {};
+  for (const r of sqlSorgu('SELECT Num, SellNpcPrice FROM ITEM WHERE SellNpcType = 1 AND SellNpcPrice > 0 AND Num IS NOT NULL ORDER BY Num')) satisNpc[r[0]] = Number(r[1]);
   const hedef = path.join(CIKTI_DIZINI, 'web', 'esya');
   fs.mkdirSync(hedef, { recursive: true });
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, yukselt, ek, deger }));
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, yukselt, ek, deger, tamFiyat, satisNpc }));
   console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }

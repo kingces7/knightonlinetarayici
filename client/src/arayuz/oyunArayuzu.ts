@@ -1875,6 +1875,18 @@ export class OyunArayuzu {
     p.metin('text_weight', `${o.envanter.filter(Boolean).length} / 28`);
   }
 
+  private yumusak = new Map<string, { cur: number; hedef: number; gec: number }>();
+  /** Orijinal CN3UIProgress: yüzde (tam sayı) değişince 0,3 sn bekler, sonra saniyede 100 puan hızla yeni değere akar (UIStateBar.cpp UpdateHP/UpdateMSP, N3UIProgress.cpp Tick). İlk değer anında konur. */
+  private yumusakCubuk(id: string, oran: number, dt: number): void {
+    const yuzde = Math.floor(Math.max(0, Math.min(1, oran || 0)) * 100);
+    let s = this.yumusak.get(id);
+    if (!s) { s = { cur: yuzde, hedef: yuzde, gec: 0 }; this.yumusak.set(id, s); }
+    else if (s.hedef !== yuzde) { s.hedef = yuzde; s.gec = 0.3; }
+    if (s.gec > 0) s.gec = Math.max(0, s.gec - dt);
+    else if (Math.trunc(s.cur) !== s.hedef) s.cur = s.cur < s.hedef ? Math.min(s.hedef, s.cur + 100 * dt) : Math.max(s.hedef, s.cur - 100 * dt);
+    this.hpbar.ilerleme(id, s.cur / 100);
+  }
+
   // ---------------------------------------------------------------- her kare
   guncelle(dt: number): void {
     const o = this.b.oyuncu, h = this.hpbar;
@@ -1884,7 +1896,7 @@ export class OyunArayuzu {
     this.fpsSayac += dt;
     if (this.fpsSayac > 0.5) { this.fps = Math.round(1 / Math.max(dt, 1e-4)); this.fpsSayac = 0; h.metin('text_fps', `${this.fps} fps`); }
     h.metin('Text_HP', `${Math.ceil(o.can)}/${o.enCok}`); h.metin('Text_MSP', `${Math.ceil(o.mana)}/${o.enCokMana}`);
-    h.ilerleme('progress_HP', o.can / o.enCok); h.ilerleme('progress_msp', o.mana / o.enCokMana);
+    this.yumusakCubuk('progress_HP', o.can / o.enCok, dt); this.yumusakCubuk('progress_msp', o.mana / o.enCokMana, dt);
     const g = o.azamiDeneyimSunucu ?? gerekenDeneyim(o.seviye);
     h.metin('text_Nick', o.ad);
     h.ilerleme('progress_exp', o.deneyim / g); h.metin('Text_ExpP', `${((o.deneyim / g) * 100).toFixed(1)}%`);

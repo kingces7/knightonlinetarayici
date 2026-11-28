@@ -91,3 +91,18 @@ export async function girdiSor(ust: HTMLElement, s: GirdiSecenek): Promise<() =>
   setTimeout(() => girdi.focus(), 0);
   return () => kapat(null, false);
 }
+
+/** Ölüm kutusu: orijinal client'ta ölünce MessageBox (yalnız OK) çıkar, metin IDS_REGENERATION; OK → WIZ_REGENE (GameProcMain.cpp:3187, 3214; UIMessageBox.cpp:139).
+ *  OK'a basılınca kutu açık kalır (tekrar gönderilmez, m_iSendRegeneration = 2); sunucu cevabı gelince (yeniden doğunca) dönen işlevle kapatılır. */
+export async function olumKutusuAc(ust: HTMLElement, tamam: () => void): Promise<() => void> {
+  const p = await UiPencere.yukle('MessageBox');
+  let gonderildi = false;
+  p.gizle('btn_yes'); p.gizle('btn_no'); p.gizle('Edit_Common');
+  p.metin('Text_title', ''); p.metin('Text_Message', 'Press OK to teleport back to the re-spawn point.');
+  p.tikla.set('btn_ok', () => { if (gonderildi) return; gonderildi = true; tamam(); });
+  Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
+  for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center' });
+  ust.appendChild(p.el);
+  return () => p.el.remove();
+}

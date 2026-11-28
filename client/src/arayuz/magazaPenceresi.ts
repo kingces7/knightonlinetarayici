@@ -3,7 +3,7 @@
 // Kullanım: mağaza eşyasına SAĞ tık, ÇİFT tık ya da envantere SÜRÜKLEME = kaç tane alınacağı sorulur; envanter eşyasına SAĞ tık (ya da mağazaya sürükleme) = sat. Tamirci NPC'de "Repair" modu.
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
-import type { EsyaTanimi } from '../oyun/veri';
+import { satisFiyati, type EsyaTanimi } from '../oyun/veri';
 import type { YuvaKonumu } from '../oyun/varliklar';
 import { tamirUcreti } from '../../../kopru/protokol/envanter.ts';
 
@@ -121,7 +121,7 @@ export class MagazaPenceresi {
     const e = this.k.envanter()[yuva]; if (!e) return;
     const n = e.adet ?? 1;
     if (!e.sayilabilir || n <= 1) { this.k.sat(yuva); return; }
-    this.soruKutusu(e, 'How many do you want to sell?', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, Math.floor(e.fiyat / 6)));
+    this.soruKutusu(e, 'How many do you want to sell?', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, satisFiyati(e)));
   }
   /** Alış: kaç tane alınacağı sorulur (para ve boş yuvaya göre üst sınır). */
   private adetSor(e: EsyaTanimi): void {

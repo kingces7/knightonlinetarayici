@@ -2,7 +2,7 @@
 // Sıra (kullanıcının oyun ekran görüntülerine göre): ad (ortalı; yükseltilmişse mor) → tür → ırk → meslek (uymuyorsa kırmızı) → saldırı gücü/hızı/menzil → dayanıklılık → savunma →
 //       gereken seviye/güç/dayanıklılık/çeviklik/zekâ/büyü gücü (yetmeyen kırmızı) → Item Grade (yeşil) → fiyat. Ağırlık ve zırh/silah açıklaması gösterilmez.
 import { aciklamaIsle, aciklamaIngilizce } from './esyaAciklama';
-import { esyaBuyuluMu, esyaDegeriUygula, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, type EsyaTanimi } from '../oyun/veri';
+import { esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, type EsyaTanimi } from '../oyun/veri';
 
 export interface OyuncuOzeti { altin?: number; seviye: number; sinif: number; irk: number; stat: { str: number; sta: number; dex: number; int: number; cha: number } }
 
@@ -77,7 +77,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   if (unique) kok.appendChild(satir('Unique', YESIL)); // oyundaki sıra: şartlardan sonra, fiyattan önce; parlak yeşil
   if (e.aciklama && !donanim && !(e.tip >= 91 && e.tip <= 94)) { const a = document.createElement('div'); aciklamaIsle(a, aciklamaIngilizce(e.aciklama), '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // <font>/<b> işaretleri gerçek renk/kalın olur; Türkçe kısımlar İngilizceye çevrilir (esyaAciklama.ts) // silah/zırhta açıklama gösterilmez
   if (e.fiyat > 0 || satin) {
-    const fiyat = satin ? e.fiyat : Math.max(1, Math.floor(e.fiyat / 6));
+    const fiyat = satin ? e.fiyat : Math.max(1, satisFiyati(e));
     kok.appendChild(satir(`${satin ? 'Purchasing' : 'Selling'} Price : ${fiyat.toLocaleString('en-US')}`, satin && o && o.altin !== undefined && o.altin < fiyat ? KIRMIZI : AKSA)); // paran yetmiyorsa fiyat kırmızı
   }
   if (tamir > 0) kok.appendChild(satir(`Repair Cost : ${tamir.toLocaleString('en-US')}`, YESIL)); // tamir modunda eşyanın tamir ücreti

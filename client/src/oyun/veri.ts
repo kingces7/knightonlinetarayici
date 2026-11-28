@@ -123,6 +123,14 @@ const ekUnique = new Set<number>();
 const ekBuyulu = new Set<number>(), ekNadir = new Set<number>(); // ItemType 1 (Magic, mavi) ve 2 (Rare, sarı)
 const ekBilgi = new Map<number, number[]>();
 const ekYukselt = new Map<number, number[]>(); // +N (1-9) → yükseltilmiş eşya numaraları
+const ekTamFiyat = new Set<number>(); // SellPrice = 1: mağazaya alış fiyatının tamamıyla satılır (coin, külçe vb.)
+const ekSatisNpc = new Map<number, number>(); // SellNpcType = 1: mağaza sabit fiyat öder
+/** Mağazaya satış birim fiyatı (sunucu NPCHandler.cpp ItemTrade): sabit NPC fiyatı → tam fiyat bayrağı → alış fiyatı / 6. `fiyat` = eşyanın alış fiyatı. */
+export function satisFiyati(e: { no: number; sunucuNo?: number; fiyat: number }): number {
+  const no = e.sunucuNo ?? e.no;
+  const sabit = ekSatisNpc.get(no); if (sabit) return sabit;
+  return ekTamFiyat.has(no) ? e.fiyat : Math.floor(e.fiyat / 6);
+}
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
 /** +N eşyada ipucu değerlerini sunucudaki gerçek değerlerle değiştirir (client tablosu yalnız taban eşyayı bilir); verisi yoksa eşya aynen döner. */
 export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savunma?: number; hasar?: number; dayanim?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; gerekSeviye?: number; fiyat?: number }>(e: T): T {
@@ -134,7 +142,9 @@ export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.N
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]> };
+    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number> };
+    for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
+    for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
     for (const [n, d] of Object.entries(j.deger ?? {})) ekDeger.set(Number(n), d);
     for (const n of j.unique) ekUnique.add(n);
     for (const n of j.buyulu ?? []) ekBuyulu.add(n);

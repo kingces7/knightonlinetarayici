@@ -2,6 +2,7 @@
 // Oyun içeriği İngilizce olduğu için arayüz yazıları da İngilizce.
 import type { EsyaTanimi } from '../oyun/veri';
 import { gerekenDeneyim, esyaTablo } from '../oyun/veri';
+import { olumKutusuAc } from './davetPenceresi';
 import { esyaBilgisiOlustur, type OyuncuOzeti } from './esyaBilgisi';
 import type { Canavar, DigerOyuncu, GanimetKutusu, Npc, Oyuncu } from '../oyun/varliklar';
 
@@ -27,7 +28,7 @@ export class Hud {
   private ganimet = $<HTMLDivElement>(`<div class="panel pencere ganimet gizli">
       <div class="baslik">Loot <button data-kapat>✕</button></div><div class="liste"></div>
       <button class="dugme hepsini">Take all</button></div>`);
-  private olum = $<HTMLDivElement>(`<div class="olum gizli"><div>You have died.</div><button class="dugme">Respawn</button></div>`);
+  private olumKapat: (() => void) | null = null; private olumAciliyor = false;
   private ipucu = $<HTMLDivElement>(`<div class="panel ipucu gizli"></div>`);
   private yardim = $<HTMLDivElement>(`<div class="yardim">WASD / Left click: move · Click monster: attack · Right drag: camera · Middle click: turn around · Wheel: zoom · Tab: next target · U: stats · K: skills · I: inventory</div>`);
   private etiketler = document.createElement('div');
@@ -58,10 +59,9 @@ export class Hud {
 
   constructor() {
     this.etiketler.className = 'etiketler';
-    for (const el of [this.etiketler, this.durum, this.hedef, this.mesajlar, this.envanter, this.ganimet, this.olum, this.ipucu, this.yardim]) this.kok.appendChild(el);
+    for (const el of [this.etiketler, this.durum, this.hedef, this.mesajlar, this.envanter, this.ganimet, this.ipucu, this.yardim]) this.kok.appendChild(el);
     for (const p of [this.envanter, this.ganimet]) p.querySelector('[data-kapat]')!.addEventListener('click', () => p.classList.add('gizli'));
     this.ganimet.querySelector('.hepsini')!.addEventListener('click', () => this.acikKutu && this.ganimetAl(this.acikKutu, 'hepsi'));
-    this.olum.querySelector('button')!.addEventListener('click', () => this.yenidenDog());
     const izgara = this.envanter.querySelector('.izgara')!;
     for (let i = 0; i < 28; i++) {
       const y = $<HTMLDivElement>(`<div class="yuva" data-i="${i}"></div>`);
@@ -103,7 +103,10 @@ export class Hud {
       this.hedef.querySelector('.ad')!.textContent = `${oyuncuHedef.ad}  (Lv ${oyuncuHedef.seviye})`;
       this.cubuk(this.hedef.querySelector('.can')!, oyuncuHedef.can, oyuncuHedef.enCok);
     } else this.hedef.classList.add('gizli');
-    this.olum.classList.toggle('gizli', !o.olu);
+    if (o.olu && !this.olumKapat && !this.olumAciliyor) { // orijinal: ölünce yalnız OK'lı mesaj kutusu
+      this.olumAciliyor = true;
+      void olumKutusuAc(this.kok, () => this.yenidenDog()).then((k) => { this.olumAciliyor = false; if (o.olu) this.olumKapat = k; else k(); });
+    } else if (!o.olu && this.olumKapat) { this.olumKapat(); this.olumKapat = null; }
   }
 
   envanterCiz(o: Oyuncu): void {
