@@ -9,12 +9,6 @@ const $ = <T extends HTMLElement>(html: string): T => {
   const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T;
 };
 
-/** Canavar adı rengi, canavarın oyuncudan seviye farkına göre (orijinal client CGameBase::GetIDColorByLevelDifference).
- *  ≥8 mor-pembe, ≥5 kırmızı, ≥2 sarı, ≥-1 beyaz, ≥-4 mavi, ≥-7 yeşil, daha düşük açık mavi (cyan). */
-export function seviyeFarkiRengi(fark: number): string {
-  return fark >= 8 ? '#ff00ff' : fark >= 5 ? '#ff0000' : fark >= 2 ? '#ffff00' : fark >= -1 ? '#ffffff' : fark >= -4 ? '#3b3bff' : fark >= -7 ? '#00ff00' : '#00ffff';
-}
-
 export class Hud {
   private kok = document.getElementById('arayuz')!;
   private durum = $<HTMLDivElement>(`<div class="panel durum">
@@ -202,7 +196,7 @@ export class Hud {
   digerEtiketKaldir(o: DigerOyuncu): void { const el = this.digerEtiketleri.get(o); if (el) { el.remove(); this.digerEtiketleri.delete(o); } }
   /** Sahneden kalkan canavarın ad etiketini siler. */
   etiketKaldir(c: Canavar): void { const el = this.etiketHaritasi.get(c); if (el) { el.remove(); this.etiketHaritasi.delete(c); } }
-  etiketGuncelle(canavarlar: Canavar[], izdusum: (c: Canavar) => { x: number; y: number; gorunur: boolean }, hedef: Canavar | null, oyuncuSeviyesi?: number): void {
+  etiketGuncelle(canavarlar: Canavar[], izdusum: (c: Canavar) => { x: number; y: number; gorunur: boolean }, hedef: Canavar | null): void {
     for (const c of canavarlar) {
       let el = this.etiketHaritasi.get(c);
       if (!el) {
@@ -216,7 +210,6 @@ export class Hud {
       if (!goster) continue;
       el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-4px)`;
       el.classList.toggle('secili', c === hedef);
-      if (oyuncuSeviyesi !== undefined) { const r = seviyeFarkiRengi(c.tur.seviye - oyuncuSeviyesi); if (el.dataset.renk !== r) { el.dataset.renk = r; el.style.color = r; } } // orijinal GetIDColorByLevelDifference
     }
   }
 }

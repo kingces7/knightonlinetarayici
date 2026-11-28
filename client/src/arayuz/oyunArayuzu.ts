@@ -1,7 +1,6 @@
 import { girdiSor } from './davetPenceresi';
 import { sinifAdi } from './girisEkrani';
 const IRK_ADLARI: Record<number, string> = { 1: 'Arch Tuarek', 2: 'Tuarek', 3: 'Wrinkle Tuarek', 4: 'Puri Tuarek', 11: 'Barbarian', 12: 'Human', 13: 'Human' };
-import { seviyeFarkiRengi } from './hud';
 import * as THREE from 'three';
 // Orijinal oyun arayüzünün (re_el_* pencereleri) oyun verisine bağlanması.
 //   U: karakter durumu (re_el_page_state) · K: skill (re_el_skill) · I: envanter (re_el_inventory)
@@ -520,12 +519,12 @@ export class OyunArayuzu {
     const hd = hd0 ?? this.opHedef;
     if (!hd || hd.olu) { if (h.el.style.display !== 'none') h.el.style.display = 'none'; return; }
     h.el.style.display = '';
-    // Seviye farkına göre renk (orijinal CGameBase::GetIDColorByLevelDifference): canavar adı 7 renkten biri; can çubuğu (grpg_level_0..3) aynı eşiklerle gruplanır
+    // Can çubuğu (grpg_level_0..3) seviye farkına göre gruplanır; canavar adı rengi orijinaldeki gibi sabit (GameProcMain.cpp:5343 farklı ulus NPC = 0xff6060, seviye farkı rengi hiçbir yerde kullanılmaz)
     const fark = hd.tur.seviye - this.b.oyuncu.seviye;
     const k = fark >= 5 ? 3 : fark >= 2 ? 2 : fark >= -4 ? 1 : 0;
     for (let i = 0; i < 4; i++) h.goster(`grpg_level_${i}`, i === k);
     h.metin('name', hd.tur.ad);
-    if (hd0) { const r = seviyeFarkiRengi(fark); for (const e of h.bul('name')) { e.style.color = r; e.querySelectorAll<HTMLElement>('*').forEach((x) => { x.style.color = r; }); } }
+    if (hd0) { const r = '#ff6060'; for (const e of h.bul('name')) { e.style.color = r; e.querySelectorAll<HTMLElement>('*').forEach((x) => { x.style.color = r; }); } }
     if (this.hedefAdi !== hd.tur.ad) { this.hedefAdi = hd.tur.ad; this.hedefAdiSigdir(hd.tur.ad); }
     h.metin('Text_Health', ''); // referans görünüm: çubuğun üstünde yazı yok, can çubuğun doluluğundan izlenir
     // Can çubuğu: ön katman gerçek canı anında gösterir; arkadaki katman (orijinaldeki "geriden gelen") ~0,8 sn'de yavaşça akarak kaybolan canı gösterir.
@@ -989,14 +988,12 @@ export class OyunArayuzu {
   private hizliKoy(no: number): void {
     const b = this.beceriBul(no); if (!b) return;
     if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} is a passive skill: it works automatically and is not placed on the skill bar.`); return; }
-    if (this.cubukBeceri.includes(no)) { this.b.mesaj(`${b.ad} is already on the skill bar.`); return; }
     for (let k = 0; k < 64; k++) { const y = (this.cubukSayfa * 8 + k) % 64; if (this.cubukBeceri[y] === null || this.cubukBeceri[y] === undefined) { this.cubugaKoy(no, y); return; } }
     this.b.mesaj('The skill bar is full.');
   }
-  /** Envanterde sağ tık: çubuğa konabilen eşya (iksir) çubukta yoksa şu anki sayfanın ilk boş yuvasına konur; yer yoksa sessizce hiçbir şey olmaz. Eşya çubuk eşyasıysa true (giyme denenmez). */
+  /** Envanterde sağ tık: çubuğa konabilen eşya (iksir) açık sayfanın ilk boş yuvasına konur (aynısı birden çok yuvaya konabilir); yer yoksa sessizce hiçbir şey olmaz. Eşya çubuk eşyasıysa true (giyme denenmez). */
   private cubugaEsyaKoy(i: number): boolean {
     const e = this.b.oyuncu.envanter[i], ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (!ik) return false;
-    if (this.cubukBeceri.includes(ik.beceri)) return true;
     for (let k = 0; k < 8; k++) { const y = this.cubukSayfa * 8 + k; if (this.cubukBeceri[y] == null) { this.cubugaKoy(ik.beceri, y); break; } }
     return true;
   }
@@ -1049,14 +1046,16 @@ export class OyunArayuzu {
   }
   private cubukKilitGoster(): void { for (const e of this.cubukKilitDugmeleri) { e.style.backgroundPositionY = `${-(this.cubukKilitli ? 360 : 336)}px`; e.title = this.cubukKilitli ? 'Locked: the bar cannot be moved (click to unlock)' : 'Unlocked: drag the ball to move the bar (click to lock)'; } }
   /** Sınıfın skill çubuğu kaydı (Warrior eski kayıt anahtarını kullanmaya devam eder). */
-  private cubukAnahtari(): string { return this.cubukSinif === 201 ? 'ke_skillcubugu' : `ke_skillcubugu_${this.cubukSinif}`; }
+  private cubukEskiAnahtar(): string { return this.cubukSinif === 201 ? 'ke_skillcubugu' : `ke_skillcubugu_${this.cubukSinif}`; }
+  /** Çubuk kaydı karakter adına ve sınıfa göre tutulur (aynı sınıftaki başka karakterle karışmaz). */
+  private cubukAnahtari(): string { return `${this.cubukEskiAnahtar()}_${this.b.oyuncu.ad}`; }
   private cubukKaydet(): void { try { localStorage.setItem(this.cubukAnahtari(), JSON.stringify(this.cubukBeceri)); } catch { /* depolama kapalı */ } }
   private cubukYukle(): void {
     this.cubukBeceri = new Array(64).fill(null);
-    try { const k = JSON.parse(localStorage.getItem(this.cubukAnahtari()) ?? 'null'); if (Array.isArray(k)) this.cubukBeceri = k.slice(0, 64).map((x) => (typeof x === 'number' ? x : null)); while (this.cubukBeceri.length < 64) this.cubukBeceri.push(null); } catch { /* kayıt yok */ }
+    try { const k = JSON.parse(localStorage.getItem(this.cubukAnahtari()) ?? localStorage.getItem(this.cubukEskiAnahtar()) ?? 'null'); /* karaktere özel kayıt yoksa eski sınıf kaydı */ if (Array.isArray(k)) this.cubukBeceri = k.slice(0, 64).map((x) => (typeof x === 'number' ? x : null)); while (this.cubukBeceri.length < 64) this.cubukBeceri.push(null); } catch { /* kayıt yok */ }
     // Kayıttaki skill'ler bu sınıfa ait olmalı; hiçbiri yoksa 1. seviyedeki temel skill'ler sırayla konur
     const gecerli = new Set(this.sinifBecerileri.filter((b) => !this.pasifMi(b.no)).map((b) => b.no)); // pasif skill'ler çubukta durmaz
-    this.cubukBeceri = this.cubukBeceri.map((no) => (no !== null && gecerli.has(no) ? no : null));
+    this.cubukBeceri = this.cubukBeceri.map((no) => (no !== null && (gecerli.has(no) || this.b.iksir?.(no)) ? no : null)); // iksir numarası (MAGIC) sınıf skill'i değildir ama çubukta kalır
     if (!this.cubukBeceri.some((x) => x !== null)) { const ilk = this.sekmeBeceriler[0].filter((b) => b.seviye <= 1).map((b) => b.no); this.cubukBeceri = [...ilk, ...new Array(64 - ilk.length).fill(null)].slice(0, 64); }
   }
   /** Oyuncunun sınıfı belli olunca (sunucudan ya da yerel): skill listesi ve çubuğu o sınıfa göre yenilenir. Sınıf kodu = ulus × 100 + meslek (105/106 Warrior, 107/108 Rogue, 109/110 Mage, 111/112 Priest). */

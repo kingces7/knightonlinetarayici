@@ -1107,7 +1107,7 @@ async function basla(): Promise<void> {
   const kapiyaGit = (k: (typeof kapilar)[number]) => {
     if (!sunucuOturumu) { hud.mesaj('The gate needs a server connection.', 'sistem'); return; }
     if (arayuz?.npcPencereAcik()) return; // NPC penceresi açıkken kapı da açılmaz
-    oyuncu.hedef = null; acilacakKutu = null; acilacakNpc = null;
+    oyuncu.hedef = null; acilacakKutu = null; acilacakNpc = null; secilenNpc = null; secilenKapi = k; // sağ tık da seçer: yeşil halka
     if (oyuncu.konum.distanceTo(k.konum) <= KAPI_MENZILI) { oyuncu.yuruHedef = null; kapiKullan(k); return; }
     const hedef = k.konum.clone(); oyuncu.yuruHedef = hedef; acilacakKapi = { k, hedef };
   };
@@ -1507,8 +1507,8 @@ async function basla(): Promise<void> {
   };
   document.getElementById('yukleniyor')?.remove();
   if (yukleme) { yukleme.ilerle(1, 'Welcome to KnightEmpire!'); const y = yukleme; yukleme = null; setTimeout(() => y.kapat(), 500); }
-  cizici.setAnimationLoop(() => {
-    const dt = Math.min(saat.getDelta(), 0.1);
+  /** Oyun adımı: mantık + ağ + sahne güncellemesi. `ciz` false ise (pencere arkada, tarayıcı çizim karesi vermiyor) yalnız çizim atlanır. */
+  const oyunAdimi = (dt: number, ciz: boolean) => {
     if (document.body.dataset.girisAcik === '1') return; // giriş/taht salonu katmanı oyun kanvasını tamamen örter (bold): arkadaki oyun sahnesi çizilmez ve güncellenmez
     oyuncuGuncelle(dt);
     // Orijinal (PACKET_INTERVAL_REQUEST_TARGET_HP = 2 sn): seçili sunucu canavarının canı 2 sn'de bir yeniden istenir.
@@ -1536,7 +1536,7 @@ async function basla(): Promise<void> {
     }
     hud.guncelle(oyuncu, oyuncu.hedef, !oyuncu.hedef && secilenOyuncu ? secilenOyuncu : null);
     arayuz?.guncelle(dt);
-    hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef, oyuncu.seviye);
+    hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
     kamera.kamera.updateMatrixWorld(); // etiketler bu karenin kamera konumuna göre hesaplanır (gecikme/kayma olmasın)
     hud.npcEtiketGuncelle(npcler, izdusum);
     hud.digerEtiketGuncelle(digerOyuncular, izdusum);
@@ -1546,14 +1546,27 @@ async function basla(): Promise<void> {
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
     if (secilenKapi && (oyuncu.hedef || secilenNpc || oyuncu.konum.distanceTo(secilenKapi.konum) > 60)) secilenKapi = null;
-    const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(arazi.yukseklikAl(secilenKapi.konum.x, -secilenKapi.konum.y) ) } as unknown as THREE.Group, secimYaricapi: 1.6 } : null;
+    const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(secilenKapi.kutu.position.y - 3) } as unknown as THREE.Group, secimYaricapi: 1.6 } : null;
     const th: { grup: THREE.Group; secimYaricapi: number } | null = kapiHedefi ?? (oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc)); // seçili oyuncunun (PvP) ayağında da yeşil halka
     halka.visible = !!th;
     if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(Math.max(1.2, th.secimYaricapi * 2.6)); }
+    if (!ciz) return;
     kamera.kamera.updateMatrixWorld(); gorusAlani.setFromProjectionMatrix(gorusMatrisi.multiplyMatrices(kamera.kamera.projectionMatrix, kamera.kamera.matrixWorldInverse));
     ekranDisiniAyarla(canavarlar); ekranDisiniAyarla(npcler);
     cizici.render(sahne, kamera.kamera);
-  });
+  };
+  let sonKareMs = performance.now();
+  cizici.setAnimationLoop(() => { sonKareMs = performance.now(); oyunAdimi(Math.min(saat.getDelta(), 0.1), true); });
+  // Alt+Tab / örtülen pencere: tarayıcı requestAnimationFrame'i durdurur; oyun (hareket, ağ, canavarlar, süreler) arkada akmaya devam etsin diye
+  // Worker zamanlayıcısı (ana iş parçacığı zamanlayıcıları gibi ~1 sn'ye kısılmaz) çizim karesi gelmiyorsa yalnız mantık adımı çalıştırır.
+  // Geri dönüşte birikmiş süre tek dev adımda değil, ≤0,1 sn'lik adımlarla işlenir (en çok 2 sn; fazlası atılır).
+  const arkaPlanAdimi = () => {
+    if (performance.now() - sonKareMs < 250) return; // çizim karesi geliyor: normal döngü işler
+    let gecen = Math.min(saat.getDelta(), 2);
+    while (gecen > 1e-3) { const d = Math.min(gecen, 0.1); gecen -= d; try { oyunAdimi(d, false); } catch (e) { console.error(e); break; } }
+  };
+  try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = arkaPlanAdimi; }
+  catch { setInterval(arkaPlanAdimi, 100); } // Worker kurulamazsa (kısıtlı ortam) ana iş parçacığı zamanlayıcısı
   (window as unknown as { ke: unknown }).ke = { dostNpclar: () => [...(sunucuDunyasi?.dostNpclar.values() ?? [])], cizici, kapilar, kapiyaGit, partiUyeleri: () => partiListesi(), oldurmeSayaci, efektler, gorevDurumlari, secilenAyarla: (d: DigerOyuncu | null) => { secilenOyuncu = d; }, npcler, sahne, kamera, oyuncu, canavarlar, digerOyuncular, kutular, arazi, hud, savas, yonetici, ses, npcTikla: npcEtkilesim, arayuz: () => arayuz, deneyimKaybet, ganimetUret,
     // DENEYSEL: .fxb tahmini efekt denemesi, oyuncunun önünde oynatır. Gerçek bir skill'e bağlı değildir (bkz. dunya/efektDeneme.ts).
     efektDene: () => { if (!efektDeneme) return; const k = oyuncu.grup.position.clone(); k.y += 0.3; efektTanecikleri.push(...efektDeneme.oynat(sahne, k)); },
