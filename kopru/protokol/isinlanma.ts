@@ -39,4 +39,9 @@ export function bolgeIsinlanmasi(govde: Uint8Array): { bolge: number; x: number;
   const bolge = o.u16(), x = o.u16() / 10, z = o.u16() / 10; o.u16();
   return { bolge, x, z, ulus: o.u8() };
 }
+/** WIZ_WARP (0x1E): sunucunun aynı bölgede ışınladığı konum (orijinal GameProcMain WIZ_WARP → InitPlayerPosition). */
+export function warpKonumu(govde: Uint8Array): { x: number; z: number } {
+  const o = new PaketOkuyucu(govde);
+  return { x: o.u16() / 10, z: o.u16() / 10 };
+}
 export const bolgeDegisimiAlti = (govde: Uint8Array): number => govde[0] ?? 0;

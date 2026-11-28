@@ -250,10 +250,10 @@ export class KarakterModeli {
   }
   /** Koşarken/yürürken saldırı: üst gövde 14 numaralı animasyonu bir kez oynar, alt gövde hareket animasyonuna devam eder. */
   ustSaldiri(skillAnimNo?: number, klipAdi?: string): void {
-    if (this.ustSaldiriAktif || this.oturAsama !== 'yok' || (this.aktifAd !== 'kos' && this.aktifAd !== 'yuru')) return;
+    if (this.ustSaldiriAktif || this.oturAsama !== 'yok' || (this.aktifAd !== 'kos' && this.aktifAd !== 'yuru' && !(klipAdi && (this.aktifAd === 'bekle' || this.aktifAd === 'geri')))) return;
     // Skill kullanılırken skill tablosundaki animasyon (yürüyerek de) üst gövdede oynar; numara yoksa/26 ise silahın hareket-saldırısı (14).
     const skillAd = skillAnimNo && skillAnimNo !== 26 ? this.klipNo(skillAnimNo) : null;
-    const saldiri = (klipAdi ? this.klipler.get(klipAdi) : undefined) ?? (skillAd ? this.klipler.get(skillAd) : undefined) ?? [...this.klipler.values()][this.silahTipi === 0 ? 15 : 14], hareket = this.klipler.get(this.aktifAd);
+    const saldiri = (klipAdi ? this.klipler.get(klipAdi) : undefined) ?? (skillAd ? this.klipler.get(skillAd) : undefined) ?? [...this.klipler.values()][this.silahTipi === 0 ? 15 : 14], hareket = this.aktif?.getClip();
     if (!saldiri || !hareket || !this.aktif) return;
     const ust = this.bol(saldiri).ust, alt = this.bol(hareket).alt;
     if (!ust.tracks.length || !alt.tracks.length) return;
@@ -269,13 +269,16 @@ export class KarakterModeli {
     }, Math.max(150, ust.duration * 1000 / Math.max(0.1, ustHiz)));
   }
   /**
-   * Hasar alma (orijinal PSA_STRUCK, JudgeAnimationStruck): oyuncuda ANI_STRUCK0..2'den biri YALNIZCA ÜST GÖVDEDE oynar (bacaklar yürümeye devam eder);
-   * durağanken bütün vücut oynar. Canavarlarda (NPC) her zaman bütün vücut.
+   * Hasar alma (orijinal PlayerBase::Action PSA_STRUCK). Durum tablosu (sTableAction): yalnız BASIC/STRUCK durumundan girilir; saldırı (PSA_ATTACK), skill/büyü, oturma ve
+   * ölüm sürerken darbe animasyonu OYNAMAZ (vuruş saldırıyı bölmez). Oyuncuda her zaman yalnız ÜST GÖVDEDE (AniUpperSet; bacaklar bekleme/yürümeye devam eder).
+   * Oyuncu iskeletinde struck0..2 tek karelik duruştur (başlangıç = bitiş kare, 1 kare/sn): tam gövde oynatılınca son karede donup kalıyordu.
+   * Canavarlarda (NPC) bütün vücut (oynatRastgele) varliklar.ts'te çağrılır.
    */
-  darbeOynat(ustGovde: boolean): void {
-    const n = Math.floor(Math.random() * 3), ad = `darbe${n}`;
-    if (ustGovde && this.klipler.has(ad) && (this.aktifAd === 'kos' || this.aktifAd === 'yuru') && this.oturAsama === 'yok') { this.ustSaldiri(undefined, ad); return; }
-    this.oynatRastgele('darbe', 3, false, 0.05);
+  darbeOynat(_ustGovde = true): void {
+    const a = this.aktif, bos = ['bekle', 'yuru', 'kos', 'geri'].includes(this.aktifAd) || !a || !a.isRunning() || a.time >= a.getClip().duration - 1e-3;
+    if (!bos || this.oturAsama !== 'yok') return;
+    const ad = `darbe${Math.floor(Math.random() * 3)}`;
+    if (this.klipler.has(ad)) this.ustSaldiri(undefined, ad); // üst gövde darbesi sürerken (ustSaldiriAktif) yenisi başlamaz
   }
   /**
    * Bir temel saldırı klibi (saldir0/saldir1) hâlâ oynuyor mu? Orijinal (PlayerBase::TickAnimation, PSA_ATTACK döngülü): sürekli saldırıda vuruş klibi

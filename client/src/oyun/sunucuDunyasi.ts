@@ -19,7 +19,7 @@ import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts'
 import { STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
 import { ozelHedefCevabi, sohbetPaketi, type SohbetPaketi } from '../../../kopru/protokol/sohbet.ts';
-import { isinlanmaPaketi, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
+import { isinlanmaPaketi, warpKonumu, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
 import { saldiriYorumu } from '../../../kopru/protokol/digerSavas.ts';
 import { skillPuaniReddi } from '../../../kopru/protokol/skillPuani.ts';
 import { altinDegisti, sinifDegisti } from '../../../kopru/protokol/sinif.ts';
@@ -42,6 +42,8 @@ export interface SavasKancalari {
   oyuncuVuruldu?: (hasar: number) => void;
   seviyeAtlandi?: () => void;
   yenidenDogdu?: (x: number, z: number) => void;
+  /** Sunucu bizi aynı bölgede ışınladı (WIZ_WARP). */
+  isinlandi?: (x: number, z: number) => void;
   /** Sunucudan parti paketi geldi (davet, hata…). */
   parti?: (p: PartiPaketi) => void;
   /** Sunucudan skill paketi geldi (bölgedeki biri skill kullandı ya da reddedildi). */
@@ -87,7 +89,7 @@ const ABNORMAL_BLINKING = 4, BLINK_SURESI = 10;
 const blinkBitisi = (anormal: number) => (anormal === ABNORMAL_BLINKING ? performance.now() / 1000 + BLINK_SURESI : 0);
 
 /** Bu uzaklıktan (m) fazla geride kalan varlık varış noktasına ışınlanır (sekme/bağlantı gecikmesi). */
-const ISINLAMA_ESIGI = 6;
+const ISINLAMA_ESIGI = 15; // canavar: ancak bu kadar uzaksa anında atlar (orijinalde hiç yok); daha azında yumuşak yetişir
 const OYUNCU_ISINLAMA_ESIGI = 15;
 
 export class SunucuDunyasi {
@@ -170,6 +172,7 @@ export class SunucuDunyasi {
       case WIZ.SEVIYE_DEGISTI: this.seviye(seviyeDegisti(p.govde)); break;
       case WIZ.AGIRLIK_DEGISTI: if (this.oyuncu) this.oyuncu.agirlik = agirlikDegisti(p.govde).agirlik; break; // karakter penceresindeki Weight
       case WIZ.DURUM_DEGISTI: { const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id); if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum); break; } // tür 3 = anormal durum (orijinal MsgRecv_UserState)
+      case WIZ.ISINLA: { const w = warpKonumu(p.govde); this.kancalar.isinlandi?.(w.x, w.z); break; } // eskiden işlenmiyordu: sunucu bizi ışınlayınca client yerinde kalıyor, iki taraf ayrışıyordu
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
     }

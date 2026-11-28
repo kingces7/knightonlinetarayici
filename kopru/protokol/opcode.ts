@@ -56,6 +56,8 @@ export const WIZ = {
   MANA_DEGISTI: 0x18,
   OLUM: 0x11,
   YENIDEN_DOGUS: 0x12,
+  /** Aynı bölgede ışınlanma (WIZ_WARP 0x1E, sunucu → client: u16 x, u16 z ×10). Sunucu Warp(): Home() (hareket denetimi), GM ışınlaması, Lua. */
+  ISINLA: 0x1e,
   /** Bölge değişimi (0x27): alt komut 1 yükleniyor, 2 yüklendi, 3 ışınlanma (sunucu → client: bölge, x, z). */
   BOLGE_DEGISIMI: 0x27,
   /** Harita nesnesi olayı (0x33): kapı/kolu/ışınlanma kapısı kullanma. */

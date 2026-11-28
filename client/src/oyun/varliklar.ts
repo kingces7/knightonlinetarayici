@@ -267,7 +267,10 @@ export class Canavar extends Varlik {
     if (this.olu) { this.oluSuresi += dt; return false; }
     if (this.agModu) {
       if (this.agHedef && this.agHiz > 0) {
-        const bitti = this.yuru(this.agHedef, this.agHiz * dt);
+        // Orijinal PlayerNPC::Tick: sunucu canavarı çarpışma/eğim denetimi OLMADAN sunucunun verdiği noktaya yürür (konumun sahibi sunucu). Eskiden yuru() duvara/yamaca takılıp duruyor, sunucu ilerlemeye devam edince >6 m fark "ışınlanma" oluyordu.
+        const fark = this.agHedef.clone().sub(this.konum), uzak = fark.length(), adim = Math.max(this.agHiz, uzak / 1.5) * dt; // geride kalırsa 1,5 sn'de (PACKET_INTERVAL_MOVE) yetişir
+        if (uzak > 0.05) this.bak(this.agHedef);
+        const bitti = uzak <= adim; if (bitti) this.konum.copy(this.agHedef); else this.konum.add(fark.multiplyScalar(adim / uzak));
         this.model?.oynat(this.agHiz > 3.5 ? 'kos' : 'yuru');
         if (bitti) { this.agHedef = null; this.model?.oynat('bekle'); }
       } else if (this.model?.aktifAd !== 'bekle') this.model?.oynat('bekle');
@@ -386,8 +389,7 @@ export class DigerOyuncu extends Varlik {
   /** Vurulunca darbe animasyonu (orijinal PSA_STRUCK: yürürken yalnız üst gövde). */
   darbeOynat(): void {
     if (!this.model || this.olu) return;
-    if (this.hareketEdiyor()) { this.model.darbeOynat(true); return; }
-    this.animKilidi = this.model.oynatRastgele('darbe', 3, false, 0.05);
+    this.model.darbeOynat(true); // yürürken de dururken de yalnız üst gövde; saldırı/skill sürerken oynamaz
   }
   /** Skill animasyonu (numara skill tablosundan; yay için 26). Süreyi (sn) döndürür; yürürken yalnız üst gövde. */
   beceriAnimOynat(animNo: number | undefined, yay = false): number {
@@ -616,7 +618,7 @@ export class Oyuncu extends Varlik {
     this.can = Math.max(0, this.can - miktar);
     this.savastanBeri = 0;
     if (this.can <= 0) this.model?.oynatRastgele('olum', 3, false, 0.1);
-    else this.model?.darbeOynat(true);
+    else if (!(this.hedef && this.saldiriyor) && this.animKilidi <= 0) this.model?.darbeOynat(true); // saldırı/skill sürerken darbe animasyonu yok (orijinal durum tablosu)
     return miktar;
   }
 

@@ -13,7 +13,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -117,6 +117,7 @@ async function basla(): Promise<void> {
   const halkaDoku = new THREE.TextureLoader().load('/esya/hedef_halka.png'); halkaDoku.colorSpace = THREE.SRGBColorSpace;
   const halka = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halkaDoku, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   halka.visible = false; halka.renderOrder = 2; sahne.add(halka);
+  // Portal seçim halkası: ince yeşil çember (birim yarıçap; yarıçapla ölçeklenir, kalınlık ≈ %5), canavar/NPC halkasından ayrı
   let dokuAnimlari: DokuAnimasyonu[] = [];
   let nesneKutulari: THREE.Box3[] = [];
   try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
@@ -202,14 +203,14 @@ async function basla(): Promise<void> {
 
   // Işınlanma kapıları: sunucu haritasındaki WARP_GATE (tür 5) nesneleri; sağ tıkla kullanılır (yanına gider, kapı listesi açılır).
   const kapilar: { indeks: number; sahip: number; konum: THREE.Vector2; kutu: THREE.Mesh; yaricap: number }[] = [];
-  // Seçim halkası yarıçapı: kapı noktasına merkezi 3 m'den yakın, 20 m'den küçük harita parçalarının (portal modeli) en uzak yatay kenarı + %10; bulunamazsa 1,6 m.
+  // Seçim halkası yarıçapı: kapı noktasına merkezi 3 m'den yakın, 20 m'den küçük harita parçalarının (portal modeli) en uzak yatay kenarı (taban taşının dış kenarı); bulunamazsa 1,6 m.
   const kapiYaricapi = (x: number, z: number) => {
     let r = 0;
     for (const b of nesneKutulari) {
       if (b.max.x - b.min.x > 20 || b.max.z - b.min.z > 20 || Math.hypot((b.min.x + b.max.x) / 2 - x, (b.min.z + b.max.z) / 2 - z) > 3) continue;
       r = Math.max(r, Math.abs(b.min.x - x), Math.abs(b.max.x - x), Math.abs(b.min.z - z), Math.abs(b.max.z - z));
     }
-    return r > 0 ? r * 1.1 : 1.6;
+    return r > 0 ? r * 0.76 : 1.6; // kutu eksene hizalı: dönük altıgen taban köşeden ≈%20 şişirir (Moradon portalı: kutu 7,4 m, taban ≈ 6 m) → dış kenar
   };
   const kapiMetinleri = new Map<number, { ad: string; duyuru: string }>(); // kapı no → İngilizce ad/duyuru (sunucu bunları .smd'den Korece gönderir; oyunda Korece yazı görünmez)
   try {
@@ -875,6 +876,7 @@ async function basla(): Promise<void> {
     if (e.code === 'Home' || e.code === 'End') e.preventDefault(); // kamera eğimi: Home/End basılı tutulunca (döngüde)
   });
   addEventListener('keyup', (e) => { tuslar.delete(e.code); if (e.code === 'Home' || e.code === 'End') kamera.egimKaydet(); });
+  addEventListener('blur', () => tuslar.clear()); // Alt+Tab: pencere odağı gidince keyup gelmez; basılı kalan W/A/S/D/Alt/Shift dönüşte karakteri yürütüyor/kilitliyordu
 
   const isin = new THREE.Raycaster();
   let acilacakKutu: GanimetKutusu | null = null;
@@ -1042,7 +1044,7 @@ async function basla(): Promise<void> {
     aktifDiyalog.lua = m.lua;
     arayuz?.diyalogGoster(aktifDiyalog.npc.ad, m.baslik, m.dugmeler);
   };
-  /** Mağazaya satış (sunucu NPCHandler.cpp): fiyat = alış fiyatı / 6 (varsayılan kural). */
+  /** Mağazaya satış (sunucu NPCHandler.cpp): fiyat = alış fiyatı / 6 (varsayılan kural; coin/külçe tam fiyat: `satisFiyati`). */
   /** Mağazaya satış; `adet` verilirse yığının yalnız o kadarı satılır (varsayılan: tamamı). */
   const magazaSat = (yuva: number, adet?: number) => {
     const e = oyuncu.envanter[yuva]; if (!e) return;
@@ -1053,7 +1055,7 @@ async function basla(): Promise<void> {
       sunucuOturumu.gonder(WIZ.ESYA_ALIM_SATIM, satisIstegi(h.grup, h.id, [{ no: e.sunucuNo ?? e.no, yuva, adet: n }]));
       return;
     }
-    const fiyat = Math.floor(e.fiyat / 6) * n;
+    const fiyat = satisFiyati(e) * n;
     if (fiyat <= 0) { hud.mesaj('This item cannot be sold.', 'sistem'); return; }
     if (n < toplam) e.adet = toplam - n; else oyuncu.envanter[yuva] = null; // yığının kalanı yuvada durur
     oyuncu.altin += fiyat;
@@ -1559,7 +1561,8 @@ async function basla(): Promise<void> {
     const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(secilenKapi.kutu.position.y - 3) } as unknown as THREE.Group, secimYaricapi: secilenKapi.yaricap } : null;
     const th: { grup: THREE.Group; secimYaricapi: number } | null = kapiHedefi ?? (oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc)); // seçili oyuncunun (PvP) ayağında da yeşil halka
     halka.visible = !!th;
-    if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(Math.max(1.2, th.secimYaricapi * 2.6)); }
+    // Portalda canavar/NPC halkasının aynısı; çarpan 3.0 (taban yarıçapına göre), ilk sürümün (×1.1×2.6 ≈ 2.86) biraz küçüğü (kullanıcı isteği).
+    if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(kapiHedefi ? kapiHedefi.secimYaricapi * 3.0 : Math.max(1.2, th.secimYaricapi * 2.6)); }
     if (!ciz) return;
     kamera.kamera.updateMatrixWorld(); gorusAlani.setFromProjectionMatrix(gorusMatrisi.multiplyMatrices(kamera.kamera.projectionMatrix, kamera.kamera.matrixWorldInverse));
     ekranDisiniAyarla(canavarlar); ekranDisiniAyarla(npcler);
@@ -1616,7 +1619,7 @@ async function basla(): Promise<void> {
         canavarVuruldu: (c) => ses.modelSesi(c.tur.model, 'darbe', c.konum),
         oyuncuVuruldu: () => {
           kalk(); ses.modelSesi(OYUNCU_SES_MODELI, oyuncu.olu ? 'olum' : 'darbe');
-          if (oyuncu.olu) { oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.model?.oynatRastgele('olum', 3, false, 0.1); } else oyuncu.model?.darbeOynat(true);
+          if (oyuncu.olu) { oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.model?.oynatRastgele('olum', 3, false, 0.1); } else if (!(oyuncu.hedef && oyuncu.saldiriyor) && oyuncu.animKilidi <= 0) oyuncu.model?.darbeOynat(true); // orijinal durum tablosu: saldırı/skill sürerken darbe animasyonu yok
         },
         seviyeAtlandi: () => envanterYenile(),
         beceri: (p) => beceriSunucudan(p),
@@ -1659,6 +1662,7 @@ async function basla(): Promise<void> {
             haritayaGec(h, GECIS_BEKLEME_MS); // bölge değişimi: sabit 3,9 sn bekleme kaldırıldı (eski oturum kapanmadıysa yeni girişte kısa aralıklarla yeniden denenir)
           }
         },
+        isinlandi: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; kalk(); oyuncu.model?.oynat('bekle'); }, // orijinal WIZ_WARP → InitPlayerPosition (kaldır, temel duruş)
         yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); hud.mesaj('You have been revived.', 'sistem'); },
       });
       const dunya = sunucuDunyasi;
