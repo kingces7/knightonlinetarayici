@@ -37,12 +37,14 @@ export function esyaSilmeIstegi(giyili: boolean, yuva: number, no: number): Uint
 export function esyaSilmeCevabi(govde: Uint8Array): boolean { return new PaketOkuyucu(govde).u8() === 1; }
 
 /**
- * Yığın adedi değişti (WIZ_ITEM_COUNT_CHANGE 0x3D): ok atınca, iksir içince… Biçim: `u16 kayıt sayısı`, her kayıt `u8 tür (1 çanta), u8 çanta yuvası (0–27), u32 eşya, u16 yeni adet, u32 ?, u16 dayanıklılık, …`.
- * Gerçek Myko sunucusuyla doğrulandı (Archery: 200 → 199 ok).
+ * Yığın adedi değişti (WIZ_ITEM_COUNT_CHANGE 0x3D): ok atınca, iksir içince… Kaynak: GameServer/ItemHandler.cpp `CUser::SendStackChange`.
+ * Biçim: `u16 kayıt sayısı`, her kayıt (23 bayt): `u8 bölüm (1 çanta), u8 çanta yuvası (0–27), u32 eşya, u32 yeni adet, u8 yeni eşya (100) ya da 0, u16 dayanıklılık, u32 0, u32 bitiş zamanı, u16 0`.
+ * Tür 255 (tüketilen "kâğıt"/premium iksir) eşyalarda sunucu kullanım hakkını ADET yerine DAYANIKLILIKTA tutar (CUser::RobItem); client bunu gösterir.
+ * Gerçek Myko sunucusuyla doğrulandı (Archery: 200 → 199 ok; iksir: Potion of soul 9 → 8).
  */
-export function esyaAdediDegisti(govde: Uint8Array): { yuva: number; no: number; adet: number }[] {
-  const o = new PaketOkuyucu(govde); const n = o.u16(); const sonuc: { yuva: number; no: number; adet: number }[] = [];
-  for (let i = 0; i < n && o.kalan >= 14; i++) { o.u8(); const yuva = o.u8(), no = o.u32(), adet = o.u16(); o.u32(); o.u16(); sonuc.push({ yuva, no, adet }); }
+export function esyaAdediDegisti(govde: Uint8Array): { yuva: number; no: number; adet: number; dayanim: number }[] {
+  const o = new PaketOkuyucu(govde); const n = o.u16(); const sonuc: { yuva: number; no: number; adet: number; dayanim: number }[] = [];
+  for (let i = 0; i < n && o.kalan >= 23; i++) { o.u8(); const yuva = o.u8(), no = o.u32(), adet = o.u32(); o.u8(); const dayanim = o.u16(); o.u32(); o.u32(); o.u16(); sonuc.push({ yuva, no, adet, dayanim }); }
   return sonuc;
 }
 

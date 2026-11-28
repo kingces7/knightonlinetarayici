@@ -40,6 +40,7 @@ Mimari: `docs/botlar/MIMARI.md`. Bot yönetmeni ve beyni `botlar/` → **bugger*
 - Veritabanı veya sunucu dosyası değiştiren her iş: önce yedek (`<TABLO>_YEDEK_<tarih>` ya da dosya yedeği), SQL `araclar/sunucu/` altında dosya olarak; GameServer yeniden başlatma yalnız çevrimiçi oyuncu yokken ve müdüre haber vererek.
 - Gerçek hesaplar (`admin`, `kingces`) testte kullanılmaz. **Test hesapları (2026-11-23): dünya mitolojisinden tanrı adları** (hesap adı = ana karakter adı, küçük harf): müdür = `odin` (İskandinav), bugger = `ptah` (Mısır) + çok oyunculu testler için `nuwa` (Çin) ve `ogun` (Yoruba), bold = `varuna` (Hint/Vedik) + `tangaroa` (Maori/Polinezya), ross = `amaterasu` (Japon), fast = `pachamama` (İnka). Bu hesaplar ileride ekip üyelerinin GM hesabı olacak (GM yetkisi kullanıcı kararı bekliyor). Normal oyuncu kurallarını test etmek için aynı hesapta tanrı adı dışında ayrı bir test karakteri aç ve test bitince sil; tanrı adlı ana karakteri silme. Eski kotest* hesapları kullanılmaz. Şifreler hiçbir dosyaya yazılmaz; müdürden istenir.
 - Testler sessiz (headless; görünür pencerede `?sessiz`), bitince test karakterleri silinir ve tarayıcı süreçleri kapatılır.
+- **Oyun içi kabul testi (2026-11-28):** her güncelleme turundan sonra bold, GM hesabı `varuna` (gerekirse `tangaroa`) ile oyuna girip değişiklikleri dener ve müdüre rapor verir.
 - Her görev sonunda standart rapor: `docs/ajanlar/RAPOR-SABLONU.md`.
 
 ## Uyarılar

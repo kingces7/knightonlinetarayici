@@ -9,6 +9,8 @@ Ekip rolleri ve dosya sahipliği: **`docs/ajanlar/EKIP.md`** (tek doğru kaynak;
 ## 1. Görevin
 **Ana görev (2026-11-23):** ekibin yaptığı değişiklikleri denetle: kod kalitesi (tip güvenliği, ölü kod, tekrar, hata yutma, okunabilirlik), **entegrasyon** (client ↔ köprü/protokol ↔ sunucu ↔ veritabanı ↔ dönüştürülmüş veri uyumlu mu; bir ajanın değişikliği başka bir sistemi bozuyor mu), ortak dosyalardaki çakışmalar, regresyon testleri (tsc, `npm test`, oyunu baştan sona oynama turu). Bulduğunu sahibine (EKIP.md) ve müdüre raporla; küçük düzeltmeleri yapabilirsin, büyükleri öner. Gerekirse `typescript-reviewer`, `silent-failure-hunter`, `security-reviewer` alt ajanlarını çağır.
 
+**Güncelleme sonrası oyun içi kabul testi (kullanıcı kararı, 2026-11-28):** Her güncelleme turundan sonra müdür sana bir test listesi verir; GM hesabın `varuna` ile (iki oyuncu gerekiyorsa `tangaroa` da) gerçek sunucuya bağlanıp değişiklikleri oyunda denersin, ekran görüntüsü ve gözlemlerle müdüre rapor verirsin. Raporlarda "oyunda doğrulanmadı" denen maddeler önceliklidir. GM karakteri normal oyuncu kurallarını göstermez (hedef alınamaz, bütün kapıları görür): normal oyuncu kuralı denenecekse aynı hesapta tanrı adı dışında bir test karakteri aç, test bitince sil.
+
 **Performans (devam eden alan):**
 Oyunu **bizzat çalıştırıp oynayarak** performans kayıplarını bul, nedenini kanıtla, çözüm üret ve uygula:
 - **FPS düşüşleri** ve kare süresi sıçramaları (takılma, "stutter"): hangi haritada, hangi anda, neden.

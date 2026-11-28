@@ -32,12 +32,21 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [ ] **Aşama 2:** şehir döngüsü (satma, iksir/ekipman alma, giyme), stat/skill puanı, skill kullanımı. **Aşama 3:** harita geçişi, parti, ticaret, Türkçe sohbet (API anahtarı ve bütçe kullanıcıdan).
 
 ## ⚔️ Savaş görünümü (2026-11-28, bugger)
-- [x] devnotes 26: vuruş klibi aralığın son 0,4 sn'sinde kesiliyordu ve menzil sınırında koş/dur titremesi vardı (~60/sn). Düzeldi: klip sonuna kadar oynuyor, kovalamaya eşik payı eklendi. Kalkana özgü ayrı bir hata bulunmadı. Headless testte 14/14 geçti; **oyunda kullanıcı doğrulaması bekliyor.**
+- [x] devnotes 26: vuruş klibi aralığın son 0,4 sn'sinde kesiliyordu ve menzil sınırında koş/dur titremesi vardı (~60/sn). Düzeldi: klip sonuna kadar oynuyor, kovalamaya eşik payı eklendi. Kalkana özgü ayrı bir hata bulunmadı. Headless testte 14/14 geçti; bold oyun içi kabul testinde (varuna, 2026-11-28) geçti: kılıç+kalkan 25 sn'de 15-16 vuruş, hepsi klibin %94-100'üne kadar, titreme yok. GM tek vuruşta öldürdüğü için saldırı paketi engellenerek ölçüldü; GM'siz gerçek vuruşla denenmedi.
 - [x] devnotes 27: R'ye basınca süren vuruş/skill animasyonu anında kesilir, skill kilidi kalkar (orijinal `Action(PSA_BASIC)`). Rapor: [raporlar/2026-11-28-bugger-devnotes-26-27.md](raporlar/2026-11-28-bugger-devnotes-26-27.md).
 
 ## 🚫 Ardream kaldırıldı (2026-11-28, fast; kullanıcı kararı)
 - [x] Ardream (72), Clan War Ardream (77), Mini Ardream (115): ZONE_INFO1098 Status=0 (yedek `ZONE_INFO1098_YEDEK_20261128`, SQL `araclar/sunucu/ardream-kaldir.sql`, geri alma bölümüyle). Client kapı listelerinden çıkarıldı (`ERISIME_KAPALI_BOLGELER`). GameServer 2026-11-28 01:10'da yeniden başlatıldı.
-- [ ] Luferson → Moradon dönüş kapısı veride var (Luferson kapısı (447,1616), warp 111 → Moradon). Oyunda denenmedi.
+- [x] Luferson → Moradon dönüş kapısı çalışıyor (bold, 2026-11-28): kapı (447,1617) listesinde Moradon var, GM ve normal Karus karakterle geçiş denendi. Kapı seviye 20 ister (sunucu kuralı).
+- [x] Oyun içi kabul testi (bold, varuna): giriş, devnotes 26/27, Ardream, Luferson kapısı, flash ipuçları geçti. Rapor: [raporlar/2026-11-28-bold-kabul-testi.md](raporlar/2026-11-28-bold-kabul-testi.md).
+- [ ] **Mağaza fiyat ipucu yanlış:** Small Shield ipucu "Small Shield(+1) … Purchasing Price: 415" diyor, sunucu 747 coin alıyor. Mağaza mor +1 çeşidini (170110001, BuyPrice 830, %10 indirim) satıyor; ipucu beyaz kaydın yarı fiyatını gösteriyor. (bugger fiyat mantığı + ross ipucu)
+- [ ] Flash ipucunda ne işe yaradığı yazmıyor, yalnız "Relog will not erase it." (veri sınırı).
+- [ ] Not: varuna testte seviye 15'e çıktı (GM tek vuruşu exp verdi); zararsız.
+
+## 🧪 İksirler (2026-11-28, bugger; müdür doğruladı)
+- [x] 97 can/mana iksiri kullanılabilir: miktar veritabanından birebir (MAGIC_TYPE3.FirstDamage; ör. Potion of Soul +1920 MP, Water of favors +720 HP), azami cana/manaya kırpılır, değerler yalnız sunucu cevabıyla değişir. Envanterde sağ tık, skill çubuğu (sürükle + rakam tuşu). Ortak bekleme 2,4 sn (sunucu `PLAYER_POTION_REQUEST_INTERVAL`), çubukta gösterge. Efektler orijinalden (kendi 2601/2602, hedef can 601/602, mana 701/702). Veri `npm run iksirler` → `donusturulmus/web/oyun/iksir.json`. Rapor: [raporlar/2026-11-28-bugger-iksirler.md](raporlar/2026-11-28-bugger-iksirler.md).
+- [ ] Doğrulanmadı: başka oyuncunun iksir efekti, süreli iksirler (Potion of recovery, Green Pearl, Abyss Blessing), client tablosunda olmayan 22 iksirin varsayılan efekti.
+- [ ] Efekt bağlanma noktası (`iSelfPart1`/`iTargetPart`) kullanılmıyor; 701'in 3 mesh parçası dönüştürücüde atlanıyor; premium iksirde kalan hak çantada görünmüyor; süreli iksir buff simgesi yok (ross).
 
 ## 🧩 Eksikler ve sonraki işler (2026-11-14 oturumundan)
 

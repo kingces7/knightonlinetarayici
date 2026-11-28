@@ -13,7 +13,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, type EsyaTanimi } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -120,7 +120,7 @@ async function basla(): Promise<void> {
   let dokuAnimlari: DokuAnimasyonu[] = [];
   try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`); dokuAnimlari = n.animlar ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
   durum('Loading characters…');
-  await Promise.all([animBilgisiYukle(), silahBilgisiYukle(), pelerinBilgisiYukle(), esyalariYukle(), kurallariYukle(), magazaYukle(), ganimetYukle()]);
+  await Promise.all([animBilgisiYukle(), silahBilgisiYukle(), pelerinBilgisiYukle(), esyalariYukle(), kurallariYukle(), magazaYukle(), ganimetYukle(), iksirleriYukle()]);
 
   const hud = new Hud();
   hud.oyuncuOzeti = () => ({ altin: oyuncu.altin, seviye: oyuncu.seviye, sinif: oyuncu.sinif, irk: oyuncu.modelNo ? modeldenIrk(oyuncu.modelNo) : 12, stat: oyuncu.stat });
@@ -372,8 +372,39 @@ async function basla(): Promise<void> {
     }
   };
   /** Sunucudan gelen skill paketi: başarıda efektler (ve kendi buff'ımız), reddedilirse mesaj. */
+  /**
+   * İksir (orijinal MagicSkillMng: hareketsiz büyü, tablo iSelfAnimID1 = −1, karakter animasyonu yok): basınca kendi efekti (iSelfFX1) oynar,
+   * `hazirlik` (CastTime) sn sonra WIZ_MAGIC_PROCESS ETKİ gider; can/mana ve adet YALNIZ sunucunun cevabıyla değişir (0x17 / 0x18 / 0x3D).
+   * Bekleme: bütün iksirler tek sayaç (orijinal m_fRecastTimeNonAction); süre = en çok(tablo ReCastTime, sunucunun ortak 2,4 sn'si:
+   * PLAYER_POTION_REQUEST_INTERVAL — daha erken basılan iksiri sunucu reddeder). Bekleme dolmadan basılırsa hiçbir şey olmaz (orijinalde de).
+   * Can/mana doluyken de içilir ve harcanır (orijinal client engellemez, sunucu harcar).
+   */
+  let iksirHazir = 0;
+  const iksirKullan = (ik: IksirKurali) => {
+    if (oyuncu.olu || simdiSn() < iksirHazir) return;
+    const yuva = oyuncu.envanter.findIndex((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
+    if (yuva < 0) return; // orijinal CheckValidCondition: çantada yoksa sessizce kullanılmaz
+    iksirHazir = simdiSn() + Math.max(ik.tabloBekleme, ik.sunucuBekleme);
+    for (const no of iksirBeceri.keys()) oyuncu.beceriBekleme.set(no, iksirHazir); // çubuktaki bütün iksirlerde aynı bekleme göstergesi
+    if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik) });
+    const yolla = () => {
+      if (oyuncu.olu) return;
+      if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, ik.beceri, benimSoketNo, benimSoketNo)); return; }
+      // yerel mod (sunucu yok): sunucu kuralının aynısı — mutlak miktar, azamiye kırpılır, bir adet düşer
+      if (ik.tur === 'can') oyuncu.can = Math.min(oyuncu.enCok, oyuncu.can + ik.miktar); else oyuncu.mana = Math.min(oyuncu.enCokMana, oyuncu.mana + ik.miktar);
+      const e = oyuncu.envanter[yuva]; if (e) { if ((e.adet ?? 1) <= 1) oyuncu.envanter[yuva] = null; else e.adet = (e.adet ?? 1) - 1; }
+      if (ik.efektHedef) void efektler.oynat(ik.efektHedef, oyuncu.grup);
+      envanterYenile();
+    };
+    if (ik.hazirlik > 0) setTimeout(yolla, ik.hazirlik * 1000); else yolla();
+  };
   const beceriSunucudan = (p: BeceriPaketi) => {
     const benim = p.kullanan === benimSoketNo;
+    const ik = iksirBeceri.get(p.no);
+    if (ik) { // iksir: kimsede animasyon yok; onaylanınca hedef efekti (orijinal MsgRecv_Effecting → iTargetFX), başkası içince onda da; ret sessiz (bekleme sürer)
+      if (p.komut === BECERI_KOMUTU.ETKI && ik.efektHedef) { const g = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup; if (g) void efektler.oynat(ik.efektHedef, g); }
+      return;
+    }
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
@@ -411,6 +442,7 @@ async function basla(): Promise<void> {
     return isin.intersectObject(arazi.mesh)[0]?.point ?? null;
   };
   const beceriKullan = (no: number) => {
+    const iksir = iksirBeceri.get(no); if (iksir) { iksirKullan(iksir); return; } // çubuktaki iksir (orijinalde de çubuğa iksirin skill'i konur: UIHotKeyDlg dwEffectID1)
     const v = kurallar?.beceri[String(no)];
     if (!v && !oyuncu.olu) { hud.mesaj("This skill is not available on the server yet.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
     if (!v || oyuncu.olu) return;
@@ -475,6 +507,7 @@ async function basla(): Promise<void> {
     const a = new OyunArayuzu({
       kok: document.getElementById('arayuz')!, oyuncu, kamera,
       esyaKusan: (i) => hud.esyaKusan(i), esyaAt: (k) => esyaAt(k),
+      iksir: (no) => { const ik = iksirBeceri.get(no) ?? iksirEsya.get(no); if (!ik) return null; const t = esyaBulSunucu(ik.esya); return { beceri: ik.beceri, esya: ik.esya, simge: t.simge, ad: t.ad }; },
       bankaIslem: (i) => bankaIslemSunucu(i),
       statSunucu: (ad) => {
         if (!sunucuOturumu) return false;
@@ -640,6 +673,8 @@ async function basla(): Promise<void> {
     hud.mesaj(`You unequipped ${o.ad}.`, 'sistem'); return true;
   };
   hud.esyaKusan = (i) => {
+    const iksir = oyuncu.envanter[i] ? iksirEsya.get(oyuncu.envanter[i]!.sunucuNo ?? oyuncu.envanter[i]!.no) : undefined;
+    if (iksir) { iksirKullan(iksir); return; } // sağ tık: iksiri iç
     if (sunucuOturumu) { // sunucu modu
       const e = oyuncu.envanter[i]; if (!e) return;
       const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('You cannot equip this item.', 'sistem'); return; }

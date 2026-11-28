@@ -89,6 +89,8 @@ export interface ArayuzBaglami {
   magazaSatinAl: (e: EsyaTanimi) => void;
   /** Skill kullan (skill numarası). */
   beceriKullan: (no: number) => void;
+  /** İksir bilgisi (eşya no ya da MAGIC no ile): çubuğa iksirin MAGIC numarası konur (orijinal UIHotKeyDlg dwEffectID1). Yoksa null. */
+  iksir?: (no: number) => { beceri: number; esya: number; simge: string; ad: string } | null;
   /** Görev çubuğu simgeleri için anlık durum. */
   durum: () => { oturuyor: boolean; kosuyor: boolean };
 }
@@ -960,6 +962,7 @@ export class OyunArayuzu {
   }
   /** Skill'i çubuğun belirtilen yuvasına koyar; seviyesi yetmiyorsa koymaz. Koyduysa true. */
   private cubugaKoy(no: number, yuva: number): boolean {
+    if (this.b.iksir?.(no)) { this.cubukBeceri[yuva] = no; this.cubukKaydet(); return true; } // iksir: seviye/pasif denetimi yok
     const b = this.beceriBul(no); if (!b) return false;
     if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} is a passive skill and cannot be placed on the skill bar.`); return false; }
     if (!this.beceriAcik(b)) { const agac = (b.sayfa ?? 0) % 10; this.b.mesaj(agac >= 5 && agac <= 8 ? `${b.ad} requires ${b.seviye} skill points in this tree.` : `${b.ad} requires level ${b.seviye}.`); return false; }
@@ -1113,12 +1116,13 @@ export class OyunArayuzu {
     for (const alan of this.cubukYuvalari()) {
       const i = this.cubukSira(alan);
       const no = this.cubukBeceri[this.cubukSayfa * 8 + i], b = this.sinifBecerileri.find((x) => x.no === no);
-      const imza = `${no}|${b && this.beceriAcik(b)}|${b ? o.skillPuanlari[(b.sayfa ?? 0) % 10] : 0}`;
+      const ik = !b && no ? this.b.iksir?.(no) ?? null : null, ikVar = !!ik && o.envanter.some((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
+      const imza = `${no}|${b && this.beceriAcik(b)}|${b ? o.skillPuanlari[(b.sayfa ?? 0) % 10] : 0}|${ikVar}`;
       if (alan.dataset.imza !== imza) {
         alan.dataset.imza = imza;
-        alan.style.backgroundImage = b?.simge ? `url(/beceri/${b.simge})` : '';
+        alan.style.backgroundImage = b?.simge ? `url(/beceri/${b.simge})` : ik?.simge ? `url(${ik.simge})` : '';
         alan.style.backgroundSize = '100% 100%';
-        alan.style.opacity = b && o.seviye < b.seviye ? '0.45' : '1';
+        alan.style.opacity = (b && o.seviye < b.seviye) || (ik && !ikVar) ? '0.45' : '1'; // iksir çantada kalmadıysa soluk (orijinal UpdateDisableCheck)
         alan.removeAttribute('title');
       }
       const kalan = no ? (o.beceriBekleme.get(no) ?? 0) - simdi : 0;
@@ -1771,25 +1775,27 @@ export class OyunArayuzu {
   private copaBirak: (k: YuvaKonumu) => void = () => {};
   /** Envanterde SOL tuşla sürükle-bırak (fare olaylarıyla; tarayıcının HTML5 sürüklemesine bağlı değil): çanta ↔ çanta, çanta ↔ ekipman, çöp yuvası. */
   private envanterSurukleKur(p: UiPencere): void {
-    type Hedef = YuvaKonumu | { tur: 'cop' };
+    type Hedef = YuvaKonumu | { tur: 'cop' } | { tur: 'cubuk'; i: number };
     yuvaSurukle<Hedef>(p.el, {
       yuvaBul: (h) => {
         const hedef = h as HTMLElement | null; if (!hedef?.closest) return null;
         if (this.copHedefleri.some((c) => c === hedef || c.contains(hedef))) return { tur: 'cop' };
+        for (const a of this.cubukYuvalari()) if (a === hedef || a.contains(hedef)) return { tur: 'cubuk', i: this.cubukSira(a) }; // iksir çubuğa bırakılır
         const el = hedef.closest('.ui-t9') as HTMLElement | null; if (!el) return null;
         const c = this.canta().indexOf(el); if (c >= 0) return { tur: 'c', i: c };
         for (let id = 0; id < 14; id++) if (this.ekipman(id) === el) return { tur: 'e', i: id };
         return null;
       },
       kaynakEleman: (k) => {
-        if (k.tur === 'cop') return null;
+        if (k.tur === 'cop' || k.tur === 'cubuk') return null;
         const o = this.b.oyuncu;
         if (k.tur === 'c') return o.envanter[k.i] ? this.canta()[k.i] ?? null : null;
         return o.ekipman[k.i] ? this.ekipman(k.i) ?? null : null;
       },
       birak: (k, h) => {
-        if (k.tur === 'cop' || !h) return;
+        if (k.tur === 'cop' || k.tur === 'cubuk' || !h) return;
         this.b.ipucuGizle();
+        if (h.tur === 'cubuk') { const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : null, ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (ik) this.cubugaKoy(ik.beceri, this.cubukSayfa * 8 + h.i); else if (e) this.b.mesaj('Only potions and skills can be placed on the skill bar.'); return; }
         if (h.tur === 'cop') this.copaBirak(k); else this.b.esyaTasi(k, h);
       },
     });

@@ -24,7 +24,13 @@ test('eşya silme: istek 6 bayt, cevap 1 = başarılı', () => {
 
 import { esyaAdediDegisti } from './envanter.ts';
 test('gerçek sunucu: ok atınca yığın adedi (200 → 199)', () => {
-  assert.deepEqual(esyaAdediDegisti(bayt('01000101d0564e17c700000000a00f00000000000000000000')), [{ yuva: 1, no: 391010000, adet: 199 }]);
+  assert.deepEqual(esyaAdediDegisti(bayt('01000101d0564e17c700000000a00f00000000000000000000')), [{ yuva: 1, no: 391010000, adet: 199, dayanim: 4000 }]);
+});
+test('gerçek sunucu: iksir içince yığın adedi (Potion of soul 9 → 8, çanta yuvası 10)', () => {
+  assert.deepEqual(esyaAdediDegisti(bayt('010001' + '0a' + '60f92f17' + '08000000' + '00' + '0100' + '00000000' + '00000000' + '0000')), [{ yuva: 10, no: 389020000, adet: 8, dayanim: 1 }]);
+  // iki kayıt: ikinci kayıt da doğru hizada okunur (eski çözücü kayıt başına 14 bayt sanıyordu)
+  const iki = esyaAdediDegisti(bayt('0200' + '01' + '00' + '50d22f17' + '09000000' + '00' + '0100' + '00000000' + '00000000' + '0000' + '01' + '06' + 'c0e92f17' + '00000000' + '00' + '0000' + '00000000' + '00000000' + '0000'));
+  assert.deepEqual(iki, [{ yuva: 0, no: 389010000, adet: 9, dayanim: 1 }, { yuva: 6, no: 389016000, adet: 0, dayanim: 0 }]);
 });
 
 import { dayanimDegisti, esyaTamirIstegi, esyaTamirCevabi, tamirUcreti } from './envanter.ts';

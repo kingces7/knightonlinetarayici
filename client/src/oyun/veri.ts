@@ -175,6 +175,18 @@ export async function kurallariYukle(): Promise<void> {
   try { kurallar = await (await fetch('/oyun/oyuncu.json')).json() as OyuncuKurallari; } catch { kurallar = null; }
 }
 
+/** Can/mana iksiri (araclar: npm run iksirler — sunucu MAGIC/MAGIC_TYPE3 miktarları + client SkillMagicTable efekt/süreleri). Süreler sn. */
+export interface IksirKurali {
+  beceri: number; esya: number; ad: string; esyaTuru: number; tur: 'can' | 'mana'; miktar: number; sureliMiktar: number; sure: number;
+  hazirlik: number; tabloBekleme: number; sunucuBekleme: number; efektKendi: number | null; parcaKendi: number; efektHedef: number | null; parcaHedef: number;
+}
+/** Eşya numarası → iksir; MAGIC numarası → iksir. */
+export const iksirEsya = new Map<number, IksirKurali>(), iksirBeceri = new Map<number, IksirKurali>();
+export async function iksirleriYukle(): Promise<void> {
+  try { for (const i of ((await (await fetch('/oyun/iksir.json')).json()) as { iksirler: IksirKurali[] }).iksirler) { iksirEsya.set(i.esya, i); iksirBeceri.set(i.beceri, i); } }
+  catch { /* iksir.json yok (npm run iksirler): iksirler kullanılamaz */ }
+}
+
 /** Seviye atlamak için gereken deneyim (sunucu LEVEL_UP tablosu). */
 export const gerekenDeneyim = (seviye: number): number => kurallar?.deneyim[String(seviye)] ?? 80 + seviye * seviye * 40;
 
