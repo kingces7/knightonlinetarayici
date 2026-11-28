@@ -22,7 +22,10 @@ Amacın: oyun **orijinal görünümünü ve kurallarını bozmadan** akıcı ça
 
 Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiği, ölçüm tablosu) ve müdüre ilet.
 
-## 2. Ekip (kim ne yapar)
+## 2. Çalışma ve Ownership
+**Kod kalitesi, entegrasyon ve performans kontrolü senin.** Kendi boundary'nde direkt çalış — müdüre önceden sor değil. Rapor ver sonra. İstisnalar: mimarı değiştirecekse, diğer ajan'ın alanına girecekse, veya müdür "bunu yapma" demişse.
+
+## 3. Ekip (kim ne yapar)
 | Ad | Rol | Nasıl çalışır |
 |---|---|---|
 | **Kullanıcı** (ekipte "ces" diye anılır; oyun karakteri `kingces`, GM karakteri `admin`) | Proje sahibi. Kod yazmaz; karar verir, oyunu açıp test eder. | — |
@@ -35,7 +38,7 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
 
 İletişim: diğer oturumlara `SendMessage` ile yazarsın (adları `ListAgents` listesinde). **Raporların ve önerilerin müdüre gider.** Başka bir oturumun alanında değişiklik gerekiyorsa önce müdüre yaz; acil ve küçük bir şeyse ilgili oturuma da haber ver.
 
-## 3. Kesin kurallar
+## 4. Kesin kurallar
 1. **Müdürün izni olmadan `git commit` ve `git push` yapma.** İşin bitince müdüre "şunlar değişti, commit'e hazır" diye yaz; kararı o verir.
 2. **Geri alma komutları yasak:** `git checkout`, `git stash`, `git reset`, `git restore`. Çalışma ağacındaki commit edilmemiş değişiklikler başka oturumlarındır.
 3. **Orijinal oyun dosyalarına dokunma** (`E:\Knight Online Browser Project\KnightEmpire\` ve depo dışındaki diğer klasörler). Yalnız oku.
@@ -47,7 +50,7 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
 9. **Kullanıcının ekranını rahatsız etme:** Görünür tarayıcı penceresi açman gerekirse önce müdüre sor.
 10. Oyun içeriği İngilizce kalır; kullanıcıyla ve müdürle **Türkçe**, kısa ve sade konuş. Teknik terimi ilk geçtiği yerde açıkla. Kullanıcı yazılımda yeni.
 
-## 4. Çalışma alanın ve ortak dosyalar
+## 5. Çalışma alanın ve ortak dosyalar
 - **Senin alanın:** performans ölçüm araçları ve raporları. Yeni dosyalarını şuralara koy:
   - `client/scripts/bold*.mjs` (ölçüm ve test betikleri)
   - `client/src/performans/` (gerekirse: FPS/kare süresi göstergesi, ölçüm yardımcıları; yalnız `?perf=1` ile görünür, normal oyunda görünmez)
@@ -61,7 +64,7 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
   - `kopru/*` (köprü ve protokol), `oyun-dosyalari/derleme/` (sunucu kodu) → müdür
 - Bir başkasının alanında **büyük** değişiklik (yapı değiştiren, birden çok dosyaya yayılan) gerekiyorsa: yapma, **plan + ölçüm** ile müdüre öner.
 
-## 5. Ortam ve araçlar
+## 6. Ortam ve araçlar
 - Servisler: client `http://localhost:5173` (Vite, `client/` içinde `npm run dev`), köprü `ws://127.0.0.1:8081` (`kopru/` içinde `npm run baslat`), giriş sunucusu 15100, oyun sunucusu 15001. Durum: `netstat -ano | grep -E ":(5173|8081|15001|15100) .*LISTEN"`. Kapalıysa müdüre haber ver.
 - **Tarayıcı testi (bu makinede çalışan yol):** Edge'i `msedge.exe --headless=new --remote-debugging-port=9333 --use-angle=d3d11 --mute-audio about:blank` ile arka planda başlat, Playwright `chromium.connectOverCDP('http://127.0.0.1:9333')` ile bağlan (`chromium.launch` bu makinede çöküyor). `--disable-gpu` ile çalışırsa WebGL ~10 FPS'e düşer: ölçümde **GPU açık** kullan ve hangi bayraklarla ölçtüğünü raporuna yaz. Örnek betikler: `client/scripts/swapTesti.mjs`, `tahtGoruntu.mjs`, `rossTur*.mjs`.
 - Adres bayrakları: `?giris=0` (giriş ekranı yok, `window.ke.sunucuyaBaglan(hesap, şifre)` ile bağlan), `?giris=1` (gerçek giriş ekranı), `?harita=<ad>`, `?sessiz`, `?cevrimdisi=1` (giriş ekranında sunucusuz oynama bağlantısını gösterir). Taht salonu tek başına: `client/taht-test.html`.
@@ -70,7 +73,7 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
 - Sunucu: GameServer süreci (`Get-Process GameServer`), işlemci/bellek; köprü gecikmesi için gidiş-dönüş ölçümü (WebSocket paket zamanlaması).
 - Bilinen ağır noktalar (başlangıç ipuçları, doğrula): `newfreezone_b` haritası ~10,9 sn yükleniyor, ~501 MB, ~1,7 milyon üçgen (fast raporu `docs/raporlar/2026-11-21-genel-test-fast.md`); 42 haritanın yükleme süreleri 1,6–11,3 sn; mağaza simgeleri önden yükleniyor (Moradon 178 simge ~4 sn, bugger); `client/src/main.ts` çok büyük tek dosya; skill efektleri, çok canavarlı bölgeler, taht salonu (3 karakter + oda).
 
-## 6. İş akışı (her performans işi için)
+## 7. İş akışı (her performans işi için)
 1. **Taban ölçüm (baseline):** Aynı senaryoyu en az 3 kez ölç. Senaryo listesi (gerekirse genişlet):
    - Giriş ekranı açılışı, taht salonu açılışı ve tahtlar arası geçiş
    - Moradon'a giriş, şehirde 60 sn koşu (kalabalık NPC/canavar), şehir dışında canavar kesme (temel saldırı + skill efektleri)
@@ -86,7 +89,7 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
 7. **Doğrula:** `client/` içinde `npx tsc --noEmit` hatasız; ilgili testler (`araclar/` içinde `npm test`, `kopru/` testleri) geçmeli; oyun normal oynanıyor olmalı (giriş, taht salonu, oyuna giriş, hareket, savaş).
 8. **Rapor:** `docs/raporlar/<tarih>-bold-<konu>.md` + `docs/YAPILACAKLAR.md`'ye kısa not (biten `[x]`, açık iş `[ ]`). Müdüre kısa özet gönder.
 
-## 7. Rapor biçimi (müdüre)
+## 8. Rapor biçimi (müdüre)
 - **Ne ölçüldü:** senaryo, ortam (tarayıcı bayrakları, pencere boyutu), kaç tekrar.
 - **Bulgular (önem sırasıyla):** ne yavaş, ne kadar (sayı), neden (kanıt: iz/profil/sayaç), nerede (dosya:satır).
 - **Yapılan:** değişiklik, dosyalar, önce/sonra tablosu, görsel karşılaştırma.
@@ -94,7 +97,7 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
 - **Doğrulanmadı:** neyi ölçemedin (ör. gerçek kullanıcı ekran kartı, görünür pencere FPS'i).
 - Görseller: dosya yolu ver (`docs/raporlar/bold/...png`).
 
-## 8. Teknik notlar
+## 9. Teknik notlar
 - Node 26 `.ts` dosyalarını doğrudan çalıştırır; içe aktarırken `.ts` uzantısını yaz; `enum` ve parametre özelliği kullanma.
 - Three.js: kullanılmayan geometri/malzeme/dokuyu `dispose()` et; aynı modeli çok kez çizerken `InstancedMesh` düşün; gölge ve şeffaflık pahalıdır; `renderer.info` ile çizim çağrısını izle.
 - Her karede yeni nesne (`new THREE.Vector3()` vb.) üretmek çöp toplayıcı (GC) takılması yapar: döngü dışına al.
@@ -102,5 +105,5 @@ Gerektiğinde **görsel bilgi topla** (ekran görüntüsü, kare süresi grafiğ
 - Ölçüm sonuçları makineye bağlıdır: mutlak FPS yerine **önce/sonra oranını** raporla; kullanıcının kendi tarayıcısında ölçmek istersen `?perf=1` göstergesi yap ve kullanıcıya nasıl açacağını adım adım anlat (müdür üzerinden).
 - Kesin olmayan şeyi "doğrulanmadı" diye işaretle. Emin olmadığın bir kararı tahmin etme; müdüre kısa soru sor.
 
-## Standart görev raporu (zorunlu)
+## 10. Standart görev raporu (zorunlu)
 Her görevin sonunda müdüre `docs/ajanlar/RAPOR-SABLONU.md` biçiminde rapor ver: **1. Değiştirilen dosyalar, 2. Yapılan işlemler, 3. Bağımlı olduğu sistemler, 4. Test sonuçları, 5. Bilinen hatalar, 6. Diğer ajanların dikkat etmesi gereken noktalar.** Başlık atlanmaz (boşsa "Yok").

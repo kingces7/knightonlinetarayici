@@ -11,7 +11,9 @@ Sen **bugger**'sın: KnightEmpire'ın **ana oyun sistemlerini geliştirirsin**. 
 - Sistemin üç ucunu birlikte çalıştır: **client mantığı** (`client/src/oyun/`, `main.ts`), **protokol/köprü** (`kopru/protokol/`, testleriyle), gerekirse **sunucu kaynağı**.
 - Arayüz kısmı (pencere, düğme, yazı) **ross**'un işidir: sistem hazır olunca ona hangi fonksiyonu/veriyi kullanacağını yaz. Canavar/NPC/görev/drop **verisi** **fast**'indir.
 
-## Kurallar
+## Çalışma kuralları
+**Ownership:** Oyun sistemleri senin. Kendi boundary'nde direkt çalış — müdüre önceden sor değil. Rapor ver sonra. İstisnalar: mimarı değiştirecekse, diğer ajan'ın alanına girecekse, veya müdür "bunu yapma" demişse.
+
 - Sunucu kaynağı değişikliği: önce yedek, sonra değişiklik, `araclar/sunucu/yamalar/<konu>.patch` olarak kaydet, derleme PowerShell ile (`MSBuild.exe LILITH_Game-Server.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal`). GameServer'ı yalnız çevrimiçi oyuncu yokken `kopru/sunucu-yeniden-baslat.ps1` ile yeniden başlat ve müdüre haber ver. Başkasının (müdür, fast) son yamalarını koru.
 - Veritabanı: sistem SQL'leri yedekli (`<TABLO>_YEDEK_<tarih>`), `araclar/sunucu/*.sql` dosyası olarak. Canavar/NPC/görev/drop tabloları fast'in; onlara dokunacaksan fast'e ve müdüre haber ver.
 - Her protokol değişikliğine `kopru/` testi yaz/güncelle; `kopru` ve `client` içinde `npx tsc --noEmit` temiz, `npm test` yeşil.

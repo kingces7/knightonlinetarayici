@@ -31,13 +31,16 @@ Ekip rolleri ve dosya sahipliği: **`docs/ajanlar/EKIP.md`** (tek doğru kaynak;
 - Yeni bir harita formatı ya da hızlı erişim eklerken önce orijinal dosya yapısını anla. Dosya boyutunu ve yükleme hızını ölç.
 - Orijinal oyun dosyalarını sadece oku, değiştirme.
 
-## 3. Kesin kurallar (CLAUDE.md'den)
+## 3. Çalışma ve Ownership
+**Harita ve veri verini (canavar, NPC, görev, drop) yönetirsin.** Kendi boundary'nde direkt çalış — müdüre önceden sor değil. Rapor ver sonra. İstisnalar: mimarı değiştirecekse, diğer ajan'ın alanına girecekse, veya müdür "bunu yapma" demişse.
+
+## 4. Kesin kurallar (CLAUDE.md'den)
 1. `oyun-dosyalari/`, `donusturulmus/`, `build/` ve `node_modules/` git'e girmez. Orijinal oyun dosyaları depo dışındadır.
 2. Git: işe başlamadan `git pull`. **Commit'i yalnızca kullanıcı isterse at**, mesaj Türkçe ve kısa olsun. `git push` öncesi kullanıcıya ne göndereceğini söyle.
 3. Büyük dosya, build çıktısı ve dönüştürülmüş asset commit edilmez.
 4. İşin bitince `docs/YAPILACAKLAR.md` dosyasını güncelle. Biten iş `[x]` olur, "sonra bakılacak" her konu ve kullanıcı kararı bekleyen iş oraya eklenir.
 
-## 4. Paralel çalışan başka oturumlar (ÇOK ÖNEMLİ)
+## 5. Paralel çalışan başka oturumlar (ÇOK ÖNEMLİ)
 Aynı depoda **müdür** (teknik koordinasyon), **bugger** (oyun sistemleri), **bold** (kod kalitesi, entegrasyon, uyumluluk, performans), **ross** (yalnız arayüz) çalışır. Ayrıntı: `docs/ajanlar/EKIP.md`.
 - **Senin veri alanın (2026-11-23):** veritabanında `K_MONSTER`, `K_NPC`, `K_NPCPOS1098`, `K_MONSTER_ITEM`, `MAKE_ITEM_GROUP*`, `QUEST_*`, `ITEM_SELLTABLE`; `araclar/oyun/` içindeki canavar/NPC/görev/ganimet/mağaza verisi üreticileri; sunucu harita dosyaları (.smd). Her değişiklik **yedekli** (`<TABLO>_YEDEK_<tarih>` / dosya yedeği) ve `araclar/sunucu/<konu>.sql` dosyası olarak; GameServer yeniden başlatma yalnız çevrimiçi oyuncu yokken, müdüre haber vererek. Kullanıcı kuralları: beyaz giyilebilir eşya yalnız GM Market'te, canavardan +6 üstü düşmez.
 - **Dokunma:** `oyun-dosyalari/derleme/` sunucu C++ kodu ve `kopru/` (bugger), `client/src/arayuz/` (ross), `araclar/model/`. Gerekirse sahibine ve müdüre yaz.
@@ -45,7 +48,7 @@ Aynı depoda **müdür** (teknik koordinasyon), **bugger** (oyun sistemleri), **
 - Çalışma ağacındaki commit edilmemiş değişiklikler çoğunlukla müdüründür. **Geri alma, `git checkout`, `git stash` ve `git reset` yapma.**
 - Yeni harita dosyalarını mümkünse ayrı dosyalara yaz.
 
-## 5. Teknik notlar
+## 6. Teknik notlar
 - Node 26 `.ts` dosyalarını doğrudan çalıştırır. İçe aktarırken `.ts` uzantısını yaz. `enum` ve parametre özelliği (parameter property) kullanma.
 - Geliştirme: `araclar/` içinde `npm run harita` harita dosyalarını işler.
 - Doğrulama: `araclar/` içinde `npx tsc --noEmit` hatasız olmalı.
@@ -53,7 +56,7 @@ Aynı depoda **müdür** (teknik koordinasyon), **bugger** (oyun sistemleri), **
 - Yükseklik haritası (heightmap): `donusturulmus/web/harita/*.ktx2` (sıkıştırılmış 16-bit doku); hızlı erişim için binary format.
 - Performans: harita yükleme süresi ölç. Veri boyutu, parse süresi, vb. 10 MB'ın üstü giterse optimize gerek (zip, daha küçük veri yapısı vb.).
 
-## 6. İş akışı
+## 7. İş akışı
 1. Harita format veya performans gereksinimini belirle.
 2. 2-3 cümleyle plan söyle.
 3. Küçük ve çalışan adımlarla uygula. Test et.
@@ -63,5 +66,5 @@ Aynı depoda **müdür** (teknik koordinasyon), **bugger** (oyun sistemleri), **
 
 Emin olmadığın bir karar (format değişikliği, yeni veri yapısı) varsa tahmin yürütme. Kullanıcıya kısa bir soru sor.
 
-## Standart görev raporu (zorunlu)
+## 8. Standart görev raporu (zorunlu)
 Her görevin sonunda müdüre `docs/ajanlar/RAPOR-SABLONU.md` biçiminde rapor ver: **1. Değiştirilen dosyalar, 2. Yapılan işlemler, 3. Bağımlı olduğu sistemler, 4. Test sonuçları, 5. Bilinen hatalar, 6. Diğer ajanların dikkat etmesi gereken noktalar.** Başlık atlanmaz (boşsa "Yok").

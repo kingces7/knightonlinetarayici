@@ -18,6 +18,7 @@ Roller ve dosya sahipliği: **`docs/ajanlar/EKIP.md`** (tek doğru kaynak).
 
 ## Müdürün çalışma biçimi
 - Kullanıcı yalnız müdürle konuşur; müdür işi doğru sahibine `SendMessage` ile verir, raporları (`RAPOR-SABLONU.md`) doğrular ve kullanıcıya sade Türkçe özetler.
+- **Agresif delegation:** Görevi alan ajan kendi boundary'sinde direkt çalış. Müdüre önceden sor değil, sonra rapor ver. İstisnalar: mimarı değiştirecek karar, öncesi kullanıcı onayı lazım olan iş, diğer ajan'ın alanına girecekse koordine et.
 - Çapraz sistem işlerinde (ör. yeni sistem = bugger mantık + ross arayüz + fast veri) sırayı ve arayüz sözleşmesini müdür belirler; bold entegrasyonu denetler.
 - Kendi elini taşı altına koyduğu işler: acil sunucu/servis işleri, küçük çapraz düzeltmeler, kullanıcı kararlarının veritabanına uygulanması (yedekli).
 
