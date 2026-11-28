@@ -19,6 +19,8 @@ export function acıyaYaklas(a: number, hedef: number, adim: number): number {
 
 /** Bir basamakta çıkılabilecek en büyük yükseklik (m). */
 const BASAMAK = 0.7;
+/** Kare başı hareket hesabı için tekrar kullanılan geçici vektör (her adımda yeni nesne üretilmesin); hareketEt onu saklamaz. */
+const GECICI = new THREE.Vector2();
 
 /** Envanter penceresindeki bir yuva: 'c' = çanta, 'e' = ekipman (Knight Online yuva numarası). */
 export interface YuvaKonumu { tur: 'c' | 'e'; i: number }
@@ -112,6 +114,8 @@ export abstract class Varlik {
 
   sahneyeYerlestir(arazi: Arazi): void {
     const simdi = performance.now();
+    // Performans: ekran dışında zemin/kat sorgusu 0,1 sn'de bir (animasyon seyreltmesiyle aynı); yatay konum her kare güncel kalır (görüş küresi doğru yerde olsun)
+    if (this.model?.ekranDisi && simdi - this.sonYerlestirme < 100) { this.grup.position.x = this.konum.x; this.grup.position.z = -this.konum.y; return; }
     const dt = Math.min((simdi - this.sonYerlestirme) / 1000, 0.1);
     this.sonYerlestirme = simdi;
     const hedef = this.zeminBul(arazi, this.konum.x, this.konum.y).y;
@@ -135,15 +139,15 @@ export abstract class Varlik {
   }
   /** hedefe doğru en fazla `adim` kadar ilerler; vardıysa true. */
   yuru(hedef: THREE.Vector2, adim: number, durMesafe = 0): boolean {
-    const fark = hedef.clone().sub(this.konum);
+    const fark = GECICI.copy(hedef).sub(this.konum);
     const d = fark.length() - durMesafe;
     if (d <= 0.05) return true;
     this.bak(hedef);
     const ad = Math.min(adim, d);
-    const onceki = this.konum.clone();
+    const ox = this.konum.x, oy = this.konum.y;
     this.hareketEt(fark.normalize().multiplyScalar(ad));
     // Duvara takılıp ilerleyemiyorsa bir süre sonra vazgeç (tıklanan yere ulaşılamıyor demektir).
-    this.takilma = this.konum.distanceTo(onceki) < ad * 0.25 ? this.takilma + 1 : 0;
+    this.takilma = Math.hypot(this.konum.x - ox, this.konum.y - oy) < ad * 0.25 ? this.takilma + 1 : 0;
     if (this.takilma > 12) { this.takilma = 0; return true; }
     return d <= adim;
   }
@@ -153,12 +157,12 @@ export abstract class Varlik {
    * yüksek yenileme hızında (adım < 5 cm) hareket bozulmasın diye ayrı tutuldu.
    */
   ilerle(yon: THREE.Vector2, adim: number): void {
-    this.bak(new THREE.Vector2(this.konum.x + yon.x, this.konum.y + yon.y));
-    this.hareketEt(yon.clone().multiplyScalar(adim));
+    this.bak(GECICI.set(this.konum.x + yon.x, this.konum.y + yon.y));
+    this.hareketEt(GECICI.copy(yon).multiplyScalar(adim));
   }
 
   /** Geri geri yürüme: bakış yönü değişmeden `yon` yönünde `adim` kadar gider. */
-  geriGit(yon: THREE.Vector2, adim: number): void { this.hareketEt(yon.clone().multiplyScalar(adim)); }
+  geriGit(yon: THREE.Vector2, adim: number): void { this.hareketEt(GECICI.copy(yon).multiplyScalar(adim)); }
 
   /** `fark` kadar ilerlemeyi dener: duvarlardan kayarak, dik yamaçlara tırmanmadan. */
   /** Harita kenarından en çok ne kadar yaklaşılabilir (m). Sunucu x, z < harita genişliği olmak şartıyla kabul eder; oyun yöneticisi (GM) kenara kadar gidebilir. */
@@ -268,7 +272,7 @@ export class Canavar extends Varlik {
     if (this.agModu) {
       if (this.agHedef && this.agHiz > 0) {
         // Orijinal PlayerNPC::Tick: sunucu canavarı çarpışma/eğim denetimi OLMADAN sunucunun verdiği noktaya yürür (konumun sahibi sunucu). Eskiden yuru() duvara/yamaca takılıp duruyor, sunucu ilerlemeye devam edince >6 m fark "ışınlanma" oluyordu.
-        const fark = this.agHedef.clone().sub(this.konum), uzak = fark.length(), adim = Math.max(this.agHiz, uzak / 1.5) * dt; // geride kalırsa 1,5 sn'de (PACKET_INTERVAL_MOVE) yetişir
+        const fark = GECICI.copy(this.agHedef).sub(this.konum), uzak = fark.length(), adim = Math.max(this.agHiz, uzak / 1.5) * dt; // geride kalırsa 1,5 sn'de (PACKET_INTERVAL_MOVE) yetişir
         if (uzak > 0.05) this.bak(this.agHedef);
         const bitti = uzak <= adim; if (bitti) this.konum.copy(this.agHedef); else this.konum.add(fark.multiplyScalar(adim / uzak));
         this.model?.oynat(this.agHiz > 3.5 ? 'kos' : 'yuru');
@@ -420,7 +424,7 @@ export class DigerOyuncu extends Varlik {
       if (bitti) { this.agHedef = null; if (!this.suruyor && !kilit) this.model?.oynat('bekle'); }
     } else if (this.suruyor && this.agHiz > 0 && performance.now() / 1000 - this.sonPaketSn < 1.5) {
       // varış noktasına ulaştı ama oyuncu hâlâ yürüyor (bir sonraki saniyelik paket gecikti): aynı yönde devam
-      this.hareketEt(this.yonV.clone().multiplyScalar(this.agHiz * dt));
+      this.hareketEt(GECICI.copy(this.yonV).multiplyScalar(this.agHiz * dt));
       if (!kilit) this.model?.oynat(hareketAnimi);
     } else if (!kilit && this.model?.aktifAd !== 'bekle') this.model?.oynat('bekle');
   }

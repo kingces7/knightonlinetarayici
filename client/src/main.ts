@@ -121,6 +121,8 @@ async function basla(): Promise<void> {
   let dokuAnimlari: DokuAnimasyonu[] = [];
   let nesneKutulari: THREE.Box3[] = [];
   try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  // Performans: arazi, su ve harita nesneleri hiç hareket etmez; matrisleri bir kez hesaplanır, kare başı sahne matris dolaşımına girmez
+  for (const o of sahne.children) if (['arazi', 'su', 'nesneler'].includes(o.name)) { o.updateMatrixWorld(true); o.traverse((c) => { c.matrixAutoUpdate = false; }); o.matrixWorldAutoUpdate = false; }
   durum('Loading characters…');
   await Promise.all([animBilgisiYukle(), silahBilgisiYukle(), pelerinBilgisiYukle(), esyalariYukle(), kurallariYukle(), magazaYukle(), ganimetYukle(), iksirleriYukle()]);
 
@@ -1496,6 +1498,7 @@ async function basla(): Promise<void> {
     }
   };
   const izdusumP = new THREE.Vector3(), izdusumB = new THREE.Vector3(); // performans (bold): her çağrıda yeni Vector3 üretilmez (çöp toplayıcı baskısı)
+  const izdusumSonuc = { x: 0, y: 0, gorunur: false }; // tekrar kullanılır: çağıran sonucu hemen kullanır, saklamaz
   const izdusumYok = { x: 0, y: 0, gorunur: false }; // ekran dışı varlık: etiketi zaten görünmez (görüş küresi etiketi de içerir) — konum hesabı ve DOM yazımı atlanır (bold)
   const izdusum = (c: Canavar | Npc | Oyuncu | DigerOyuncu) => {
     if (c.model?.ekranDisi) return izdusumYok;
@@ -1503,9 +1506,9 @@ async function basla(): Promise<void> {
     // Oyuncu adları baş kemiğinin hizasına oturur: model grubun orijininden yana kaydığında (yakın zumda) ad karakterin soluna/sağına kaymasın.
     if ((c instanceof Oyuncu || c instanceof DigerOyuncu) && c.model) { const b = izdusumB; if (c.model.basKonumu(b)) { p.x = b.x; p.z = b.z; } }
     p.y += c instanceof Npc ? Math.max(c.boy, c.etiketY) + 0.1 : c instanceof Oyuncu || c instanceof DigerOyuncu ? 2.1 : Math.max(c.boy, c.etiketY) + 0.1; // canavar adı isabet alanının hemen üstünde
-    kamera.kamera.updateMatrixWorld(); // bu karenin kamera konumuna göre (önceki kareye göre kayma/gecikme olmasın)
-    const ekran = p.project(kamera.kamera);
-    return { x: (ekran.x * 0.5 + 0.5) * innerWidth, y: (-ekran.y * 0.5 + 0.5) * innerHeight, gorunur: ekran.z < 1 && c.konum.distanceTo(oyuncu.konum) < (c instanceof Npc ? 60 : 45) };
+    const ekran = p.project(kamera.kamera); // kamera matrisi etiketlerden önce kare başı bir kez güncellenir (oyunAdimi)
+    const r = izdusumSonuc; r.x = (ekran.x * 0.5 + 0.5) * innerWidth; r.y = (-ekran.y * 0.5 + 0.5) * innerHeight; r.gorunur = ekran.z < 1 && c.konum.distanceTo(oyuncu.konum) < (c instanceof Npc ? 60 : 45);
+    return r;
   };
 
   const saat = new THREE.Clock();
@@ -1517,7 +1520,7 @@ async function basla(): Promise<void> {
       gorusKuresi.center.copy(c.grup.position); gorusKuresi.center.y += c.boy / 2; gorusKuresi.radius = Math.max(c.boy, c.secimYaricapi * 2) + 2;
       const gorunur = gorusAlani.intersectsSphere(gorusKuresi);
       m.kok.visible = gorunur; // ekran dışı model çizim listesine hiç girmez: iskeletli mesh'ler frustumCulled=false olduğundan 100 karakterin hepsi (çizim çağrısı + iskelet dokusu yüklemesi) her karede çiziliyordu
-      if (gorunur) { if (m.ekranDisi) m.yakala(); c.grup.matrixWorldAutoUpdate = true; } else { m.ekranDisi = true; if (matrisDondur) c.grup.matrixWorldAutoUpdate = false; }
+      if (gorunur) { if (m.ekranDisi) { m.yakala(); c.sahneyeYerlestir(arazi); } c.grup.matrixWorldAutoUpdate = true; } else { m.ekranDisi = true; if (matrisDondur) c.grup.matrixWorldAutoUpdate = false; }
     }
   };
   document.getElementById('yukleniyor')?.remove();
@@ -1551,8 +1554,8 @@ async function basla(): Promise<void> {
     }
     hud.guncelle(oyuncu, oyuncu.hedef, !oyuncu.hedef && secilenOyuncu ? secilenOyuncu : null);
     arayuz?.guncelle(dt);
-    hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
     kamera.kamera.updateMatrixWorld(); // etiketler bu karenin kamera konumuna göre hesaplanır (gecikme/kayma olmasın)
+    hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
     hud.npcEtiketGuncelle(npcler, izdusum);
     hud.digerEtiketGuncelle(digerOyuncular, izdusum);
     oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken sarı

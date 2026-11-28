@@ -50,9 +50,15 @@ export class KarakterModeli {
     this.kok = kok;
     this.karistirici = new THREE.AnimationMixer(kok);
     for (const k of klipler) this.klipler.set(k.name, k);
+    let ortak: THREE.Skeleton | null = null;
     kok.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
-      if (m.isSkinnedMesh) { m.frustumCulled = false; }
+      if (!m.isSkinnedMesh) return;
+      m.frustumCulled = false;
+      // Performans: GLTFLoader/SkeletonUtils her parçaya ayrı iskelet kopyası verir; aynı kemik+ters matrisli parçalar tek iskeleti paylaşır (kemik matrisi ve iskelet dokusu kare başı bir kez)
+      const s = m.skeleton;
+      if (!ortak) ortak = s;
+      else if (s !== ortak && s.bones.length === ortak.bones.length && s.bones.every((b, i) => b === ortak!.bones[i] && s.boneInverses[i].equals(ortak!.boneInverses[i]))) m.bind(ortak, m.bindMatrix);
     });
   }
 
