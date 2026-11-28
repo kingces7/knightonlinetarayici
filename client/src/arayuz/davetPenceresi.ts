@@ -100,9 +100,10 @@ export async function olumKutusuAc(ust: HTMLElement, tamam: () => void): Promise
   p.gizle('btn_yes'); p.gizle('btn_no'); p.gizle('Edit_Common');
   p.metin('Text_title', ''); p.metin('Text_Message', 'Press OK to teleport back to the re-spawn point.');
   p.tikla.set('btn_ok', () => { if (gonderildi) return; gonderildi = true; tamam(); });
-  Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
+  Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', scale: '1.3', zIndex: '8500', pointerEvents: 'auto' }); // tam ortada: pencere boyutu/ölçek değişse de kayma yok (CSS ile ortalanır, sürüklenmez)
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
-  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center' });
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', fontWeight: '700' });
+  for (const x of p.el.querySelectorAll<HTMLElement>('.ui-yazi, .ui-yazi *, .ui-t1 span')) x.style.fontWeight = '700'; // yazı ve OK düğmesi yazısı kalın
   ust.appendChild(p.el);
   return () => p.el.remove();
 }
