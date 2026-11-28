@@ -931,7 +931,7 @@ export class OyunArayuzu {
         e.preventDefault();
         const y = this.cubukSayfa * 8 + i, t = performance.now();
         if (this.cubukBeceri[y] == null) return;
-        if (this.cubukSecili === y && t - this.cubukSagZamani < 400) { this.cubukSagZamani = 0; this.cubukKullan(i); } else { this.cubukSecili = y; this.cubukSagZamani = t; }
+        if (this.cubukSecili === y && t - this.cubukSagZamani < 600) { this.cubukSagZamani = 0; this.cubukKullan(i); } else { this.cubukSecili = y; this.cubukSagZamani = t; }
       });
       alan.draggable = false; // sürükleme fare olaylarıyla (skillSurukleKur)
     }
@@ -953,7 +953,7 @@ export class OyunArayuzu {
       kaynakEleman: (k) => {
         if (k.k === 'beceri') return this.beceriler[k.i] ? p.alan(String(k.i)) ?? null : null;
         const no = this.cubukBeceri[this.cubukSayfa * 8 + k.i]; if (no === null || no === undefined) return null;
-        return this.cubukYuvalari().find((a) => this.cubukSira(a) === k.i) ?? null;
+        return this.cubukYuvalari().find((a) => this.cubukSira(a) === k.i && a.offsetWidth > 0) ?? null; // görünen gruptaki yuva (gizli yatay/dikey kopya 0x0 hayalet verirdi)
       },
       birak: (k, h) => {
         const kaynakNo = k.k === 'beceri' ? this.beceriler[k.i]?.no : this.cubukBeceri[this.cubukSayfa * 8 + k.i];

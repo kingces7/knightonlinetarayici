@@ -141,6 +141,28 @@ export class KarakterModeli {
     } catch { /* model yoksa elde bir şey görünmez */ }
   }
 
+  /**
+   * Bütün modelin (gövde, zırh, silah, pelerin) saydamlığı (orijinal PlayerBase::Render, FlickerFactorSet: m_Chr.Render() TFACTOR alfasıyla). a >= 1: özgün malzemelere döner.
+   * Malzemeler aynı modelin bütün kopyalarıyla ORTAK olduğundan yalnız bu karakterin meshleri için klonlanır; bitince klonlar dispose edilir. depthWrite orijinaldeki gibi açık kalır.
+   */
+  private alfaOzgun = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  alfaAyarla(a: number): void {
+    if (a >= 1) {
+      for (const [mesh, ozgun] of this.alfaOzgun) { for (const m of ([] as THREE.Material[]).concat(mesh.material)) m.dispose(); mesh.material = ozgun; }
+      this.alfaOzgun.clear(); return;
+    }
+    this.kok.traverse((o) => {
+      const mesh = o as THREE.Mesh; if (!mesh.isMesh) return;
+      let ozgun = this.alfaOzgun.get(mesh);
+      if (!ozgun) { // yeni mesh (zırh/silah blink sırasında yüklenmiş olabilir): klonla
+        ozgun = mesh.material; this.alfaOzgun.set(mesh, ozgun);
+        mesh.material = Array.isArray(ozgun) ? ozgun.map((m) => m.clone()) : ozgun.clone();
+      }
+      const oz = ([] as THREE.Material[]).concat(ozgun), kl = ([] as THREE.Material[]).concat(mesh.material);
+      kl.forEach((m, i) => { m.transparent = true; m.opacity = oz[i].opacity * a; m.alphaTest = oz[i].alphaTest * a; }); // alphaTest opaklıkla çarpıldığı için aynı oranda düşer (yoksa delikli dokular kaybolur)
+    });
+  }
+
   private pelerin: { anahtar: string; nesne: THREE.Object3D; kemik: THREE.Object3D } | null = null;
   /** Irka uygun pelerin modelini sırttaki eklemine takar (kimlik 97/98/99); başka kimlikte ya da -1 ise kaldırır. */
   async pelerinTak(irk: number, kimlik: number): Promise<void> {

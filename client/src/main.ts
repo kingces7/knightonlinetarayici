@@ -397,7 +397,7 @@ async function basla(): Promise<void> {
       // yerel mod (sunucu yok): sunucu kuralının aynısı — mutlak miktar, azamiye kırpılır, bir adet düşer
       if (ik.tur === 'can') oyuncu.can = Math.min(oyuncu.enCok, oyuncu.can + ik.miktar); else oyuncu.mana = Math.min(oyuncu.enCokMana, oyuncu.mana + ik.miktar);
       const e = oyuncu.envanter[yuva]; if (e) { if ((e.adet ?? 1) <= 1) oyuncu.envanter[yuva] = null; else e.adet = (e.adet ?? 1) - 1; }
-      if (ik.efektHedef) void efektler.oynat(ik.efektHedef, oyuncu.grup, { nokta: eklemNoktasi(oyuncu, ik.parcaHedef) });
+      if (ik.efektHedef) void efektler.oynat(ik.efektHedef, oyuncu.grup); // iyileşme efekti ayaktan başlar (kullanıcı kararı)
       envanterYenile();
     };
     if (ik.hazirlik > 0) setTimeout(yolla, ik.hazirlik * 1000); else yolla();
@@ -406,7 +406,7 @@ async function basla(): Promise<void> {
     const benim = p.kullanan === benimSoketNo;
     const ik = iksirBeceri.get(p.no);
     if (ik) { // iksir: kimsede animasyon yok; onaylanınca hedef efekti (orijinal MsgRecv_Effecting → iTargetFX), başkası içince onda da; ret sessiz (bekleme sürer)
-      if (p.komut === BECERI_KOMUTU.ETKI && ik.efektHedef) { const v = benim ? oyuncu : sunucuDunyasi?.oyuncular.get(p.kullanan); if (v) void efektler.oynat(ik.efektHedef, v.grup, { nokta: eklemNoktasi(v, ik.parcaHedef) }); }
+      if (p.komut === BECERI_KOMUTU.ETKI && ik.efektHedef) { const v = benim ? oyuncu : sunucuDunyasi?.oyuncular.get(p.kullanan); if (v) void efektler.oynat(ik.efektHedef, v.grup); }
       return;
     }
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
@@ -1208,7 +1208,7 @@ async function basla(): Promise<void> {
     oyuncu.animKilidi = Math.max(0, oyuncu.animKilidi - dt);
     ses.dinleyici.copy(oyuncu.konum);
     // Elde taşınan silah/kalkan modeli (ekipman değişince yenilenir)
-    oyuncu.grup.visible = !oyuncu.blinkli || Math.floor(simdiSn() * 6) % 2 === 0; // göz kırpma: titreşir
+    oyuncu.blinkUygula(); // giriş koruması: orijinaldeki alfa titreşimi
     oyuncu.model?.giyimAyarla(giyimEkipmani(oyuncu.ekipman), modeldenIrk(oyuncu.modelNo));
     oyuncu.model?.silahAyarla(elSilahiTipi(oyuncu.ekipman), solSilahTipi(oyuncu.ekipman), oyuncu.ekipman[6]?.agirlik ?? 0);
     if (oyuncu.model) oyuncu.model.hareketCarpani = oyuncu.hizCarpani;

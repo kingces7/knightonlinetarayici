@@ -38,6 +38,11 @@ export abstract class Varlik {
   /** Oyuna girince/ışınlanınca/yeniden doğunca 10 sn (sunucu BLINK_TIME) göz kırpma (ABNORMAL_BLINKING): skill kullanılamaz, canavarlar fark etmez; yalnız süre dolunca ya da durum paketiyle biter (saldırı bitirmez). Zaman: performance.now()/1000. */
   blinkBitis = 0;
   get blinkli(): boolean { return performance.now() / 1000 < this.blinkBitis; }
+  /**
+   * Orijinal PlayerBase::Render (FlickerFactorSet(0.7)): geçen sürenin her saniyesinde ilk 0,5 sn alfa 0,7, sonraki 0,5 sn 0,35; ani geçiş, yalnız model (ad ve gölge etkilenmez).
+   * Başlangıç = blinkBitis - 10 (tam sayı) olduğundan "geçen süre % 1 < 0,5" ile "kalan % 1 > 0,5" aynıdır.
+   */
+  blinkUygula(): void { const kalan = this.blinkBitis - performance.now() / 1000; this.model?.alfaAyarla(kalan > 0 ? (kalan % 1 > 0.5 ? 0.7 : 0.35) : 1); }
   readonly grup = new THREE.Group();
   /** Tıklama için görünmez çarpışma kapsülü. */
   secimKutusu: THREE.Mesh;
@@ -76,6 +81,7 @@ export abstract class Varlik {
    * önbellekteki ORTAK geometri/malzeme/doku (aynı modelin bütün kopyaları) dispose EDİLMEZ. Çağrılmayınca savaşta dakikada ~300 doku/~90 geometri GPU'da kalıyordu.
    */
   bellekSalla(): void {
+    this.model?.alfaAyarla(1); // blink sırasında ayrılırsa alfa klonları da boşalsın
     this.grup.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) m.skeleton?.dispose(); });
     this.secimKutusu.geometry.dispose(); (this.secimKutusu.material as THREE.Material).dispose();
   }
@@ -402,7 +408,7 @@ export class DigerOyuncu extends Varlik {
   }
   guncelle(dt: number): void {
     this.model?.guncelle(dt);
-    this.grup.visible = !this.blinkli || Math.floor(performance.now() / 1000 * 6) % 2 === 0; // göz kırpma (sunucu ABNORMAL_BLINKING): titreşir
+    this.blinkUygula(); // giriş koruması (sunucu ABNORMAL_BLINKING)
     if (this.olu) return; // ölü: ölüm animasyonu son karede kalır (eskiden hemen ayağa kalkıyordu)
     const kilit = this.animKilidi > 0; if (kilit) this.animKilidi -= dt;
     const hareketAnimi = this.agHiz > 3.5 ? 'kos' : 'yuru';
