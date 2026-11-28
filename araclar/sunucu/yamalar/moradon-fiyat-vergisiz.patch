@@ -1,0 +1,13 @@
+--- GameDefine.h.orig
++++ GameDefine.h
+@@ -1862,8 +1862,8 @@
+ 		byGuerrillaWarDay = 0;
+ 		byGuerrillaWarTime = 0;
+ 		byGuerrillaWarMinute = 0;
+-		sMoradonTariff = 0;
+-		sDellosTariff = 0;
++		sMoradonTariff = 10; // 10 = vergisiz (orijinal varsayilan); 0 olunca tum Moradon fiyatlari %10 indirimli olur
++		sDellosTariff = 10;
+ 		nDungeonCharge = 0;
+ 		nMoradonTax = 0;
+ 		nDellosTax = 0;

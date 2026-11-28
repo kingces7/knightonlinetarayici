@@ -125,9 +125,9 @@ const ekBilgi = new Map<number, number[]>();
 const ekYukselt = new Map<number, number[]>(); // +N (1-9) → yükseltilmiş eşya numaraları
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
 /** +N eşyada ipucu değerlerini sunucudaki gerçek değerlerle değiştirir (client tablosu yalnız taban eşyayı bilir); verisi yoksa eşya aynen döner. */
-export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savunma?: number; hasar?: number; dayanim?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; gerekSeviye?: number }>(e: T): T {
+export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savunma?: number; hasar?: number; dayanim?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; gerekSeviye?: number; fiyat?: number }>(e: T): T {
   const d = ekDeger.get(e.sunucuNo ?? e.no); if (!d) return e;
-  return { ...e, savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8] };
+  return { ...e, savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8], ...(d[9] !== undefined ? { fiyat: d[9] } : {}) }; // d[9] = sunucu alış fiyatı (taban fiyat × +N çarpanı)
 }
 /** Türkçe/bozuk eşya adlarını İngilizceye çevirir (tablo değişmez). */
 export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.NL.K\]?/g, (_, n) => `[${n} ${n === '1' ? 'DAY' : 'DAYS'}]`).replace(/\bHazir Paket\b/g, 'Ready Pack').replace(/\((\d+) Adet\)/g, '($1 pcs)');

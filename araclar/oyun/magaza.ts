@@ -9,6 +9,7 @@ import { tbldenOku } from '../tbl/tablo.ts';
 import { dxtOku, rgbayaCevir } from '../doku/dxt.ts';
 import { pngKodla } from '../ortak/png.ts';
 import { simgeYolu } from './esyalar.ts';
+import { sqlSorgu } from '../tarama/sql.ts';
 const SIMGE_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simge-duzeltme.json'), 'utf8')) as Record<string, number>; // yanlış client simgeleri
 
 const SILAH = new Set([11, 21, 22, 31, 32, 41, 42, 51, 52, 61, 62, 70, 71, 110, 140, 181]);
@@ -22,6 +23,8 @@ function main(): number {
   const ikonKlasor = path.join(CIKTI_DIZINI, 'web', 'esya', 'ikon');
   fs.mkdirSync(ikonKlasor, { recursive: true });
   const esyalar: Record<string, unknown> = {};
+  // Fiyat = sunucunun gerçekten tahsil ettiği ITEM.BuyPrice (client tablosu +N eşyada yalnız taban fiyatı bilir: ipucu yarı/üçte bir fiyat gösterip satın almada "Noah yetmiyor" çıkıyordu)
+  const sunucuFiyati = new Map<number, number>(sqlSorgu('SELECT Num, BuyPrice FROM ITEM WHERE Num IS NOT NULL').map((r) => [Number(r[0]), Number(r[1])]));
   let eksik = 0;
   const tumYolu = path.join(CIKTI_DIZINI, 'web', 'esya', 'tum.json');
   const tum = new Map<number, { no: number; ad: string; aciklama: string; simge: string; tur: string; tip: number; yuva: number; hasar: number; gecikme: number; savunma: number; fiyat: number; sayilabilir: boolean }>(fs.existsSync(tumYolu) ? (JSON.parse(fs.readFileSync(tumYolu, 'utf8')) as { no: number }[]).map((e) => [e.no, e as never] as const) : []);
@@ -30,7 +33,7 @@ function main(): number {
     if (!s) { // Item_Org_us.tbl'de yok (sunucuya özel): tum-esyalar çıktısındaki kayıt kullanılır
       const t = tum.get(no);
       if (!t) { eksik++; continue; }
-      esyalar[String(no)] = { no, ad: t.ad, aciklama: t.aciklama, simge: t.simge, tur: t.tur, tip: t.tip, yuva: t.yuva, hasar: t.hasar, gecikme: t.gecikme, savunma: t.savunma, fiyat: t.fiyat, sayilabilir: t.sayilabilir };
+      esyalar[String(no)] = { no, ad: t.ad, aciklama: t.aciklama, simge: t.simge, tur: t.tur, tip: t.tip, yuva: t.yuva, hasar: t.hasar, gecikme: t.gecikme, savunma: t.savunma, fiyat: sunucuFiyati.get(no) ?? t.fiyat, sayilabilir: t.sayilabilir };
       continue;
     }
     const simge = SIMGE_DUZELTME[String(no)] ?? Number(s[7]), tur = Number(s[10]);
@@ -46,7 +49,7 @@ function main(): number {
     esyalar[String(no)] = {
       no, ad: String(s[2]), aciklama: String(s[3]).replace(/\|\s*/g, ' '), simge: simgeAd,
       tur: SILAH.has(tur) ? 'silah' : ZIRH.has(tur) ? 'zirh' : 'sarf', tip: tur, yuva: Number(s[12]),
-      hasar: Number(s[15]), gecikme: Number(s[16]), savunma: Number(s[22]), fiyat: Number(s[20]), sayilabilir: Number(s[23]) > 0,
+      hasar: Number(s[15]), gecikme: Number(s[16]), savunma: Number(s[22]), fiyat: sunucuFiyati.get(no) ?? Number(s[20]), sayilabilir: Number(s[23]) > 0,
     };
   }
   fs.writeFileSync(path.join(klasor, 'magaza.json'), JSON.stringify({ gruplar, esyalar }));

@@ -268,9 +268,17 @@ async function basla(): Promise<void> {
     return aile !== undefined ? aile + 1 : 131; // B animasyonu; silah tanınmazsa Hoodwink'in tablodaki animasyonu
   };
   /** Yakın dövüş skill animasyonu: çok vuruşlu skill'lerde orijinaldeki gibi iAct[0..2] art arda oynar (eskiden yalnız ilki oynuyordu). Toplam süreyi döndürür. */
-  const beceriAnimiOynat = (no: number, animNo: number | undefined): number => {
+  /**
+   * Orijinal MagicSkillMng (MsgSend_MagicProcess, Tick, ProcessCombo, SuccessCast): hareketli skill'ler (iSelfAnimID1 ≥ 0) bütün skill'ler için ORTAK kilit koyar —
+   * hazırlık sürerken, hazırlık bitince 0,3 sn (yay 0,1), yakın dövüşte kombo adımı başına 1,2 sn dolmadan başka skill basılamaz (sessizce reddedilir).
+   * Bilinçli sapma: orijinaldeki ortak ReCastTime beklemesi (m_fRecastTime, ör. mage büyüsü sonrası 4,3 sn her skill kilitli) uygulanmaz; yalnız skill başına bekleme (sunucu ReCastTime × 90 ms) kalır.
+   */
+  let beceriKilidi = 0;
+  const KOMBO_ADIMI = 1.2; // ProcessCombo: m_fComboTime > m_fAttackDelta × 1,2 (hız buff'ı yok: m_fAttackDelta = 1)
+  const beceriKilitle = (sn: number) => { beceriKilidi = Math.max(beceriKilidi, simdiSn() + sn); };
+  const beceriAnimiOynat = (no: number, animNo: number | undefined, zorla = false): number => {
     const kombo = arayuz?.beceriKombo(no);
-    if (!kombo || kombo.length < 2 || animNo !== arayuz?.beceriAnimNo(no)) return oyuncu.model?.beceriOynat(animNo) || 0.8; // silaha göre değişen (Hoodwink…) ya da tek vuruş
+    if (!kombo || kombo.length < 2 || (!zorla && animNo !== arayuz?.beceriAnimNo(no))) return oyuncu.model?.beceriOynat(animNo) || 0.8; // silaha göre değişen (Hoodwink…) ya da tek vuruş; zorla: hazırlıklı skill'in vuruş zinciri
     let toplam = oyuncu.model?.beceriOynat(kombo[0]) || 0.8;
     for (let i = 1; i < kombo.length; i++) {
       const an = kombo[i], baslangic = toplam;
@@ -305,13 +313,17 @@ async function basla(): Promise<void> {
     if (dost && (v.moral ?? 0) === 7) sonPvpHedefi = { id: dost.kimlik, t: simdiSn() }; // düşman oyuncuya skill: öldürürsek sayaç artar
     if (asil) { if (hedef) oyuncu.savastanBeri = 0; if (!hareketEdiyor) oyuncu.bak(asil.konum); }
     const sure = (v.hazirlik ?? 0) * 0.1;
+    const adimSayisi = arayuz?.beceriKombo(no)?.length ?? 1;
+    const arbalet = [oyuncu.ekipman[8]?.tip, oyuncu.ekipman[6]?.tip].includes(71); // arbalet: orijinal ANI_SHOOT_QUARREL_A/B (28/29), yay 26/27
     if (v.tip === 2 && asil) { // okçuluk: 1 hazırla (yay gerilir) → ≈1,05 sn sonra 2 uçuş (ok harcanır, hasar işlenir) → ok hedefe varınca 3 etki. Sunucu uçuşu 0,31–1,25 sn arasında kabul eder.
       buyuHazirlik = { no, hedefId };
       const veri = () => [Math.round(asil.konum.x), Math.round(asil.grup.position.y), Math.round(asil.konum.y), 1];
       gonder(BECERI_KOMUTU.HAZIRLAMA);
-      if (!hareketEdiyor) { oyuncu.animKilidi = 1.4; oyuncu.model?.beceriOynat(animNo ?? 26, true); }
+      if (!hareketEdiyor) { oyuncu.animKilidi = 1.4; oyuncu.model?.beceriOynat(arbalet ? 28 : animNo ?? 26, true); }
+      beceriKilitle(1.05 + 0.1); // SuccessCast: m_fDelay = 0,1 (yay)
       setTimeout(() => {
         if (buyuHazirlik?.no !== no || oyuncu.olu) return; buyuHazirlik = null;
+        if (!hareketEdiyor) oyuncu.animKilidi = Math.max(0.15, oyuncu.model?.beceriOynat(arbalet ? 29 : 27) ?? 0); // orijinal MsgRecv_Flying: bırakma animasyonu ANI_SHOOT_ARROW_B (uçuşta)
         sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.UCUS, no, benimSoketNo, hedefId, veri()));
         ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
         const ucus = Math.max(0.25, Math.min(0.7, oyuncu.konum.distanceTo(asil.konum) / 28));
@@ -320,26 +332,28 @@ async function basla(): Promise<void> {
     } else if (sure > 0) { // süreli büyü
       buyuHazirlik = { no, hedefId };
       gonder(BECERI_KOMUTU.HAZIRLAMA);
-      if (!hareketEdiyor) oyuncu.animKilidi = Math.max(sure, oyuncu.model?.beceriOynat(animNo) ?? 0);
+      beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : 0.3)); // hazırlık + (kombo adımları | m_fDelay 0,3)
+      if (!hareketEdiyor) { oyuncu.model?.beceriOynat(animNo); oyuncu.animKilidi = sure; } // hazırlık hareketi son karede bekler (orijinal m_fCastFreezeTime), hazırlık bitince kesilir (SuccessCast → iSelfAnimID2)
       setTimeout(() => {
         if (buyuHazirlik?.no !== no) return; buyuHazirlik = null; // iptal edildi (yürüdün ya da öldün)
         if (oyuncu.olu) return;
         gonder(BECERI_KOMUTU.UCUS); ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
         // Orijinal (MagicSkillMng): hazırlık süresi olan yakın dövüş skill'inde (Sword dancing, Howling sword…) hazırlık animasyonundan sonra VURUŞ animasyonu (iAct) oynar
         const vurus = v.tip === 1 ? arayuz?.beceriVurusAnim(no) : undefined;
-        if (vurus && !hareketEdiyor) oyuncu.animKilidi = Math.max(oyuncu.animKilidi, oyuncu.model?.beceriOynat(vurus) ?? 0);
+        if (vurus && !hareketEdiyor) oyuncu.animKilidi = Math.max(oyuncu.animKilidi, beceriAnimiOynat(no, vurus, true));
         setTimeout(() => gonder(BECERI_KOMUTU.ETKI), 350); // uçuş süresi
       }, sure * 1000);
     } else {
       gonder(BECERI_KOMUTU.ETKI);
+      if (v.tip === 1 && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) beceriKilitle(adimSayisi * KOMBO_ADIMI); // orijinal ProcessCombo: kombo adımı başına 1,2 sn
       if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) oyuncu.animKilidi = beceriAnimiOynat(no, animNo); // duruyorken de koşarken/yürürken de AYNI (tam gövde) skill animasyonu; bitince hareket animasyonuna döner
     }
     if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
   };
   /** Başka bir oyuncunun yakın dövüş skill'i: çok vuruşlu skill'lerde iAct[0..2] art arda (kendi karakterimizdeki beceriAnimiOynat gibi). */
-  const digerBeceriAnimi = (o: DigerOyuncu, no: number, animNo: number | undefined) => {
+  const digerBeceriAnimi = (o: DigerOyuncu, no: number, animNo: number | undefined, zorla = false) => {
     const kombo = arayuz?.beceriKombo(no);
-    if (!kombo || kombo.length < 2 || animNo !== arayuz?.beceriAnimNo(no)) { o.beceriAnimOynat(animNo); return; }
+    if (!kombo || kombo.length < 2 || (!zorla && animNo !== arayuz?.beceriAnimNo(no))) { o.beceriAnimOynat(animNo); return; }
     let toplam = o.beceriAnimOynat(kombo[0]) || 0.8;
     for (let i = 1; i < kombo.length; i++) {
       const an = kombo[i], baslangic = toplam;
@@ -364,8 +378,9 @@ async function basla(): Promise<void> {
       if (animFazi === 'hazirlik') { if (v.tip === 2) o.beceriAnimOynat(animNo ?? 26, true); else o.beceriAnimOynat(animNo); }
     } else if (faz === 'ucus') {
       ucanEfektOynat(efektNo(p.no).ucan, o.grup, hedefGrup);
+      if (v.tip === 2) o.beceriAnimOynat(27); // okçuluk: bırakma animasyonu (ANI_SHOOT_ARROW_B)
       const vurus = v.tip === 1 ? arayuz?.beceriVurusAnim(p.no) : undefined;
-      if (vurus) o.beceriAnimOynat(vurus);
+      if (vurus) digerBeceriAnimi(o, p.no, vurus, true);
     } else if (faz === 'etki') {
       if (animFazi === 'etki' && animNo) digerBeceriAnimi(o, p.no, animNo);
       if (dusmana && p.hedef !== p.kullanan) { hedefCanavar?.agDarbe(); hedefDigeri?.darbeOynat(); }
@@ -411,7 +426,7 @@ async function basla(): Promise<void> {
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
-      if (benim) { oyuncu.beceriBekleme.delete(p.no); hud.mesaj(BECERI_HATALARI[p.veri[3]] ?? 'The skill failed.', 'sistem'); }
+      if (benim) { oyuncu.beceriBekleme.delete(p.no); beceriKilidi = 0; hud.mesaj(BECERI_HATALARI[p.veri[3]] ?? 'The skill failed.', 'sistem'); }
       return;
     }
     if (p.komut !== BECERI_KOMUTU.ETKI) return;
@@ -419,7 +434,13 @@ async function basla(): Promise<void> {
     if (e.kendi && kaynak) void efektler.oynat(e.kendi, kaynak, { sure: v?.tip4 ? 1.2 : 0.6 });
     const hedefGrup = p.hedef === benimSoketNo ? oyuncu.grup : sunucuDunyasi?.canavarlar.get(p.hedef)?.grup ?? sunucuDunyasi?.oyuncular.get(p.hedef)?.grup ?? null;
     const kivilcim = e.hedef === 10002 && hedefGrup === kaynak; // tablodaki vuruş kıvılcımı, kendine uygulanan buff/iyileştirmede anlamsız: oynatılmaz
-    if (e.hedef && hedefGrup && !kivilcim) void efektler.oynat(e.hedef, hedefGrup, v?.tip4 ? { sure: 1.2 } : { sure: 0.15, azamiSure: 0.25 });
+    if (e.hedef && hedefGrup && !kivilcim) {
+      // Orijinal (PlayerBase::ProcessAttack, NeedStrike): yakın dövüş skill'inde vuruş efekti hedefte animasyonun vuruş karesinde çıkar, skill'in başlangıcında değil.
+      const kullanan = benim ? null : sunucuDunyasi?.oyuncular.get(p.kullanan) ?? null;
+      const gecikme = v?.tip === 1 ? (benim ? oyuncu.model : kullanan?.model)?.numaraVurus(animSec(p.no, benim ? undefined : kullanan?.silahTipi) ?? 0) ?? 0 : 0;
+      const oynat = () => { if (hedefGrup.parent) void efektler.oynat(e.hedef!, hedefGrup, v?.tip4 ? { sure: 1.2 } : { sure: 0.15, azamiSure: 0.25 }); };
+      if (gecikme > 0.02) setTimeout(oynat, gecikme * 1000); else oynat();
+    }
     if (benim && v?.tip4) { // buff sunucuda kabul edildi
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
       oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, sure: v.tip4.sure });
@@ -449,6 +470,7 @@ async function basla(): Promise<void> {
     const v = kurallar?.beceri[String(no)];
     if (!v && !oyuncu.olu) { hud.mesaj("This skill is not available on the server yet.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
     if (!v || oyuncu.olu) return;
+    if (beceriKilidi > simdiSn() && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir
     if (oyuncu.blinkli) { hud.mesaj('You cannot use skills while blinking.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
     if (v.seviye > 70) { hud.mesaj(`${v.ad} is not available.`, 'sistem'); return; } // oyunda skill'ler 70'e kadar
     const agac = (v.sayfa ?? 0) % 10; // terfi ağaçlarında (5–8) gereken, karakter seviyesi değil o ağaca verilen skill puanıdır
@@ -1126,8 +1148,10 @@ async function basla(): Promise<void> {
     if (npcVurus) {
       if (arayuz?.npcPencereAcik()) return; // bir NPC penceresi (mağaza, diyalog, banka, Zone List) açıkken başka NPC açılmaz: tıklama yok sayılır
       const n = npcler.find((x) => x.secimKutusu === npcVurus.object)!;
-      secilenNpc = n; oyuncu.hedef = null; oyuncu.yuruHedef = n.konum.clone(); acilacakKutu = null; acilacakNpc = n;
-      if (oyuncu.konum.distanceTo(n.konum) < 3) { oyuncu.yuruHedef = null; acilacakNpc = null; npcEtkilesim(n); }
+      secilenNpc = n; oyuncu.hedef = null; acilacakKutu = null; acilacakNpc = null;
+      // Orijinal client (OnMouseRBtnPress): uzaktaki NPC'ye otomatik yürünmez, "çok uzak" uyarısı verilir; eskiden yürüyüş karakteri canavarlı bölgelerden geçirip öldürüyordu
+      if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far from the NPC.', 'sistem'); return; }
+      oyuncu.yuruHedef = null; npcEtkilesim(n);
     }
   });
   // Oyun alanına (pencere dışına) sol tıklayınca açık bütün pencereler kapanır
@@ -1297,7 +1321,7 @@ async function basla(): Promise<void> {
     const menzilde = !!oyuncu.hedef && oyuncu.saldiriyor && oyuncu.konum.distanceTo(oyuncu.hedef.konum) <= menzilDe(oyuncu.hedef);
     hareketEdiyor = ilerigeri !== 0 || !!oyuncu.yuruHedef;
     if (hareketEdiyor && arayuz?.npcPencereAcik()) arayuz.npcPencereleriniKapat(); // NPC mağazası/bankası açıkken hareket edince kapanır
-    if (buyuHazirlik && hareketEdiyor) { sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.IPTAL, buyuHazirlik.no, benimSoketNo, buyuHazirlik.hedefId)); buyuHazirlik = null; oyuncu.animKilidi = 0; hud.mesaj('Casting was cancelled.', 'sistem'); }
+    if (buyuHazirlik && hareketEdiyor) { sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.IPTAL, buyuHazirlik.no, benimSoketNo, buyuHazirlik.hedefId)); buyuHazirlik = null; oyuncu.animKilidi = 0; beceriKilidi = 0; hud.mesaj('Casting was cancelled.', 'sistem'); }
     if (ilerigeri !== 0) {
       oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null;
       const h = oyuncu.bakisAcisi;

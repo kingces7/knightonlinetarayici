@@ -718,3 +718,9 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] Canlı oyunda gelen ama işlenmeyen paketler: 0x83 TERRAIN_EFFECTS (en sık, ~0,5/sn), 0xE9 XSafe (UIINFO/PUS), 0x2E/0xC4 NOTICE, 0x5E ZONEABILITY, 0x5F EVENT, 0x69 MERCHANT_INOUT, 0x99 USER_ACHIEVE, 0xC0 CAPTCHA.
 - [ ] `docs/protokol.md`: sunucunun ürettiği 127 opcode'dan 50'si hiç belgelenmemiş (liste: `node araclar/performans/paket-kapsami.ts`).
 - [ ] 50 bot kararı gelince: 1/10/25/50 bot için client FPS/yığın/GPU ve sunucu CPU ölçümü (bold).
+
+## NPC'ye tıklayınca ölme + mağaza fiyatları (bugger, 2026-11-28)
+- [x] **NPC'ye sağ tık artık uzaktaki NPC'ye yürümez** (`main.ts`): orijinal client (`OnMouseRBtnPress`) uzak NPC'de yürümez, "çok uzak" der. Eski otomatik yürüyüş Luferson'da karakteri (örn. Linate/Bellua köyleri ~1000 m uzakta, arası seviye 25-110 canavar) canavarlı bölgeden geçirip öldürüyordu. Hiçbir NPC oyuncuya saldıramaz (sunucu: aynı ulus/ulus-dışı NPC `isHostileTo` false).
+- [x] **Mağaza fiyatı:** client ipucu ve "param yetiyor" denetimi tablo taban fiyatını (Small Shield +1 → 415) kullanıyordu; sunucu ITEM.BuyPrice (830, +N çarpanı ×2/×3/×4) tahsil ediyor → client "yetiyor" der, sunucu "not enough Noah" (hata 3) döner. `araclar/oyun/magaza.ts` artık sunucu fiyatını yazıyor, `esya-ek.ts` +N eşyaya alış fiyatını ekliyor, `veri.ts esyaDegeriUygula` ipucuna uyguluyor. Denetim: `npm run magaza-fiyat` (472 eşya, 0 uyuşmaz).
+- [ ] **Moradon fiyatları %10 ucuz** (sunucu varsayılanı `sMoradonTariff = 0`; orijinal vergisiz = 10): yama hazır `araclar/sunucu/yamalar/moradon-fiyat-vergisiz.patch`, uygulanmadı (derleme + sunucu yeniden başlatma gerekir; müdür karar verir). Luferson/El Morad etkilenmez (kral yok, vergi 0).
+- [ ] Tamir ücreti ipucu/hesabı (`tamirUcreti(e.fiyat…)`, oyunArayuzu.ts + magazaPenceresi.ts) +N eşyada hâlâ taban fiyat ve taban dayanıklılıkla hesaplıyor; sunucu BuyPrice kullanır (ross/bugger).

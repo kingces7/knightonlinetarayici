@@ -40,6 +40,8 @@ export class KarakterModeli {
   aktifAd = '';
   /** Animasyon hız çarpanları (ad -> çarpan); varsayılan 1. */
   readonly hizlar = new Map<string, number>();
+  /** Animasyon adı -> vuruş anı (sn, hız uygulanmış; orijinal NeedStrike: hasarın/vuruş efektinin işlendiği kare). */
+  readonly vurusZamanlari = new Map<string, number>();
   /** Performans: ekran dışındayken animasyon ~0,1 sn'de bir (biriken süreyle) ilerler; ekrana girince `yakala()` ile çizimden önce tam güncellenir. */
   ekranDisi = false;
   private birikenDt = 0;
@@ -58,7 +60,7 @@ export class KarakterModeli {
     const g = await yukle(url);
     const m = new KarakterModeli(iskeletKopyala(g.scene), g.animations);
     const no = /\/(\d+)\.glb$/.exec(url)?.[1];
-    for (const [ad, b] of Object.entries(no ? animBilgisi[no]?.animasyonlar ?? {} : {})) if (b.hiz > 0) m.hizlar.set(ad, b.hiz);
+    for (const [ad, b] of Object.entries(no ? animBilgisi[no]?.animasyonlar ?? {} : {})) { if (b.hiz > 0) m.hizlar.set(ad, b.hiz); if (b.vurus && b.hiz > 0) m.vurusZamanlari.set(ad, b.vurus / b.hiz); }
     return m;
   }
 
@@ -224,8 +226,11 @@ export class KarakterModeli {
     if (!this.basKemigi) return false;
     this.basKemigi.getWorldPosition(hedef); return true;
   }
+  /** İlk 18 animasyon numarası standart adlarla saklanır (karakterGlb ROLLER); skill tablosu bunlardan büyü hazırlık hareketlerini (16, 17 = ANI_SPELLMAGIC0_A/B) numarayla ister. */
+  private static readonly ADLI_NUMARALAR: Record<number, string> = { 16: 'buyu0', 17: 'buyu1' };
   private klipNo(no: number): string | undefined {
     if (!no) return undefined;
+    const adli = KarakterModeli.ADLI_NUMARALAR[no]; if (adli) return this.klipler.has(adli) ? adli : undefined;
     for (const ad of this.klipler.keys()) if (ad.startsWith(`${no}_`)) return ad;
     return undefined;
   }
@@ -255,12 +260,13 @@ export class KarakterModeli {
     this.ustSaldiriAktif = true;
     const altEylem = this.karistirici.clipAction(alt); altEylem.reset(); altEylem.timeScale = this.aktif.timeScale; altEylem.play();
     this.aktif.crossFadeTo(altEylem, 0.05, false); this.aktif = altEylem;
-    const ustEylem = this.karistirici.clipAction(ust); ustEylem.reset(); ustEylem.setLoop(THREE.LoopOnce, 1); ustEylem.clampWhenFinished = false; ustEylem.play(); ustEylem.fadeIn(0.05);
+    const ustHiz = this.hizlar.get(saldiri.name) || 1; // üst gövde animasyonu kendi hızıyla (hareket animasyonunun hızıyla değil)
+    const ustEylem = this.karistirici.clipAction(ust); ustEylem.reset(); ustEylem.timeScale = ustHiz; ustEylem.setLoop(THREE.LoopOnce, 1); ustEylem.clampWhenFinished = false; ustEylem.play(); ustEylem.fadeIn(0.05);
     const ad = this.aktifAd;
     setTimeout(() => {
       ustEylem.fadeOut(0.08); this.ustSaldiriAktif = false;
       if (this.aktifAd === ad) { this.aktifAd = ''; this.calistir(ad, true, 0.08); } // tam hareket animasyonuna dön
-    }, Math.max(150, ust.duration * 1000 / Math.max(0.1, this.aktif.timeScale || 1)));
+    }, Math.max(150, ust.duration * 1000 / Math.max(0.1, ustHiz)));
   }
   /**
    * Hasar alma (orijinal PSA_STRUCK, JudgeAnimationStruck): oyuncuda ANI_STRUCK0..2'den biri YALNIZCA ÜST GÖVDEDE oynar (bacaklar yürümeye devam eder);
@@ -282,7 +288,10 @@ export class KarakterModeli {
   }
   /** Numaralı animasyonu (ör. 104 selamlama) bir kez oynatır; süresini (sn) döndürür, yoksa 0. */
   /** Numaralı animasyonun süresi (sn); yoksa 0. */
-  numaraSure(no: number): number { const ad = this.klipNo(no); return ad ? (this.klipler.get(ad)?.duration ?? 0) : 0; }
+  /** Numaralı animasyonun GERÇEK oynama süresi (sn): klip süresi animasyon hızına (fFrmPerSec) bölünür, `oynat` dönüş değeriyle aynı. */
+  numaraSure(no: number): number { const ad = this.klipNo(no); return ad ? (this.klipler.get(ad)?.duration ?? 0) / (this.hizlar.get(ad) || 1) : 0; }
+  /** Numaralı animasyonda vuruşun işlendiği an (sn, hız uygulanmış); yoksa 0. */
+  numaraVurus(no: number): number { const ad = this.klipNo(no); return ad ? this.vurusZamanlari.get(ad) ?? 0 : 0; }
   numaraOynat(no: number): number { const ad = this.klipNo(no); return ad ? this.oynat(ad, false, 0.1) : 0; }
   /** Eldeki silahın türüne göre bekleme/saldırı/skill animasyonlarını seçer (0 = silahsız). Silah değişince bekleme yenilenir. */
   silahAyarla(tip: number, solTip = 0, agirlik = 0): void {

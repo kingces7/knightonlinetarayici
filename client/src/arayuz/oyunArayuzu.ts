@@ -993,6 +993,13 @@ export class OyunArayuzu {
     for (let k = 0; k < 64; k++) { const y = (this.cubukSayfa * 8 + k) % 64; if (this.cubukBeceri[y] === null || this.cubukBeceri[y] === undefined) { this.cubugaKoy(no, y); return; } }
     this.b.mesaj('The skill bar is full.');
   }
+  /** Envanterde sağ tık: çubuğa konabilen eşya (iksir) çubukta yoksa şu anki sayfanın ilk boş yuvasına konur; yer yoksa sessizce hiçbir şey olmaz. Eşya çubuk eşyasıysa true (giyme denenmez). */
+  private cubugaEsyaKoy(i: number): boolean {
+    const e = this.b.oyuncu.envanter[i], ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (!ik) return false;
+    if (this.cubukBeceri.includes(ik.beceri)) return true;
+    for (let k = 0; k < 8; k++) { const y = this.cubukSayfa * 8 + k; if (this.cubukBeceri[y] == null) { this.cubugaKoy(ik.beceri, y); break; } }
+    return true;
+  }
   /** Skill'in oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1). */
   /** Skill'in client tablosundaki adı (sunucu tablosunda adı boş olan skill'ler için). */
   beceriAdi(no: number): string | undefined { return this.beceriBul(no)?.ad; }
@@ -1860,7 +1867,7 @@ export class OyunArayuzu {
       el.draggable = false; // sürükleme fare olaylarıyla (envanterSurukleKur) yapılır
     };
     // Mağaza açıkken çanta eşyasına tıklamak onu NPC'ye satar; değilse kuşanır
-    this.canta().forEach((el, i) => yuvaCiz(el, o.envanter[i] ?? null, { tur: 'c', i }, o.envanter[i] ? () => (this.magazaYeni?.acik ? this.b.magazaSat(i) : this.b.esyaKusan(i)) : undefined));
+    this.canta().forEach((el, i) => yuvaCiz(el, o.envanter[i] ?? null, { tur: 'c', i }, o.envanter[i] ? () => (this.magazaYeni?.acik ? this.b.magazaSat(i) : this.cubugaEsyaKoy(i) || this.b.esyaKusan(i)) : undefined));
     for (let yuva = 0; yuva < 14; yuva++) { // 14 = Destroy (çöp) yuvası: eşya konmaz
       const el = this.ekipman(yuva);
       if (el) yuvaCiz(el, o.ekipman[yuva], { tur: 'e', i: yuva }, o.ekipman[yuva] ? () => this.b.esyaCikar(yuva) : undefined);
