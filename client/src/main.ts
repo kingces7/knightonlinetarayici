@@ -379,9 +379,8 @@ async function basla(): Promise<void> {
    * PLAYER_POTION_REQUEST_INTERVAL — daha erken basılan iksiri sunucu reddeder). Bekleme dolmadan basılırsa hiçbir şey olmaz (orijinalde de).
    * Can/mana doluyken de içilir ve harcanır (orijinal client engellemez, sunucu harcar).
    */
-  /** Efekt bağlanma noktası (orijinal iSelfPart1/iTargetPart = iskelet eklemi; −1 = ayak, bkz. N3FXBundleGame::Trigger): 0 bel, 2 göğüs, 15 baş ucu. */
-  // Kullanıcı kararı: orijinalde ayakta (−1) oynayan iksir efektleri de göğüste (eklem 2, Chest2) oynar.
-  const eklemNoktasi = (v: { model: { kemikBul(i: number): THREE.Object3D | null } | null }, parca: number) => v.model?.kemikBul(parca >= 0 ? parca : 2) ?? null;
+  // Kullanıcı kararı: iksirin yuvarlak (kendi) efekti her iksirde gövde hizasında, bel ekleminde (0, Hips) oynar; orijinal iSelfPart1 (−1/0/2) kullanılmaz.
+  const govdeNoktasi = (v: { model: { kemikBul(i: number): THREE.Object3D | null } | null }) => v.model?.kemikBul(0) ?? null;
   let iksirHazir = 0;
   const iksirKullan = (ik: IksirKurali) => {
     if (oyuncu.olu || simdiSn() < iksirHazir) return;
@@ -390,7 +389,7 @@ async function basla(): Promise<void> {
     if (yuva < 0) return; // orijinal CheckValidCondition: çantada yoksa sessizce kullanılmaz
     iksirHazir = simdiSn() + Math.max(ik.tabloBekleme, ik.sunucuBekleme);
     for (const no of iksirBeceri.keys()) oyuncu.beceriBekleme.set(no, iksirHazir); // çubuktaki bütün iksirlerde aynı bekleme göstergesi
-    if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik), nokta: eklemNoktasi(oyuncu, ik.parcaKendi) });
+    if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik), nokta: govdeNoktasi(oyuncu) });
     const yolla = () => {
       if (oyuncu.olu) return;
       if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, ik.beceri, benimSoketNo, benimSoketNo)); return; }
