@@ -137,6 +137,7 @@ export class OyunArayuzu {
   private cubukSayfa = 0;
   private cubukKilitli = false;
   private cubukImza = '';
+  private cubukSecili = -1; private cubukSagZamani = 0; // sağ tıkla seçili yuva (sayfa*8+sıra) ve son sağ tık zamanı
   private minimapCiz: (() => void) | null = null;
   /** Sohbet ve bilgi pencereleri: köşeden büyütme, kenardan taşıma, sağ alttaki toptan kilit. */
   private sohbetSerbest: SerbestPencere | null = null;
@@ -926,7 +927,12 @@ export class OyunArayuzu {
       bek.className = 'cubuk-bekleme'; alan.appendChild(bek);
       alan.addEventListener('click', () => this.cubukKullan(i));
       this.skillIpucuBagla(alan, () => this.cubukBeceri[this.cubukSayfa * 8 + i]);
-      alan.addEventListener('contextmenu', (e) => { e.preventDefault(); this.cubukBeceri[this.cubukSayfa * 8 + i] = null; this.cubukKaydet(); });
+      alan.addEventListener('contextmenu', (e) => { // sağ tık: yuvayı seç (yeşil çerçeve); seçiliyken hızlıca yine sağ tık: kullan
+        e.preventDefault();
+        const y = this.cubukSayfa * 8 + i, t = performance.now();
+        if (this.cubukBeceri[y] == null) return;
+        if (this.cubukSecili === y && t - this.cubukSagZamani < 400) { this.cubukSagZamani = 0; this.cubukKullan(i); } else { this.cubukSecili = y; this.cubukSagZamani = t; }
+      });
       alan.draggable = false; // sürükleme fare olaylarıyla (skillSurukleKur)
     }
     this.skillSurukleKur();
@@ -1121,10 +1127,11 @@ export class OyunArayuzu {
       if (alan.dataset.imza !== imza) {
         alan.dataset.imza = imza;
         alan.style.backgroundImage = b?.simge ? `url(/beceri/${b.simge})` : ik?.simge ? `url(${ik.simge})` : '';
-        alan.style.backgroundSize = '100% 100%';
+        alan.style.backgroundSize = ik ? ESYA_SIMGE : '100% 100%'; alan.style.backgroundPosition = '0 0'; // eşya simgesi dokusunun yalnız sol-üst kısmı dolu (envanterle aynı ölçek)
         alan.style.opacity = (b && o.seviye < b.seviye) || (ik && !ikVar) ? '0.45' : '1'; // iksir çantada kalmadıysa soluk (orijinal UpdateDisableCheck)
         alan.removeAttribute('title');
       }
+      alan.style.boxShadow = no && this.cubukSecili === this.cubukSayfa * 8 + i ? 'inset 0 0 0 2px #3dff3d' : '';
       const kalan = no ? (o.beceriBekleme.get(no) ?? 0) - simdi : 0;
       const bek = alan.querySelector<HTMLElement>('.cubuk-bekleme');
       if (bek) {

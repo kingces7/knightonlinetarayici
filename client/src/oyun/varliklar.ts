@@ -35,6 +35,9 @@ export abstract class Varlik {
   can = 1;
   enCok = 1;
   model: KarakterModeli | null = null;
+  /** Oyuna girince/ışınlanınca/yeniden doğunca 10 sn (sunucu BLINK_TIME) göz kırpma (ABNORMAL_BLINKING): skill kullanılamaz, canavarlar fark etmez; yalnız süre dolunca ya da durum paketiyle biter (saldırı bitirmez). Zaman: performance.now()/1000. */
+  blinkBitis = 0;
+  get blinkli(): boolean { return performance.now() / 1000 < this.blinkBitis; }
   readonly grup = new THREE.Group();
   /** Tıklama için görünmez çarpışma kapsülü. */
   secimKutusu: THREE.Mesh;
@@ -399,6 +402,7 @@ export class DigerOyuncu extends Varlik {
   }
   guncelle(dt: number): void {
     this.model?.guncelle(dt);
+    this.grup.visible = !this.blinkli || Math.floor(performance.now() / 1000 * 6) % 2 === 0; // göz kırpma (sunucu ABNORMAL_BLINKING): titreşir
     if (this.olu) return; // ölü: ölüm animasyonu son karede kalır (eskiden hemen ayağa kalkıyordu)
     const kilit = this.animKilidi > 0; if (kilit) this.animKilidi -= dt;
     const hareketAnimi = this.agHiz > 3.5 ? 'kos' : 'yuru';
@@ -506,9 +510,6 @@ export class Oyuncu extends Varlik {
     }
   }
   hedef: Canavar | null = null;
-  /** Yeniden doğunca 10 sn (sunucu BLINK_TIME) göz kırpma: canavarlar fark etmez, skill kullanılamaz; saldırınca biter. Zaman: performance.now()/1000. */
-  blinkBitis = 0;
-  get blinkli(): boolean { return performance.now() / 1000 < this.blinkBitis; }
   /** Partide mi? (parti sistemi sunucu ile gelecek; partideyse ad sarı görünür.) */
   partide = false;
   /** Hedefe temel saldırı sürüyor mu? Fareyle tıklama/R başlatır; Z/Q/Tab yalnızca hedef seçer. */

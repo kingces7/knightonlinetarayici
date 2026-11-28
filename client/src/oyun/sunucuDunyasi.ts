@@ -16,7 +16,7 @@ import { WIZ } from '../../../kopru/protokol/opcode.ts';
 import { partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
 import { beceriPaketi, manaDegisti, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
 import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts';
-import { STAT_ANAHTARLARI, statCevabi } from '../../../kopru/protokol/karakter.ts';
+import { STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
 import { ozelHedefCevabi, sohbetPaketi, type SohbetPaketi } from '../../../kopru/protokol/sohbet.ts';
 import { isinlanmaPaketi, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
@@ -81,6 +81,10 @@ export interface SavasKancalari {
   /** Işınlanma kapısı: kapı listesi / sonuç (WIZ_WARP_LIST), bölge değişimi (WIZ_ZONE_CHANGE), nesne olayı reddi (WIZ_OBJECT_EVENT). */
   isinlanma?: (p: IsinlanmaPaketi) => void; bolgeDegisimi?: (govde: Uint8Array) => void; nesneOlayi?: (govde: Uint8Array) => void;
 }
+
+/** Sunucu: ABNORMAL_BLINKING = 4 (WIZ_STATE_CHANGE tür 3; ya da kullanıcı kaydındaki anormal durum), BLINK_TIME = 10 sn; süre dolunca sunucu normal (1) durumunu yollar. */
+const ABNORMAL_BLINKING = 4, BLINK_SURESI = 10;
+const blinkBitisi = (anormal: number) => (anormal === ABNORMAL_BLINKING ? performance.now() / 1000 + BLINK_SURESI : 0);
 
 /** Bu uzaklıktan (m) fazla geride kalan varlık varış noktasına ışınlanır (sekme/bağlantı gecikmesi). */
 const ISINLAMA_ESIGI = 6;
@@ -165,6 +169,7 @@ export class SunucuDunyasi {
       case WIZ.DENEYIM_DEGISTI: this.deneyim(deneyimDegisti(p.govde)); break;
       case WIZ.SEVIYE_DEGISTI: this.seviye(seviyeDegisti(p.govde)); break;
       case WIZ.AGIRLIK_DEGISTI: if (this.oyuncu) this.oyuncu.agirlik = agirlikDegisti(p.govde).agirlik; break; // karakter penceresindeki Weight
+      case WIZ.DURUM_DEGISTI: { const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id); if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum); break; } // tür 3 = anormal durum (orijinal MsgRecv_UserState)
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
     }
@@ -230,9 +235,9 @@ export class SunucuDunyasi {
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
+    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
-    this.oyuncular.set(k.id, o);
+    this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum);
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;
       // Görünen eşyalar: zırh parçaları ve eldeki silah/kalkan (sunucu kullanıcı kaydındaki giyili yuvalar)

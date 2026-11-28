@@ -379,21 +379,25 @@ async function basla(): Promise<void> {
    * PLAYER_POTION_REQUEST_INTERVAL — daha erken basılan iksiri sunucu reddeder). Bekleme dolmadan basılırsa hiçbir şey olmaz (orijinalde de).
    * Can/mana doluyken de içilir ve harcanır (orijinal client engellemez, sunucu harcar).
    */
+  /** Efekt bağlanma noktası (orijinal iSelfPart1/iTargetPart = iskelet eklemi; −1 = ayak, bkz. N3FXBundleGame::Trigger): 0 bel, 2 göğüs, 15 baş ucu. */
+  // Kullanıcı kararı: orijinalde ayakta (−1) oynayan iksir efektleri de göğüste (eklem 2, Chest2) oynar.
+  const eklemNoktasi = (v: { model: { kemikBul(i: number): THREE.Object3D | null } | null }, parca: number) => v.model?.kemikBul(parca >= 0 ? parca : 2) ?? null;
   let iksirHazir = 0;
   const iksirKullan = (ik: IksirKurali) => {
     if (oyuncu.olu || simdiSn() < iksirHazir) return;
+    if (oyuncu.blinkli) { hud.mesaj('You cannot use skills while blinking.', 'sistem'); return; } // sunucu UserCanCast: göz kırparken iksir de reddedilir
     const yuva = oyuncu.envanter.findIndex((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
     if (yuva < 0) return; // orijinal CheckValidCondition: çantada yoksa sessizce kullanılmaz
     iksirHazir = simdiSn() + Math.max(ik.tabloBekleme, ik.sunucuBekleme);
     for (const no of iksirBeceri.keys()) oyuncu.beceriBekleme.set(no, iksirHazir); // çubuktaki bütün iksirlerde aynı bekleme göstergesi
-    if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik) });
+    if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik), nokta: eklemNoktasi(oyuncu, ik.parcaKendi) });
     const yolla = () => {
       if (oyuncu.olu) return;
       if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, ik.beceri, benimSoketNo, benimSoketNo)); return; }
       // yerel mod (sunucu yok): sunucu kuralının aynısı — mutlak miktar, azamiye kırpılır, bir adet düşer
       if (ik.tur === 'can') oyuncu.can = Math.min(oyuncu.enCok, oyuncu.can + ik.miktar); else oyuncu.mana = Math.min(oyuncu.enCokMana, oyuncu.mana + ik.miktar);
       const e = oyuncu.envanter[yuva]; if (e) { if ((e.adet ?? 1) <= 1) oyuncu.envanter[yuva] = null; else e.adet = (e.adet ?? 1) - 1; }
-      if (ik.efektHedef) void efektler.oynat(ik.efektHedef, oyuncu.grup);
+      if (ik.efektHedef) void efektler.oynat(ik.efektHedef, oyuncu.grup, { nokta: eklemNoktasi(oyuncu, ik.parcaHedef) });
       envanterYenile();
     };
     if (ik.hazirlik > 0) setTimeout(yolla, ik.hazirlik * 1000); else yolla();
@@ -402,7 +406,7 @@ async function basla(): Promise<void> {
     const benim = p.kullanan === benimSoketNo;
     const ik = iksirBeceri.get(p.no);
     if (ik) { // iksir: kimsede animasyon yok; onaylanınca hedef efekti (orijinal MsgRecv_Effecting → iTargetFX), başkası içince onda da; ret sessiz (bekleme sürer)
-      if (p.komut === BECERI_KOMUTU.ETKI && ik.efektHedef) { const g = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup; if (g) void efektler.oynat(ik.efektHedef, g); }
+      if (p.komut === BECERI_KOMUTU.ETKI && ik.efektHedef) { const v = benim ? oyuncu : sunucuDunyasi?.oyuncular.get(p.kullanan); if (v) void efektler.oynat(ik.efektHedef, v.grup, { nokta: eklemNoktasi(v, ik.parcaHedef) }); }
       return;
     }
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
@@ -673,8 +677,8 @@ async function basla(): Promise<void> {
     hud.mesaj(`You unequipped ${o.ad}.`, 'sistem'); return true;
   };
   hud.esyaKusan = (i) => {
-    const iksir = oyuncu.envanter[i] ? iksirEsya.get(oyuncu.envanter[i]!.sunucuNo ?? oyuncu.envanter[i]!.no) : undefined;
-    if (iksir) { iksirKullan(iksir); return; } // sağ tık: iksiri iç
+    const env = oyuncu.envanter[i];
+    if (env && iksirEsya.has(env.sunucuNo ?? env.no)) return; // iksir yalnız skill çubuğundan içilir (envanterde sağ tık işlemez)
     if (sunucuOturumu) { // sunucu modu
       const e = oyuncu.envanter[i]; if (!e) return;
       const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('You cannot equip this item.', 'sistem'); return; }
@@ -1270,7 +1274,6 @@ async function basla(): Promise<void> {
     const saldirTik = (h: Canavar, hareketli: boolean) => {
       // Orijinal (PlayerMySelf::Tick): skill adımı sürerken (m_iSkillStep > 0) sürekli saldırı bekler, adım bitince kendiliğinden devam eder.
       if (oyuncu.saldiriSayaci > 0 || oyuncu.animKilidi > 0) return;
-      oyuncu.blinkBitis = 0; // saldırınca göz kırpma biter
       oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); // silahın gecikmesi (eşya tablosu)
       oyuncu.savastanBeri = 0;
       let animSure = 0;
@@ -1324,7 +1327,7 @@ async function basla(): Promise<void> {
       } else {
         oyuncu.bak(pvpHedef.konum);
         if (oyuncu.saldiriSayaci <= 0 && oyuncu.animKilidi <= 0 && !pvpHedef.olu) {
-          oyuncu.blinkBitis = 0; oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); oyuncu.savastanBeri = 0;
+          oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); oyuncu.savastanBeri = 0;
           if (!oyuncu.model?.saldiriKlibiSuruyor()) saldiriAnimiBaslat();
           ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
           const id = pvpHedef.kimlik; setTimeout(() => { sunucuOturumu?.gonder(WIZ.SALDIRI, saldiriIstegi(id, (oyuncu.silah?.gecikme ?? 100) + 10, 10)); sunucuOturumu?.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(id)); }, 350);

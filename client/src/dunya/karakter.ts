@@ -117,7 +117,7 @@ export class KarakterModeli {
   private static readonly EKLEM_SOL = 7;
   private static readonly EKLEM_KALKAN = 5;
   private plugler = new Map<string, { no: number; nesne: THREE.Object3D; kemik: THREE.Object3D }>();
-  private kemikBul(i: number): THREE.Object3D | null {
+  kemikBul(i: number): THREE.Object3D | null {
     let sonuc: THREE.Object3D | null = null;
     this.kok.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!sonuc && m.isSkinnedMesh && m.skeleton.bones[i]) sonuc = m.skeleton.bones[i]; });
     return sonuc;

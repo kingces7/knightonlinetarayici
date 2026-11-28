@@ -36,7 +36,7 @@ interface Tanecik {
 interface ParcaDurumu {
   p: FxParca; dokular: THREE.Texture[]; olusumSayaci: number; taneler: Tanecik[]; mesh?: THREE.Object3D; mats?: THREE.SpriteMaterial[]; bitti: boolean;
 }
-interface Ornek { yon: number; azami: number | null; veri: FxVeri; kok: THREE.Object3D; kok0: THREE.Vector3; t: number; sure: number; parcalar: ParcaDurumu[]; grup: THREE.Group; olcek: number }
+interface Ornek { yon: number; azami: number | null; veri: FxVeri; kok: THREE.Object3D; nokta: THREE.Object3D | null; kok0: THREE.Vector3; t: number; sure: number; parcalar: ParcaDurumu[]; grup: THREE.Group; olcek: number }
 
 export class EfektYoneticisi {
   private onbellek = new Map<number, Promise<FxVeri | null>>();
@@ -59,14 +59,14 @@ export class EfektYoneticisi {
   async hazirla(idler: number[]): Promise<void> { await Promise.all(idler.map((i) => this.veri(i))); }
 
   /**
-   * Efekti `kok` nesnesinin bulunduğu yerde oynatır. `sure`: yayılan parçalara ne kadar süre yeni parçacık yaptıracağı (sn); varsayılan paket ömrü, en çok 2 sn.
+   * Efekti `kok` nesnesinin bulunduğu yerde (`nokta` verilirse o kemiğin yerinde, yönü yine `kok`tan) oynatır. `sure`: yayılan parçalara ne kadar süre yeni parçacık yaptıracağı (sn); varsayılan paket ömrü, en çok 2 sn.
    * Dönen değer yoksa (efekt yok/çözülemedi) false.
    */
-  async oynat(id: number, kok: THREE.Object3D, secenek: { sure?: number; olcek?: number; azamiSure?: number } = {}): Promise<boolean> {
+  async oynat(id: number, kok: THREE.Object3D, secenek: { sure?: number; olcek?: number; azamiSure?: number; nokta?: THREE.Object3D | null } = {}): Promise<boolean> {
     const veri = await this.veri(id); if (!veri) return false;
     const grup = new THREE.Group(); this.sahne.add(grup);
     const parcalar = veri.parcalar.map((p): ParcaDurumu => ({ p, dokular: p.dokular.map((d) => this.doku(d)), olusumSayaci: p.olusumAraligi ?? 0, taneler: [], bitti: false }));
-    this.aktif.push({ yon: new THREE.Euler().setFromQuaternion(kok.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, azami: secenek.azamiSure ?? null, veri, kok, kok0: kok.getWorldPosition(new THREE.Vector3()), t: 0, sure: secenek.sure ?? Math.min(veri.omur || 2, 2), parcalar, grup, olcek: secenek.olcek ?? 1 });
+    this.aktif.push({ yon: new THREE.Euler().setFromQuaternion(kok.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, azami: secenek.azamiSure ?? null, veri, kok, nokta: secenek.nokta ?? null, kok0: (secenek.nokta ?? kok).getWorldPosition(new THREE.Vector3()), t: 0, sure: secenek.sure ?? Math.min(veri.omur || 2, 2), parcalar, grup, olcek: secenek.olcek ?? 1 });
     return true;
   }
 
@@ -91,7 +91,7 @@ export class EfektYoneticisi {
   guncelle(dt: number): void {
     for (let i = this.aktif.length - 1; i >= 0; i--) {
       const o = this.aktif[i]; o.t += dt;
-      o.kok.getWorldPosition(o.kok0);
+      (o.nokta ?? o.kok).getWorldPosition(o.kok0); // konum: bağlanma noktası (kemik; orijinal iSelfPart/iTargetPart = iskelet eklemi) ya da kök; yön hep kökten
       o.yon = new THREE.Euler().setFromQuaternion(o.kok.getWorldQuaternion(this.gecici), 'YXZ').y; // efekt kullananın şimdiki yönünü izler (geri dönünce efekt yerinde kalmaz, hep arkasında durur)
       if (o.azami !== null && o.t >= o.azami + SONME) { for (const s of o.parcalar) s.bitti = true; }
       let canli = false;
