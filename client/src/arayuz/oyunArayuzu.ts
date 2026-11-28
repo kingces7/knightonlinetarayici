@@ -935,6 +935,17 @@ export class OyunArayuzu {
       });
       alan.draggable = false; // sürükleme fare olaylarıyla (skillSurukleKur)
     }
+    // Kısayol: sağ tıkla seçili yuva, oyun dünyasında (3B sahne) çift sağ tıkla kullanılır; sağ tuşla kamera döndürme (5 px'ten fazla kayma) sayılmaz.
+    let sagX = 0, sagY = 0, sonSag = 0;
+    addEventListener('pointerdown', (e) => { if (e.button === 2) { sagX = e.clientX; sagY = e.clientY; } }, true);
+    addEventListener('contextmenu', (e) => {
+      if (!(e.target instanceof HTMLCanvasElement) || this.cubukSecili < 0) return;
+      if (Math.hypot(e.clientX - sagX, e.clientY - sagY) > 5) { sonSag = 0; return; }
+      const t = performance.now();
+      if (t - sonSag >= 600) { sonSag = t; return; }
+      sonSag = 0;
+      const no = this.cubukBeceri[this.cubukSecili]; if (no != null) this.b.beceriKullan(no);
+    });
     this.skillSurukleKur();
   }
   /**
