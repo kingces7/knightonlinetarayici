@@ -1496,7 +1496,9 @@ async function basla(): Promise<void> {
     }
   };
   const izdusumP = new THREE.Vector3(), izdusumB = new THREE.Vector3(); // performans (bold): her çağrıda yeni Vector3 üretilmez (çöp toplayıcı baskısı)
+  const izdusumYok = { x: 0, y: 0, gorunur: false }; // ekran dışı varlık: etiketi zaten görünmez (görüş küresi etiketi de içerir) — konum hesabı ve DOM yazımı atlanır (bold)
   const izdusum = (c: Canavar | Npc | Oyuncu | DigerOyuncu) => {
+    if (c.model?.ekranDisi) return izdusumYok;
     const p = izdusumP.copy(c.grup.position);
     // Oyuncu adları baş kemiğinin hizasına oturur: model grubun orijininden yana kaydığında (yakın zumda) ad karakterin soluna/sağına kaymasın.
     if ((c instanceof Oyuncu || c instanceof DigerOyuncu) && c.model) { const b = izdusumB; if (c.model.basKonumu(b)) { p.x = b.x; p.z = b.z; } }
@@ -1509,12 +1511,13 @@ async function basla(): Promise<void> {
   const saat = new THREE.Clock();
   // Performans (bold): ekran dışındaki canavar/NPC'lerin animasyonu seyrekleşir ve kemik matrisleri hesaplanmaz; görünür olanlar çizimden önce tam güncellenir.
   const gorusAlani = new THREE.Frustum(), gorusMatrisi = new THREE.Matrix4(), gorusKuresi = new THREE.Sphere();
-  const ekranDisiniAyarla = (liste: readonly (Canavar | Npc)[]) => {
+  const ekranDisiniAyarla = (liste: readonly (Canavar | Npc | DigerOyuncu)[], matrisDondur = true) => { // matrisDondur=false (oyuncular): ölçümde kazancı yok, ekran dışındaki oyuncunun bağlı efekti bayat konumda kalabilir
     for (const c of liste) {
       const m = c.model; if (!m) continue;
       gorusKuresi.center.copy(c.grup.position); gorusKuresi.center.y += c.boy / 2; gorusKuresi.radius = Math.max(c.boy, c.secimYaricapi * 2) + 2;
       const gorunur = gorusAlani.intersectsSphere(gorusKuresi);
-      if (gorunur) { if (m.ekranDisi) m.yakala(); c.grup.matrixWorldAutoUpdate = true; } else { m.ekranDisi = true; c.grup.matrixWorldAutoUpdate = false; }
+      m.kok.visible = gorunur; // ekran dışı model çizim listesine hiç girmez: iskeletli mesh'ler frustumCulled=false olduğundan 100 karakterin hepsi (çizim çağrısı + iskelet dokusu yüklemesi) her karede çiziliyordu
+      if (gorunur) { if (m.ekranDisi) m.yakala(); c.grup.matrixWorldAutoUpdate = true; } else { m.ekranDisi = true; if (matrisDondur) c.grup.matrixWorldAutoUpdate = false; }
     }
   };
   document.getElementById('yukleniyor')?.remove();
@@ -1565,7 +1568,7 @@ async function basla(): Promise<void> {
     if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(kapiHedefi ? kapiHedefi.secimYaricapi * 3.0 : Math.max(1.2, th.secimYaricapi * 2.6)); }
     if (!ciz) return;
     kamera.kamera.updateMatrixWorld(); gorusAlani.setFromProjectionMatrix(gorusMatrisi.multiplyMatrices(kamera.kamera.projectionMatrix, kamera.kamera.matrixWorldInverse));
-    ekranDisiniAyarla(canavarlar); ekranDisiniAyarla(npcler);
+    ekranDisiniAyarla(canavarlar); ekranDisiniAyarla(npcler); ekranDisiniAyarla(digerOyuncular, false);
     cizici.render(sahne, kamera.kamera);
   };
   let sonKareMs = performance.now();
