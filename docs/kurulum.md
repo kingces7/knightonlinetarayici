@@ -1,10 +1,14 @@
 # Sıfırdan kurulum: Windows yeniden kurulursa (müdür, 2026-11-30)
 
 Bu rehber, 30 Kasım 2026'da Windows yeniden kurulduktan sonra projeyi yeniden ayağa kaldırırken yaşananlardan yazıldı.
-E: diski (oyun dosyaları, depo, `oyun-dosyalari\`, `donusturulmus\`) korunur. **C: üzerindekiler kaybolur:** SQL Server ve canlı veritabanı, ODBC kayıtları, Node.js, Claude ajan hafızası (`C:\Users\<ad>\.claude\...\memory`).
+E: diski (oyun dosyaları, depo, `oyun-dosyalari\`, `donusturulmus\`) korunur. **C: üzerindekiler kaybolur:** SQL Server ve canlı veritabanı, ODBC kayıtları, Node.js.
 Bu yüzden kalıcı bilgi `docs/` altında tutulur (bkz. [bilgi/genel-envanter.md](bilgi/genel-envanter.md)).
 
-Sıra: 1 Node → 2 git → 3 SQL Server → 4 sqlcmd → 5 veritabanı → 6 ODBC → 7 hesaplar → 8 servisler.
+Sıra: 0 Claude verisi → 1 Node → 2 git → 3 SQL Server → 4 sqlcmd → 5 veritabanı → 6 ODBC → 7 hesaplar → 8 servisler.
+
+## 0. Claude verisi (ilk iş)
+Claude'un bütün verisi (ayarlar, oturum kayıtları, giriş bilgisi) C:'de değil, `E:\Knight Online Browser Project\claude-veri` içinde durur. Hafıza depodaki `hafiza/` klasöründedir (GitHub'da da var). Windows yeniden kurulunca yalnız ortam değişkeni kaybolur:
+`[Environment]::SetEnvironmentVariable('CLAUDE_CONFIG_DIR', 'E:\Knight Online Browser Project\claude-veri', 'User')`, sonra VS Code ve Claude Desktop'ı tamamen kapatıp aç. Ayrıntı: [../hafiza/BENI-OKU.md](../hafiza/BENI-OKU.md).
 
 ## 1. Node.js
 - `winget install OpenJS.NodeJS.LTS` ya da nodejs.org. `kopru/` `.ts` dosyalarını doğrudan çalıştırdığı için **Node ≥ 23.6** gerekir (`kopru/package.json` engines). 2026-11-30 kurulumu: Node 26.13.1, npm 11.20.
