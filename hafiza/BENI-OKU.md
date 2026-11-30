@@ -4,12 +4,13 @@ Bu klasör Claude oturumlarının (müdür, bugger, bold, ross, fast) ortak haf�
 
 **Kural:** Buraya şifre, e-posta ya da başka kişisel bilgi yazılmaz. Şifreler yalnız git dışı `donusturulmus/` altındaki dosyalarda durur.
 
-Claude hafızayı `C:\Users\<kullanıcı>\.claude\projects\e--Knight-Online-Browser-Project-knightonlinetarayici\memory` adresinde arar. O adres bu klasöre bir **junction** (klasör bağlantısı) ile yönlendirilir.
+## Claude verisi nerede (2026-11-30'dan beri, C:'de hiçbir şey yok)
+- Bütün Claude Code verisi (ayarlar, oturum kayıtları, giriş bilgisi): `E:\Knight Online Browser Project\claude-veri` (depo dışı, GitHub'a GİTMEZ; içinde giriş bilgisi var).
+  Windows kullanıcı ortam değişkeni `CLAUDE_CONFIG_DIR` bu klasörü gösterir.
+- Hafıza: bu klasör. `claude-veri\settings.json` içindeki `autoMemoryDirectory` ayarı buraya yönlendirir. Bağlantı (junction) yok.
 
 ## Windows yeniden kurulursa
-Claude bir kez açıldıktan sonra CMD'de (yönetici gerekmez):
-```
-rmdir "C:\Users\%USERNAME%\.claude\projects\e--Knight-Online-Browser-Project-knightonlinetarayici\memory"
-mklink /J "C:\Users\%USERNAME%\.claude\projects\e--Knight-Online-Browser-Project-knightonlinetarayici\memory" "E:\Knight Online Browser Project\knightonlinetarayici\hafiza"
-```
-`rmdir` yalnız boş klasörü siler. Klasör doluysa önce içindekileri buraya taşı. E: diski de kaybolursa: `git clone` ile depoyu indir, hafıza `hafiza/` içinde gelir.
+1. PowerShell'de (yönetici gerekmez):
+   `[Environment]::SetEnvironmentVariable('CLAUDE_CONFIG_DIR', 'E:\Knight Online Browser Project\claude-veri', 'User')`
+2. VS Code'u (ve Claude Desktop'ı) tamamen kapatıp yeniden aç. Gerekirse oturumu kapatıp aç.
+3. E: diski de kaybolduysa: `git clone` ile depoyu indir; hafıza `hafiza/` içinde gelir. Claude'a yeniden giriş yap ve `claude-veri\settings.json`'a `"autoMemoryDirectory": "E:/Knight Online Browser Project/knightonlinetarayici/hafiza"` ekle.

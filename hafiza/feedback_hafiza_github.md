@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-Hafıza `knightonlinetarayici/hafiza/` klasöründe durur (C:'deki memory klasörü buraya junction). Hafıza değişince commit edilir ve GitHub'a gönderilir.
+Hafıza `knightonlinetarayici/hafiza/` klasöründe durur (`claude-veri\settings.json` → `autoMemoryDirectory`; C:'de hiçbir şey yok, bağlantı yok). Hafıza değişince commit edilir ve GitHub'a gönderilir.
 
 **Why:** Kullanıcı 2026-11-30'da istedi: "Birden fazla yerde güvenle depolayalım ki bir sonraki sorunda çözmek kolay olsun." Windows yeniden kurulunca C:'deki hafıza kaybolmuştu.
 
