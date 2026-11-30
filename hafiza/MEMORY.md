@@ -1,0 +1,3 @@
+- [Tam yetki](feedback_tam_yetki.md) — işleri kendin yap, kullanıcıya komut çalıştırtma
+- [Bilgi deposu](project_bilgi_deposu.md) — Windows yeniden kuruldu; kalıcı bilgi docs/bilgi/ ve docs/kurulum.md'de
+- [Hafıza GitHub'da](feedback_hafiza_github.md) — hafiza/ depoda, herkese açık; şifre/kişisel bilgi yazma
