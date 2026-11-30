@@ -9,6 +9,9 @@ Bu klasör Claude oturumlarının (müdür, bugger, bold, ross, fast) ortak haf�
   Windows kullanıcı ortam değişkeni `CLAUDE_CONFIG_DIR` bu klasörü gösterir.
 - Hafıza: bu klasör. `claude-veri\settings.json` içindeki `autoMemoryDirectory` ayarı buraya yönlendirir. Bağlantı (junction) yok.
 
+## Eklentiler (2026-11-30)
+`lot-map` (sohbet yanında canlı harita) ve `ponytail` (en basit çözüm kuralı; görev panosu `ledger` kapalı, C:'ye yazmasın diye) kullanıcı ayarlarında kurulu. Kaynakları `E:\Knight Online Browser Project\lot-map-main` ve `...\claude plugins\ponytail-main`; Claude bu klasörlerden okur, **silinmemeli**.
+
 ## Windows yeniden kurulursa
 1. PowerShell'de (yönetici gerekmez):
    `[Environment]::SetEnvironmentVariable('CLAUDE_CONFIG_DIR', 'E:\Knight Online Browser Project\claude-veri', 'User')`

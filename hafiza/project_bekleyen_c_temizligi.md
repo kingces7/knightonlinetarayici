@@ -14,5 +14,7 @@ metadata:
 2. Bu arada C:'ye yazılan yeni oturum kayıtlarını aktar: `robocopy C:\Users\kingces\.claude "E:\Knight Online Browser Project\claude-veri" /E /XJ /XO`.
 3. Junction'ı kaldır (`rmdir` yalnız bağlantıyı siler): `C:\Users\kingces\.claude\projects\e--Knight-Online-Browser-Project-knightonlinetarayici\memory`.
 4. Sil: `C:\Users\kingces\.claude` ve `C:\Users\kingces\.claude.json`.
-5. Bu notu sil ve MEMORY.md'den satırını çıkar.
+5. VS Code kapanınca köprü (8081) ve Vite (5173) de kapanır: `kopru: npm run baslat` ve `client: npm run dev` ile yeniden aç; Myko sunucusu (15100/15001) açık değilse `kopru/myko-baslat.ps1`.
+6. Boş kalan `knightonlinetarayici\.claude\worktrees\project-agents-names-2c79e9` klasörünü sil (silme sırasında bir süreç açık tutuyordu; içi zaten boş).
+7. Bu notu sil ve MEMORY.md'den satırını çıkar.
 Doğrulama 1. adımda başarısızsa silme; kullanıcıya bilgisayarı yeniden başlatmasını söyle.
