@@ -160,6 +160,31 @@ try {
   kontrol('Yeniden açılışta NPC/canavar düzenlemeleri geri yüklendi (temiz)', geri.n0.konum[0] === n0.konum[0] + 5 && geri.b0.bolge.adet === 7 && geri.npc === y0.npc && geri.canavar === y0.canavar + 1 && !geri.kirli && !geri.hata, JSON.stringify({ npc: geri.npc, canavar: geri.canavar, hata: geri.hata }));
   for (const [ad, govde] of [['npc eski eksik', { ...gecerli, npc: [{ islem: 'tasi', kayit: 0, sid: 1, x: 1, z: 1, yon: 0 }] }], ['npc yön 400', { ...gecerli, npc: [{ islem: 'ekle', sid: 1, x: 1, z: 1, yon: 400 }] }], ['canavar adet 0', { ...gecerli, canavar: [{ islem: 'ekle', sid: 1, x: 1, z: 1, alan: 5, adet: 0, dogus: 30 }] }], ['canavar bilinmeyen işlem', { ...gecerli, canavar: [{ islem: 'yoket', sid: 1, x: 1, z: 1, alan: 5, adet: 1, dogus: 30 }] }]]) kontrol(`Geçersiz npc/canavar POST reddedilir: ${ad}`, (await gonder(govde)).status === 400);
 
+  // ---- Sınırlar (müdür kararları): harita içi koordinat, alan/adet/doğma/yön aralıkları, sid eşitliği, Host denetimi
+  const NPC = { islem: 'ekle', sid: 1, x: 10, z: 10, yon: 10 }, CAN = { islem: 'ekle', sid: 1, x: 10, z: 10, alan: 5, adet: 1, dogus: 30 };
+  const ESKI = { sid: 1, x: 10, z: 10, yon: 10 }, ESKIC = { sid: 1, x: 10, z: 10, alan: 5, adet: 1, dogus: 30 };
+  for (const [ad, govde] of [
+    ['npc x negatif', { ...gecerli, npc: [{ ...NPC, x: -500 }] }], ['npc x harita dışı (512 üstü)', { ...gecerli, npc: [{ ...NPC, x: 600 }] }], ['npc yön 360', { ...gecerli, npc: [{ ...NPC, yon: 360 }] }],
+    ['npc tasi sid ≠ eski.sid', { ...gecerli, npc: [{ islem: 'tasi', kayit: 0, eski: ESKI, sid: 2, x: 11, z: 10, yon: 10 }] }],
+    ['canavar doğma 4 (en az 5)', { ...gecerli, canavar: [{ ...CAN, dogus: 4 }] }], ['canavar doğma 86401', { ...gecerli, canavar: [{ ...CAN, dogus: 86401 }] }],
+    ['canavar adet 101', { ...gecerli, canavar: [{ ...CAN, adet: 101 }] }], ['canavar alan 201', { ...gecerli, canavar: [{ ...CAN, alan: 201 }] }], ['canavar alan 0 (ekle)', { ...gecerli, canavar: [{ ...CAN, alan: 0 }] }],
+    ['canavar z harita dışı', { ...gecerli, canavar: [{ ...CAN, z: 513 }] }],
+    ['canavar degistir sid ≠ eski.sid', { ...gecerli, canavar: [{ islem: 'degistir', kayit: 0, eski: ESKIC, sid: 2, x: 11, z: 10, alan: 5, adet: 1, dogus: 30 }] }],
+  ]) kontrol(`Sınır: ${ad} reddedilir (400)`, (await gonder(govde)).status === 400);
+  kontrol('Veri yolu: yabancı Host 403', await new Promise((c) => { import('node:http').then(({ default: h }) => { const i = h.request({ host: 'localhost', port: Number(PORT), path: '/__duzenleyici-veri/npc-turleri.json', headers: { Host: 'evil.example' } }, (y) => { y.resume(); c(y.statusCode === 403); }); i.on('error', () => c(false)); i.end(); }); }));
+  const sinir = await s.evaluate(() => {
+    const d = window.duzenleyici; d.sec('npc', 'n0'); const once = d.secili.konum.slice();
+    d.uygula({ konum: [-500, once[1], once[2]] }); const a = { hata: d.sonHata, x: d.secili.konum[0] };
+    d.uygula({ konum: [once[0], once[1], 99999] }); const b = { hata: d.sonHata, z: d.secili.konum[2] };
+    const o = d.yerlesim.npcler[0], g = Math.floor(d.arazi.genislik), hatalar = []; const iptal = d.ac('hata', () => hatalar.push(d.sonHata));
+    d.tc.dispatchEvent({ type: 'mouseDown' }); o.isaret.position.x = 99999; d.tc.dispatchEvent({ type: 'objectChange' }); d.tc.dispatchEvent({ type: 'mouseUp' }); iptal();
+    return { once, a, b, g, kenet: { x: o.x, hata: hatalar[0] ?? '' } };
+  });
+  kontrol('Düzenleyici: sınır dışı sayı reddedilir (x -500, z 99999), değer değişmez', sinir.a.hata.includes('harita dışında') && sinir.a.x === sinir.once[0] && sinir.b.hata.includes('harita dışında') && sinir.b.z === sinir.once[2], JSON.stringify({ a: sinir.a, b: sinir.b }));
+  kontrol('Düzenleyici: sınır dışına sürükleme kenara kenetlenir + kırmızı uyarı', sinir.kenet.x === sinir.g && sinir.kenet.hata.includes('kenetlendi'), JSON.stringify(sinir.kenet));
+  const alan0 = await s.evaluate(() => { const d = window.duzenleyici; const z = d.yerlesim.bolgeler.find((b) => b.alan === 0); if (!z) return null; d.sec('canavar', z.id); const bol = d.secili.bolge; d.uygula({ bolge: { ...bol, adet: 2 } }); const ok = d.sonHata === '' || !d.sonHata.includes('Bölge geçersiz'); const ilk = d.secili.bolge.adet; d.uygula({ bolge: { x1: bol.x1 - 5, z1: bol.z1 - 5, x2: bol.x2 + 5, z2: bol.z2 + 5, adet: 2, dogma: bol.dogma } }); return { id: z.id, adetYazildi: ilk === 2, alanGenisledi: d.secili.bolge.x2 - d.secili.bolge.x1 === 10 }; });
+  kontrol('Alan 0 (patron) bölgesinin adedi değişebilir, alan büyütülürse en az 1', !!alan0 && alan0.adetYazildi && alan0.alanGenisledi, JSON.stringify(alan0));
+
   if (klasor) { await s.evaluate(() => { window.duzenleyici.sec('nesne', '1'); window.duzenleyici.odakla(); }); await s.waitForTimeout(800); await s.screenshot({ path: path.join(klasor, 'duzenleyici.png') }); }
 } catch (e) { kontrol('Test akışı', false, e.message); }
 fs.rmSync(dosya, { force: true }); fs.rmSync(dosya + '.bak', { force: true });

@@ -5,7 +5,7 @@
 // Dönme dört-bileşenlidir ve aynı yansımayla çevrilir: sahne (qx, qy, qz, qw) ↔ dosya (−qx, −qy, qz, qw). Ölçek değişmez. (fast: .opd/.smd'ye yazarken bu çeviriyi kullan.)
 import * as THREE from 'three';
 
-import { HARITA_ADI, duzenlemeDenetle, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenlemeDenetle';
+import { HARITA_ADI, duzenlemeDenetle, haritaGenisligi, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenlemeDenetle';
 export { HARITA_ADI, duzenlemeDenetle } from './duzenlemeDenetle';
 export type { HaritaDuzenlemesi, NesneDonusumu, NesneKimligi } from './duzenlemeDenetle';
 
@@ -89,9 +89,9 @@ export function duzenlemeUygula(kok: THREE.Object3D, d: HaritaDuzenlemesi, gizle
 export async function duzenlemeYukle(harita: string): Promise<HaritaDuzenlemesi | null> {
   if (!HARITA_ADI.test(harita)) return null;
   try {
-    const r = await fetch(`/__duzenleme/${harita}`);
+    const [r, arazi] = await Promise.all([fetch(`/__duzenleme/${harita}`), fetch(`/harita/${harita}/arazi.json`)]); // harita genişliği: NPC/canavar konumları haritanın içinde olmalı
     if (r.status === 204 || r.status === 404 || !r.ok) return null;
-    try { return duzenlemeDenetle(await r.json(), harita); }
+    try { return duzenlemeDenetle(await r.json(), harita, haritaGenisligi((await arazi.json()) as { boyut: number; birim: number })); }
     catch (e) { console.warn(`Düzenleme dosyası atlandı (${(e as Error).message}): ${harita}`); return null; }
   } catch { return null; }
 }

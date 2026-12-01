@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { duzenlemeDenetle } from './src/duzenleyici/duzenlemeDenetle';
+import { duzenlemeDenetle, haritaGenisligi } from './src/duzenleyici/duzenlemeDenetle';
 
 const AZAMI_BAYT = 5 * 1024 * 1024;
 const YEREL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -61,7 +61,9 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
         istek.on('end', () => {
           if (iptal) return;
           let d;
-          try { d = duzenlemeDenetle(JSON.parse(Buffer.concat(parcalar).toString('utf8')), ad); } catch (e) { return bitir(400, `Geçersiz düzenleme: ${(e as Error).message}`); }
+          let genislik: number;
+          try { genislik = haritaGenisligi(JSON.parse(fs.readFileSync(path.join(harita, 'arazi.json'), 'utf8').replace(/^﻿/, ''))); } catch { return bitir(400, 'Haritanın arazi.json dosyası okunamadı (harita genişliği bilinmiyor)'); }
+          try { d = duzenlemeDenetle(JSON.parse(Buffer.concat(parcalar).toString('utf8')), ad, genislik); } catch (e) { return bitir(400, `Geçersiz düzenleme: ${(e as Error).message}`); }
           const gecici = `${dosya}.${process.pid}.tmp`;
           try {
             fs.mkdirSync(duzenlemeler, { recursive: true });

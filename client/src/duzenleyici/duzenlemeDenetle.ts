@@ -44,26 +44,29 @@ function donusumDenetle(o: unknown, yer: string): NesneDonusumu {
 }
 
 const sayi = (v: unknown, en: number, cok: number, tam = false): v is number => typeof v === 'number' && Number.isFinite(v) && v >= en && v <= cok && (!tam || Number.isInteger(v));
-function kayitDenetle<T extends { islem: string; kayit?: number; eski?: Record<string, number> }>(o: unknown, yer: string, islemler: string[], alanlar: [string, number, number, boolean][]): T {
+type Alanlar = [string, number, number, boolean][];
+function kayitDenetle<T extends { islem: string; kayit?: number; eski?: Record<string, number> }>(o: unknown, yer: string, islemler: string[], alanlar: Alanlar, eskiAlanlar: Alanlar = alanlar): T {
   if (!nesneMi(o)) throw new Error(`${yer} bir nesne değil`);
   if (typeof o.islem !== 'string' || !islemler.includes(o.islem)) throw new Error(`${yer}: islem geçersiz (${islemler.join('|')})`);
   const cikti: Record<string, unknown> = { islem: o.islem };
-  for (const [ad, en, cok, tam] of alanlar) { if (!sayi(o[ad], en, cok, tam)) throw new Error(`${yer}: ${ad} geçersiz`); cikti[ad] = o[ad]; }
+  for (const [ad, en, cok, tam] of alanlar) { if (!sayi(o[ad], en, cok, tam)) throw new Error(`${yer}: ${ad} geçersiz (${en}-${cok}${tam ? ', tam sayı' : ''})`); cikti[ad] = o[ad]; }
   if (o.islem === 'ekle') { if (o.kayit !== undefined || o.eski !== undefined) throw new Error(`${yer}: ekle kaydında kayit/eski olmaz`); return cikti as unknown as T; }
   if (!sayi(o.kayit, 0, 1e6, true)) throw new Error(`${yer}: kayit (sıra numarası) geçersiz`);
   if (!nesneMi(o.eski)) throw new Error(`${yer}: eski (özgün değerler) eksik`);
-  if (o.eski.sid !== o.sid) throw new Error(`${yer}: sid eski.sid ile aynı olmalı (tür değiştirilemez)`);
+  if (o.eski.sid !== o.sid) throw new Error(`${yer}: sid eski.sid ile aynı olmalı (tür değiştirilemez; sil + ekle kullanın)`);
   const eski: Record<string, number> = {};
-  for (const [ad, en, cok, tam] of alanlar) { if (!sayi(o.eski[ad], en, cok, tam)) throw new Error(`${yer}: eski.${ad} geçersiz`); eski[ad] = o.eski[ad] as number; }
+  for (const [ad, en, cok, tam] of eskiAlanlar) { if (!sayi(o.eski[ad], en, cok, tam)) throw new Error(`${yer}: eski.${ad} geçersiz`); eski[ad] = o.eski[ad] as number; }
   return { ...cikti, kayit: o.kayit, eski } as unknown as T;
 }
-// Sınırlar gerçek veriden (613 canavar kaydı: adet ≤ 7, doğma ≥ 5 sn, alan 0-34, koordinat 31-1959): harita koordinatı 0-4096; alan 0 = sabit noktada doğma (patronlar); düzenleyici ayrıca haritanın kendi genişliğine kısar.
-const KOORD_EN = 0, KOORD_COK = 4096;
-const NPC_ALANLARI: [string, number, number, boolean][] = [['sid', 0, 1e6, true], ['x', KOORD_EN, KOORD_COK, false], ['z', KOORD_EN, KOORD_COK, false], ['yon', 0, 360, false]];
-const CANAVAR_ALANLARI: [string, number, number, boolean][] = [['sid', 0, 1e6, true], ['x', KOORD_EN, KOORD_COK, false], ['z', KOORD_EN, KOORD_COK, false], ['alan', 0, 200, false], ['adet', 1, 100, true], ['dogus', 1, 1e7, false]];
+// Sınırlar (müdür kararı + gerçek veri): x,z haritanın içinde (0..genişlik); yön 0-359; alan 1-200; adet 1-100; doğma 5-86400 sn. İSTİSNA: gerçek haritalarda alan 0 olan patron bölgeleri var (sabit noktada doğma);
+// alan 0 yalnız mevcut kaydın alanı 0'dan DEĞİŞTİRİLMEDEN kalıyorsa kabul edilir (başka bölgeye alan 0 verilemez).
+/** Harita genişliği (m): arazi.json'daki boyut ve birimden; Arazi sınıfıyla aynı formül. */
+export const haritaGenisligi = (arazi: { boyut: number; birim: number }): number => (arazi.boyut - 1) * arazi.birim;
+const npcAlanlari = (g: number): Alanlar => [['sid', 0, 1e6, true], ['x', 0, g, false], ['z', 0, g, false], ['yon', 0, 359, false]];
+const canavarAlanlari = (g: number, alanEn: number): Alanlar => [['sid', 0, 1e6, true], ['x', 0, g, false], ['z', 0, g, false], ['alan', alanEn, 200, false], ['adet', 1, 100, true], ['dogus', 5, 86400, false]];
 
 /** Dosyayı denetler ve YALNIZ bilinen alanlarla temizlenmiş hâlini döndürür; geçersizse nedenini söyleyen bir Error fırlatır. */
-export function duzenlemeDenetle(x: unknown, harita: string): HaritaDuzenlemesi {
+export function duzenlemeDenetle(x: unknown, harita: string, genislik = 4096): HaritaDuzenlemesi {
   if (!nesneMi(x)) throw new Error('dosya bir nesne değil');
   if (x.surum !== 1) throw new Error(`desteklenmeyen sürüm: ${String(x.surum)}`);
   if (x.harita !== harita) throw new Error(`dosya başka bir harita için (${String(x.harita)})`);
@@ -82,8 +85,11 @@ export function duzenlemeDenetle(x: unknown, harita: string): HaritaDuzenlemesi 
   });
   if (x.npc !== undefined && !Array.isArray(x.npc)) throw new Error('npc bir dizi olmalı');
   if (x.canavar !== undefined && !Array.isArray(x.canavar)) throw new Error('canavar bir dizi olmalı');
-  const npc = ((x.npc as unknown[] | undefined) ?? []).map((e, i) => kayitDenetle<NpcDuzenlemesi>(e, `npc[${i}]`, ['ekle', 'tasi', 'sil'], NPC_ALANLARI));
-  const canavar = ((x.canavar as unknown[] | undefined) ?? []).map((e, i) => kayitDenetle<CanavarDuzenlemesi>(e, `canavar[${i}]`, ['ekle', 'degistir', 'sil'], CANAVAR_ALANLARI));
+  const npc = ((x.npc as unknown[] | undefined) ?? []).map((e, i) => kayitDenetle<NpcDuzenlemesi>(e, `npc[${i}]`, ['ekle', 'tasi', 'sil'], npcAlanlari(genislik)));
+  const canavar = ((x.canavar as unknown[] | undefined) ?? []).map((e, i) => {
+    const sifirAlan = nesneMi(e) && e.islem !== 'ekle' && e.alan === 0 && nesneMi(e.eski) && e.eski.alan === 0;
+    return kayitDenetle<CanavarDuzenlemesi>(e, `canavar[${i}]`, ['ekle', 'degistir', 'sil'], canavarAlanlari(genislik, sifirAlan ? 0 : 1), canavarAlanlari(genislik, 0));
+  });
   if (x.kokSayisi !== undefined && !(Number.isInteger(x.kokSayisi) && (x.kokSayisi as number) >= 0)) throw new Error('kokSayisi geçersiz');
   if (x.kokOzeti !== undefined && !(typeof x.kokOzeti === 'string' && /^[0-9a-f]{8}$/.test(x.kokOzeti))) throw new Error('kokOzeti geçersiz');
   return {

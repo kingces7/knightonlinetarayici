@@ -265,7 +265,8 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       let x = k ? yuvarla(k[0]) : b.x, z = k ? yuvarla(k[2]) : b.z, alan = b.alan;
       if (r) { x = yuvarla((r.x1 + r.x2) / 2); z = yuvarla((r.z1 + r.z2) / 2); alan = Math.max(Math.abs(r.x2 - r.x1), Math.abs(r.z2 - r.z1)) / 2; } // sunucu bölgesi kare: büyük kenar alınır
       sonra = { x, z, alan: yuvarla(alan), adet: r ? yuvarla(r.adet) : b.adet, dogus: r ? yuvarla(r.dogma) : b.dogus, silindi: false };
-      if (!(sonra.alan >= SINIR.alan[0] && sonra.alan <= SINIR.alan[1] && sonra.adet >= SINIR.adet[0] && sonra.adet <= SINIR.adet[1] && sonra.dogus >= SINIR.dogus[0])) { this.hata(`Bölge geçersiz: alan ${SINIR.alan[0]}-${SINIR.alan[1]} (0 = sabit nokta), adet ${SINIR.adet[0]}-${SINIR.adet[1]}, doğma en az ${SINIR.dogus[0]} sn olmalı.`); this.yay('degisti'); return; }
+      const alanTamam = (sonra.alan >= SINIR.alan[0] && sonra.alan <= SINIR.alan[1]) || (sonra.alan === 0 && o.eski?.alan === 0); // alan 0: yalnız mevcut sabit noktalı (patron) bölge değişmeden kalırsa
+      if (!(alanTamam && sonra.adet >= SINIR.adet[0] && sonra.adet <= SINIR.adet[1] && sonra.dogus >= SINIR.dogus[0] && sonra.dogus <= SINIR.dogus[1])) { this.hata(`Bölge geçersiz: alan ${SINIR.alan[0]}-${SINIR.alan[1]}, adet ${SINIR.adet[0]}-${SINIR.adet[1]}, doğma ${SINIR.dogus[0]}-${SINIR.dogus[1]} sn olmalı.`); this.yay('degisti'); return; }
       if (this.yerlesim.disardaMi(sonra.x, sonra.z)) { this.hata(`Konum harita dışında: x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı.`); this.yay('degisti'); return; }
     }
     if (![...Object.values(sonra)].every((v) => typeof v === 'boolean' || Number.isFinite(v))) { this.hata('Geçersiz sayı.'); this.yay('degisti'); return; }
@@ -424,8 +425,9 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
         this.nesneKomutu(this.seciliId, this.suruklemeOncesi, this.durumOku(this.seciliId)); this.suruklemeOncesi = null;
       } else if (this.seciliOge && this.suruklemeOgeOncesi) {
         const o = this.seciliOge, once = this.suruklemeOgeOncesi; this.suruklemeOgeOncesi = null;
-        const sonra = this.yerlesim.gruptan(o, true);
-        this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra); // zemine oturur, tam sayıya yuvarlanır, grup ölçeği sıfırlanır
+        const ham = this.yerlesim.gruptan(o, false), sonra = this.yerlesim.gruptan(o, true);
+        this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra); // zemine oturur, tam sayıya yuvarlanır, harita kenarına kenetlenir, grup ölçeği sıfırlanır
+        if (this.yerlesim.disardaMi(ham.x, ham.z)) this.hata(`Harita sınırı aşıldı: konum kenara kenetlendi (x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı).`);
       }
     });
     dom.addEventListener('pointerdown', (e) => { this.tikla = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; });
