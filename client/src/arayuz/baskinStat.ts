@@ -1,5 +1,5 @@
 // Karakterin baskın olduğu yetenek grubu (stat) pastel okyanus mavisiyle boyanır: karakter yaratma ekranında ve oyun içi karakter (stat) penceresinde.
-// Baskın stat, sınıfın başlangıç değerlerindeki (NewChrValue) en yüksek statlardır: Warrior STR + STA, Rogue DEX, Mage INT + Magic Power (sunucuda cha), Priest INT.
+// Baskın stat, sınıfın başlangıç değerlerindeki (NewChrValue) en yüksek statlardır: Warrior STR + STA, Rogue DEX, Mage INT + Magic Power (sunucuda cha), Priest HP (sta) + INT.
 export type Stat = 'str' | 'sta' | 'dex' | 'int' | 'cha';
 
 /** Pastel, göz yormayan okyanus mavisi. */
@@ -11,7 +11,7 @@ export function baskinStatlar(meslek: number): Stat[] {
     case 1: return ['str', 'sta'];
     case 2: return ['dex'];
     case 3: return ['int', 'cha']; // Mage: Intelligence + Magic Power
-    case 4: return ['int'];
+    case 4: return ['sta', 'int']; // Priest: Health (HP) + Intelligence (kullanıcı kararı)
     default: return ['str'];
   }
 }

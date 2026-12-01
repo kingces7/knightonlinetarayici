@@ -1157,7 +1157,7 @@ export class OyunArayuzu {
           const onceki = Number(bek.dataset.toplam ?? 0), sonKalan = Number(bek.dataset.kalan ?? 0);
           const toplam = kalan > sonKalan + 0.3 || !onceki ? kalan : onceki; bek.dataset.toplam = String(toplam); bek.dataset.kalan = String(kalan);
           const aci = Math.max(0, Math.min(1, 1 - kalan / toplam)) * 360;
-          bek.style.background = `conic-gradient(from 0deg, rgba(0,0,0,0) 0deg ${aci}deg, rgba(0,0,0,0.62) ${aci}deg 360deg)`;
+          bek.style.background = `conic-gradient(from 0deg, rgba(0,0,0,0) 0deg ${aci}deg, rgba(222,120,120,0.55) ${aci}deg 360deg)`; // pastel kırmızı (kullanıcı isteği)
         } else { bek.dataset.toplam = '0'; bek.dataset.kalan = '0'; }
       }
     }

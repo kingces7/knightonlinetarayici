@@ -26,6 +26,8 @@ değiştirilmeden kullanılacak.
 - **Oyun içeriği İngilizce.** Eşya, harita, NPC, skill adları orijinal İngilizce halleriyle kalır
   (ör. "Raptor", "Iron Bow", "Moradon", "Luferson"); çevrilmez. Client `_us` tablolarını kullanır,
   `_tk`/`_tr` tabloları kullanılmaz. Arayüzdeki konuşma dili (kullanıcıyla iletişim) Türkçe kalır.
+  **Bizim eklediğimiz yeni oyun içi metinler Türkçe olur** (açıklama, ipucu, mesaj, yama notu); kullanıcı özellikle
+  İngilizce istemedikçe hiçbir şey İngilizce yazılmaz (kullanıcı kararı, 2026-11-30). Orijinal adlar yine çevrilmez.
 - **Tablolar CSV olarak düzenlenir** (VS Code + "Edit CSV" eklentisi; bilgisayarda Excel yok).
 - **Yapılacaklar listesi: `docs/YAPILACAKLAR.md`.** "Sonra bakılacak" her konu, açık soru ve
   kullanıcı kararı bekleyen iş buraya eklenir; biten iş `[x]` yapılır.

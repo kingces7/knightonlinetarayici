@@ -614,12 +614,15 @@ async function basla(): Promise<void> {
    * Sunucu modunda eşya taşıma/giyme/çıkarma: yerel kurallarla hemen uygulanır (akıcı), istek sunucuya gider; sunucu reddederse (0x1F "01 00") önceki hal geri yüklenir.
    * Cevaplar sırayla geldiği için bekleyen istekler kuyrukta tutulur.
    */
-  const tasimaBekleyen: { env: (EsyaTanimi | null)[]; ekp: (EsyaTanimi | null)[]; mesaj?: string }[] = [];
+  const tasimaBekleyen: { env: (EsyaTanimi | null)[]; ekp: (EsyaTanimi | null)[]; mesaj?: string; geri?: () => void }[] = [];
+  /** `eliHazirla` öbür eldeki eşyayı sunucuda gerçekten çıkarır; asıl giyme reddedilirse (ya da yerelde yapılamazsa) o eşya geri giydirilir. */
+  let hazirlikGeri: (() => void) | null = null;
   const sunucuTasi = (k: YuvaKonumu, h: YuvaKonumu, mesaj?: string): boolean => {
-    const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) return false;
+    const geri = hazirlikGeri; hazirlikGeri = null;
+    const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) { geri?.(); return false; }
     const once = { env: oyuncu.envanter.map((x) => (x ? { ...x } : null)), ekp: oyuncu.ekipman.map((x) => (x ? { ...x } : null)) };
-    if (!oyuncu.esyaTasi(k, h)) return false;
-    tasimaBekleyen.push({ ...once, mesaj });
+    if (!oyuncu.esyaTasi(k, h)) { geri?.(); return false; }
+    tasimaBekleyen.push({ ...once, mesaj, geri: geri ?? undefined });
     const yon = k.tur === 'c' ? (h.tur === 'c' ? ESYA_YONU.CANTADAN_CANTAYA : ESYA_YONU.CANTADAN_YUVAYA) : (h.tur === 'c' ? ESYA_YONU.YUVADAN_CANTAYA : ESYA_YONU.YUVADAN_YUVAYA);
     sunucuOturumu?.gonder(WIZ.ESYA_TASI, esyaTasimaIstegi(yon, e.sunucuNo ?? e.no, k.i, h.i));
     return true;
@@ -628,7 +631,7 @@ async function basla(): Promise<void> {
     const once = tasimaBekleyen.shift();
     if (!c.basarili) {
       if (once) { oyuncu.envanter.splice(0, oyuncu.envanter.length, ...once.env); oyuncu.ekipman.splice(0, oyuncu.ekipman.length, ...once.ekp); tasimaBekleyen.length = 0; }
-      hud.mesaj('You cannot move the item there.', 'sistem'); envanterYenile(); return;
+      hud.mesaj('You cannot move the item there.', 'sistem'); envanterYenile(); once?.geri?.(); return;
     }
     if (once?.mesaj) hud.mesaj(once.mesaj, 'sistem');
     if (c.azamiCan) oyuncu.enCok = c.azamiCan; if (c.azamiMana) oyuncu.enCokMana = c.azamiMana;
@@ -695,6 +698,7 @@ async function basla(): Promise<void> {
     const e = esyaDegeriUygula(esya), taban = oyuncu.sinif % 100;
     const MESLEK: Record<number, number[]> = { 1: [1, 5, 6], 2: [2, 7, 8], 3: [3, 9, 10], 4: [4, 11, 12], 5: [5, 6], 6: [6], 7: [7, 8], 8: [8], 9: [9, 10], 10: [10], 11: [11, 12], 12: [12] };
     const ADLAR = ['Warrior', 'Rogue', 'Mage', 'Priest'];
+    if (e.sinif && e.sinif >= 13 && e.sinif <= 15) return `${e.ad} eşyasını giyemezsin: bu eşya başka bir sınıfa ait.`; // sunucu 13-15'i yalnız Kurian sınıflarına verir
     if (e.sinif && e.sinif <= 12 && !(MESLEK[e.sinif] ?? [e.sinif]).includes(taban)) return `You cannot equip ${e.ad}: it can only be used by the ${ADLAR[(e.sinif <= 4 ? e.sinif : [1, 1, 2, 2, 3, 3, 4, 4][e.sinif - 5]) - 1] ?? 'matching'} class.`;
     if (e.gerekSeviye && oyuncu.seviye < e.gerekSeviye) return `You cannot equip ${e.ad}: you need level ${e.gerekSeviye}.`;
     const s = oyuncu.stat, gerek: [number | undefined, number, string][] = [[e.gerekGuc, s.str, 'Strength'], [e.gerekSta, s.sta, 'Health'], [e.gerekCev, s.dex, 'Dexterity'], [e.gerekZeka, s.int, 'Intelligence'], [e.gerekBuyu, s.cha, 'Magic Power']];
@@ -706,7 +710,12 @@ async function basla(): Promise<void> {
     if ((p !== 6 && p !== 8) || !oyuncu.elCakismasi(e, p)) return true;
     const diger = p === 6 ? 8 : 6, o = oyuncu.ekipman[diger]; if (!o) return true;
     const f = oyuncu.envanter.indexOf(null); if (f < 0) { hud.mesaj('Your inventory is full.', 'sistem'); return false; }
-    if (sunucuOturumu) return sunucuTasi({ tur: 'e', i: diger }, { tur: 'c', i: f }, `You unequipped ${o.ad}.`);
+    if (sunucuOturumu) {
+      hazirlikGeri = null;
+      if (!sunucuTasi({ tur: 'e', i: diger }, { tur: 'c', i: f }, `You unequipped ${o.ad}.`)) return false;
+      hazirlikGeri = () => { sunucuTasi({ tur: 'c', i: f }, { tur: 'e', i: diger }); envanterYenile(); };
+      return true;
+    }
     if (!oyuncu.esyaTasi({ tur: 'e', i: diger }, { tur: 'c', i: f })) return false;
     hud.mesaj(`You unequipped ${o.ad}.`, 'sistem'); return true;
   };

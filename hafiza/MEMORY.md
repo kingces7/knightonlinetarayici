@@ -1,3 +1,5 @@
 - [Tam yetki](feedback_tam_yetki.md) — işleri kendin yap, kullanıcıya komut çalıştırtma
 - [Bilgi deposu](project_bilgi_deposu.md) — Windows yeniden kuruldu; kalıcı bilgi docs/bilgi/ ve docs/kurulum.md'de
 - [Hafıza GitHub'da](feedback_hafiza_github.md) — hafiza/ depoda, herkese açık; şifre/kişisel bilgi yazma
+- [Ajan pencereleri](feedback_ajan_pencereleri.md) — ekip işleri kendi pencerelerine SendMessage ile, arka plan alt ajanı değil
+- [Oyun içi Türkçe](feedback_oyun_ici_turkce.md) — bizim eklediğimiz yeni oyun metinleri Türkçe; orijinal adlar çevrilmez
