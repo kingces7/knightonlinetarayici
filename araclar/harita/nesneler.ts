@@ -18,6 +18,23 @@ export const EK_NESNELER: Record<string, EkNesne[]> = {
 
 export interface NesneRaporu { animli: number; nesne: number; atlanan: number; model: number; eksikModel: number; doku: number; sifreliDoku: number; boyut: number }
 
+/** Haritanın kullanılabilir nesneleri (düzenleyici için). */
+export type NesneKutuphanesi = { ad: string; kimlik: string | number }[]
+
+export function nesneKutuphanesiniCikart(od: OyunDosyalari, harita: string): NesneKutuphanesi {
+  const opd = opdOku(od.oku(`Zones/${harita}.opd`));
+  const ekNesneBaslangic = opd.nesneler.length;
+  for (const ek of EK_NESNELER[harita] ?? []) {
+    const kaynak = opd.nesneler.find((n) => n.ad === ek.ornek);
+    if (!kaynak) continue;
+    opd.nesneler.push({ ...structuredClone(kaynak), konum: ek.konum, donus: ek.donus, olcek: ek.olcek });
+  }
+  return opd.nesneler.map((n, i) => ({
+    ad: n.ad,
+    kimlik: i < ekNesneBaslangic ? i : `ek_${i - ekNesneBaslangic}`,
+  }));
+}
+
 /** Animasyonlu dokular (ateş, duman, ışınlanma işareti…): parçada birden çok doku ve fps varsa kareler `anim/<ad>.png` olarak ayrıca yazılır, düğüme `extras.anim` eklenir. */
 export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Buffer; rapor: NesneRaporu; kareler: Map<string, Buffer> } {
   const kareler = new Map<string, Buffer>();
@@ -52,12 +69,14 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
     return sonuc;
   };
 
+  const ekNesneBaslangic = opd.nesneler.length;
   for (const ek of EK_NESNELER[harita] ?? []) {
     const kaynak = opd.nesneler.find((n) => n.ad === ek.ornek);
     if (!kaynak) continue;
     opd.nesneler.push({ ...structuredClone(kaynak), konum: ek.konum, donus: ek.donus, olcek: ek.olcek });
   }
-  for (const n of opd.nesneler) {
+  for (let nisne = 0; nisne < opd.nesneler.length; nisne++) {
+    const n = opd.nesneler[nisne];
     const cocuklar: number[] = [];
     for (const p of n.parcalar) {
       // Gerçek animasyon: birden çok FARKLI doku + fps. Aynı dosya tekrarlanıyorsa (ör. köprü gövdesi obj_mora_bri_bd: iki kez obj_mora_bri_wint.dxt)
@@ -77,7 +96,10 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
       }
       cocuklar.push(g.dugum({ mesh: mi, konum: p.pivot, ekstra }));
     }
-    if (cocuklar.length) g.dugum({ ad: n.ad, konum: n.konum, donus: n.donus, olcek: n.olcek, cocuklar }, true);
+    if (cocuklar.length) {
+      const kimlik = nisne < ekNesneBaslangic ? nisne : `ek_${nisne - ekNesneBaslangic}`;
+      g.dugum({ ad: n.ad, konum: n.konum, donus: n.donus, olcek: n.olcek, cocuklar, ekstra: { id: kimlik } }, true);
+    }
   }
   const glb = g.glb();
   return {

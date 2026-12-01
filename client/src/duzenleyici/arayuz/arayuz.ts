@@ -1,0 +1,238 @@
+// Düzenleyici arayüzü (ross): araç çubuğu, sol liste paneli (nesne kütüphanesi / NPC / canavar), sağ özellik paneli, kısayol yardımı.
+// Çekirdeğe yalnız `DuzenleyiciCekirdegi` (sozlesme.ts) üzerinden bağlanır. Bütün metinler Türkçe; orijinal ad/nesne adları çevrilmez.
+import '../stil.css';
+import type { Arac, CanavarBolgesi, DuzenleyiciCekirdegi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi, Vec3 } from './sozlesme';
+
+const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string }[] = [
+  { arac: 'sec', ad: 'Seç', tus: 'Q', kod: 'KeyQ' }, { arac: 'tasi', ad: 'Taşı', tus: 'W', kod: 'KeyW' },
+  { arac: 'dondur', ad: 'Döndür', tus: 'E', kod: 'KeyE' }, { arac: 'olcekle', ad: 'Ölçekle', tus: 'R', kod: 'KeyR' },
+];
+const KISAYOLLAR: [string, string][] = [
+  ['Q / W / E / R', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
+  ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'],
+  ['Sağ tuş basılıyken', 'Kamera uçuşu (W A S D Q E, Shift hızlı); araç kısayolları çalışmaz'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
+];
+const LISTE_SINIRI = 200;
+const BOLGE_ALANLARI: [keyof CanavarBolgesi, string][] = [['x1', 'X1'], ['z1', 'Z1'], ['x2', 'X2'], ['z2', 'Z2'], ['adet', 'Adet'], ['dogma', 'Doğma (sn)']];
+const BOLGE_VARSAYILAN: CanavarBolgesi = { x1: 0, z1: 0, x2: 0, z2: 0, adet: 1, dogma: 30 };
+
+function h<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif = '', metin = '', ozellik: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] {
+  const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin) e.textContent = metin; Object.assign(e, ozellik); return e;
+}
+/** Bölge alanı geçerli mi: sayı; adet ≥ 1 tam sayı; doğma ≥ 0. */
+function bolgeAlaniGecerli(alan: keyof CanavarBolgesi, n: number): boolean {
+  return Number.isFinite(n) && (alan === 'adet' ? Number.isInteger(n) && n >= 1 : alan === 'dogma' ? n >= 0 : true);
+}
+
+/** `kok` içine arayüzü kurar; dönen işlev arayüzü söker. */
+export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void {
+  const abonelik: (() => void)[] = [];
+  const kapsayici = h('div', 'dz'); kok.appendChild(kapsayici);
+
+  // ---- Araç çubuğu ----
+  const cubuk = h('div', 'dz-cubuk'); kapsayici.appendChild(cubuk);
+  const dugme = (metin: string, ipucu: string, tikla: () => void) => { const d = h('button', 'dz-dugme', metin, { title: ipucu, type: 'button' }); d.onclick = tikla; cubuk.appendChild(d); return d; };
+  const ayrac = () => cubuk.appendChild(h('span', 'dz-ayrac'));
+  const aracDugmeleri = ARACLAR.map((a) => ({ a, d: dugme(a.ad, `${a.ad} (${a.tus})`, () => c.aracSec(a.arac)) }));
+  ayrac();
+  const silD = dugme('Sil', 'Seçili öğeyi sil / kaldır (Delete)', () => c.sil());
+  ayrac();
+  const geriD = dugme('Geri al', 'Geri al (Ctrl+Z)', () => c.geriAl());
+  const yineleD = dugme('Yinele', 'Yinele (Ctrl+Y)', () => c.yinele());
+  ayrac();
+  const kaydetD = dugme('Kaydet', 'Kaydet (Ctrl+S)', () => kaydet());
+  cubuk.appendChild(h('span', 'dz-bosluk'));
+  const durum = h('span', 'dz-durum'); cubuk.appendChild(durum);
+  dugme('? Kısayollar', 'Kısayol yardımı (F1)', () => yardim.classList.toggle('acik'));
+
+  // ---- Sol panel: kütüphane / NPC / canavar ----
+  const sol = h('div', 'dz-panel dz-sol'); kapsayici.appendChild(sol);
+  const sekmeler = h('div', 'dz-sekmeler'); sol.appendChild(sekmeler);
+  const altSekmeler = h('div', 'dz-sekmeler dz-alt'); sol.appendChild(altSekmeler);
+  const arama = h('input', 'dz-arama', '', { type: 'search', placeholder: 'Ara…' }); sol.appendChild(arama);
+  const onizleme = h('div', 'dz-onizleme'); sol.appendChild(onizleme);
+  const liste = h('div', 'dz-liste'); sol.appendChild(liste);
+  const bolgeFormu = h('div', 'dz-bolge-formu'); sol.appendChild(bolgeFormu);
+  const eylemD = h('button', 'dz-dugme dz-ekle', '', { type: 'button' }); sol.appendChild(eylemD);
+  const sayac = h('div', 'dz-sayac'); sol.appendChild(sayac);
+
+  type Sekme = 'kutuphane' | 'npc' | 'canavar';
+  type Gorunum = 'tur' | 'harita';
+  let sekme: Sekme = 'kutuphane', gorunum: Gorunum = 'tur', secilenId = '';
+  const SEKMELER: [Sekme, string][] = [['kutuphane', 'Nesneler'], ['npc', 'NPC'], ['canavar', 'Canavar']];
+  const sekmeD = SEKMELER.map(([s, ad]) => { const d = h('button', 'dz-sekme', ad, { type: 'button' }); d.onclick = () => { sekme = s; gorunum = 'tur'; secilenId = ''; arama.value = ''; listeyiCiz(); }; sekmeler.appendChild(d); return { s, d }; });
+  const altD = ([['tur', 'Türler'], ['harita', 'Haritadakiler']] as [Gorunum, string][]).map(([g, ad]) => { const d = h('button', 'dz-sekme', ad, { type: 'button' }); d.onclick = () => { gorunum = g; secilenId = ''; arama.value = ''; listeyiCiz(); }; altSekmeler.appendChild(d); return { g, d }; });
+
+  /** Tür listesinde mi (yeni koymak için seçim), yoksa haritadaki öğelerde mi? Nesneler sekmesi hep tür listesi. */
+  const turMu = () => sekme === 'kutuphane' || gorunum === 'tur';
+  const turSatiri = (t: TurOgesi): ListeOgesi => ({ id: String(t.sid), ad: t.ad, ayrinti: t.seviye !== undefined ? `sid ${t.sid} · Sv ${t.seviye}` : `sid ${t.sid}` });
+  const kayitlar = (): ListeOgesi[] => sekme === 'kutuphane' ? c.kutuphane().map((k) => ({ id: k.ornek, ad: k.ad ?? k.ornek }))
+    : sekme === 'npc' ? (gorunum === 'tur' ? c.npcTurleri().map(turSatiri) : c.npcler())
+    : (gorunum === 'tur' ? c.canavarTurleri().map(turSatiri) : c.canavarlar());
+  const eylemYazisi = () => sekme === 'kutuphane' ? 'Haritaya ekle' : turMu() ? (sekme === 'npc' ? 'Haritaya koy' : 'Bölge ekle') : 'Seçiliyi kaldır';
+
+  function listeyiCiz(): void {
+    sekmeD.forEach(({ s, d }) => d.classList.toggle('secili', s === sekme));
+    altD.forEach(({ g, d }) => d.classList.toggle('secili', g === gorunum));
+    altSekmeler.style.display = sekme === 'kutuphane' ? 'none' : '';
+    const q = arama.value.trim().toLowerCase();
+    const hepsi = kayitlar().filter((k) => !q || k.ad.toLowerCase().includes(q) || (k.ayrinti ?? '').toLowerCase().includes(q));
+    liste.replaceChildren();
+    for (const k of hepsi.slice(0, LISTE_SINIRI)) {
+      const sat = h('div', 'dz-satir'); sat.dataset.id = k.id;
+      sat.append(h('span', 'dz-satir-ad', k.ad), ...(k.ayrinti ? [h('span', 'dz-satir-ayrinti', k.ayrinti)] : []));
+      sat.onclick = () => { if (turMu()) { secilenId = k.id; onizlemeyiCiz(); isaretle(); } else c.sec(sekme as OgeTuru, k.id); };
+      if (sekme === 'kutuphane') sat.ondblclick = () => c.ekle(k.id); else if (sekme === 'npc' && gorunum === 'tur') sat.ondblclick = () => c.npcKoy(Number(k.id));
+      liste.appendChild(sat);
+    }
+    sayac.textContent = hepsi.length === 0 ? 'Sonuç yok' : hepsi.length > LISTE_SINIRI ? `İlk ${LISTE_SINIRI} / ${hepsi.length} sonuç gösteriliyor; aramayı daralt` : `${hepsi.length} sonuç`;
+    onizleme.style.display = sekme === 'kutuphane' ? '' : 'none';
+    bolgeFormu.style.display = sekme === 'canavar' && gorunum === 'tur' ? '' : 'none';
+    eylemD.textContent = eylemYazisi();
+    onizlemeyiCiz(); isaretle();
+  }
+  function isaretle(): void {
+    const aktif = turMu() ? secilenId : c.secili?.tur === sekme ? c.secili.id : '';
+    for (const s of Array.from(liste.children) as HTMLElement[]) s.classList.toggle('secili', s.dataset.id === aktif && aktif !== '');
+    eylemD.disabled = turMu() ? !secilenId || (sekme === 'canavar' && !bolgeFormundanOku()) : c.secili?.tur !== sekme;
+  }
+  function onizlemeyiCiz(): void {
+    onizleme.replaceChildren();
+    if (!secilenId) { onizleme.appendChild(h('span', 'dz-onizleme-bos', 'Önizleme için listeden bir nesne seç')); return; }
+    const url = c.onizlemeUrl?.(secilenId);
+    onizleme.appendChild(url ? h('img', '', '', { src: url, alt: secilenId }) : h('span', 'dz-onizleme-bos', 'Önizleme yok'));
+    onizleme.appendChild(h('div', 'dz-onizleme-ad', secilenId));
+  }
+
+  // Yeni canavar bölgesi formu (Canavar > Türler)
+  const bolgeKutulari = new Map<keyof CanavarBolgesi, HTMLInputElement>();
+  const bolgeIzgara = h('div', 'dz-bolge-izgara'); bolgeFormu.appendChild(bolgeIzgara);
+  for (const [alan, ad] of BOLGE_ALANLARI) {
+    const et = h('label', 'dz-eksen'); et.appendChild(h('span', '', ad));
+    const k = h('input', '', '', { type: 'number', step: alan === 'adet' ? '1' : alan === 'dogma' ? '5' : '1', value: String(BOLGE_VARSAYILAN[alan]) }); k.oninput = isaretle;
+    et.appendChild(k); bolgeIzgara.appendChild(et); bolgeKutulari.set(alan, k);
+  }
+  const noktaD = h('button', 'dz-dugme', 'Bakılan noktayı kullan (20×20 m)', { type: 'button', title: 'Kameranın baktığı zemin noktasının çevresini bölge yapar' }); bolgeFormu.appendChild(noktaD);
+  noktaD.onclick = () => {
+    const n = c.bakilanNokta?.(); if (!n) { sayac.textContent = 'Bakılan nokta bulunamadı; koordinatları elle yaz'; return; }
+    const [x, z] = n; const d = { x1: x - 10, z1: z - 10, x2: x + 10, z2: z + 10 };
+    for (const [alan, v] of Object.entries(d)) bolgeKutulari.get(alan as keyof CanavarBolgesi)!.value = String(Math.round(v * 10) / 10);
+    isaretle();
+  };
+  /** Formdaki değerler geçerliyse bölge, değilse null (iki köşe farklı olmalı: alan sıfır olamaz). */
+  function bolgeFormundanOku(): CanavarBolgesi | null {
+    const b = { ...BOLGE_VARSAYILAN };
+    for (const [alan, k] of bolgeKutulari) { const n = k.valueAsNumber; if (!bolgeAlaniGecerli(alan, n)) return null; b[alan] = n; }
+    return b.x1 !== b.x2 && b.z1 !== b.z2 ? b : null;
+  }
+
+  arama.oninput = listeyiCiz;
+  eylemD.onclick = () => {
+    if (sekme === 'kutuphane') { if (secilenId) c.ekle(secilenId); }
+    else if (turMu()) { if (!secilenId) return; if (sekme === 'npc') c.npcKoy(Number(secilenId)); else { const b = bolgeFormundanOku(); if (b) c.canavarBolgeEkle(Number(secilenId), b); } }
+    else c.sil();
+  };
+
+  // ---- Sağ panel: özellikler ----
+  const sag = h('div', 'dz-panel dz-sag'); kapsayici.appendChild(sag);
+  sag.appendChild(h('div', 'dz-baslik', 'Özellikler'));
+  const ozetAd = h('div', 'dz-ozet'); sag.appendChild(ozetAd);
+  const alanlar = h('div', 'dz-alanlar'); sag.appendChild(alanlar);
+  type Grup = 'konum' | 'donus' | 'olcek';
+  const kutular = new Map<Grup, HTMLInputElement[]>();
+  const GRUPLAR: [Grup, string, string][] = [['konum', 'Konum (m)', '0.1'], ['donus', 'Dönüş (derece)', '1'], ['olcek', 'Ölçek', '0.05']];
+  const grupSatirlari = new Map<Grup, HTMLElement>();
+  for (const [g, baslik, adim] of GRUPLAR) {
+    const satir = h('div', 'dz-grup'); satir.appendChild(h('div', 'dz-grup-baslik', baslik));
+    const kutuSatiri = h('div', 'dz-xyz'); const dizi: HTMLInputElement[] = [];
+    (['X', 'Y', 'Z'] as const).forEach((eksen, i) => {
+      const etiket = h('label', 'dz-eksen'); etiket.appendChild(h('span', '', eksen));
+      const k = h('input', '', '', { type: 'number', step: adim }); k.onchange = () => {
+        const s = c.secili; if (!s || !Number.isFinite(k.valueAsNumber)) { degerleriDoldur(); return; }
+        const yeni = [...s[g]] as Vec3; yeni[i] = k.valueAsNumber; c.uygula({ [g]: yeni });
+      };
+      etiket.appendChild(k); kutuSatiri.appendChild(etiket); dizi.push(k);
+    });
+    satir.appendChild(kutuSatiri); alanlar.appendChild(satir); kutular.set(g, dizi); grupSatirlari.set(g, satir);
+  }
+  // Seçili canavar bölgesinin alanları
+  const bolgeGrubu = h('div', 'dz-grup'); bolgeGrubu.appendChild(h('div', 'dz-grup-baslik', 'Bölge'));
+  const bolgeSecili = new Map<keyof CanavarBolgesi, HTMLInputElement>(); const bolgeSecIzgara = h('div', 'dz-bolge-izgara'); bolgeGrubu.appendChild(bolgeSecIzgara);
+  for (const [alan, ad] of BOLGE_ALANLARI) {
+    const et = h('label', 'dz-eksen'); et.appendChild(h('span', '', ad));
+    const k = h('input', '', '', { type: 'number', step: alan === 'adet' ? '1' : alan === 'dogma' ? '5' : '1' });
+    k.onchange = () => { const s = c.secili; if (!s?.bolge || !bolgeAlaniGecerli(alan, k.valueAsNumber)) { degerleriDoldur(); return; } c.uygula({ bolge: { ...s.bolge, [alan]: k.valueAsNumber } }); };
+    et.appendChild(k); bolgeSecIzgara.appendChild(et); bolgeSecili.set(alan, k);
+  }
+  alanlar.appendChild(bolgeGrubu);
+  const bos = h('div', 'dz-bos', 'Hiçbir şey seçili değil. Haritada ya da listede bir öğeye tıkla.'); sag.appendChild(bos);
+
+  const TUR_AD: Record<OgeTuru, string> = { nesne: 'Nesne', npc: 'NPC', canavar: 'Canavar bölgesi' };
+  const yuvarla = (n: number) => String(Math.round(n * 1000) / 1000);
+  function degerleriDoldur(): void {
+    const s: SeciliOge | null = c.secili; if (!s) return;
+    for (const [g, dizi] of kutular) dizi.forEach((k, i) => { if (document.activeElement !== k && s[g]) k.value = yuvarla(s[g][i]); });
+    if (s.bolge) for (const [alan, k] of bolgeSecili) if (document.activeElement !== k) k.value = yuvarla(s.bolge[alan]);
+  }
+  function ozelligiCiz(): void {
+    const s = c.secili;
+    alanlar.style.display = s ? '' : 'none'; ozetAd.style.display = s ? '' : 'none'; bos.style.display = s ? 'none' : '';
+    if (s) {
+      ozetAd.replaceChildren(h('span', 'dz-tur', TUR_AD[s.tur]), h('span', 'dz-ozet-ad', s.ad));
+      // NPC'de yalnız yön (y dönüşü) anlamlı; canavar bölgesinde konum/dönüş/ölçek yerine bölge alanları var
+      const bolgeMi = s.tur === 'canavar';
+      grupSatirlari.get('konum')!.style.display = grupSatirlari.get('donus')!.style.display = bolgeMi ? 'none' : '';
+      grupSatirlari.get('olcek')!.style.display = s.tur === 'nesne' ? '' : 'none';
+      bolgeGrubu.style.display = bolgeMi ? '' : 'none';
+      kutular.get('donus')!.forEach((k, i) => { k.parentElement!.style.display = s.tur === 'npc' && i !== 1 ? 'none' : ''; });
+    }
+    degerleriDoldur(); isaretle();
+  }
+
+  // ---- Durum / düğme durumları ----
+  function durumuCiz(): void {
+    aracDugmeleri.forEach(({ a, d }) => d.classList.toggle('secili', c.arac === a.arac));
+    silD.disabled = !c.secili; geriD.disabled = !c.geriAlinabilir; yineleD.disabled = !c.yinelenebilir;
+    kaydetD.classList.toggle('kirli', c.kirli);
+    durum.classList.toggle('hata', hataMetni !== '');
+    durum.textContent = hataMetni || (c.kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı');
+  }
+  let hataMetni = '', hataZamani = 0;
+  const hataGoster = () => { hataMetni = c.sonHata ?? 'Bir hata oluştu'; durumuCiz(); window.clearTimeout(hataZamani); hataZamani = window.setTimeout(() => { hataMetni = ''; durumuCiz(); }, 6000); };
+  /** Kayıt başarısızsa çekirdek hem 'hata' yayınlar hem istisna fırlatır; mesaj zaten gösterildi. */
+  const kaydet = () => { c.kaydet().catch(() => undefined); };
+  /** Haritadakiler listesi öğe eklenince/silinince değişir; tür listeleri değişmez. */
+  const degisti = () => { degerleriDoldur(); durumuCiz(); if (!turMu()) listeyiCiz(); };
+
+  // ---- Kısayol yardımı ----
+  const yardim = h('div', 'dz-yardim'); kapsayici.appendChild(yardim);
+  const kutu = h('div', 'dz-yardim-kutu'); yardim.appendChild(kutu);
+  kutu.appendChild(h('div', 'dz-baslik', 'Kısayollar'));
+  for (const [tus, ac] of KISAYOLLAR) { const s = h('div', 'dz-kisayol'); s.append(h('kbd', '', tus), h('span', '', ac)); kutu.appendChild(s); }
+  const kapat = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); kapat.onclick = () => yardim.classList.remove('acik'); kutu.appendChild(kapat);
+  yardim.onclick = (e) => { if (e.target === yardim) yardim.classList.remove('acik'); };
+
+  // ---- Klavye ----
+  let sagTus = false; // sağ tuş basılıyken W/A/S/D/Q/E kamerayı uçurur; araç kısayolları çalışmaz
+  const fare = (e: MouseEvent) => { if (e.button === 2) sagTus = e.type === 'mousedown'; };
+  const odakKaybi = () => { sagTus = false; };
+  const tus = (e: KeyboardEvent) => {
+    if (sagTus) return;
+    const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && e.key !== 'Escape') return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); }
+    else if (ctrl || e.altKey) return;
+    else if (e.key === 'Delete') c.sil(); else if (e.key === 'F1') yardim.classList.toggle('acik');
+    else if (e.key === 'Escape') { if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
+    else { const a = ARACLAR.find((x) => x.kod === e.code); if (!a) return; c.aracSec(a.arac); }
+    e.preventDefault();
+  };
+  window.addEventListener('keydown', tus); window.addEventListener('mousedown', fare, true); window.addEventListener('mouseup', fare, true); window.addEventListener('blur', odakKaybi);
+
+  abonelik.push(c.ac('secimDegisti', ozelligiCiz), c.ac('degisti', degisti), c.ac('aracDegisti', durumuCiz), c.ac('kaydedildi', durumuCiz), c.ac('hata', hataGoster));
+  listeyiCiz(); ozelligiCiz(); durumuCiz();
+  return () => {
+    window.removeEventListener('keydown', tus); window.removeEventListener('mousedown', fare, true); window.removeEventListener('mouseup', fare, true); window.removeEventListener('blur', odakKaybi);
+    abonelik.forEach((f) => f()); kapsayici.remove();
+  };
+}

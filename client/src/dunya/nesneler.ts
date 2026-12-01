@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { duzenlemeUygula, ornekAdlariniYaz, type HaritaDuzenlemesi } from '../duzenleyici/duzenleme';
 
 /** Animasyonlu doku (ateş, duman, ışınlanma işareti…): motorun `doku listesi + fps` kuralı; kare = süre × fps. */
 export interface DokuAnimasyonu { fps: number; kareler: THREE.Texture[]; malzeme: THREE.MeshLambertMaterial }
@@ -15,8 +16,9 @@ export function nesneAnimasyonunuIlerlet(animlar: DokuAnimasyonu[], saniye: numb
   }
 }
 
-export async function nesneleriYukle(url: string, anizotropi = 8): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[] }> {
+export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: HaritaDuzenlemesi | null = null): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[] }> {
   const gltf = await new GLTFLoader().loadAsync(url);
+  if (duzenleme) { ornekAdlariniYaz(gltf); duzenlemeUygula(gltf.scene, duzenleme); } // harita düzenleyicisinin taşıdığı/sildiği/eklediği nesneler; parçalar birleştirilmeden ÖNCE
   gltf.scene.updateMatrixWorld(true);
   const gruplar = new Map<THREE.Material, THREE.BufferGeometry[]>();
   const klasor = url.slice(0, url.lastIndexOf('/'));

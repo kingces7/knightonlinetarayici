@@ -21,3 +21,7 @@ __pycache__/
 Thumbs.db
 .env
 dist-oyun/
+
+# Harita düzenleyici: yazma artıkları ve tek sürümlük yedek (düzenlemenin kendisi git'e girer)
+harita-duzenlemeleri/*.tmp
+harita-duzenlemeleri/*.bak

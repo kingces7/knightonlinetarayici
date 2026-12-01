@@ -1,0 +1,57 @@
+// Harita düzenleme uç noktası (yalnız Vite GELİŞTİRME sunucusunda; derlemede/oyuncu sürümünde yok):
+//   GET  /__duzenleme/<harita>  -> harita-duzenlemeleri/<harita>.json (dosya yoksa 204: tarayıcı konsolunda kırmızı 404 çıkmasın)
+//   POST /__duzenleme/<harita>  -> aynı dosyayı yazar; eski dosya önce <ad>.json.bak olur (tek sürüm)
+// Güvenlik: harita adı yalnız [a-z0-9_]+ ve donusturulmus/web/harita/<ad> klasörü var olmalı (yoksa 400; bozuk % kodlama da 400); yalnız yerel adresten ve yerel Host
+// başlığıyla; POST yalnız application/json ve (varsa) yerel bir Origin ile (başka sitelerden tarayıcı üzerinden yazılamaz); gövde en çok 5 MB;
+// gövde istemciyle AYNI denetimden (duzenlemeDenetle) geçer: istemcinin reddedeceği dosya diske yazılmaz (400 + neden).
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Plugin } from 'vite';
+import { duzenlemeDenetle } from './src/duzenleyici/duzenlemeDenetle';
+
+const AZAMI_BAYT = 5 * 1024 * 1024;
+const YEREL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const YEREL_ADLAR = ['localhost', '127.0.0.1', '[::1]'];
+
+export function duzenlemeUcNoktasi(kok: string): Plugin {
+  const haritalar = path.join(kok, 'donusturulmus', 'web', 'harita');
+  const duzenlemeler = path.join(kok, 'harita-duzenlemeleri');
+  return {
+    name: 'ke-duzenleme',
+    apply: 'serve',
+    configureServer(sunucu) {
+      sunucu.middlewares.use('/__duzenleme', (istek, yanit) => {
+        const bitir = (kod: number, govde: string, tur = 'text/plain; charset=utf-8') => { yanit.statusCode = kod; yanit.setHeader('Content-Type', tur); yanit.end(govde); };
+        let ad: string;
+        try { ad = decodeURIComponent((istek.url ?? '/').split('?')[0].replace(/^\//, '')); } catch { return bitir(400, 'Geçersiz adres'); }
+        if (!YEREL.has(istek.socket.remoteAddress ?? '')) return bitir(403, 'Yalnız yerel adres');
+        try { if (!YEREL_ADLAR.includes(new URL('http://' + (istek.headers.host ?? '')).hostname)) return bitir(403, 'Yabancı Host'); } catch { return bitir(403, 'Geçersiz Host'); }
+        if (!/^[a-z0-9_]+$/.test(ad)) return bitir(400, 'Geçersiz harita adı');
+        const harita = path.join(haritalar, ad);
+        if (!fs.existsSync(harita) || !fs.statSync(harita).isDirectory()) return bitir(400, 'Bilinmeyen harita');
+        const dosya = path.join(duzenlemeler, `${ad}.json`);
+        if (istek.method === 'GET') {
+          if (!fs.existsSync(dosya)) return bitir(204, '');
+          return bitir(200, fs.readFileSync(dosya, 'utf8'), 'application/json');
+        }
+        if (istek.method !== 'POST') return bitir(405, 'Yalnız GET ve POST');
+        if (!(istek.headers['content-type'] ?? '').startsWith('application/json')) return bitir(415, 'application/json bekleniyor');
+        const kaynak = istek.headers.origin;
+        if (kaynak) { try { if (!YEREL_ADLAR.includes(new URL(kaynak).hostname)) return bitir(403, 'Yabancı kaynak'); } catch { return bitir(403, 'Geçersiz kaynak'); } }
+        const parcalar: Buffer[] = []; let toplam = 0, iptal = false;
+        istek.on('data', (p: Buffer) => { toplam += p.length; if (toplam > AZAMI_BAYT) { iptal = true; bitir(413, 'Çok büyük'); istek.destroy(); } else parcalar.push(p); });
+        istek.on('end', () => {
+          if (iptal) return;
+          let d;
+          try { d = duzenlemeDenetle(JSON.parse(Buffer.concat(parcalar).toString('utf8')), ad); } catch (e) { return bitir(400, `Geçersiz düzenleme: ${(e as Error).message}`); }
+          fs.mkdirSync(duzenlemeler, { recursive: true });
+          const gecici = `${dosya}.${process.pid}.tmp`;
+          fs.writeFileSync(gecici, JSON.stringify(d, null, 2), 'utf8');
+          if (fs.existsSync(dosya)) fs.copyFileSync(dosya, `${dosya}.bak`);
+          fs.renameSync(gecici, dosya);
+          bitir(200, JSON.stringify({ tamam: true }), 'application/json');
+        });
+      });
+    },
+  };
+}

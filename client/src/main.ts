@@ -3,6 +3,7 @@ import { davetGoster } from './arayuz/davetPenceresi';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
+import { duzenlemeYukle } from './duzenleyici/duzenleme';
 import { TakipKamerasi } from './dunya/kamera';
 import { animBilgisiYukle, pelerinBilgisiYukle, silahBilgisiYukle } from './dunya/karakter';
 import { Hud } from './arayuz/hud';
@@ -104,6 +105,7 @@ async function basla(): Promise<void> {
   gunes.position.set(40, 80, -30);
   sahne.add(gunes, gunes.target);
 
+  const duzenlemeSozu = duzenlemeYukle(HARITA); // harita düzenlemesi arazi/nesne indirmeleriyle paralel okunur (yoksa 204)
   durum('Loading terrain…');
   const arazi = await Arazi.yukle(`/harita/${HARITA}`);
   arazi.sisAyarla(SIS, 150, 600);
@@ -120,7 +122,7 @@ async function basla(): Promise<void> {
   // Portal seçim halkası: ince yeşil çember (birim yarıçap; yarıçapla ölçeklenir, kalınlık ≈ %5), canavar/NPC halkasından ayrı
   let dokuAnimlari: DokuAnimasyonu[] = [];
   let nesneKutulari: THREE.Box3[] = [];
-  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
   // Performans: arazi, su ve harita nesneleri hiç hareket etmez; matrisleri bir kez hesaplanır, kare başı sahne matris dolaşımına girmez
   for (const o of sahne.children) if (['arazi', 'su', 'nesneler'].includes(o.name)) { o.updateMatrixWorld(true); o.traverse((c) => { c.matrixAutoUpdate = false; }); o.matrixWorldAutoUpdate = false; }
   durum('Loading characters…');

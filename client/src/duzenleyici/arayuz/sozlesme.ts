@@ -1,0 +1,62 @@
+// TASLAK sözleşme (ross): arayüzün çekirdekten beklediği şey. bugger kendi arayüzünü bildirince bu dosya ona göre uyarlanır;
+// arayüz kodu çekirdeğe yalnız `DuzenleyiciCekirdegi` üzerinden bağlanır.
+export type OgeTuru = 'nesne' | 'npc' | 'canavar';
+export type Arac = 'sec' | 'tasi' | 'dondur' | 'olcekle';
+export type Vec3 = [number, number, number];
+export type CekirdekOlayi = 'secimDegisti' | 'degisti' | 'aracDegisti' | 'kaydedildi' | 'hata';
+
+/** Canavar doğma bölgesi: x1,z1 – x2,z2 dikdörtgeni (metre), `adet` canavar, `dogma` saniyede bir yeniden doğar. */
+export interface CanavarBolgesi { x1: number; z1: number; x2: number; z2: number; adet: number; dogma: number }
+
+export interface SeciliOge {
+  tur: OgeTuru;
+  id: string;
+  ad: string;
+  /** Canavar bölgesinde kullanılmaz (bölge alanları `bolge`de). */
+  konum: Vec3;
+  /** Euler açısı, derece (quaternion çevirisini çekirdek yapar). NPC için yalnız y (yön) anlamlı. */
+  donus: Vec3;
+  olcek: Vec3;
+  /** Yalnız `tur === 'canavar'`. */
+  bolge?: CanavarBolgesi;
+}
+export interface KutuphaneOgesi { ornek: string; ad?: string }
+export interface ListeOgesi { id: string; ad: string; ayrinti?: string }
+/** NPC / canavar TÜRÜ (veritabanındaki tanım): `sid` + orijinal ad (+ canavarda seviye). */
+export interface TurOgesi { sid: number; ad: string; seviye?: number }
+
+export interface DuzenleyiciCekirdegi {
+  readonly secili: SeciliOge | null;
+  readonly arac: Arac;
+  readonly kirli: boolean;
+  readonly geriAlinabilir: boolean;
+  readonly yinelenebilir: boolean;
+  /** Son hata iletisi (Türkçe); 'hata' olayı gelince gösterilir (geçersiz sayı, kayıt başarısız, henüz olmayan özellik). */
+  readonly sonHata?: string;
+  sec(tur: OgeTuru, id: string): void;
+  aracSec(arac: Arac): void;
+  uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;
+  /** Kütüphaneden haritaya yeni nesne ekler. */
+  ekle(ornek: string): void;
+  /** NPC türünü haritaya koyar: çekirdek bakılan noktaya koyar ya da "tıkla" yerleştirme kipine geçer (karar çekirdeğin). Yeni NPC seçili olur. */
+  npcKoy(sid: number): void;
+  /** Yeni canavar bölgesi ekler; yeni bölge seçili olur. */
+  canavarBolgeEkle(sid: number, bolge: CanavarBolgesi): void;
+  /** Kamera ortasında baktığı zemin noktası (x, z); yoksa null. Bölge formunu doldurmak için. */
+  bakilanNokta?(): [number, number] | null;
+  /** Seçili öğeyi kaldırır (nesne silinir, NPC/bölge kaldırılır). */
+  sil(): void;
+  kaydet(): Promise<void>;
+  geriAl(): void;
+  yinele(): void;
+  kutuphane(): KutuphaneOgesi[];
+  onizlemeUrl?(ornek: string): string | undefined;
+  /** Türler (yeni koymak için; veriyi fast sağlar). */
+  npcTurleri(): TurOgesi[];
+  canavarTurleri(): TurOgesi[];
+  /** Haritada şu an duran NPC'ler ve canavar bölgeleri. */
+  npcler(): ListeOgesi[];
+  canavarlar(): ListeOgesi[];
+  /** Olaya abone olur; dönen işlev aboneliği kaldırır. */
+  ac(olay: CekirdekOlayi, islev: () => void): () => void;
+}
