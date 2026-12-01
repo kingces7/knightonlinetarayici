@@ -19,10 +19,16 @@ Kullanıcı kararları (2026-12-01): ilk sürümde **nesne taşı/döndür/ölç
     "silindi": [813, 900],
     "eklendi": [{ "yeniId": "e1", "ornek": "obj_mora_fence", "konum": [x, y, z], "donus": [0, 0, 0, 1], "olcek": [1, 1, 1] }]
   },
-  "npc":     [{ "islem": "ekle|tasi|sil", "sid": 13001, "kayit": "<varsa K_NPCPOS1098 satır anahtarı>", "x": 283, "z": 438, "yon": 0 }],
-  "canavar": [{ "islem": "ekle|tasi|sil|degistir", "sid": 0, "kayit": "...", "x1": 0, "z1": 0, "x2": 0, "z2": 0, "adet": 1, "dogma": 30 }]
+  "npc":     [{ "islem": "ekle|tasi|sil", "kayit": 4, "eski": { "sid": 13001, "x": 283, "z": 438, "yon": 0 }, "sid": 13001, "x": 290, "z": 440, "yon": 90 }],
+  "canavar": [{ "islem": "ekle|degistir|sil", "kayit": 12, "eski": { "sid": 0, "x": 0, "z": 0, "alan": 0, "adet": 0, "dogus": 0 }, "sid": 0, "x": 0, "z": 0, "alan": 10, "adet": 5, "dogus": 30 }],
+  "kokSayisi": 2841, "kokOzeti": "..."
 }
 ```
+- NPC/canavar (2026-12-01, bugger + fast): `kayit` = haritanın `npc.json` / `canavar.json` dizisindeki sıra (yeni kayıtta yok); `eski` = kaydın düzenleme öncesi hali. Yüklemede `eski` haritadakiyle uyuşmazsa o işlem atlanır ve uyarı verilir. Koordinatlar tam sayı (veritabanı int), NPC `yon` derece.
+- Canavar bölgesi sunucuda **karedir** (NpcThread: merkez x,z ± `alan`); arayüz x1,z1,x2,z2 gösterir, büyük kenarı alıp kareye çevirir. `dogus` saniye.
+- `kokSayisi` + `kokOzeti`: glb sürüm bağı; uyuşmazsa nesne düzenlemeleri uygulanmaz (uyarı).
+- Denetim tek yerde: `client/src/duzenleyici/duzenlemeDenetle.ts` (uç nokta ve istemci aynı kodu kullanır).
+- Oyun (client) NPC/canavar işlemlerini kendisi uygulamaz: `araclar/harita/duzenleme-uygula.ts` veritabanına yazar, GameServer yeniden başlatılır, `npc.json`/`canavar.json` yeniden dışa aktarılır.
 - `id` = nesnenin `.opd` içindeki **sıra numarası** (kalıcı kimlik). Dönüştürücü her nesne düğümüne `extras.id` yazar; `EK_NESNELER` nesneleri ayrı kimlik alır. Kimlik, glb yeniden üretilse de değişmemeli.
 - Koordinatlar oyun dünyası koordinatı (metre; x, z sunucuyla aynı, y yükseklik).
 

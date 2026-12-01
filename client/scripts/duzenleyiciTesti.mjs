@@ -116,6 +116,50 @@ try {
     return { once: a.kutular.length, sonra: b.kutular.length };
   });
   kontrol('Sürüm uyuşmazlığı: dosya uygulanmadı + uyarı yazıldı', uyum.once === uyum.sonra && uyar.some((m) => m.includes('UYGULANMADI')), JSON.stringify({ ...uyum, uyari: uyar.length }));
+  // ---- Adım 3: NPC ve canavar bölgeleri
+  const y0 = await s.evaluate(() => { const x = window.duzenleyici; return { npc: x.npcler().length, canavar: x.canavarlar().length, npcTur: x.npcTurleri().length, canTur: x.canavarTurleri().length }; });
+  kontrol('NPC ve canavar bölgeleri yüklendi, tür listeleri dolu', y0.npc > 5 && y0.canavar > 20 && y0.npcTur > 100 && y0.canTur > 50, JSON.stringify(y0));
+  const ist2 = await s.evaluate(() => new Promise((c) => requestAnimationFrame(() => requestAnimationFrame(() => c(window.duzenleyici.cizimIstatistigi())))));
+  kontrol('İşaretlerle de çizim çağrısı < 700', ist2.cagri < 700, JSON.stringify(ist2));
+  const n0 = await s.evaluate(() => { const x = window.duzenleyici; x.sec('npc', 'n0'); return x.secili; });
+  kontrol('NPC seçildi (n0)', n0?.tur === 'npc' && n0.id === 'n0', JSON.stringify({ ad: n0?.ad, konum: n0?.konum, yon: n0?.donus?.[1] }));
+  await s.evaluate((k) => window.duzenleyici.uygula({ konum: [k[0] + 5, k[1], k[2] + 3], donus: [0, 200, 0] }), n0.konum);
+  const n1 = await s.evaluate(() => window.duzenleyici.secili);
+  kontrol('NPC taşındı (+5, +3) ve yönü 200°', n1.konum[0] === n0.konum[0] + 5 && n1.konum[2] === n0.konum[2] + 3 && n1.donus[1] === 200, JSON.stringify(n1.konum));
+  await s.evaluate(() => window.duzenleyici.geriAl());
+  const n2 = await s.evaluate(() => window.duzenleyici.secili);
+  kontrol('NPC taşıma geri alındı', n2.konum[0] === n0.konum[0] && n2.donus[1] === n0.donus[1]);
+  await s.evaluate(() => window.duzenleyici.yinele());
+  const turSid = await s.evaluate(() => window.duzenleyici.npcTurleri()[0].sid);
+  await s.evaluate((sid) => window.duzenleyici.npcKoy(sid), turSid);
+  const yeniNpc = await s.evaluate(() => { const x = window.duzenleyici; return { secili: x.secili, adet: x.npcler().length }; });
+  kontrol('Yeni NPC konuldu (nn1) ve seçildi', yeniNpc.secili?.tur === 'npc' && yeniNpc.secili.id === 'nn1' && yeniNpc.adet === y0.npc + 1, JSON.stringify({ id: yeniNpc.secili?.id, ad: yeniNpc.secili?.ad }));
+  await s.evaluate(() => { const x = window.duzenleyici; x.sec('npc', 'n1'); x.sil(); });
+  kontrol('NPC silindi (liste bir azaldı + bir eklendi)', (await s.evaluate(() => window.duzenleyici.npcler().length)) === y0.npc);
+  const cSid = await s.evaluate(() => window.duzenleyici.canavarTurleri()[0].sid);
+  await s.evaluate((sid) => window.duzenleyici.canavarBolgeEkle(sid, { x1: 100, z1: 100, x2: 120, z2: 120, adet: 3, dogma: 45 }), cSid);
+  const yb = await s.evaluate(() => window.duzenleyici.secili);
+  kontrol('Yeni canavar bölgesi: kare, merkez 110/110, alan 10, adet 3, doğma 45', yb?.tur === 'canavar' && yb.id === 'bn1' && yb.bolge.x1 === 100 && yb.bolge.x2 === 120 && yb.bolge.adet === 3 && yb.bolge.dogma === 45, JSON.stringify(yb?.bolge));
+  await s.evaluate(() => { const x = window.duzenleyici; x.sec('canavar', 'b0'); const b = x.secili.bolge; x.uygula({ bolge: { ...b, x2: b.x2 + 10, adet: 7 } }); });
+  const b0 = await s.evaluate(() => window.duzenleyici.secili);
+  kontrol('Mevcut bölge değiştirildi (genişletme kare kalır, adet 7)', b0.bolge.adet === 7 && b0.bolge.x2 - b0.bolge.x1 === b0.bolge.z2 - b0.bolge.z1, JSON.stringify(b0.bolge));
+  await s.evaluate(() => window.duzenleyici.uygula({ bolge: { x1: 0, z1: 0, x2: 0, z2: 0, adet: 0, dogma: 5 } }));
+  kontrol('Geçersiz bölge reddedildi (hata iletisi), değişmedi', (await s.evaluate(() => window.duzenleyici.sonHata)).includes('Bölge geçersiz') && (await s.evaluate(() => window.duzenleyici.secili.bolge.adet)) === 7);
+  // Kayıt hatası: sunucu 500 dönerse hata olayı + kaydedilmemiş durum sürer
+  let hataOlayi = 0; await s.exposeFunction('hataGeldi', () => { hataOlayi++; }); await s.evaluate(() => window.duzenleyici.ac('hata', () => window.hataGeldi()));
+  await s.route('**/__duzenleme/**', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 500, body: 'Dosya yazılamadı: test' }) : r.continue()));
+  const basarisiz = await s.evaluate(async () => { try { await window.duzenleyici.kaydet(); return 'kaydedildi?'; } catch (e) { return e.message; } });
+  await s.unroute('**/__duzenleme/**');
+  kontrol('Kayıt başarısız (500): hata olayı geldi, istisna fırladı, kirli sürüyor', hataOlayi >= 1 && basarisiz.includes('500') && (await s.evaluate(() => window.duzenleyici.kirli)) === true, basarisiz);
+  await s.evaluate(() => window.duzenleyici.kaydet());
+  const kayit3 = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+  const tasi = kayit3.npc.find((k) => k.islem === 'tasi'), sil = kayit3.npc.find((k) => k.islem === 'sil'), ekleN = kayit3.npc.find((k) => k.islem === 'ekle'), degis = kayit3.canavar.find((k) => k.islem === 'degistir'), ekleC = kayit3.canavar.find((k) => k.islem === 'ekle');
+  kontrol('Kayıt: npc tasi/sil/ekle + canavar degistir/ekle, kayit sırası ve eski değerlerle', !!tasi && tasi.kayit === 0 && tasi.eski?.sid && !!sil && sil.kayit === 1 && !!ekleN && ekleN.kayit === undefined && !!degis && degis.kayit === 0 && degis.adet === 7 && !!ekleC && ekleC.alan === 10 && ekleC.adet === 3 && ekleC.dogus === 45, JSON.stringify({ npc: kayit3.npc.length, canavar: kayit3.canavar.length }));
+  await s.reload(); await s.waitForFunction(() => window.duzenleyici, null, { timeout: 120000 }); await s.waitForTimeout(1500);
+  const geri = await s.evaluate(() => { const x = window.duzenleyici; x.sec('npc', 'n0'); const a = x.secili; x.sec('canavar', 'b0'); return { n0: a, b0: x.secili, npc: x.npcler().length, canavar: x.canavarlar().length, kirli: x.kirli, hata: x.sonHata }; });
+  kontrol('Yeniden açılışta NPC/canavar düzenlemeleri geri yüklendi (temiz)', geri.n0.konum[0] === n0.konum[0] + 5 && geri.b0.bolge.adet === 7 && geri.npc === y0.npc && geri.canavar === y0.canavar + 1 && !geri.kirli && !geri.hata, JSON.stringify({ npc: geri.npc, canavar: geri.canavar, hata: geri.hata }));
+  for (const [ad, govde] of [['npc eski eksik', { ...gecerli, npc: [{ islem: 'tasi', kayit: 0, sid: 1, x: 1, z: 1, yon: 0 }] }], ['npc yön 400', { ...gecerli, npc: [{ islem: 'ekle', sid: 1, x: 1, z: 1, yon: 400 }] }], ['canavar adet 0', { ...gecerli, canavar: [{ islem: 'ekle', sid: 1, x: 1, z: 1, alan: 5, adet: 0, dogus: 30 }] }], ['canavar bilinmeyen işlem', { ...gecerli, canavar: [{ islem: 'yoket', sid: 1, x: 1, z: 1, alan: 5, adet: 1, dogus: 30 }] }]]) kontrol(`Geçersiz npc/canavar POST reddedilir: ${ad}`, (await gonder(govde)).status === 400);
+
   if (klasor) { await s.evaluate(() => { window.duzenleyici.sec('nesne', '1'); window.duzenleyici.odakla(); }); await s.waitForTimeout(800); await s.screenshot({ path: path.join(klasor, 'duzenleyici.png') }); }
 } catch (e) { kontrol('Test akışı', false, e.message); }
 fs.rmSync(dosya, { force: true }); fs.rmSync(dosya + '.bak', { force: true });

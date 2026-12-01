@@ -1,9 +1,11 @@
 // Harita düzenleyici çekirdeği (bugger). Arayüz sözleşmesi: arayuz/sozlesme.ts (`DuzenleyiciCekirdegi`, ross ile ortak; ross yalnız onu kullanır):
-//   Duzenleyici.ac(kapElemani, 'harita_adi') -> secili {tur,id,ad,konum,donus,olcek}, arac, kirli, geriAlinabilir, yinelenebilir, sec(tur,id), aracSec, uygula(kısmi),
-//   ekle(ornek), sil, kaydet, geriAl, yinele, kutuphane(), npcTurleri()…, ac(olay, fn) -> iptal. Olaylar: secimDegisti, degisti, aracDegisti, kaydedildi, hata (+ `sonHata`).
+//   Duzenleyici.ac(kapElemani, 'harita_adi') -> secili {tur,id,ad,konum,donus,olcek,bolge?}, arac, kirli, geriAlinabilir, yinelenebilir, sec(tur,id), aracSec, uygula(kısmi),
+//   ekle(ornek), npcKoy(sid), canavarBolgeEkle(sid, bolge), sil, kaydet, geriAl, yinele, kutuphane(), npcTurleri(), canavarTurleri(), npcler(), canavarlar(),
+//   ac(olay, fn) -> iptal. Olaylar: secimDegisti, degisti, aracDegisti, kaydedildi, hata (+ `sonHata`).
 // Ek (sözleşme dışı): odakla() kamerayı seçiliye götürür, uzayDegistir() dünya/yerel eksen.
-// Kimlik: glb kök düğümünün `extras.id` (sayı ya da "ek_0"); yeni eklenenler "e1", "e2"… Arayüze yazı olarak verilir.
-// Konum: oyun koordinatı (x, y yükseklik, z sunucuyla aynı). Dönme: Euler derece (sahne düğümünün 'YXZ' sırası; araç okuyla aynı); çekirdek içinde dört-bileşenlidir (duzenleme.ts).
+// Kimlik: nesne = glb kök düğümünün `extras.id` (sayı ya da "ek_0"; yeni eklenenler "e1"…); NPC "n<sıra>"/"nn1"; canavar bölgesi "b<sıra>"/"bn1" (yerlesim.ts). Arayüze hep yazı verilir.
+// Konum: oyun koordinatı (x, y yükseklik, z sunucuyla aynı). Nesne dönmesi: Euler derece (sahne düğümünün 'YXZ' sırası; araç okuyla aynı); NPC dönmesi: donus[1] = yön (derece 0-359).
+// Canavar bölgesi arayüzde dikdörtgen (x1,z1,x2,z2) görünür ama sunucu kuralı gereği KAREDİR: merkez + alan (yarı kenar); uygula({bolge}) büyük kenarı alır, kare olarak geri okunur.
 // Klavye kısayollarını YALNIZ arayüz (ross) dinler; çekirdek yalnız kamera tuşlarını (sağ fare tuşu basılıyken W/A/S/D/Q/E) dinler.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -11,31 +13,43 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Arazi } from '../dunya/arazi';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
+import { SINIR, YerlesimKatmani, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurBilgisi } from './yerlesim';
 import { HARITA_ADI, bosDuzenleme, donusCevir, donusumuOku, donusumuYaz, duzenlemeUygula, duzenlemeUyumsuzlugu, duzenlemeYukle, kokOzeti, nesneleriIndeksle, ornekAdi, ornekAdlariniYaz, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenleme';
 import type { Arac, CanavarBolgesi, CekirdekOlayi, DuzenleyiciCekirdegi, KutuphaneOgesi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi } from './arayuz/sozlesme';
 
 interface NesneDurumu { donusum: NesneDonusumu; silindi: boolean }
-interface Komut { id: NesneKimligi; once: NesneDurumu; sonra: NesneDurumu }
+/** Geri al/yinele: her komut kendi ters ve ileri işlevini taşır (nesne, NPC, canavar bölgesi ortak geçmiş). */
+interface Komut { geri: () => void; ileri: () => void }
 
 const GECMIS_SINIRI = 500;
 const RAD = Math.PI / 180;
 const yakin = (a: readonly number[], b: readonly number[]) => a.every((x, i) => Math.abs(x - b[i]) < 1e-5);
 const esit = (a: NesneDonusumu, b: NesneDonusumu) => yakin(a.konum, b.konum) && yakin(a.donus, b.donus) && yakin(a.olcek, b.olcek);
 const ARAC_KIPI = { tasi: 'translate', dondur: 'rotate', olcekle: 'scale' } as const;
+const ogeEsit = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
+
+/** BOM'lu da olabilen JSON'u okur; yok/bozuksa null. */
+async function jsonOku<T>(url: string): Promise<T | null> {
+  try { const r = await fetch(url); if (!r.ok || r.status === 204) return null; return JSON.parse((await r.text()).replace(/^﻿/, '')) as T; } catch { return null; }
+}
 
 export class Duzenleyici implements DuzenleyiciCekirdegi {
   arac: Arac = 'tasi';
   sonHata = '';
   private dinleyiciler = new Map<CekirdekOlayi, Set<() => void>>();
   private gecmis: Komut[] = []; private ileri: Komut[] = [];
-  private seciliId: NesneKimligi | null = null;
+  private seciliTur: OgeTuru | null = null;
+  private seciliId: NesneKimligi | null = null; // yalnız seciliTur === 'nesne' iken
+  private seciliOge: Oge | null = null; // seciliTur 'npc' | 'canavar' iken
   private silinenler = new Set<NesneKimligi>();
   private kayitliImza = '';
   private suruklemeOncesi: NesneDurumu | null = null;
+  private suruklemeOgeOncesi: NpcDurumu | BolgeDurumu | null = null;
   private tikla: { x: number; y: number } | null = null;
   private ekSayac = 0;
   private ozet = '';
   private ornekler!: NesneOrnekleri; // çizim: veri ağacı (kok) sahneye eklenmez, örneklenmiş kopyaları çizilir
+  private yerlesim!: YerlesimKatmani;
   private readonly kimlikler = new Map<string, NesneKimligi>(); // arayüzün yazı kimliği → gerçek kimlik
   private readonly isinlayici = new THREE.Raycaster();
   private readonly kutu = new THREE.Box3Helper(new THREE.Box3(), 0xffe46b);
@@ -75,13 +89,30 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const ornekler = new NesneOrnekleri(kok); sahne.add(ornekler.grup);
     kok.traverse((o) => { o.matrixAutoUpdate = false; }); // 7 bin düğümün matrisi her karede yeniden hesaplanmaz; yalnız seçili nesne canlıdır
 
+    // NPC ve canavar bölgeleri: haritanın özgün kayıtları + tür listeleri (fast'in npc-turleri.json'u; canavar türleri geri dönüş verisinden)
+    const [npcDosyasi, canavarDosyasi, npcTurDosyasi, canavarTurDosyasi, kurallar] = await Promise.all([
+      jsonOku<{ npc: (NpcTemel & { ad: string; model?: number; tur?: number; seviye?: number })[] }>(`/harita/${harita}/npc.json`),
+      jsonOku<{ yerlesim: BolgeTemel[] }>(`/harita/${harita}/canavar.json`),
+      jsonOku<TurBilgisi[]>('/__duzenleyici-veri/npc-turleri.json'),
+      jsonOku<TurBilgisi[]>('/__duzenleyici-veri/canavar-turleri.json'),
+      jsonOku<{ canavar: TurBilgisi[] }>('/oyun/oyuncu.json'),
+    ]);
+    const npcler = npcDosyasi?.npc ?? [], bolgeler = canavarDosyasi?.yerlesim ?? [];
+    const npcTurleri = npcTurDosyasi ?? [...new Map(npcler.map((n): [number, TurBilgisi] => [n.sid, { sid: n.sid, ad: n.ad, model: n.model, seviye: n.seviye }])).values()]; // geri dönüş: yalnız bu haritadaki NPC'ler
+    const canavarTurleri = (canavarTurDosyasi ?? kurallar?.canavar ?? []).map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye, model: t.model }));
+    const yerlesim = new YerlesimKatmani(arazi, npcTurleri, canavarTurleri);
+    yerlesim.yukle(npcler, bolgeler); sahne.add(yerlesim.grup);
+    const yerlesimUyarilari = yerlesim.dosyadanUygula(yuklenen.npc, yuklenen.canavar);
+
     const ucan = new UcanKamera(kamera, cizici.domElement);
     const tc = new TransformControls(kamera, cizici.domElement);
     sahne.add(tc.getHelper());
     const d = new Duzenleyici(harita, kap, cizici, sahne, kamera, arazi, ucan, tc, kok, indeks, orijinal, new Set(yuklenen.nesneler.eklendi.map((e) => e.yeniId)), yuklenen);
-    d.ozet = ozet; d.ornekler = ornekler;
+    d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim;
     d.silinenler = new Set(uyumsuz ? [] : yuklenen.nesneler.silindi.filter((id) => indeks.has(id)));
-    if (uyumsuz) { d.eklenenler.clear(); setTimeout(() => d.hata(`Kayıtlı düzenleme uygulanmadı: ${uyumsuz}. Kaydedersen eski dosya .bak olarak saklanır.`), 300); }
+    const uyarilar = [...(uyumsuz ? [`Kayıtlı nesne düzenlemesi uygulanmadı: ${uyumsuz}.`] : []), ...yerlesimUyarilari];
+    if (uyumsuz) d.eklenenler.clear();
+    if (uyarilar.length) setTimeout(() => d.hata(`${uyarilar.join(' ')} Kaydedersen eski dosya .bak olarak saklanır.`), 300);
     d.kayitliImza = JSON.stringify(d.duzenlemeUret());
     sahne.add(d.kutu); d.kutu.visible = false;
     tc.setMode('translate');
@@ -126,10 +157,15 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private hata(m: string): void { this.sonHata = m; this.yay('hata'); }
 
   get secili(): SeciliOge | null {
-    if (this.seciliId === null) return null;
-    const n = this.indeks.get(this.seciliId); if (!n) return null;
-    const d = donusumuOku(n), e = new THREE.Euler().setFromQuaternion(n.quaternion, 'YXZ');
-    return { tur: 'nesne', id: String(this.seciliId), ad: ornekAdi(n), konum: d.konum, donus: [e.x / RAD, e.y / RAD, e.z / RAD], olcek: d.olcek };
+    if (this.seciliTur === 'nesne' && this.seciliId !== null) {
+      const n = this.indeks.get(this.seciliId); if (!n) return null;
+      const d = donusumuOku(n), e = new THREE.Euler().setFromQuaternion(n.quaternion, 'YXZ');
+      return { tur: 'nesne', id: String(this.seciliId), ad: ornekAdi(n), konum: d.konum, donus: [e.x / RAD, e.y / RAD, e.z / RAD], olcek: d.olcek };
+    }
+    const o = this.seciliOge; if (!o) return null;
+    const y = this.arazi.yukseklikAl(o.x, o.z);
+    if (o.tur === 'npc') return { tur: 'npc', id: o.id, ad: o.ad, konum: [o.x, y, o.z], donus: [0, o.yon, 0], olcek: [1, 1, 1] };
+    return { tur: 'canavar', id: o.id, ad: `${o.ad} (bölge)`, konum: [o.x, y, o.z], donus: [0, 0, 0], olcek: [1, 1, 1], bolge: { x1: o.x - o.alan, z1: o.z - o.alan, x2: o.x + o.alan, z2: o.z + o.alan, adet: o.adet, dogma: o.dogus } };
   }
   get geriAlinabilir(): boolean { return this.gecmis.length > 0; }
   get yinelenebilir(): boolean { return this.ileri.length > 0; }
@@ -142,17 +178,31 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     n.visible = !d.silindi;
     if (d.silindi) this.silinenler.add(id); else this.silinenler.delete(id);
     n.updateWorldMatrix(true, true); this.ornekler.guncelle(n);
-    if (d.silindi && this.seciliId === id) this.secimiKaldir();
+    if (d.silindi && this.seciliTur === 'nesne' && this.seciliId === id) this.secimiKaldir();
     this.kutuGuncelle();
     this.yay('degisti');
   }
-  private komutEkle(k: Komut): void {
-    if (esit(k.once.donusum, k.sonra.donusum) && k.once.silindi === k.sonra.silindi) return;
-    this.gecmis.push(k); if (this.gecmis.length > GECMIS_SINIRI) this.gecmis.shift();
+  private ogeYaz(o: Oge, d: NpcDurumu | BolgeDurumu): void {
+    this.yerlesim.durumYaz(o, d);
+    if (d.silindi && this.seciliOge === o) this.secimiKaldir();
+    else if (this.seciliOge === o) this.gizmoAyarla(); // grup dönüşümü sıfırlandı: araç yeniden bağlanır
+    this.kutuGuncelle();
+    this.yay('degisti');
+  }
+  private komutEkle(geri: () => void, ileri: () => void): void {
+    this.gecmis.push({ geri, ileri }); if (this.gecmis.length > GECMIS_SINIRI) this.gecmis.shift();
     this.ileri.length = 0;
   }
+  private nesneKomutu(id: NesneKimligi, once: NesneDurumu, sonra: NesneDurumu): void {
+    if (esit(once.donusum, sonra.donusum) && once.silindi === sonra.silindi) return;
+    this.komutEkle(() => this.durumYaz(id, once), () => this.durumYaz(id, sonra));
+  }
+  private ogeKomutu(o: Oge, once: NpcDurumu | BolgeDurumu, sonra: NpcDurumu | BolgeDurumu): void {
+    if (ogeEsit(once, sonra)) return;
+    this.komutEkle(() => this.ogeYaz(o, once), () => this.ogeYaz(o, sonra));
+  }
 
-  /** Kaydedilecek düzenleme: özgün hâlinden farklı olan nesneler (değişen/silinen/eklenen); NPC/canavar bölümü olduğu gibi korunur. */
+  /** Kaydedilecek düzenleme: özgün hâlinden farklı olan nesneler (değişen/silinen/eklenen) ve NPC/canavar kayıtları. */
   private duzenlemeUret(): HaritaDuzenlemesi {
     const degisti: HaritaDuzenlemesi['nesneler']['degisti'] = [], eklendi: HaritaDuzenlemesi['nesneler']['eklendi'] = [];
     for (const [id, n] of this.indeks) {
@@ -163,30 +213,66 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       if (o && !esit(o, g)) degisti.push({ id, ...g });
     }
     const silindi = [...this.silinenler].filter((id) => !(typeof id === 'string' && this.eklenenler.has(id)));
-    return { surum: 1, harita: this.harita, kokSayisi: this.orijinal.size, kokOzeti: this.ozet, nesneler: { degisti, silindi, eklendi }, npc: this.yuklenen.npc, canavar: this.yuklenen.canavar };
+    const { npc, canavar } = this.yerlesim.kayitlar();
+    return { surum: 1, harita: this.harita, kokSayisi: this.orijinal.size, kokOzeti: this.ozet, nesneler: { degisti, silindi, eklendi }, npc, canavar };
   }
 
   // ---------------------------------------------------------------- seçim ve araç
-  /** Araç oku (TransformControls) yalnız seçili nesneye ve araç 'sec' değilse bağlıdır; bağlı nesne canlı matris kullanır. */
+  /** Araç oku (TransformControls) yalnız seçili öğeye ve araç 'sec' değilse bağlıdır. Nesnede üç eksen; NPC/bölgede zemin düzlemi (taşı), yalnız yön (NPC döndür), yalnız boyut (bölge ölçekle). */
   private gizmoAyarla(): void {
-    this.tc.detach();
+    this.tc.detach(); this.tc.showX = this.tc.showY = this.tc.showZ = true;
     for (const n of this.kok.children) if (n.matrixAutoUpdate) { n.matrixAutoUpdate = false; n.updateMatrix(); }
-    const n = this.seciliId === null ? undefined : this.indeks.get(this.seciliId);
-    if (n && this.arac !== 'sec') { n.matrixAutoUpdate = true; this.tc.setMode(ARAC_KIPI[this.arac]); this.tc.attach(n); }
+    if (this.arac === 'sec') return;
+    if (this.seciliTur === 'nesne' && this.seciliId !== null) {
+      const n = this.indeks.get(this.seciliId);
+      if (n) { n.matrixAutoUpdate = true; this.tc.setMode(ARAC_KIPI[this.arac]); this.tc.attach(n); }
+      return;
+    }
+    const o = this.seciliOge; if (!o) return;
+    if (this.arac === 'tasi') { this.tc.setMode('translate'); this.tc.showY = false; this.tc.attach(o.isaret); }
+    else if (this.arac === 'dondur' && o.tur === 'npc') { this.tc.setMode('rotate'); this.tc.showX = this.tc.showZ = false; this.tc.attach(o.isaret); }
+    else if (this.arac === 'olcekle' && o.tur === 'canavar') { this.tc.setMode('scale'); this.tc.showY = false; this.tc.attach(o.isaret); }
   }
-  private secimiKaldir(): void { this.seciliId = null; this.gizmoAyarla(); this.kutuGuncelle(); this.yay('secimDegisti'); }
+  private secimiKaldir(): void { this.seciliTur = null; this.seciliId = null; this.seciliOge = null; this.gizmoAyarla(); this.kutuGuncelle(); this.yay('secimDegisti'); }
 
   sec(tur: OgeTuru, id: string): void {
-    if (tur !== 'nesne') return; // NPC ve canavar bölgeleri Adım 3'te
-    const g = this.kimlikler.get(id), n = g === undefined ? undefined : this.indeks.get(g);
-    if (g === undefined || !n || this.silinenler.has(g) || g === this.seciliId) return;
-    this.seciliId = g; this.gizmoAyarla(); this.kutuGuncelle(); this.yay('secimDegisti');
+    if (tur === 'nesne') {
+      const g = this.kimlikler.get(id), n = g === undefined ? undefined : this.indeks.get(g);
+      if (g === undefined || !n || this.silinenler.has(g) || (this.seciliTur === 'nesne' && g === this.seciliId)) return;
+      this.seciliTur = 'nesne'; this.seciliId = g; this.seciliOge = null;
+    } else {
+      const o = this.yerlesim.bul(tur, id);
+      if (!o || o.silindi || o === this.seciliOge) return;
+      this.seciliTur = tur; this.seciliId = null; this.seciliOge = o;
+    }
+    this.gizmoAyarla(); this.kutuGuncelle(); this.yay('secimDegisti');
   }
   aracSec(arac: Arac): void { this.arac = arac; this.gizmoAyarla(); this.yay('aracDegisti'); }
   uzayDegistir(): void { this.tc.setSpace(this.tc.space === 'world' ? 'local' : 'world'); }
 
   // ---------------------------------------------------------------- düzenleme komutları
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void {
+    if (this.seciliTur === 'nesne') return this.nesneUygula(degisiklik);
+    const o = this.seciliOge; if (!o) return;
+    const once = this.yerlesim.durumOku(o);
+    let sonra: NpcDurumu | BolgeDurumu;
+    if (o.tur === 'npc') {
+      const n = once as NpcDurumu, k = degisiklik.konum, y = degisiklik.donus?.[1];
+      sonra = { x: k ? yuvarla(k[0]) : n.x, z: k ? yuvarla(k[2]) : n.z, yon: y === undefined ? n.yon : ((yuvarla(y) % 360) + 360) % 360, silindi: false };
+      if (this.yerlesim.disardaMi(sonra.x, sonra.z)) { this.hata(`Konum harita dışında: x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı.`); this.yay('degisti'); return; }
+    } else {
+      const b = once as BolgeDurumu, k = degisiklik.konum, r = degisiklik.bolge;
+      let x = k ? yuvarla(k[0]) : b.x, z = k ? yuvarla(k[2]) : b.z, alan = b.alan;
+      if (r) { x = yuvarla((r.x1 + r.x2) / 2); z = yuvarla((r.z1 + r.z2) / 2); alan = Math.max(Math.abs(r.x2 - r.x1), Math.abs(r.z2 - r.z1)) / 2; } // sunucu bölgesi kare: büyük kenar alınır
+      sonra = { x, z, alan: yuvarla(alan), adet: r ? yuvarla(r.adet) : b.adet, dogus: r ? yuvarla(r.dogma) : b.dogus, silindi: false };
+      if (!(sonra.alan >= SINIR.alan[0] && sonra.alan <= SINIR.alan[1] && sonra.adet >= SINIR.adet[0] && sonra.adet <= SINIR.adet[1] && sonra.dogus >= SINIR.dogus[0])) { this.hata(`Bölge geçersiz: alan ${SINIR.alan[0]}-${SINIR.alan[1]} (0 = sabit nokta), adet ${SINIR.adet[0]}-${SINIR.adet[1]}, doğma en az ${SINIR.dogus[0]} sn olmalı.`); this.yay('degisti'); return; }
+      if (this.yerlesim.disardaMi(sonra.x, sonra.z)) { this.hata(`Konum harita dışında: x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı.`); this.yay('degisti'); return; }
+    }
+    if (![...Object.values(sonra)].every((v) => typeof v === 'boolean' || Number.isFinite(v))) { this.hata('Geçersiz sayı.'); this.yay('degisti'); return; }
+    this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
+  }
+
+  private nesneUygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek'>>): void {
     const id = this.seciliId; if (id === null) return;
     const once = this.durumOku(id);
     let donus = once.donusum.donus;
@@ -197,14 +283,20 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const yeni: NesneDonusumu = { konum: degisiklik.konum ?? once.donusum.konum, donus, olcek: degisiklik.olcek ?? once.donusum.olcek };
     if (![...yeni.konum, ...yeni.donus, ...yeni.olcek].every(Number.isFinite) || yeni.olcek.some((s) => Math.abs(s) < 1e-6)) { this.hata('Geçersiz sayı: ölçek sıfır olamaz.'); this.yay('degisti'); return; }
     this.durumYaz(id, { donusum: yeni, silindi: once.silindi });
-    this.komutEkle({ id, once, sonra: this.durumOku(id) });
+    this.nesneKomutu(id, once, this.durumOku(id));
   }
 
   sil(): void {
-    const id = this.seciliId; if (id === null) return;
-    const once = this.durumOku(id);
-    this.durumYaz(id, { donusum: once.donusum, silindi: true });
-    this.komutEkle({ id, once, sonra: this.durumOku(id) });
+    if (this.seciliTur === 'nesne') {
+      const id = this.seciliId; if (id === null) return;
+      const once = this.durumOku(id);
+      this.durumYaz(id, { donusum: once.donusum, silindi: true });
+      this.nesneKomutu(id, once, this.durumOku(id));
+      return;
+    }
+    const o = this.seciliOge; if (!o) return;
+    const once = this.yerlesim.durumOku(o), sonra = { ...once, silindi: true };
+    this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
   }
 
   /** Kütüphaneden yeni nesne: kamera ortasında baktığı zemin noktasına, aynı adlı bir nesnenin kopyası olarak konur ve seçilir. */
@@ -219,12 +311,36 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     k.visible = false; this.kok.add(k); this.ornekler.ekle(); this.indeks.set(id, k); this.kimlikler.set(id, id); this.eklenenler.add(id); this.silinenler.add(id);
     const once = this.durumOku(id);
     this.durumYaz(id, { donusum: once.donusum, silindi: false });
-    this.komutEkle({ id, once, sonra: this.durumOku(id) });
+    this.nesneKomutu(id, once, this.durumOku(id));
     this.sec('nesne', id);
   }
 
-  geriAl(): void { const k = this.gecmis.pop(); if (!k) return; this.durumYaz(k.id, k.once); this.ileri.push(k); }
-  yinele(): void { const k = this.ileri.pop(); if (!k) return; this.durumYaz(k.id, k.sonra); this.gecmis.push(k); }
+  /** NPC türünü kamera ortasında baktığı zemin noktasına (tam sayı koordinat) koyar ve seçer. */
+  npcKoy(sid: number): void {
+    const tur = this.yerlesim.npcTuru(sid);
+    if (!tur) { this.hata(`Bilinmeyen NPC türü: ${sid}`); return; }
+    const nokta = this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
+    const o = this.yerlesim.npcOlustur(sid, tur.ad, this.yerlesim.haritaIci(yuvarla(nokta[0])), this.yerlesim.haritaIci(yuvarla(nokta[1])), 0, true);
+    const once = this.yerlesim.durumOku(o), sonra = { ...once, silindi: false };
+    this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
+    this.sec('npc', o.id);
+  }
+
+  /** Yeni canavar bölgesi: arayüzün verdiği dikdörtgenden kare (merkez + büyük kenarın yarısı); alan çok küçükse 10 m. Seçilir. */
+  canavarBolgeEkle(sid: number, bolge: CanavarBolgesi): void {
+    if (!this.yerlesim.canavarTuru(sid)) { this.hata(`Bilinmeyen canavar türü: ${sid}`); return; }
+    const alan = Math.max(Math.abs(bolge.x2 - bolge.x1), Math.abs(bolge.z2 - bolge.z1)) / 2;
+    const merkez: [number, number] = bolge.x1 === bolge.x2 && bolge.z1 === bolge.z2 ? (this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z]) : [(bolge.x1 + bolge.x2) / 2, (bolge.z1 + bolge.z2) / 2];
+    const a = yuvarla(alan) >= 1 ? yuvarla(alan) : 10;
+    if (!(bolge.adet >= SINIR.adet[0] && bolge.adet <= SINIR.adet[1] && bolge.dogma >= SINIR.dogus[0] && a <= SINIR.alan[1])) { this.hata(`Bölge geçersiz: adet ${SINIR.adet[0]}-${SINIR.adet[1]}, doğma en az ${SINIR.dogus[0]} sn, alan en çok ${SINIR.alan[1]} olmalı.`); return; }
+    const o = this.yerlesim.bolgeOlustur(sid, this.yerlesim.haritaIci(yuvarla(merkez[0])), this.yerlesim.haritaIci(yuvarla(merkez[1])), a, yuvarla(bolge.adet), yuvarla(bolge.dogma), true);
+    const once = this.yerlesim.durumOku(o), sonra = { ...once, silindi: false };
+    this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
+    this.sec('canavar', o.id);
+  }
+
+  geriAl(): void { const k = this.gecmis.pop(); if (!k) return; k.geri(); this.ileri.push(k); }
+  yinele(): void { const k = this.ileri.pop(); if (!k) return; k.ileri(); this.gecmis.push(k); }
 
   async kaydet(): Promise<void> {
     const d = this.duzenlemeUret();
@@ -232,26 +348,24 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       const r = await fetch(`/__duzenleme/${this.harita}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
       if (!r.ok) throw new Error(`Sunucu reddetti (${r.status}): ${await r.text()}`);
     } catch (e) {
-      const m = `Kaydedilemedi: ${(e as Error).message}`; this.hata(m); throw new Error(m);
+      const m = `Kaydedilemedi: ${(e as Error).message}`; this.hata(m); throw new Error(m); // kayitliImza değişmez: "kaydedilmemiş" durumu sürer
     }
     this.kayitliImza = JSON.stringify(d);
     this.yay('kaydedildi');
   }
 
   odakla(): void {
-    const n = this.seciliId === null ? undefined : this.indeks.get(this.seciliId);
+    const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : this.seciliOge?.isaret;
     if (n) this.ucan.odakla(new THREE.Box3().setFromObject(n));
   }
 
   // ---------------------------------------------------------------- listeler
-  /** Bu haritadaki farklı nesne modelleri (ad). shortcut: yalnız yüklü haritanın nesneleri; başka haritaların modelleri fast'in kutuphaneler.json'undan (Adım 2) eklenebilir. */
+  /** Bu haritadaki farklı nesne modelleri (ad). shortcut: yalnız yüklü haritanın nesneleri; başka haritaların modelleri fast'in kutuphaneler.json'undan eklenebilir. */
   kutuphane(): KutuphaneOgesi[] { return [...new Set([...this.indeks.values()].map(ornekAdi))].sort().map((ornek) => ({ ornek })); }
-  npcTurleri(): TurOgesi[] { return []; }
-  canavarTurleri(): TurOgesi[] { return []; }
-  npcler(): ListeOgesi[] { return []; }
-  canavarlar(): ListeOgesi[] { return []; }
-  npcKoy(_sid: number): void { this.hata('NPC yerleştirme henüz yok (Adım 3).'); }
-  canavarBolgeEkle(_sid: number, _bolge: CanavarBolgesi): void { this.hata('Canavar bölgesi henüz yok (Adım 3).'); }
+  npcTurleri(): TurOgesi[] { return this.yerlesim.npcTurleri.map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye })); }
+  canavarTurleri(): TurOgesi[] { return this.yerlesim.canavarTurleri.map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye })); }
+  npcler(): ListeOgesi[] { return this.yerlesim.npcler.filter((o) => !o.silindi).map((o) => ({ id: o.id, ad: o.ad, ayrinti: `sid ${o.sid}` })); }
+  canavarlar(): ListeOgesi[] { return this.yerlesim.bolgeler.filter((o) => !o.silindi).map((o) => ({ id: o.id, ad: `${o.ad} ×${o.adet}`, ayrinti: `sid ${o.sid}` })); }
 
   /** Çizim yükü (performans ölçümü): son karedeki çizim çağrısı ve üçgen sayısı. */
   cizimIstatistigi(): { cagri: number; ucgen: number } { return { cagri: this.cizici.info.render.calls, ucgen: this.cizici.info.render.triangles }; }
@@ -265,43 +379,62 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
 
   // ---------------------------------------------------------------- girdi ve çizim
   private kutuGuncelle(): void {
-    const n = this.seciliId === null ? undefined : this.indeks.get(this.seciliId);
+    const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : this.seciliOge?.isaret;
     this.kutu.visible = !!n;
     if (n) { n.updateWorldMatrix(true, true); this.kutu.box.setFromObject(n); }
   }
 
-  /** Işınla tıklanan nesnenin kök düğümünü bulur (silinmişler atlanır). */
-  private nesneBul(ex: number, ey: number): NesneKimligi | null {
+  /** Işınla tıklanan öğeyi bulur: nesne (örnekli çizim), NPC işareti ya da canavar bölgesi; en yakın isabet kazanır. Silinmişler atlanır. */
+  private tikBul(ex: number, ey: number): { tur: OgeTuru; id: string } | null {
     const r = this.cizici.domElement.getBoundingClientRect();
     this.isinlayici.setFromCamera(new THREE.Vector2(((ex - r.left) / r.width) * 2 - 1, -((ey - r.top) / r.height) * 2 + 1), this.kamera);
+    let en: { mesafe: number; tur: OgeTuru; id: string } | null = null;
     for (const h of this.isinlayici.intersectObject(this.ornekler.grup, true)) {
       const n = this.ornekler.sahip(h.object, h.instanceId);
       if (!n || !n.visible) continue; // silinmiş nesne
-      for (const [id, x] of this.indeks) if (x === n) return id; // shortcut: doğrusal arama; tıklama başına bir kez, 3 bin düğümde ihmal edilebilir
+      for (const [id, x] of this.indeks) if (x === n) { en = { mesafe: h.distance, tur: 'nesne', id: String(id) }; break; } // shortcut: doğrusal arama; tıklama başına bir kez, 3 bin düğümde ihmal edilebilir
+      if (en) break;
     }
-    return null;
+    for (const h of this.isinlayici.intersectObject(this.yerlesim.grup, true)) {
+      const o = this.yerlesim.ogeBul(h.object); if (!o) continue;
+      if (!en || h.distance < en.mesafe) en = { mesafe: h.distance, tur: o.tur, id: o.id };
+      break;
+    }
+    return en ? { tur: en.tur, id: en.id } : null;
   }
 
   private baglantilar(): void {
     const dom = this.cizici.domElement;
     this.tc.addEventListener('dragging-changed', (e) => { this.ucan.etkin = !e.value; });
-    this.tc.addEventListener('mouseDown', () => { if (this.seciliId !== null) this.suruklemeOncesi = this.durumOku(this.seciliId); });
+    this.tc.addEventListener('mouseDown', () => {
+      if (this.seciliTur === 'nesne' && this.seciliId !== null) this.suruklemeOncesi = this.durumOku(this.seciliId);
+      else if (this.seciliOge) this.suruklemeOgeOncesi = this.yerlesim.durumOku(this.seciliOge);
+    });
     this.tc.addEventListener('objectChange', () => {
-      const n = this.seciliId === null ? undefined : this.indeks.get(this.seciliId);
-      if (n) { n.updateMatrix(); this.ornekler.guncelle(n); } // araç yalnız konum/dönme/ölçek yazar; örnek matrisleri buradan
+      if (this.seciliTur === 'nesne' && this.seciliId !== null) {
+        const n = this.indeks.get(this.seciliId);
+        if (n) { n.updateMatrix(); this.ornekler.guncelle(n); } // araç yalnız konum/dönme/ölçek yazar; örnek matrisleri buradan
+      } else if (this.seciliOge) { // canlı değerler (yuvarlamasız) panele akar; kalıcı durum fare bırakılınca yazılır
+        const g = this.yerlesim.gruptan(this.seciliOge, false); Object.assign(this.seciliOge, { x: g.x, z: g.z }, 'yon' in g ? { yon: g.yon } : {});
+      }
       this.kutuGuncelle(); this.yay('degisti');
     });
     this.tc.addEventListener('mouseUp', () => {
-      if (this.seciliId === null || !this.suruklemeOncesi) return;
-      this.komutEkle({ id: this.seciliId, once: this.suruklemeOncesi, sonra: this.durumOku(this.seciliId) }); this.suruklemeOncesi = null;
+      if (this.seciliTur === 'nesne' && this.seciliId !== null && this.suruklemeOncesi) {
+        this.nesneKomutu(this.seciliId, this.suruklemeOncesi, this.durumOku(this.seciliId)); this.suruklemeOncesi = null;
+      } else if (this.seciliOge && this.suruklemeOgeOncesi) {
+        const o = this.seciliOge, once = this.suruklemeOgeOncesi; this.suruklemeOgeOncesi = null;
+        const sonra = this.yerlesim.gruptan(o, true);
+        this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra); // zemine oturur, tam sayıya yuvarlanır, grup ölçeği sıfırlanır
+      }
     });
     dom.addEventListener('pointerdown', (e) => { this.tikla = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; });
     dom.addEventListener('pointerup', (e) => {
       const t = this.tikla; this.tikla = null;
       if (!t || e.button !== 0 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 4) return; // sürükleme tıklama sayılmaz
       if (this.tc.dragging || this.tc.axis) return; // araç oklarına basış seçimi değiştirmez
-      const id = this.nesneBul(e.clientX, e.clientY);
-      if (id === null) { if (this.seciliId !== null) this.secimiKaldir(); } else this.sec('nesne', String(id));
+      const s = this.tikBul(e.clientX, e.clientY);
+      if (!s) { if (this.seciliTur !== null) this.secimiKaldir(); } else this.sec(s.tur, s.id);
     });
     new ResizeObserver(() => { this.cizici.setSize(this.kap.clientWidth, this.kap.clientHeight); this.kamera.aspect = this.kap.clientWidth / this.kap.clientHeight; this.kamera.updateProjectionMatrix(); }).observe(this.kap);
   }

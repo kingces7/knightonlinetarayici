@@ -13,13 +13,31 @@ const AZAMI_BAYT = 5 * 1024 * 1024;
 const YEREL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const YEREL_ADLAR = ['localhost', '127.0.0.1', '[::1]'];
 
+const VERI_ADLARI = new Set(['npc-turleri', 'canavar-turleri']); // fast'in donusturulmus/duzenleyici/ altındaki tür listeleri
+
+/** Yalnız yerel adresten gelen ve Host başlığı yerel olan istekler (DNS yeniden bağlama saldırısına karşı). */
+function yerelIstek(istek: import('node:http').IncomingMessage): boolean {
+  if (!YEREL.has(istek.socket.remoteAddress ?? '')) return false;
+  try { return YEREL_ADLAR.includes(new URL('http://' + (istek.headers.host ?? '')).hostname); } catch { return false; }
+}
+
 export function duzenlemeUcNoktasi(kok: string): Plugin {
+  const veriKlasoru = path.join(kok, 'donusturulmus', 'duzenleyici');
   const haritalar = path.join(kok, 'donusturulmus', 'web', 'harita');
   const duzenlemeler = path.join(kok, 'harita-duzenlemeleri');
   return {
     name: 'ke-duzenleme',
     apply: 'serve',
     configureServer(sunucu) {
+      // Salt okunur: düzenleyicinin tür listeleri (npc-turleri.json, canavar-turleri.json); dosya yoksa 204 (istemci geri dönüş verisini kullanır)
+      sunucu.middlewares.use('/__duzenleyici-veri', (istek, yanit) => {
+        const ad = (istek.url ?? '/').split('?')[0].replace(/^\//, '').replace(/\.json$/, '');
+        if (!yerelIstek(istek)) { yanit.statusCode = 403; return yanit.end(); }
+        if (istek.method !== 'GET' || !VERI_ADLARI.has(ad)) { yanit.statusCode = 404; return yanit.end(); }
+        const dosya = path.join(veriKlasoru, `${ad}.json`);
+        if (!fs.existsSync(dosya)) { yanit.statusCode = 204; return yanit.end(); }
+        yanit.setHeader('Content-Type', 'application/json'); yanit.end(fs.readFileSync(dosya));
+      });
       sunucu.middlewares.use('/__duzenleme', (istek, yanit) => {
         const bitir = (kod: number, govde: string, tur = 'text/plain; charset=utf-8') => { yanit.statusCode = kod; yanit.setHeader('Content-Type', tur); yanit.end(govde); };
         let ad: string;
@@ -44,11 +62,16 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
           if (iptal) return;
           let d;
           try { d = duzenlemeDenetle(JSON.parse(Buffer.concat(parcalar).toString('utf8')), ad); } catch (e) { return bitir(400, `Geçersiz düzenleme: ${(e as Error).message}`); }
-          fs.mkdirSync(duzenlemeler, { recursive: true });
           const gecici = `${dosya}.${process.pid}.tmp`;
-          fs.writeFileSync(gecici, JSON.stringify(d, null, 2), 'utf8');
-          if (fs.existsSync(dosya)) fs.copyFileSync(dosya, `${dosya}.bak`);
-          fs.renameSync(gecici, dosya);
+          try {
+            fs.mkdirSync(duzenlemeler, { recursive: true });
+            fs.writeFileSync(gecici, JSON.stringify(d, null, 2), 'utf8');
+            if (fs.existsSync(dosya)) fs.copyFileSync(dosya, `${dosya}.bak`);
+            fs.renameSync(gecici, dosya);
+          } catch (e) { // disk dolu, izin yok vb.: Vite düşmesin, istemci nedenini görsün
+            try { fs.rmSync(gecici, { force: true }); } catch { /* geçici dosya zaten yok */ }
+            return bitir(500, `Dosya yazılamadı: ${(e as Error).message}`);
+          }
           bitir(200, JSON.stringify({ tamam: true }), 'application/json');
         });
       });

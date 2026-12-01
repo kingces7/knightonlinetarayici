@@ -65,7 +65,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
 
   /** Tür listesinde mi (yeni koymak için seçim), yoksa haritadaki öğelerde mi? Nesneler sekmesi hep tür listesi. */
   const turMu = () => sekme === 'kutuphane' || gorunum === 'tur';
-  const turSatiri = (t: TurOgesi): ListeOgesi => ({ id: String(t.sid), ad: t.ad, ayrinti: t.seviye !== undefined ? `sid ${t.sid} · Sv ${t.seviye}` : `sid ${t.sid}` });
+  const turSatiri = (t: TurOgesi): ListeOgesi => ({ id: String(t.sid), ad: t.ad, ayrinti: sekme === 'canavar' && t.seviye !== undefined ? `sid ${t.sid} · Sv ${t.seviye}` : `sid ${t.sid}` });
   const kayitlar = (): ListeOgesi[] => sekme === 'kutuphane' ? c.kutuphane().map((k) => ({ id: k.ornek, ad: k.ad ?? k.ornek }))
     : sekme === 'npc' ? (gorunum === 'tur' ? c.npcTurleri().map(turSatiri) : c.npcler())
     : (gorunum === 'tur' ? c.canavarTurleri().map(turSatiri) : c.canavarlar());
@@ -119,11 +119,11 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     for (const [alan, v] of Object.entries(d)) bolgeKutulari.get(alan as keyof CanavarBolgesi)!.value = String(Math.round(v * 10) / 10);
     isaretle();
   };
-  /** Formdaki değerler geçerliyse bölge, değilse null (iki köşe farklı olmalı: alan sıfır olamaz). */
+  /** Formdaki değerler geçerliyse bölge, değilse null. Köşeler aynıysa çekirdek bölgeyi bakılan noktaya koyar. */
   function bolgeFormundanOku(): CanavarBolgesi | null {
     const b = { ...BOLGE_VARSAYILAN };
     for (const [alan, k] of bolgeKutulari) { const n = k.valueAsNumber; if (!bolgeAlaniGecerli(alan, n)) return null; b[alan] = n; }
-    return b.x1 !== b.x2 && b.z1 !== b.z2 ? b : null;
+    return b;
   }
 
   arama.oninput = listeyiCiz;

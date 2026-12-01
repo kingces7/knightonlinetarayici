@@ -5,6 +5,11 @@
 export type NesneKimligi = number | string;
 export interface NesneDonusumu { konum: [number, number, number]; donus: [number, number, number, number]; olcek: [number, number, number] }
 
+/** NPC düzenlemesi: `kayit` = harita/<ad>/npc.json npc[] sırası (ekle'de yok), `eski` = o kaydın özgün değerleri (eşleşme güvencesi). sil'de sid/x/z/yon eski değerlerdir. yon derece 0-359. */
+export interface NpcDuzenlemesi { islem: 'ekle' | 'tasi' | 'sil'; kayit?: number; eski?: { sid: number; x: number; z: number; yon: number }; sid: number; x: number; z: number; yon: number }
+/** Canavar bölgesi düzenlemesi: `kayit` = harita/<ad>/canavar.json yerlesim[] sırası. Bölge KAREDİR (sunucu NpcThread): x,z merkez, alan yarı kenar (iRange), dogus saniye (RegTime). */
+export interface CanavarDuzenlemesi { islem: 'ekle' | 'degistir' | 'sil'; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; sid: number; x: number; z: number; alan: number; adet: number; dogus: number }
+
 export interface HaritaDuzenlemesi {
   surum: 1;
   harita: string;
@@ -17,9 +22,8 @@ export interface HaritaDuzenlemesi {
     silindi: NesneKimligi[];
     eklendi: (NesneDonusumu & { yeniId: string; ornek: string })[];
   };
-  /** NPC ve canavar bölgeleri (Adım 3, fast): burada olduğu gibi korunur. */
-  npc: unknown[];
-  canavar: unknown[];
+  npc: NpcDuzenlemesi[];
+  canavar: CanavarDuzenlemesi[];
 }
 
 export const HARITA_ADI = /^[a-z0-9_]+$/;
@@ -38,6 +42,25 @@ function donusumDenetle(o: unknown, yer: string): NesneDonusumu {
   if (!sayilar(olcek, 3) || olcek.some((v) => Math.abs(v) < SIFIR || Math.abs(v) > KONUM_SINIRI)) throw new Error(`${yer}: ölçek geçersiz (sıfır olamaz)`);
   return { konum: [konum[0], konum[1], konum[2]], donus: [donus[0], donus[1], donus[2], donus[3]], olcek: [olcek[0], olcek[1], olcek[2]] };
 }
+
+const sayi = (v: unknown, en: number, cok: number, tam = false): v is number => typeof v === 'number' && Number.isFinite(v) && v >= en && v <= cok && (!tam || Number.isInteger(v));
+function kayitDenetle<T extends { islem: string; kayit?: number; eski?: Record<string, number> }>(o: unknown, yer: string, islemler: string[], alanlar: [string, number, number, boolean][]): T {
+  if (!nesneMi(o)) throw new Error(`${yer} bir nesne değil`);
+  if (typeof o.islem !== 'string' || !islemler.includes(o.islem)) throw new Error(`${yer}: islem geçersiz (${islemler.join('|')})`);
+  const cikti: Record<string, unknown> = { islem: o.islem };
+  for (const [ad, en, cok, tam] of alanlar) { if (!sayi(o[ad], en, cok, tam)) throw new Error(`${yer}: ${ad} geçersiz`); cikti[ad] = o[ad]; }
+  if (o.islem === 'ekle') { if (o.kayit !== undefined || o.eski !== undefined) throw new Error(`${yer}: ekle kaydında kayit/eski olmaz`); return cikti as unknown as T; }
+  if (!sayi(o.kayit, 0, 1e6, true)) throw new Error(`${yer}: kayit (sıra numarası) geçersiz`);
+  if (!nesneMi(o.eski)) throw new Error(`${yer}: eski (özgün değerler) eksik`);
+  if (o.eski.sid !== o.sid) throw new Error(`${yer}: sid eski.sid ile aynı olmalı (tür değiştirilemez)`);
+  const eski: Record<string, number> = {};
+  for (const [ad, en, cok, tam] of alanlar) { if (!sayi(o.eski[ad], en, cok, tam)) throw new Error(`${yer}: eski.${ad} geçersiz`); eski[ad] = o.eski[ad] as number; }
+  return { ...cikti, kayit: o.kayit, eski } as unknown as T;
+}
+// Sınırlar gerçek veriden (613 canavar kaydı: adet ≤ 7, doğma ≥ 5 sn, alan 0-34, koordinat 31-1959): harita koordinatı 0-4096; alan 0 = sabit noktada doğma (patronlar); düzenleyici ayrıca haritanın kendi genişliğine kısar.
+const KOORD_EN = 0, KOORD_COK = 4096;
+const NPC_ALANLARI: [string, number, number, boolean][] = [['sid', 0, 1e6, true], ['x', KOORD_EN, KOORD_COK, false], ['z', KOORD_EN, KOORD_COK, false], ['yon', 0, 360, false]];
+const CANAVAR_ALANLARI: [string, number, number, boolean][] = [['sid', 0, 1e6, true], ['x', KOORD_EN, KOORD_COK, false], ['z', KOORD_EN, KOORD_COK, false], ['alan', 0, 200, false], ['adet', 1, 100, true], ['dogus', 1, 1e7, false]];
 
 /** Dosyayı denetler ve YALNIZ bilinen alanlarla temizlenmiş hâlini döndürür; geçersizse nedenini söyleyen bir Error fırlatır. */
 export function duzenlemeDenetle(x: unknown, harita: string): HaritaDuzenlemesi {
@@ -59,10 +82,12 @@ export function duzenlemeDenetle(x: unknown, harita: string): HaritaDuzenlemesi 
   });
   if (x.npc !== undefined && !Array.isArray(x.npc)) throw new Error('npc bir dizi olmalı');
   if (x.canavar !== undefined && !Array.isArray(x.canavar)) throw new Error('canavar bir dizi olmalı');
+  const npc = ((x.npc as unknown[] | undefined) ?? []).map((e, i) => kayitDenetle<NpcDuzenlemesi>(e, `npc[${i}]`, ['ekle', 'tasi', 'sil'], NPC_ALANLARI));
+  const canavar = ((x.canavar as unknown[] | undefined) ?? []).map((e, i) => kayitDenetle<CanavarDuzenlemesi>(e, `canavar[${i}]`, ['ekle', 'degistir', 'sil'], CANAVAR_ALANLARI));
   if (x.kokSayisi !== undefined && !(Number.isInteger(x.kokSayisi) && (x.kokSayisi as number) >= 0)) throw new Error('kokSayisi geçersiz');
   if (x.kokOzeti !== undefined && !(typeof x.kokOzeti === 'string' && /^[0-9a-f]{8}$/.test(x.kokOzeti))) throw new Error('kokOzeti geçersiz');
   return {
     surum: 1, harita, ...(x.kokSayisi !== undefined ? { kokSayisi: x.kokSayisi as number } : {}), ...(x.kokOzeti !== undefined ? { kokOzeti: x.kokOzeti as string } : {}),
-    nesneler: { degisti, silindi, eklendi }, npc: (x.npc as unknown[] | undefined) ?? [], canavar: (x.canavar as unknown[] | undefined) ?? [],
+    nesneler: { degisti, silindi, eklendi }, npc, canavar,
   };
 }
