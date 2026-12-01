@@ -10,9 +10,9 @@ Bu dosya **tek doğru kaynaktır**. Bir talimat dosyasındaki eski iş bölümü
 | **BUGGER** | Ana yazılım geliştirici | **Sonnet** | Oyun mekanikleri; karakter ve savaş sistemleri; skill, item ve envanter; sunucu ve oyun mantığı |
 | **BOLD** | Entegrasyon ve kalite kontrol | **Sonnet** | Kod inceleme; test; hata analizi; sistemler arası uyumluluk (+ performans) |
 | **ROSS** | Frontend geliştirici | **Sonnet** | HTML, CSS, JavaScript; HUD, envanter, market; karakter ve NPC arayüzleri; kullanıcı deneyimi |
-| **FAST** | Oyun verileri ve harita uzmanı | **Haiku** | Canavarlar; NPC'ler; drop oranları; görev zincirleri; spawn ve harita verileri |
+| **FAST** | Oyun verileri ve harita uzmanı | **Sonnet** (2026-12-02, kullanıcı kararı; önce Haiku) | Canavarlar; NPC'ler; drop oranları; görev zincirleri; spawn ve harita verileri |
 
-Model, her oturumun sekmesinde `/model` ile seçilir (müdür: `/model opus`, bugger/bold/ross: `/model sonnet`, fast: `/model haiku`).
+Model, her oturumun sekmesinde `/model` ile seçilir (müdür: `/model opus`, bugger/bold/ross: `/model sonnet`, fast: `/model sonnet`).
 Not: item/envanter **mantığı** BUGGER'ın, envanter/market **arayüzü** ROSS'un, drop **oranları** FAST'in işidir.
 
 ## Dosya sahipliği

@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { duzenlemeDenetle, haritaGenisligi } from './src/duzenleyici/duzenlemeDenetle';
+import { canavarTabani, duzenlemeDenetle, haritaGenisligi, npcTabani, tabanEsit } from './src/duzenleyici/duzenlemeDenetle';
 
 const AZAMI_BAYT = 5 * 1024 * 1024;
 const YEREL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -64,6 +64,26 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
           let genislik: number;
           try { genislik = haritaGenisligi(JSON.parse(fs.readFileSync(path.join(harita, 'arazi.json'), 'utf8').replace(/^﻿/, ''))); } catch { return bitir(400, 'Haritanın arazi.json dosyası okunamadı (harita genişliği bilinmiyor)'); }
           try { d = duzenlemeDenetle(JSON.parse(Buffer.concat(parcalar).toString('utf8')), ad, genislik); } catch (e) { return bitir(400, `Geçersiz düzenleme: ${(e as Error).message}`); }
+          // Bayat editör koruması. Araç kayıtları veritabanına her uygulayışında diskteki dosyanın uygulamaNo'sunu artırır; eski sekme eski sayıyı gönderir.
+          // (1) NPC/canavar işlemi içeren istek: uygulamaNo diskteki ile aynı VE taban (npc.json/canavar.json özeti) şimdiki dışa aktarımla aynı olmalı, değilse 409.
+          // (2) İstek NPC/canavar işlemi içermiyor ama uygulamaNo diskteki ile aynı değil (bayat sekme yalnız nesne kaydediyor): yalnız nesneler yazılır; diskteki npc, canavar, npcTaban,
+          //     canavarTaban ve uygulamaNo OLDUĞU GİBİ korunur (taze sekmenin/aracın verisi ezilmez). uygulamaNo her durumda sunucudan gelir, istemciden yazılmaz.
+          let mevcutD: ReturnType<typeof duzenlemeDenetle> | null = null;
+          try { if (fs.existsSync(dosya)) mevcutD = duzenlemeDenetle(JSON.parse(fs.readFileSync(dosya, 'utf8')), ad, genislik); } catch { /* bozuk/eski dosya: korunacak bir şey yok */ }
+          const mevcutNo = mevcutD?.uygulamaNo ?? 0, islemVar = d.npc.length > 0 || d.canavar.length > 0, bayatSekme = (d.uygulamaNo ?? 0) !== mevcutNo;
+          if (islemVar) {
+            if (bayatSekme) return bitir(409, 'Veri değişti: NPC/canavar kayıtları bu sayfa açıkken veritabanına uygulandı. Sayfayı yenileyin (kaydedilmemiş NPC/canavar değişiklikleriniz yenilenince kaybolur).');
+            const okuListe = (f: string, anahtar: string): Record<string, unknown>[] | null => { try { return (JSON.parse(fs.readFileSync(path.join(harita, f), 'utf8').replace(/^﻿/, '')) as Record<string, Record<string, unknown>[]>)[anahtar]; } catch { return null; } };
+            const npcMevcut = okuListe('npc.json', 'npc'), canMevcut = okuListe('canavar.json', 'yerlesim');
+            if (d.npc.length && (!npcMevcut || !tabanEsit(d.npcTaban, npcTabani(npcMevcut)))) return bitir(409, 'Veri değişti: haritanın NPC verisi (npc.json) düzenleyici açıldığından beri değişmiş ya da taban bilgisi yok. Sayfayı yenileyin.');
+            if (d.canavar.length && (!canMevcut || !tabanEsit(d.canavarTaban, canavarTabani(canMevcut)))) return bitir(409, 'Veri değişti: haritanın canavar verisi (canavar.json) düzenleyici açıldığından beri değişmiş ya da taban bilgisi yok. Sayfayı yenileyin.');
+          }
+          let korundu = false;
+          if (!islemVar && bayatSekme && mevcutD) { // bayat sekme yalnız nesne kaydediyor: diskteki NPC/canavar bölümü ve tabanlar korunur
+            d = { ...d, npc: mevcutD.npc, canavar: mevcutD.canavar, npcTaban: mevcutD.npcTaban, canavarTaban: mevcutD.canavarTaban, bolge: mevcutD.bolge ?? d.bolge };
+            korundu = true;
+          }
+          d = { ...d, uygulamaNo: mevcutNo };
           const gecici = `${dosya}.${process.pid}.tmp`;
           try {
             fs.mkdirSync(duzenlemeler, { recursive: true });
@@ -74,7 +94,7 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
             try { fs.rmSync(gecici, { force: true }); } catch { /* geçici dosya zaten yok */ }
             return bitir(500, `Dosya yazılamadı: ${(e as Error).message}`);
           }
-          bitir(200, JSON.stringify({ tamam: true }), 'application/json');
+          bitir(200, JSON.stringify({ tamam: true, ...(korundu ? { bayat: true } : {}) }), 'application/json'); // bayat: NPC/canavar bölümü diskteki hâliyle korundu
         });
       });
     },

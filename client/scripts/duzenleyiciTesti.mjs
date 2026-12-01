@@ -185,6 +185,30 @@ try {
   const alan0 = await s.evaluate(() => { const d = window.duzenleyici; const z = d.yerlesim.bolgeler.find((b) => b.alan === 0); if (!z) return null; d.sec('canavar', z.id); const bol = d.secili.bolge; d.uygula({ bolge: { ...bol, adet: 2 } }); const ok = d.sonHata === '' || !d.sonHata.includes('Bölge geçersiz'); const ilk = d.secili.bolge.adet; d.uygula({ bolge: { x1: bol.x1 - 5, z1: bol.z1 - 5, x2: bol.x2 + 5, z2: bol.z2 + 5, adet: 2, dogma: bol.dogma } }); return { id: z.id, adetYazildi: ilk === 2, alanGenisledi: d.secili.bolge.x2 - d.secili.bolge.x1 === 10 }; });
   kontrol('Alan 0 (patron) bölgesinin adedi değişebilir, alan büyütülürse en az 1', !!alan0 && alan0.adetYazildi && alan0.alanGenisledi, JSON.stringify(alan0));
 
+  // ---- Bayat editör koruması (409): taban ve uygulamaNo
+  const tb = await s.evaluate(() => { const u = window.duzenleyici.duzenlemeUret(); return { npcTaban: u.npcTaban, canavarTaban: u.canavarTaban, uygulamaNo: u.uygulamaNo, bolge: u.bolge }; });
+  kontrol('Editör kayıtta taban, uygulamaNo ve bolge (21) yazar', !!tb.npcTaban && tb.npcTaban.sayi > 5 && !!tb.canavarTaban && tb.uygulamaNo === 0 && tb.bolge === 21, JSON.stringify(tb));
+  const OP = { islem: 'ekle', sid: 13001, x: 10, z: 10, yon: 10 };
+  kontrol('Taban yok + NPC işlemi → 409', (await gonder({ ...gecerli, npc: [OP] })).status === 409);
+  kontrol('Taban uyuşmuyor + NPC işlemi → 409 (mesaj "Veri değişti")', await (async () => { const r = await gonder({ ...gecerli, npc: [OP], npcTaban: { sayi: 1, ozet: '00000000' }, uygulamaNo: 0 }); return r.status === 409 && (await r.text()).includes('Veri değişti'); })());
+  kontrol('uygulamaNo uyuşmuyor (araç sonradan uyguladı) + doğru taban → 409', (await gonder({ ...gecerli, npc: [OP], npcTaban: tb.npcTaban, canavarTaban: tb.canavarTaban, uygulamaNo: 5 })).status === 409);
+  kontrol('Nesne-yalnız kayıt tabandan etkilenmez (npc/canavar boş, taban yok → 200)', (await gonder({ ...gecerli })).status === 200);
+  kontrol('Kayıt tamsayı dışı konumu reddeder (x 10.5 → 400)', (await gonder({ ...gecerli, npc: [{ ...OP, x: 10.5 }], npcTaban: tb.npcTaban, uygulamaNo: 0 })).status === 400);
+
+  // ---- İki sekme: taze sekme (uygulamaNo 1) NPC kaydetmiş, bayat sekme (No 0) yalnız nesne kaydediyor → NPC bölümü ve uygulamaNo diskte korunur
+  const diskte = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+  fs.writeFileSync(dosya, JSON.stringify({ ...diskte, uygulamaNo: 1, npc: [{ islem: 'ekle', sid: 13001, x: 20, z: 20, yon: 0 }], npcTaban: tb.npcTaban }));
+  const bayatYanit = await gonder({ ...gecerli, nesneler: { degisti: [], silindi: [7], eklendi: [] }, uygulamaNo: 0 });
+  const bayatGovde = await bayatYanit.json().catch(() => ({}));
+  const sonraDisk = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+  kontrol('Bayat sekme yalnız nesne kaydeder: 200 + bayat işareti, nesneler yazıldı', bayatYanit.status === 200 && bayatGovde.bayat === true && sonraDisk.nesneler.silindi.includes(7), JSON.stringify(bayatGovde));
+  kontrol('...ve diskteki NPC kaydı + uygulamaNo + taban KORUNDU (ezilmedi)', sonraDisk.npc.length === 1 && sonraDisk.npc[0].x === 20 && sonraDisk.uygulamaNo === 1 && sonraDisk.npcTaban?.ozet === tb.npcTaban.ozet, JSON.stringify({ npc: sonraDisk.npc.length, uygulamaNo: sonraDisk.uygulamaNo }));
+  const tazeYanit = await gonder({ ...gecerli, uygulamaNo: 1, npc: [] }); const tazeDisk = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+  kontrol('Taze sekme (uygulamaNo eşleşiyor) NPC işlemlerini silerse dosyada gerçekten silinir', tazeYanit.status === 200 && tazeDisk.npc.length === 0 && tazeDisk.uygulamaNo === 1);
+  kontrol('İstemci uygulamaNo\'yu sunucudan yazdıramaz (bayat No 9, işlem yok → diskteki 1 kalır)', (await gonder({ ...gecerli, uygulamaNo: 9 })).status === 200 && JSON.parse(fs.readFileSync(dosya, 'utf8')).uygulamaNo === 1);
+  const editorBayat = await s.evaluate(async () => { try { await window.duzenleyici.kaydet(); return 'kaydedildi?'; } catch (e) { return e.message; } });
+  kontrol('Editör (uygulamaNo 0, NPC/canavar işlemli) araç sonradan uygulayınca Kaydet: 409 + "Veri değişti" ve kirli sürüyor', editorBayat.includes('409') && editorBayat.includes('Veri değişti') && (await s.evaluate(() => window.duzenleyici.kirli)) === true, editorBayat.slice(0, 120));
+
   if (klasor) { await s.evaluate(() => { window.duzenleyici.sec('nesne', '1'); window.duzenleyici.odakla(); }); await s.waitForTimeout(800); await s.screenshot({ path: path.join(klasor, 'duzenleyici.png') }); }
 } catch (e) { kontrol('Test akışı', false, e.message); }
 fs.rmSync(dosya, { force: true }); fs.rmSync(dosya + '.bak', { force: true });

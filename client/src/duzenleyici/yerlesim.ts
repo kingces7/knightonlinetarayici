@@ -18,7 +18,7 @@ export type Oge = NpcOgesi | BolgeOgesi;
 
 const RAD = Math.PI / 180;
 /** Düzenleme sınırları (duzenlemeDenetle.ts ile aynı): gerçek veri adet ≤ 7, doğma ≥ 5 sn, alan 0-34. */
-export const SINIR = { alan: [1, 200], adet: [1, 100], dogus: [5, 86400] } as const; // alan 0 yalnız mevcut patron bölgelerinde, değişmeden kalırsa (duzenlemeDenetle.ts)
+export const SINIR = { alan: [1, 200], adet: [1, 100], dogus: [5, 32767] } as const; // alan 0 yalnız mevcut patron bölgelerinde, değişmeden kalırsa (duzenlemeDenetle.ts)
 export const yuvarla = (v: number): number => Math.round(v);
 
 function etiketUret(metin: string): THREE.Sprite {

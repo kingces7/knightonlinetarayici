@@ -14,6 +14,7 @@ import { Arazi } from '../dunya/arazi';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { SINIR, YerlesimKatmani, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurBilgisi } from './yerlesim';
+import { canavarTabani, npcTabani, type Taban } from './duzenlemeDenetle';
 import { HARITA_ADI, bosDuzenleme, donusCevir, donusumuOku, donusumuYaz, duzenlemeUygula, duzenlemeUyumsuzlugu, duzenlemeYukle, kokOzeti, nesneleriIndeksle, ornekAdi, ornekAdlariniYaz, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenleme';
 import type { Arac, CanavarBolgesi, CekirdekOlayi, DuzenleyiciCekirdegi, KutuphaneOgesi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi } from './arayuz/sozlesme';
 
@@ -22,6 +23,8 @@ interface NesneDurumu { donusum: NesneDonusumu; silindi: boolean }
 interface Komut { geri: () => void; ileri: () => void }
 
 const GECMIS_SINIRI = 500;
+/** Haritanın sunucu bölge numarası (ZONE_INFO1098.ZoneNo); çok bölgeli haritalarda belirsiz olduğundan şimdilik yalnız bilinenler yazılır, araç .smd eşleşmesini doğrular. */
+const BOLGE_NO: Record<string, number> = { '14th_oldmoradon': 21 };
 const RAD = Math.PI / 180;
 const yakin = (a: readonly number[], b: readonly number[]) => a.every((x, i) => Math.abs(x - b[i]) < 1e-5);
 const esit = (a: NesneDonusumu, b: NesneDonusumu) => yakin(a.konum, b.konum) && yakin(a.donus, b.donus) && yakin(a.olcek, b.olcek);
@@ -48,6 +51,9 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private tikla: { x: number; y: number } | null = null;
   private ekSayac = 0;
   private ozet = '';
+  private npcTaban: Taban = { sayi: 0, ozet: '00000000' };
+  private canavarTaban: Taban = { sayi: 0, ozet: '00000000' };
+  private uygulamaNo = 0;
   private ornekler!: NesneOrnekleri; // çizim: veri ağacı (kok) sahneye eklenmez, örneklenmiş kopyaları çizilir
   private yerlesim!: YerlesimKatmani;
   private readonly kimlikler = new Map<string, NesneKimligi>(); // arayüzün yazı kimliği → gerçek kimlik
@@ -109,6 +115,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     sahne.add(tc.getHelper());
     const d = new Duzenleyici(harita, kap, cizici, sahne, kamera, arazi, ucan, tc, kok, indeks, orijinal, new Set(yuklenen.nesneler.eklendi.map((e) => e.yeniId)), yuklenen);
     d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim;
+    d.npcTaban = npcTabani(npcler as unknown as Record<string, unknown>[]); d.canavarTaban = canavarTabani(bolgeler as unknown as Record<string, unknown>[]); d.uygulamaNo = yuklenen.uygulamaNo ?? 0; // editörün gördüğü veri: kayıtta taban olarak yazılır
     d.silinenler = new Set(uyumsuz ? [] : yuklenen.nesneler.silindi.filter((id) => indeks.has(id)));
     const uyarilar = [...(uyumsuz ? [`Kayıtlı nesne düzenlemesi uygulanmadı: ${uyumsuz}.`] : []), ...yerlesimUyarilari];
     if (uyumsuz) d.eklenenler.clear();
@@ -214,7 +221,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     }
     const silindi = [...this.silinenler].filter((id) => !(typeof id === 'string' && this.eklenenler.has(id)));
     const { npc, canavar } = this.yerlesim.kayitlar();
-    return { surum: 1, harita: this.harita, kokSayisi: this.orijinal.size, kokOzeti: this.ozet, nesneler: { degisti, silindi, eklendi }, npc, canavar };
+    return { surum: 1, harita: this.harita, kokSayisi: this.orijinal.size, kokOzeti: this.ozet, nesneler: { degisti, silindi, eklendi }, npc, canavar, npcTaban: this.npcTaban, canavarTaban: this.canavarTaban, uygulamaNo: this.uygulamaNo, ...(BOLGE_NO[this.harita] !== undefined ? { bolge: BOLGE_NO[this.harita] } : {}) };
   }
 
   // ---------------------------------------------------------------- seçim ve araç
@@ -345,14 +352,17 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
 
   async kaydet(): Promise<void> {
     const d = this.duzenlemeUret();
+    let bayat = false;
     try {
       const r = await fetch(`/__duzenleme/${this.harita}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
       if (!r.ok) throw new Error(`Sunucu reddetti (${r.status}): ${await r.text()}`);
+      bayat = !!((await r.json().catch(() => null)) as { bayat?: boolean } | null)?.bayat;
     } catch (e) {
       const m = `Kaydedilemedi: ${(e as Error).message}`; this.hata(m); throw new Error(m); // kayitliImza değişmez: "kaydedilmemiş" durumu sürer
     }
     this.kayitliImza = JSON.stringify(d);
     this.yay('kaydedildi');
+    if (bayat) this.hata('Nesneler kaydedildi, ancak NPC/canavar kayıtları başka bir sekmede ya da araçla değişmiş: dosyadaki NPC/canavar bölümü korundu, sizin NPC/canavar değişiklikleriniz yazılmadı. Sayfayı yenileyin.');
   }
 
   odakla(): void {

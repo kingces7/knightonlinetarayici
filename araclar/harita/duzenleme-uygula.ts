@@ -1,0 +1,223 @@
+// Harita düzenleyicisinin NPC/canavar kayıtlarını (harita-duzenlemeleri/<harita>.json: npc[], canavar[]) sunucu veritabanına (K_NPCPOS1098) uygular.
+// Kullanım (PowerShell'den; sqlcmd gerekir):  node araclar/harita/duzenleme-uygula.ts <harita> [--dene | --sina | --uygula] [--bolge <no>] [--dosya <yol>]
+//   ÖNEMLİ: --uygula'dan ÖNCE her zaman --sina çalıştırın. --dene ön kontrolü özgün veritabanına göre yapar; işlemler sırayla uygulandığı için birbirine bağlı işlemleri (A'yı B'nin yerine taşıyıp B'yi işlemek gibi) yalnız --sina yakalar.
+//   --dene     (varsayılan) HİÇBİR ŞEY YAZMAZ: şemayı denetler, bölgeyi bulur, sid'leri ve her işlemin eşleşen satır sayısını (tam 1 olmalı) / şablon satırını raporlar, SQL'i dosyaya yazar.
+//   --sina     SQL'i gerçekten çalıştırır ama sonunda ROLLBACK yapar (veritabanı değişmez); yedek tablosu dahil her şey geri alınır. Kurallara uyulup uyulmadığını sunucuda sınar.
+//   --uygula   SQL'i COMMIT eder (önce K_NPCPOS1098_YEDEK_<tarih+saat> yedeği). COMMIT'ten HEMEN sonra (dışa aktarımdan önce) uygulanan kayıtlar harita-duzenlemeleri/uygulanan/ altına arşivlenir,
+//              dosyadan çıkarılır ve dosyadaki uygulamaNo bir artırılır (açık eski editör sekmesi bundan sonra NPC/canavar kaydedemez, uç nokta 409 verir); sonra npc.json/canavar.json yeniden dışa aktarılır.
+//              Dışa aktarım başarısız olursa hata verilir ama kayıtlar dosyaya GERİ KONMAZ (çift uygulamayı önlemek için); dışa aktarımı elle çalıştırın.
+//   --bolge N  Sunucu bölgesi (ZoneID). Haritanın .smd adı ZONE_INFO1098'de tek bölgeye denk geliyorsa gerekmez; birden çok bölgeye denk geliyorsa dosyadaki "bolge" alanı ya da --bolge ZORUNLUDUR.
+//              Verilen bölgenin ZONE_INFO1098'deki .smd adı bu haritanınkiyle aynı değilse araç durur. GameServer'ı YENİDEN BAŞLATMAZ: yeni yerleşim ancak yeniden başlatınca yüklenir (müdür yapar).
+// Güvenlik: şema denetimi düzenleyici ve uç noktayla AYNI kod (client/src/duzenleyici/duzenlemeDenetle.ts); bölge numarası haritanın sunucu.json'undaki .smd adından ZONE_INFO1098'den bulunur
+// (bulunamazsa ya da birden çok eşleşirse durur); sid'ler K_NPC / K_MONSTER'da bulunmalı; her UPDATE/DELETE tam 1 satırı etkilemeli (değilse işlem geri alınır); sayısal değerlerin hepsi tam sayıdır (şema zorlar). Düzenleme dosyasındaki npcTaban/canavarTaban, haritanın şimdiki npc.json/canavar.json'uyla uyuşmuyorsa araç durur (editör eski veriyle düzenlemiş).
+// Test için KE_VERITABANI ortam değişkeni veritabanı adını değiştirir (varsayılan LILITH_MYKO).
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { duzenlemeDenetle, haritaGenisligi, type CanavarDuzenlemesi, type NpcDuzenlemesi } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
+import { KOK, sqlCalistir } from '../../botlar/ortak.ts';
+import { canavarTabani, npcTabani, tabanEsit } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
+
+const VT = process.env.KE_VERITABANI ?? 'LILITH_MYKO';
+const sqlCal = (sql: string) => sqlCalistir(sql, VT);
+const dur = (m: string, kod = 2): never => { console.error(`HATA: ${m}`); process.exit(kod); };
+const tam = (v: unknown, ad: string): number => { if (!Number.isInteger(v)) dur(`${ad} tam sayı değil: ${String(v)}`); return v as number; };
+
+// ---------------------------------------------------------------- argümanlar ve dosya
+const arg = process.argv.slice(2);
+const harita = arg.find((a, i) => !a.startsWith('--') && arg[i - 1] !== '--dosya' && arg[i - 1] !== '--bolge') ?? dur('Kullanım: node araclar/harita/duzenleme-uygula.ts <harita> [--dene | --sina | --uygula] [--dosya <yol>]');
+if (!/^[a-z0-9_]+$/.test(harita)) dur(`Geçersiz harita adı: ${harita}`);
+const mod: 'dene' | 'sina' | 'uygula' = arg.includes('--uygula') ? 'uygula' : arg.includes('--sina') ? 'sina' : 'dene';
+if (!/^[A-Za-z0-9_]+$/.test(VT)) dur(`Geçersiz KE_VERITABANI: ${VT}`);
+const bolgeArg = arg.includes('--bolge') ? Number(arg[arg.indexOf('--bolge') + 1]) : undefined;
+if (bolgeArg !== undefined && !Number.isInteger(bolgeArg)) dur('--bolge bir tam sayı olmalı');
+const haritaKlasoru = path.join(KOK, 'donusturulmus', 'web', 'harita', harita);
+if (!fs.existsSync(haritaKlasoru)) dur(`Harita klasörü yok: ${haritaKlasoru}`);
+const dosyaAdi = arg.includes('--dosya') ? path.resolve(arg[arg.indexOf('--dosya') + 1] ?? '') : path.join(KOK, 'harita-duzenlemeleri', `${harita}.json`);
+if (!fs.existsSync(dosyaAdi)) dur(`Düzenleme dosyası yok: ${dosyaAdi}`);
+const oku = (f: string): unknown => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''));
+
+const genislik = haritaGenisligi(oku(path.join(haritaKlasoru, 'arazi.json')) as { boyut: number; birim: number });
+let duzenleme;
+try { duzenleme = duzenlemeDenetle(oku(dosyaAdi), harita, genislik); } catch (e) { dur(`Düzenleme dosyası geçersiz: ${(e as Error).message}`); }
+const npcler = duzenleme!.npc, canavarlar = duzenleme!.canavar;
+if (!npcler.length && !canavarlar.length) { console.log('Uygulanacak NPC/canavar işlemi yok.'); process.exit(0); }
+for (const [ad, liste] of [['npc', npcler], ['canavar', canavarlar]] as const) {
+  const k = liste.filter((x) => x.kayit !== undefined).map((x) => x.kayit); if (new Set(k).size !== k.length) dur(`${ad}: aynı kayıt (sıra numarası) birden çok işlemde geçiyor`);
+}
+
+// Çift uygulama koruması: dosyanın uygulamaNo'su, bu harita için arşivlenmiş en yüksek uygulamaNo'dan küçükse dosya daha önce uygulanmış bir sürümden eskidir (ör. elle geri konmuş eski kopya)
+const arsivKlasoru = path.join(path.dirname(dosyaAdi), 'uygulanan');
+const enYuksekArsivNo = fs.existsSync(arsivKlasoru) ? Math.max(0, ...fs.readdirSync(arsivKlasoru).filter((f) => f.startsWith(`${harita}-`) && f.endsWith('.json')).map((f) => Number((oku(path.join(arsivKlasoru, f)) as { uygulamaNo?: number }).uygulamaNo ?? 0))) : 0;
+if ((duzenleme!.uygulamaNo ?? 0) < enYuksekArsivNo) dur(`Dosyanın uygulamaNo'su (${duzenleme!.uygulamaNo ?? 0}), bu harita için arşivlenmiş uygulamaNo'dan (${enYuksekArsivNo}) eski: bu düzenleme zaten uygulanmış olabilir. Düzenleyiciyi yenileyip yeniden düzenleyin.`);
+
+// ---------------------------------------------------------------- bölge numarası (ZoneID)
+const kaynak = (oku(path.join(haritaKlasoru, 'sunucu.json')) as { kaynak?: string }).kaynak ?? '';
+if (!/^[A-Za-z0-9_.]+$/.test(kaynak)) dur(`sunucu.json kaynak (.smd adı) okunamadı: "${kaynak}"`);
+const adaylar = sqlCal(`SET NOCOUNT ON; SELECT ZoneNo FROM ZONE_INFO1098 WHERE LOWER(strZoneSmdName) = LOWER('${kaynak}') AND Status = 1;`).map(Number);
+const istenen = [bolgeArg, duzenleme!.bolge].filter((v): v is number => v !== undefined);
+if (new Set(istenen).size > 1) dur(`--bolge (${bolgeArg}) ile dosyadaki bolge (${duzenleme!.bolge}) farklı`);
+let Z: number;
+if (istenen.length) { // açıkça belirtilen bölge: ZONE_INFO1098'deki .smd'si bu haritanınkiyle AYNI olmalı
+  Z = tam(istenen[0], 'bolge');
+  const smd = sqlCal(`SET NOCOUNT ON; SELECT strZoneSmdName FROM ZONE_INFO1098 WHERE ZoneNo = ${Z};`)[0];
+  if (!smd) dur(`Bölge ${Z} ZONE_INFO1098'de yok`);
+  if (smd.toLowerCase() !== kaynak.toLowerCase()) dur(`Bölge ${Z}'nin .smd'si "${smd}", bu haritanınki "${kaynak}": farklı harita, durduruldu`);
+} else {
+  if (adaylar.length === 0) dur(`"${kaynak}" için ZONE_INFO1098'de Status=1 bölge bulunamadı`);
+  if (adaylar.length > 1) dur(`"${kaynak}" birden çok bölgeye denk geliyor (${adaylar.join(', ')}): düzenlemenin hangi bölgeye gideceğini --bolge <no> ya da dosyadaki "bolge" alanıyla belirtin`);
+  Z = adaylar[0];
+}
+
+// ---------------------------------------------------------------- önceki dışa aktarım güncel mi? (editörün gördüğü veri = veritabanı)
+const npcDosyasi = (oku(path.join(haritaKlasoru, 'npc.json')) as { npc: { sid: number; x: number; z: number; yon: number }[] }).npc;
+const canavarDosyasi = (oku(path.join(haritaKlasoru, 'canavar.json')) as { yerlesim: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }[] }).yerlesim;
+const bayat = (ad: string, k: number | undefined, eski: Record<string, number> | undefined, mevcut: Record<string, number> | undefined) => {
+  if (k === undefined || !eski || !mevcut || Object.keys(eski).some((a) => eski[a] !== mevcut[a])) dur(`${ad} #${k}: düzenleyicinin özgün değerleri (eski) haritanın dışa aktarılmış verisiyle uyuşmuyor (veri değişmiş); düzenleyiciyi yenileyip tekrar düzenleyin`);
+};
+for (const n of npcler) if (n.islem !== 'ekle') bayat('NPC', n.kayit, n.eski, npcDosyasi[n.kayit!]);
+for (const c of canavarlar) if (c.islem !== 'ekle') bayat('Canavar', c.kayit, c.eski, canavarDosyasi[c.kayit!]);
+// Taban: düzenleyicinin düzenleme yaptığı andaki npc.json/canavar.json ile şimdikinin aynı olması gerekir ('ekle' kayıtları için eski değer denetimi olmadığından özellikle önemli)
+if (npcler.length && !tabanEsit(duzenleme!.npcTaban, npcTabani(npcDosyasi as unknown as Record<string, unknown>[]))) dur('Veri değişti: dosyadaki npcTaban, haritanın şimdiki npc.json verisiyle uyuşmuyor ya da yok. Düzenleyiciyi yenileyip düzenlemeyi yeniden yapın.');
+if (canavarlar.length && !tabanEsit(duzenleme!.canavarTaban, canavarTabani(canavarDosyasi as unknown as Record<string, unknown>[]))) dur('Veri değişti: dosyadaki canavarTaban, haritanın şimdiki canavar.json verisiyle uyuşmuyor ya da yok. Düzenleyiciyi yenileyip düzenlemeyi yeniden yapın.');
+
+// ---------------------------------------------------------------- SQL parçaları (bütün değerler tam sayı)
+const NPC_ARALIK = 'NpcID BETWEEN 10000 AND 29999'; // haritanın npc.json dışa aktarımının aralığı: bunun dışına eklenen NPC editörde görünmezdi
+const npcEsles = (sid: number, e: { x: number; z: number; yon: number }) => `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND byDirection=${tam(e.yon, 'yon')}`;
+const canEsles = (sid: number, e: { x: number; z: number; alan: number; adet: number; dogus: number }) =>
+  `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND ActType<100 AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND iRange=${tam(e.alan, 'alan')} AND NumNPC=${tam(e.adet, 'adet')} AND RegTime=${tam(e.dogus, 'dogus')}`;
+/** Yeni satırın kopyalanacağı şablon: aynı sid'in satırı (önce bu bölgedekini), yoksa bu bölgede aynı byActType'lı bir satır. */
+const sablonNpc = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.${NPC_ARALIK} AND n.byActType=(SELECT byActType FROM K_NPC WHERE sSid=${sid}) ORDER BY p.ID))`;
+const sablonCan = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} AND p.ActType<100 ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_MONSTER m ON m.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.ActType<100 AND m.byActType=(SELECT byActType FROM K_MONSTER WHERE sSid=${sid}) ORDER BY p.ID))`;
+
+interface Is { no: number; tur: 'npc' | 'canavar'; ozet: string; sorgu: string; beklenen: 'tek-satir' | 'sablon' }
+const isler: Is[] = [];
+npcler.forEach((n: NpcDuzenlemesi) => {
+  if (!(n.sid >= 10000 && n.sid <= 29999)) dur(`NPC sid ${n.sid}: 10000-29999 aralığında olmalı (dışa aktarım bu aralığı okur)`);
+  const e = n.eski;
+  const ozet = n.islem === 'ekle' ? `NPC ekle sid ${n.sid} (${n.x},${n.z}) yön ${n.yon}` : n.islem === 'tasi' ? `NPC taşı sid ${n.sid} (${e!.x},${e!.z},${e!.yon}) → (${n.x},${n.z},${n.yon})` : `NPC sil sid ${n.sid} (${e!.x},${e!.z})`;
+  isler.push({ no: isler.length + 1, tur: 'npc', ozet, beklenen: n.islem === 'ekle' ? 'sablon' : 'tek-satir', sorgu: n.islem === 'ekle' ? sablonNpc(n.sid) : `(SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ${npcEsles(n.sid, e!)})` });
+});
+canavarlar.forEach((c: CanavarDuzenlemesi) => {
+  const e = c.eski;
+  const ozet = c.islem === 'ekle' ? `Canavar ekle sid ${c.sid} (${c.x},${c.z}) alan ${c.alan} adet ${c.adet} doğma ${c.dogus}` : c.islem === 'degistir' ? `Canavar değiştir sid ${c.sid} (${e!.x},${e!.z}) → (${c.x},${c.z}) alan ${c.alan} adet ${c.adet} doğma ${c.dogus}` : `Canavar sil sid ${c.sid} (${e!.x},${e!.z})`;
+  isler.push({ no: isler.length + 1, tur: 'canavar', ozet, beklenen: c.islem === 'ekle' ? 'sablon' : 'tek-satir', sorgu: c.islem === 'ekle' ? sablonCan(c.sid) : `(SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ${canEsles(c.sid, e!)})` });
+});
+
+// ---------------------------------------------------------------- 1) salt okunur çözümleme (her modda)
+const liste = (tur: 'npc' | 'canavar') => { const s = [...new Set((tur === 'npc' ? npcler : canavarlar).map((x) => tam(x.sid, 'sid')))]; return s.length ? s.join(',') : '-1'; };
+const cozum = sqlCal(`SET NOCOUNT ON;
+SELECT 'bolge_satir', COUNT(*) FROM K_NPCPOS1098 WHERE ZoneID=${Z};
+SELECT 'npc_sid', sSid FROM K_NPC WHERE sSid IN (${liste('npc')});
+SELECT 'canavar_sid', sSid FROM K_MONSTER WHERE sSid IN (${liste('canavar')});
+${isler.map((i) => `SELECT 'islem', ${i.no}, ${i.sorgu};`).join('\n')}`);
+const satirlar = cozum.map((s) => s.split('|'));
+const bolgeSatir = Number(satirlar.find((s) => s[0] === 'bolge_satir')?.[1] ?? 0);
+const varOlan = (t: string) => new Set(satirlar.filter((s) => s[0] === t).map((s) => Number(s[1])));
+const npcVar = varOlan('npc_sid'), canVar = varOlan('canavar_sid');
+let sorun = 0;
+console.log(`Harita ${harita}: bölge ${Z} (${kaynak}), K_NPCPOS1098'de ${bolgeSatir} satır; mod: ${mod}; ${isler.length} işlem`);
+if (!bolgeSatir) dur(`Bölge ${Z} için K_NPCPOS1098'de hiç satır yok; yanlış bölge olabilir`);
+for (const i of isler) {
+  const sid = i.tur === 'npc' ? npcler[i.no - 1].sid : canavarlar[i.no - 1 - npcler.length].sid;
+  const sonuc = Number(satirlar.find((s) => s[0] === 'islem' && Number(s[1]) === i.no)?.[2] ?? NaN);
+  const nedenler: string[] = [];
+  if (!(i.tur === 'npc' ? npcVar : canVar).has(sid)) nedenler.push(`sid ${sid} ${i.tur === 'npc' ? 'K_NPC' : 'K_MONSTER'}'da yok`);
+  if (i.beklenen === 'tek-satir' && sonuc !== 1) nedenler.push(sonuc === 0 ? 'eşleşen satır yok (veri değişmiş)' : `${sonuc} satır eşleşti (belirsiz; tam 1 olmalı)`);
+  if (i.beklenen === 'sablon' && !(sonuc > 0)) nedenler.push('kopyalanacak şablon satır bulunamadı');
+  if (nedenler.length) sorun++;
+  console.log(`  #${i.no} ${i.ozet}: ${nedenler.length ? `✗ ${nedenler.join('; ')}` : i.beklenen === 'tek-satir' ? '✓ 1 satır eşleşti' : `✓ şablon satır ID ${sonuc}`}`);
+}
+
+// ---------------------------------------------------------------- 2) SQL üretimi
+const tarih = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ''); // yyyymmddHHmmss (UTC): aynı gün ikinci uygulama kendi yedeğini alır
+const yedek = `K_NPCPOS1098_YEDEK_${tarih}`;
+const hataSql = (kod: number, m: string) => `THROW ${50000 + kod}, N'${m.replace(/'/g, "''")}', 1;`;
+/** İşlemden sonra eklenen/değişen satırın değerlerini döndürür (şablondan kopyalanan sütunlar dahil): rapor ve doğrulama için. */
+const satirGoster = (no: number, kosul: string) => `SELECT 'satir', ${no}, ID, NpcID, ActType, RegenType, DungeonFamily, SpecialType, TrapNumber, LeftX, TopZ, NumNPC, iRange, RegTime, byDirection, Room FROM K_NPCPOS1098 WHERE ${kosul};`;
+function islemSql(i: Is): string {
+  const ust = `-- islem ${i.no}: ${i.ozet.replace(/[\r\n]/g, ' ')}`;
+  if (i.tur === 'npc') {
+    const n = npcler[i.no - 1], e = n.eski!;
+    if (n.islem === 'ekle') {
+      return `${ust}\nSET @sablon = ${sablonNpc(n.sid)};\nIF @sablon IS NULL ${hataSql(i.no, `islem ${i.no}: sablon satir bulunamadi`)}\n`
+        + `INSERT INTO K_NPCPOS1098 (ZoneID, NpcID, strName, mon_summon, mon_savepos, ActType, RegenType, DungeonFamily, SpecialType, TrapNumber, LeftX, TopZ, NumNPC, iRange, RegTime, byDirection, DotCnt, path, Room)\n`
+        + `SELECT ${Z}, ${n.sid}, (SELECT strName FROM K_NPC WHERE sSid=${n.sid}), s.mon_summon, s.mon_savepos, s.ActType, s.RegenType, s.DungeonFamily, s.SpecialType, s.TrapNumber, ${n.x}, ${n.z}, 1, 0, s.RegTime, ${n.yon}, s.DotCnt, s.path, s.Room FROM K_NPCPOS1098 s WHERE s.ID=@sablon;\n`
+        + `IF @@ROWCOUNT <> 1 ${hataSql(i.no + 100, `islem ${i.no}: INSERT 1 satir eklemedi`)}\n${satirGoster(i.no, 'ID=SCOPE_IDENTITY()')}`;
+    }
+    const kosul = npcEsles(n.sid, e);
+    return `${ust}\nSELECT @n = COUNT(*), @id = MIN(ID) FROM K_NPCPOS1098 WHERE ${kosul};\nIF @n <> 1 ${hataSql(i.no, `islem ${i.no}: eslesen satir sayisi 1 degil`)}\n`
+      + (n.islem === 'tasi' ? `UPDATE K_NPCPOS1098 SET LeftX=${n.x}, TopZ=${n.z}, byDirection=${n.yon} WHERE ID=@id;` : `DELETE FROM K_NPCPOS1098 WHERE ID=@id;`)
+      + `\nIF @@ROWCOUNT <> 1 ${hataSql(i.no + 100, `islem ${i.no}: etkilenen satir sayisi 1 degil`)}${n.islem === 'sil' ? '' : `\n${satirGoster(i.no, 'ID=@id')}`}`;
+  }
+  const c = canavarlar[i.no - 1 - npcler.length], e = c.eski!;
+  if (c.islem === 'ekle') {
+    return `${ust}\nSET @sablon = ${sablonCan(c.sid)};\nIF @sablon IS NULL ${hataSql(i.no, `islem ${i.no}: sablon satir bulunamadi`)}\n`
+      + `INSERT INTO K_NPCPOS1098 (ZoneID, NpcID, strName, mon_summon, mon_savepos, ActType, RegenType, DungeonFamily, SpecialType, TrapNumber, LeftX, TopZ, NumNPC, iRange, RegTime, byDirection, DotCnt, path, Room)\n`
+      + `SELECT ${Z}, ${c.sid}, (SELECT strName FROM K_MONSTER WHERE sSid=${c.sid}), s.mon_summon, s.mon_savepos, s.ActType, s.RegenType, s.DungeonFamily, s.SpecialType, s.TrapNumber, ${c.x}, ${c.z}, ${c.adet}, ${c.alan}, ${c.dogus}, s.byDirection, s.DotCnt, s.path, s.Room FROM K_NPCPOS1098 s WHERE s.ID=@sablon;\n`
+      + `IF @@ROWCOUNT <> 1 ${hataSql(i.no + 100, `islem ${i.no}: INSERT 1 satir eklemedi`)}\n${satirGoster(i.no, 'ID=SCOPE_IDENTITY()')}`;
+  }
+  return `${ust}\nSELECT @n = COUNT(*), @id = MIN(ID) FROM K_NPCPOS1098 WHERE ${canEsles(c.sid, e)};\nIF @n <> 1 ${hataSql(i.no, `islem ${i.no}: eslesen satir sayisi 1 degil`)}\n`
+    + (c.islem === 'degistir' ? `UPDATE K_NPCPOS1098 SET LeftX=${c.x}, TopZ=${c.z}, NumNPC=${c.adet}, iRange=${c.alan}, RegTime=${c.dogus} WHERE ID=@id;` : `DELETE FROM K_NPCPOS1098 WHERE ID=@id;`)
+    + `\nIF @@ROWCOUNT <> 1 ${hataSql(i.no + 100, `islem ${i.no}: etkilenen satir sayisi 1 degil`)}${c.islem === 'sil' ? '' : `\n${satirGoster(i.no, 'ID=@id')}`}`;
+}
+const satirFarki = [...npcler, ...canavarlar].filter((x) => x.islem === 'ekle').length - [...npcler, ...canavarlar].filter((x) => x.islem === 'sil').length;
+const sql = (bitis: 'COMMIT' | 'ROLLBACK') => `-- Harita düzenlemesi: ${harita} (bölge ${Z}), ${new Date().toISOString()}; yedek tablosu: ${yedek}; geri alma: yedekten K_NPCPOS1098'i bölge ${Z} için yeniden yükleyin (ID sütunu dahil).
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+BEGIN TRAN;
+IF OBJECT_ID('${yedek}') IS NULL SELECT * INTO ${yedek} FROM K_NPCPOS1098;
+DECLARE @n int, @id int, @sablon int, @once int = (SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ZoneID=${Z});
+SELECT 'once', @once;
+${isler.map(islemSql).join('\n')}
+IF (SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ZoneID=${Z}) <> @once + (${satirFarki}) ${hataSql(999, 'bolgedeki satir sayisi beklenenle (once + ekle - sil) tutmadi')}
+SELECT 'sonra', COUNT(*) FROM K_NPCPOS1098 WHERE ZoneID=${Z};
+${bitis};
+`;
+const sqlKlasoru = path.join(KOK, 'donusturulmus', 'duzenleme-sql'); fs.mkdirSync(sqlKlasoru, { recursive: true });
+const sqlYolu = path.join(sqlKlasoru, `${harita}-${tarih}-${mod}.sql`);
+fs.writeFileSync(sqlYolu, sql(mod === 'uygula' ? 'COMMIT' : 'ROLLBACK'), 'utf8');
+console.log(`SQL: ${sqlYolu}`);
+if (sorun) { console.error(`\n${sorun} işlemde sorun var; hiçbir şey yazılmadı.`); process.exit(1); }
+if (mod === 'dene') { console.log('\nKuru çalıştırma tamam: hiçbir şey yazılmadı. Sunucuda denemek için --sina, kalıcı uygulamak için --uygula.'); process.exit(0); }
+
+// ---------------------------------------------------------------- 3) çalıştırma (--sina: ROLLBACK, --uygula: COMMIT)
+let cikti: string[];
+try { cikti = sqlCal(fs.readFileSync(sqlYolu, 'utf8')); } catch (e) { dur(`SQL çalışmadı, işlem geri alındı: ${(e as Error).message}`, 1); }
+const sayi = (t: string) => cikti!.map((s) => s.split('|')).find((s) => s[0] === t)?.[1];
+for (const s of cikti!.map((l) => l.split('|')).filter((p) => p[0] === 'satir')) console.log(`  #${s[1]} satır ID ${s[2]}: sid ${s[3]}, ActType ${s[4]}, RegenType ${s[5]}, DungeonFamily ${s[6]}, SpecialType ${s[7]}, TrapNumber ${s[8]}, konum (${s[9]},${s[10]}), NumNPC ${s[11]}, iRange ${s[12]}, RegTime ${s[13]}, yön ${s[14]}, Room ${s[15]}`);
+console.log(`\nBölge ${Z} satır sayısı: önce ${sayi('once')}, işlemden sonra ${sayi('sonra')}${mod === 'sina' ? ' (ROLLBACK yapıldı: veritabanı DEĞİŞMEDİ)' : ''}`);
+if (mod === 'sina') {
+  const simdi = sqlCal(`SET NOCOUNT ON; SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ZoneID=${Z}; SELECT CASE WHEN OBJECT_ID('${yedek}') IS NULL THEN 'yedek-yok' ELSE 'YEDEK-KALDI' END;`);
+  console.log(`Doğrulama: bölge ${Z} şimdi ${simdi[0]} satır (başlangıç ${bolgeSatir}), ${simdi[1]}`);
+  process.exit(Number(simdi[0]) === bolgeSatir && simdi[1] === 'yedek-yok' ? 0 : 1);
+}
+
+// --uygula: önce (COMMIT'ten HEMEN sonra) kayıtları arşivle ve dosyadan çıkar, sonra dışa aktarımı yenile. Dışa aktarım başarısız olsa bile kayıtlar dosyaya GERİ KONMAZ (çift uygulamayı önlemek için).
+console.log(`Uygulandı (yedek: ${yedek}). Kayıtlar arşivleniyor ve düzenleme dosyasından çıkarılıyor…`);
+const yeniNo = (duzenleme!.uygulamaNo ?? 0) + 1;
+try {
+  fs.mkdirSync(arsivKlasoru, { recursive: true });
+  fs.writeFileSync(path.join(arsivKlasoru, `${harita}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`), JSON.stringify({ harita, bolge: Z, yedekTablo: yedek, uygulamaNo: yeniNo, uygulanan: { npc: npcler, canavar: canavarlar } }, null, 2), 'utf8');
+  fs.copyFileSync(dosyaAdi, `${dosyaAdi}.bak`);
+  fs.writeFileSync(dosyaAdi, JSON.stringify({ ...duzenleme!, npc: [], canavar: [], uygulamaNo: yeniNo }, null, 2), 'utf8'); // uygulamaNo: açık eski editör sekmeleri artık NPC/canavar kaydedemez (uç nokta 409)
+} catch (e) {
+  console.error(`
+VERİTABANI DEĞİŞTİ (COMMIT yapıldı, yedek: ${yedek}) ama kayıtlar dosyadan çıkarılamadı: ${(e as Error).message}
+TEKRAR --uygula ÇALIŞTIRMAYIN (kayıtları ikinci kez ekler). Elle: ${dosyaAdi} içindeki "npc" ve "canavar" dizilerini boşaltın ve "uygulamaNo" değerini ${yeniNo} yapın; sonra dışa aktarımı çalıştırın.`);
+  process.exit(1);
+}
+console.log(`Düzenleme dosyasındaki npc/canavar kayıtları temizlendi (arşiv: ${arsivKlasoru}); uygulamaNo ${yeniNo}. Dışa aktarım yenileniyor…`);
+let aktarimTamam = true;
+for (const betik of ['npc-disa-aktar.ps1', 'canavar-disa-aktar.ps1']) {
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(KOK, 'araclar', 'sunucu', betik), '-Bolge', String(Z), '-Harita', harita, '-Veritabani', VT], { encoding: 'utf8', windowsHide: true });
+  console.log(`  ${betik}: ${r.status === 0 ? (r.stdout ?? '').trim().split(/\r?\n/).pop() : `HATA (${r.status}) ${(r.stderr ?? '').trim().slice(0, 300)}`}`);
+  if (r.status !== 0) aktarimTamam = false;
+}
+if (!aktarimTamam) {
+  console.error(`\nDışa aktarım BAŞARISIZ. Veritabanı değişti ve kayıtlar dosyadan çıkarıldı (geri konmadı). Dışa aktarımı elle çalıştırın:`);
+  console.error(`  powershell -File araclar\\sunucu\\npc-disa-aktar.ps1 -Bolge ${Z} -Harita ${harita}`);
+  console.error(`  powershell -File araclar\\sunucu\\canavar-disa-aktar.ps1 -Bolge ${Z} -Harita ${harita}`);
+  process.exit(1);
+}
+console.log('Tamam. Açık düzenleyici sayfalarını yenileyin. GameServer yeniden başlatılınca yeni yerleşim yüklenir (müdür yapar).');
