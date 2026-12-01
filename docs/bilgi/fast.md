@@ -24,9 +24,11 @@
 | `.n3m`, `.n3me_lightmap`, `.n3pp`, `.NaviMesh`, `.rvr`, `.rvr2`, `.wap`, `.wal`, `.tcm`, `.sdt`, `.tsd`, `.trn`, `.tld`, `.swal`, `.pvr` | — | ⬜ Çözülmedi | Yol bulma, navigasyon, ışık haritaları | — |
 | `.bak` | — | — | Yedek | — |
 
-**Toplam:** 819 dosya  
-**Oynanabilir haritalar:** 2 (Moradon / 14th_oldmoradon, moradon_xmas)  
-**Eksik:** Işınlanma kapılarının hedef haritaları (Delos, Luferson Castle, El Morad Castle, Ardream, Ronark Land; `npm run harita -- <ad>` ile dönüştürülebilir)
+**Toplam:** 819 dosya (`.opd`, `.gtd`, `.opd**`, vb.)  
+**Dönüştürülen haritalar:** 43 (Vite `donusturulmus/web/harita/` klasörleri)  
+**Sunucuda açık bölgeler:** 73 (ZONE_INFO1098; Ardream kaldırıldı 2026-11-28)  
+**Test haritaları:** 2 (14th_oldmoradon, moradon_xmas)  
+**Eksik:** Işınlanma hedef haritaları dönüştürülmedi (Vite kaynağı: `npm run harita -- <ad>`)
 
 ---
 

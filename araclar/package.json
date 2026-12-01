@@ -43,7 +43,10 @@
     "tara": "node tarama/tarayici.ts",
     "pelerin": "node oyun/pelerin.ts",
     "esya-ek": "node oyun/esya-ek.ts",
-    "harita-botlar": "node harita/botlar-json.ts"
+    "harita-botlar": "node harita/botlar-json.ts",
+    "kutuphaneler": "node harita/kutuphaneler.ts",
+    "duzenleyici-verisi": "node harita/duzenleyici-verisi.ts",
+    "duzenleme-uygula": "node harita/duzenleme-uygula.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
