@@ -81,6 +81,9 @@ export interface Shape {
   donus: [number, number, number, number]; // dörtey (x,y,z,w)
   olcek: [number, number, number];
   parcalar: ShapeParca[];
+  /** CN3TransformCollision: çarpışma ağı (.n3vmesh) ve tırmanma ağı adları; boşsa ''. */
+  carpismaAdi: string;
+  tirmanmaAdi: string;
 }
 
 function anahtarlariAtla(r: Okuyucu): void {
@@ -96,7 +99,7 @@ export function shapeOkuR(r: Okuyucu, kuyruk = true): Shape {
   const ad = r.str();
   const konum = r.v3(), donus = r.q4(), olcek = r.v3();
   anahtarlariAtla(r);
-  r.str(); r.str(); // çarpışma ve tırmanma modeli adları
+  const carpismaAdi = r.str(), tirmanmaAdi = r.str();
   const pc = r.i32();
   if (pc < 0 || pc > 512) throw new Error(`parça sayısı geçersiz ${pc}`);
   const parcalar: ShapeParca[] = [];
@@ -111,7 +114,7 @@ export function shapeOkuR(r: Okuyucu, kuyruk = true): Shape {
     parcalar.push({ pivot, mesh, dokular, fps, malzeme });
   }
   if (kuyruk) r.atla(20); // belong, eventID, eventType, npcID, npcStatus
-  return { ad, konum, donus, olcek, parcalar };
+  return { ad, konum, donus, olcek, parcalar, carpismaAdi, tirmanmaAdi };
 }
 
 export function shapeOku(b: Buffer): Shape { return shapeOkuR(new Okuyucu(b)); }
