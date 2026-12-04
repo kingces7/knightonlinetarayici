@@ -126,8 +126,6 @@ const ARKA_PLAN_SAYDAMLIK = 0.55;
 export const BECERI_EN_YUKSEK = 70;
 const SISTEM_SARI = '#e8e84a';
 const ESYA_SIMGE = '142.22% 142.22%';
-/** Ganimet penceresinde kullanılan yuva kimlikleri (re_droppeditem): sol sütun 0-2, sağ sütun 4-6. */
-const GANIMET_KARELERI = ['0', '1', '2', '4', '5', '6'];
 type Ad = 'durum' | 'beceri' | 'envanter' | 'magaza' | 'depo';
 
 /** Eşyanın tamir ücreti (sunucu formülü); tamir gerekmiyorsa 0. */
@@ -452,13 +450,13 @@ export class OyunArayuzu {
   private ganimetKur(): void {
     const g = this.ganimetPencere;
     g.el.style.display = 'none'; g.el.style.zIndex = '6';
-    // Altı kareli pencere (kullanıcı isteği): orijinal 3×4 ızgaranın ilk iki sütununun üst üç sırası; kök de daraltılır ki boş alan tıklamayı yutmasın
-    g.gizleDesen(/^(img_(3|7|8|9|10|11)|3|7|8|9|10|11)$/); g.el.style.width = '103px'; g.el.style.height = '149px';
+    // Sekiz kareli pencere (kullanıcı isteği): orijinal 3×4 ızgaranın ilk iki sütunu; kare numarası = kutudaki sunucu yuvası (0-7). Kök daraltılır ki boş alan tıklamayı yutmasın
+    g.gizleDesen(/^(img_([89]|1[01])|[89]|1[01])$/); g.el.style.width = '103px';
     g.el.addEventListener('click', (ev) => {
       const el = (ev.target as HTMLElement).closest('.ui-t9') as HTMLElement | null; const k = this.ganimetKutusu; if (!el || !k) return;
-      const yuva = this.ganimetDagit(k)[GANIMET_KARELERI.indexOf(el.dataset.id ?? '')]; if (yuva === undefined) return;
-      if (yuva === k.altinSatiri) { if (k.altin > 0) this.b.ganimetAl(k, 'altin'); }
-      else { const j = k.yerler.indexOf(yuva); if (j >= 0 && k.esyalar[j]) this.b.ganimetAl(k, j); }
+      const i = Number(el.dataset.id);
+      if (i === k.altinSatiri) { if (k.altin > 0) this.b.ganimetAl(k, 'altin'); }
+      else { const j = k.yerler.indexOf(i); if (j >= 0 && k.esyalar[j]) this.b.ganimetAl(k, j); } // satır sabit: eşya kendi satırından alınır
     });
     // Sandık değişince (açılış/kapanış/eşya alma) hud bu kancayı çağırır.
     this.ganimetPencere.el.dataset.hazir = '1';
@@ -480,33 +478,24 @@ export class OyunArayuzu {
       g.el.style.top = `${Math.max(8, Math.min(sy - h / 2, innerHeight - bos - h)) - sn[1] * ol}px`;
     }
   }
-  private ganimetKarelerMap = new WeakMap<GanimetKutusu, (number | undefined)[]>();
-  /** Kare → kutudaki yuva (sunucu kutu başına en çok 8 yuva yollar). Atama kalıcıdır: alınan eşya diğerlerini kaydırmaz; sığmayan, boşalan ilk kareye gelir. */
-  private ganimetDagit(k: GanimetKutusu): (number | undefined)[] {
-    const dolu = [...(k.altin > 0 && k.altinSatiri >= 0 ? [k.altinSatiri] : []), ...k.yerler].sort((a, b) => a - b);
-    const kare = (this.ganimetKarelerMap.get(k) ?? new Array<number | undefined>(GANIMET_KARELERI.length).fill(undefined)).map((y) => (y !== undefined && dolu.includes(y) ? y : undefined));
-    for (const y of dolu) if (!kare.includes(y)) { const bos = kare.indexOf(undefined); if (bos >= 0) kare[bos] = y; }
-    this.ganimetKarelerMap.set(k, kare); return kare;
-  }
   private ganimetCiz(): void {
     const k = this.ganimetKutusu; if (!k) return;
     const g = this.ganimetPencere;
     const imza = `${k.altin}|${k.altinSatiri}|${k.esyalar.map((e, j) => `${e.no}x${e.adet ?? 1}@${k.yerler[j]}`).join(',')}`;
     if (imza === this.ganimetImza) return;
     this.ganimetImza = imza;
-    const kare = this.ganimetDagit(k);
-    GANIMET_KARELERI.forEach((kimlik, n) => {
-      const alan = g.alan(kimlik); if (!alan) return;
-      const yuva = kare[n], noah = yuva !== undefined && yuva === k.altinSatiri;
-      const j = yuva === undefined || noah ? -1 : k.yerler.indexOf(yuva), e = j < 0 ? null : k.esyalar[j];
+    for (let i = 0; i < 8; i++) {
+      const alan = g.alan(String(i)); if (!alan) continue;
+      const j = k.yerler.indexOf(i), e = i === k.altinSatiri || j < 0 ? null : k.esyalar[j];
+      const noah = i === k.altinSatiri && k.altin > 0;
       alan.style.backgroundImage = noah ? 'url(/esya/noah.png)' : e?.simge ? `url(${e.simge})` : ''; // Coin simgesi oyunun eşya tablosundan (Coin, 90001000)
       alan.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
       alan.style.backgroundSize = ESYA_SIMGE; alan.style.backgroundPosition = '0 0';
       alan.style.cursor = noah || e ? 'pointer' : 'default';
       const coin = { no: 0, kaynak: 0, ad: 'Coin', aciklama: `${k.altin.toLocaleString('en-US')} Coin`, simge: '', tur: 'sarf', tip: 0, yuva: -1, hasar: 0, gecikme: 0, savunma: 0, fiyat: 0 } as unknown as EsyaTanimi; // ganimet penceresinde coin adı ipucuyla görünür
       alan.onmouseenter = noah ? (ev) => this.b.ipucuGoster(coin, ev) : e ? (ev) => this.b.ipucuGoster(e, ev) : null; alan.onmouseleave = () => this.b.ipucuGizle();
-      g.metin(kimlik, noah ? k.altin.toLocaleString('en-US') : '');
-    });
+      g.metin(String(i), noah ? k.altin.toLocaleString('en-US') : '');
+    }
   }
 
   // ---------------------------------------------------------------- hedef çerçevesi (re_target_framebar)
