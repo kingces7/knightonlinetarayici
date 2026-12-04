@@ -35,6 +35,7 @@ import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { KLAN_KURMA_ILETI, klanKurIstegi } from '../../kopru/protokol/klan.ts';
+import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
 import { PaketYazici } from '../../kopru/protokol/ikili.ts';
@@ -644,7 +645,7 @@ async function basla(): Promise<void> {
       ipucuGoster: (e, ev, satin, tamir) => hud.ipucuGoster(e, ev, satin, tamir), tamirEt: (k) => tamirEt(k), tamirmi: () => !!aktifMagaza && aktifMagaza.npc.tanim.tur === 22, gmDukkani: () => aktifMagaza?.grup === 999000, ipucuGizle: () => hud.ipucuGizle(),
       mesaj: (t) => hud.mesaj(t, 'sistem'), statDegisti: () => {},
       partiDavet: (ad) => partiDavetEt(ad),
-      klanKur: (ad) => { if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
+      klanKur: (ad) => { if (!/^[A-Za-z0-9_]+$/.test(ad) || adYasakli(ad)) arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); else if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
       dost: (i) => { if (!sunucuOturumu) return false; sunucuOturumu.gonder(WIZ.DOST, i.tur === 'liste' ? dostListesiIstegi() : i.tur === 'ekle' ? dostEkleIstegi(i.ad) : dostSilIstegi(i.ad)); return true; },
       seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
       // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).

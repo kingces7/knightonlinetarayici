@@ -19,13 +19,23 @@ export function yeniKarakterIstegi(k: YeniKarakter): Uint8Array {
 }
 /** Cevap: tek bayt hata kodu (0 = başarılı). */
 export const YENI_KARAKTER_MESAJLARI: Record<number, string> = {
-  1: 'You cannot create anymore characters.', 2: 'The selected nation and the race does not match.', 3: 'This ID is already used on another character.', 4: 'Failed creating Database', 5: 'Please enter your character ID.',
-  6: 'You cannot use this character ID.', 7: 'Please select a race.', 8: 'This race is not available yet.', 9: 'Please select a specialty.', 10: 'There are stat points still remaining.', 11: 'Unknown error.',
+  1: 'You cannot create anymore characters.', 2: 'The selected nation and the race does not match.', 3: 'This ID is already used on another character.', 4: 'Failed creating Database', 5: 'You cannot use this character ID.',
+  6: 'Please enter your character ID.', 7: 'Please select a race.', 8: 'This race is not available yet.', 9: 'Please select a specialty.', 10: 'There are stat points still remaining.', 11: 'Unknown error.',
 };
+/**
+ * Yasaklı sözcükler (küçük harf; "_" yok sayılır, rakamla yazım 0→o 1→i 3→e 4→a 5→s 7→t sayılır). Sunucu aynısını uygular:
+ * araclar/sunucu/ad-kurallari.sql (birim testi iki listeyi karşılaştırır). "GM" ön eki yasağı yalnız sunucuda: client hesabın GM olup olmadığını bilmez.
+ */
+export const YASAKLI_SOZCUKLER = ['fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'whore', 'slut', 'penis', 'vagina', 'pussy', 'porn',
+  'orospu', 'orosbu', 'siktir', 'sikis', 'sikerim', 'sikeyim', 'yarrak', 'yarak', 'amcik', 'aminako', 'amk', 'pezevenk', 'kahpe', 'gotveren', 'ibne', 'gavat', 'kaltak'];
+export function adYasakli(ad: string): boolean {
+  const n = ad.toLowerCase().replace(/_/g, '').replace(/[013457]/g, (c) => 'oieast'['013457'.indexOf(c)]);
+  return YASAKLI_SOZCUKLER.some((k) => n.includes(k));
+}
 /** İstemci tarafı ön denetim (sunucu yine de doğrular): hata iletisi ya da null. */
 export function karakterDenetle(k: YeniKarakter): string | null {
   if (!k.ad) return 'Please enter your character ID.';
-  if (k.ad.length < 4 || k.ad.length > 20 || !/^[A-Za-z0-9_]+$/.test(k.ad)) return 'You cannot use this character ID.';
+  if (k.ad.length < 4 || k.ad.length > 20 || !/^[A-Za-z0-9_]+$/.test(k.ad) || adYasakli(k.ad)) return 'You cannot use this character ID.';
   if (!(IRK_MESLEKLERI[k.irk] ?? []).includes(k.sinif % 100) || Math.floor(k.sinif / 100) !== irkUlusu(k.irk)) return 'Please select a specialty.';
   const t = k.str + k.sta + k.dex + k.int + k.cha;
   if (t > STAT_TOPLAMI) return 'Çok fazla puan dağıtıldı.';

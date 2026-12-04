@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IRK_MESLEKLERI, irkUlusu, karakterDenetle, sinifKodu, yeniKarakterIstegi } from './olustur.ts';
+import { readFileSync } from 'node:fs';
+import { IRK_MESLEKLERI, YASAKLI_SOZCUKLER, adYasakli, irkUlusu, karakterDenetle, sinifKodu, yeniKarakterIstegi } from './olustur.ts';
 
 const temel = { yuva: 0, ad: 'Deneme', irk: 12, sinif: 201, yuz: 1, sac: 1, str: 65, sta: 65, dex: 60, int: 50, cha: 60 };
 
@@ -19,4 +20,12 @@ test('ön denetim: stat toplamı, ırk/sınıf uyumu, ad', () => {
   assert.match(karakterDenetle({ ...temel, irk: 11, sinif: 202 })!, /select a specialty/);
   assert.match(karakterDenetle({ ...temel, ad: 'ab' })!, /cannot use this character ID/);
   assert.match(karakterDenetle({ ...temel, str: 40, sta: 90 })!, /50'den/);
+});
+test('yasaklı adlar; sunucu betiğindeki liste aynı', () => {
+  for (const ad of ['KoGenfuck', 'Sh1tman', 'S_I_K_T_I_R']) assert.ok(adYasakli(ad), ad);
+  for (const ad of ['admin', 'Deneme', 'Kral_99', 'GMKoGen']) assert.ok(!adYasakli(ad), ad); // GM ön eki yalnız sunucuda
+  assert.match(karakterDenetle({ ...temel, ad: 'Orospu1' })!, /cannot use/);
+  const sql = readFileSync(new URL('../../araclar/sunucu/ad-kurallari.sql', import.meta.url), 'utf8');
+  const liste = [...sql.slice(sql.indexOf('FROM (VALUES'), sql.indexOf(') y(k)')).matchAll(/\('([a-z]+)'\)/g)].map((m) => m[1]);
+  assert.deepEqual(liste, YASAKLI_SOZCUKLER);
 });
