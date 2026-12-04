@@ -1118,7 +1118,7 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 508814000,Military Uniform Gauntlets,sarf,0,20,0,2000,
 508815000,Military Uniform Shoes,sarf,0,20,0,2000,
 510000000,Automatic Mining + Auto Loot,sarf,0,20,0,2000,Cikan tum itemler  <b><font color=@#B3AEFF@>Inn Hostess</font></b> 'e gider. <font color=@#3399FF@>Robin Loot mesafesi; 2500 metredir.</font> <font color=@#009d25@>Pet slotuna takarak kullanilir..</font> <b><font color=@#FF0033@>MSoft</font>
-510599000,Drop Scroll (5 Adet),sarf,0,15,0,2000,Bir (1) Saat boyunca Drop Oraninizi Arttirmaktadir.
+510599000,Drop Scroll (5 pcs),sarf,0,15,0,2000,Bir (1) Saat boyunca Drop Oraninizi Arttirmaktadir.
 510810000,Valkyrie Helmet Certificate ( 1 Day ),sarf,0,19,0,2000,Enables Valkyrie helmet exchange.
 510820000,Valkyrie Helmet Certificate ( 3 Days ),sarf,0,19,0,2000,Enables Valkyrie helmet exchange.
 510830000,Valkyrie Helmet Certificate ( 7 Days ),sarf,0,19,0,2000,Enables Valkyrie helmet exchange.
@@ -1346,7 +1346,7 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 800103000,100% Experience Recovery Scroll,sarf,0,69,0,1500,Recovers Experience by 100%.
 800104000,Certificate of Familiar Name Change,sarf,0,69,0,10000,Scroll that allows you to change Familiar ID.
 800110000,Menissiah Transform Scroll(El Morad),sarf,0,19,0,2000,Transforms you into  [Merchant's Daughter] Menicia. (Valid only in El Morad)
-800111000,Character Seal Scroll,sarf,0,0,0,2000,"Via Cypher's powers, can seal character's power in the ring. <font color=@#FFCCCC@><b>Genie ve Premium gibi hesaba tanimli ozellikler aktarilmaz.</b></font>"
+800111000,Character Seal Scroll,sarf,0,0,0,2000,"Via Cypher's powers, can seal character's power in the ring. <font color=@#FFCCCC@><b>Account-bound features such as Genie and Premium are not transferred.</b></font>"
 800112000,Cypher Ring,sarf,0,0,0,2000,Mysterious ring of Cypher has the power of character Sealed inside. You can view the detail by right-clicking it.
 800113000,Group Heal Scroll,sarf,0,0,0,2000,Group Heal Scroll
 800114000,Character Seal Scroll,sarf,0,20,0,2000,"Via Cypher's powers, can Seal character's power in the ring."
@@ -1430,10 +1430,10 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 800480000,Voucher for Defense Packet,sarf,0,69,0,2000,Can be traded in for  defense packet. Tradable after 48 hours from the purchase time for level 55 and above
 800490000,Voucher for Loyal Packet,sarf,0,69,0,2000,Can be traded in for loyal packet. Tradable after 48 hours from the purchase time for level 55 and above
 800500000,Voucher for Magic Bag,sarf,0,69,0,2000,Can be traded in for two magic bags. Tradable after 48 hours from the purchase time for level 55 and above
-800520000,Goku Transform Scroll(El Morad) - Orange,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in El Morad) +10 NP vermektedir.
-800530000,Goku Transform Scroll(El Morad) - Blue,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in El Morad) +10 NP vermektedir.
-800540000,Goku Transform Scroll(Karus) - Yellow,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in Karus) +10 NP vermektedir.
-800550000,Goku Transform Scroll(Karus) - Red,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in Karus) +10 NP vermektedir.
+800520000,Goku Transform Scroll(El Morad) - Orange,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in El Morad) Grants +10 NP.
+800530000,Goku Transform Scroll(El Morad) - Blue,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in El Morad) Grants +10 NP.
+800540000,Goku Transform Scroll(Karus) - Yellow,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in Karus) Grants +10 NP.
+800550000,Goku Transform Scroll(Karus) - Red,sarf,0,19,0,2000,Transforms you into  [Accessory Merchant] Goku. (Valid only in Karus) Grants +10 NP.
 800605000,Voucher of Infinite Arrow (15 Days),sarf,0,0,0,2000,Can be exchanged at [Peddler]Hemes <font color=@#FFCCCC@><b>[Peddler]Hemes'te kullanabilirsiniz.</b></font>
 800606000,Infinite Arrow,sarf,0,0,0,2000,Infinity Arrow
 800610000,Automatic Mining Voucher,sarf,0,0,0,2000,Automatic Mining Voucher <font color=@#3399FF@>Power Up Store'de satilmaktadir.</font> <font color=@#009d25@>Maradon > 803.546 > [VIP Manager] Julianeden kirabilirsiniz.</font> <b><font color=@#FF0033@>MSoft</font>

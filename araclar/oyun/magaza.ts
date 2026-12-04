@@ -12,6 +12,8 @@ import { simgeYolu } from './esyalar.ts';
 import { sqlSorgu } from '../tarama/sql.ts';
 const SIMGE_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simge-duzeltme.json'), 'utf8')) as Record<string, number>; // yanlış client simgeleri
 
+const METIN_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'aciklama-duzeltme.json'), 'utf8')) as Record<string, { ad?: string; aciklama?: string }>; // Türkçe kalan client metinleri
+
 const SILAH = new Set([11, 21, 22, 31, 32, 41, 42, 51, 52, 61, 62, 70, 71, 110, 140, 181]);
 const ZIRH = new Set([60, 210, 220, 230, 240]); // 60 = kalkan
 
@@ -46,8 +48,9 @@ function main(): number {
         simgeAd = `ikon/${simge}.png`;
       } catch { /* simge çözülemedi */ }
     }
+    const metin = METIN_DUZELTME[String(s[0])];
     esyalar[String(no)] = {
-      no, ad: String(s[2]), aciklama: String(s[3]).replace(/\|\s*/g, ' '), simge: simgeAd,
+      no, ad: metin?.ad ?? String(s[2]), aciklama: (metin?.aciklama ?? String(s[3])).replace(/\|\s*/g, ' '), simge: simgeAd,
       tur: SILAH.has(tur) ? 'silah' : ZIRH.has(tur) ? 'zirh' : 'sarf', tip: tur, yuva: Number(s[12]),
       hasar: Number(s[15]), gecikme: Number(s[16]), savunma: Number(s[22]), fiyat: sunucuFiyati.get(no) ?? Number(s[20]), sayilabilir: Number(s[23]) > 0,
     };

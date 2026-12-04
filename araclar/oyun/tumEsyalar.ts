@@ -11,6 +11,8 @@ import { pngKodla } from '../ortak/png.ts';
 import { simgeYolu } from './esyalar.ts';
 const SIMGE_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simge-duzeltme.json'), 'utf8')) as Record<string, number>; // yanlış client simgeleri
 import { execFileSync } from 'node:child_process';
+// client tablosunda Türkçe kalan ve client'ın (esyaAciklama.ts) çevirmediği ad/açıklamaların İngilizcesi; orijinal .tbl değişmez
+const METIN_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'aciklama-duzeltme.json'), 'utf8')) as Record<string, { ad?: string; aciklama?: string }>;
 
 /** Sunucuya özel eşyalardan simgesi hiçbir client dosyasında olmayanlar için geçici simge (Red Treasure Chest). */
 const YEDEK_SIMGE = 'ikon/37915400.png';
@@ -34,8 +36,9 @@ function main(): number {
       else if (od.var(yol)) { try { const d = dxtOku(od.oku(yol)); fs.writeFileSync(dosya, pngKodla(d.genislik, d.yukseklik, rgbayaCevir(d))); yazilan.add(simge); } catch { /* çözülemedi */ } }
     }
     if (yazilan.has(simge)) simgeAd = `ikon/${simge}.png`; else ikonYok++;
+    const metin = METIN_DUZELTME[String(s[0])];
     liste.push({
-      no, kaynak: Number(s[6]), ad: String(s[2]), aciklama: String(s[3]).replace(/\|\s*/g, ' '), simge: simgeAd,
+      no, kaynak: Number(s[6]), ad: metin?.ad ?? String(s[2]), aciklama: (metin?.aciklama ?? String(s[3])).replace(/\|\s*/g, ' '), simge: simgeAd,
       tur: SILAH.has(tur) ? 'silah' : tur === KALKAN ? 'kalkan' : ZIRH.has(tur) ? 'zirh' : 'sarf', tip: tur, yuva: Number(s[12]),
       hasar: Number(s[15]), gecikme: Number(s[16]), savunma: Number(s[22]), fiyat: Number(s[20]), sayilabilir: Number(s[23]) > 0,
       // Orijinal eşya bilgisi (UIImageTooltipDlg) alanları — sütunlar __TABLE_ITEM_BASIC sırasıdır: 13 ırk, 14 sınıf, 17 menzil (0,1 m), 18 ağırlık (0,1), 19 dayanıklılık,

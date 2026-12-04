@@ -2430,7 +2430,7 @@
 510007000  Exceptional Pauldron of Trial
 510008000  Exceptional Pads of Trial
 510009000  Exceptional Helmet of Trial
-510599000  Drop Scroll (5 Adet)
+510599000  Drop Scroll (5 pcs)
 510810000  Valkyrie Helmet Certificate ( 1 Day )
 510820000  Valkyrie Helmet Certificate ( 3 Days )
 510830000  Valkyrie Helmet Certificate ( 7 Days )
