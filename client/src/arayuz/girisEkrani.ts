@@ -176,6 +176,8 @@ export class GirisEkrani {
     const p = this.giris!;
     this.sunucuAcilis = performance.now();
     p.gizle('Group_LogIn'); p.goster('Group_ServerList'); this.durum('');
+    // Orijinal OpenServerList/Tick: liste yukarıdan hızla inip yavaşlayarak durur (~0,44 sn)
+    for (const e of p.bul('Group_ServerList')) e.animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.33,1,.68,1)' });
     return new Promise<boolean>((coz) => {
       this.sunucuKarari = (t) => { p.goster('Group_LogIn'); this.durum(''); coz(t); };
     });
