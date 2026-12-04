@@ -27,9 +27,8 @@ import { IsinlanmaPenceresi, type KapiSatiri } from './isinlanmaPenceresi';
 export interface DuzSecenek { yazi: string; sec: () => void; pasif?: boolean }
 import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
-import { tamirUcreti } from '../../../kopru/protokol/envanter.ts';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
-import { gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, kurallar } from '../oyun/veri';
+import { esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, kurallar } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
 export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string }
@@ -129,7 +128,6 @@ const ESYA_SIMGE = '142.22% 142.22%';
 type Ad = 'durum' | 'beceri' | 'envanter' | 'magaza' | 'depo';
 
 /** Eşyanın tamir ücreti (sunucu formülü); tamir gerekmiyorsa 0. */
-function tamirUcretiHesapla(e: EsyaTanimi): number { const azami = e.dayanim ?? 0; return tamirUcreti(e.fiyat, azami, e.suru ?? azami); }
 
 export class OyunArayuzu {
   private b: ArayuzBaglami;
@@ -1905,7 +1903,7 @@ export class OyunArayuzu {
     const yuvaCiz = (el: HTMLElement, e: EsyaTanimi | null, konum: YuvaKonumu, sagTik?: () => void) => {
       el.style.backgroundImage = e ? `url(${e.simge})` : ''; el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
       el.style.backgroundSize = ESYA_SIMGE; el.style.backgroundPosition = '0 0';
-      const tamirUcreti = e && this.tamirModu ? tamirUcretiHesapla(e) : 0;
+      const tamirUcreti = e && this.tamirModu ? esyaTamirUcreti(e) : 0;
       el.onmouseenter = e ? (ev) => this.b.ipucuGoster(e, ev, false, tamirUcreti) : null;
       el.onmouseleave = () => this.b.ipucuGizle();
       el.onclick = this.tamirModu && e ? () => this.b.tamirEt?.(konum) : null;

@@ -3,9 +3,8 @@
 // Kullanım: mağaza eşyasına SAĞ tık, ÇİFT tık ya da envantere SÜRÜKLEME = kaç tane alınacağı sorulur; envanter eşyasına SAĞ tık (ya da mağazaya sürükleme) = sat. Tamirci NPC'de "Repair" modu.
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
-import { satisFiyati, type EsyaTanimi } from '../oyun/veri';
+import { esyaTamirUcreti, satisFiyati, type EsyaTanimi } from '../oyun/veri';
 import type { YuvaKonumu } from '../oyun/varliklar';
-import { tamirUcreti } from '../../../kopru/protokol/envanter.ts';
 
 const SIMGE = '142.22% 142.22%';
 const SURUKLE = 'application/x-ke-islem';
@@ -207,7 +206,7 @@ export class MagazaPenceresi {
     this.agirlikYazi.textContent = `Weight: ${env.filter(Boolean).length} / 28`; this.altinYazi.textContent = `${altin.toLocaleString('en-US')} Coin`;
     this.magaza.forEach((el, i) => { const e = sayfa[i] ?? null; this.simge(el, e, true, 0); const f = this.fiyat[i]?.querySelector('span'); if (f) f.textContent = ''; el.style.opacity = '1'; }); // paran yetmeyen eşyalar soluklaştırılmaz; yetmeyen fiyat bilgi kutusunda kırmızı görünür
     this.canta.forEach((el, i) => {
-      const e = env[i] ?? null, tamir = e && this.tamirModu ? tamirUcreti(e.fiyat, e.dayanim ?? 0, e.suru ?? (e.dayanim ?? 0)) : 0;
+      const e = env[i] ?? null, tamir = e && this.tamirModu ? esyaTamirUcreti(e) : 0;
       this.simge(el, e, false, tamir); const a = this.cantaAdet[i]?.querySelector('span'); if (a) a.textContent = e && (e.adet ?? 1) > 1 ? String(e.adet) : '';
       el.onclick = this.tamirModu && e ? () => this.k.tamirEt({ tur: 'c', i }) : null;
     });

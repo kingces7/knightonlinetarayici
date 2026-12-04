@@ -253,7 +253,7 @@ Canlı test (kotest2): Mage Flash seviye-1 solucanı öldürdü (EXP, ganimet, s
 
 ## Dayanıklılık ve tamir
 - `0x38` (sunucu→client): `u8 yuva` (0–13 giyili, 14+ çanta), `u16 dayanıklılık`. Envanter listesindeki her eşya da dayanıklılık taşır.
-- Tamir (`0x3B`): client→sunucu `u8 yer (1 giyili, 2 çanta), u8 yuva, u16 NPC kimliği, u32 eşya no`; cevap `u8 sonuç, u32 kalan Noah`. Ücret = ((fiyat−10)/10000 + fiyat^0,75) × eksik/azami. Yalnız tamirci NPC (tür 22: Armor/Weapon/Sundries) tamir eder.
+- Tamir (`0x3B`): client→sunucu `u8 yer (1 giyili, 2 çanta), u8 yuva, u16 NPC kimliği, u32 eşya no`; cevap `u8 sonuç, u32 kalan Noah`. Ücret = ((fiyat−10)/10000 + fiyat^0,75) × eksik/azami; `fiyat` ve azami o eşya numarasının (+N dahil) sunucudaki BuyPrice/Duration'ı (client: `ek.json` `deger`/`tamir`), ara değerler 32 bit float (`tamirUcreti` aynısını yapar). Premium tamir indirimi client'ta bilinmez. Yalnız tamirci NPC (tür 22: Armor/Weapon/Sundries) tamir eder.
 - Client: tamirci mağazasında `Repair` düğmesi tamir modunu açar; eşyaya gelince "Repair Cost", tıklayınca tamir. Mağaza ve envanter sağ kenarda üst üste tek pencere gibi açılır.
 
 ## NPC diyalogu ve görevler (WIZ_NPC_EVENT 0x20, WIZ_SELECT_MSG 0x55, WIZ_QUEST 0x64)

@@ -1,6 +1,8 @@
 // Tek oyunculu mod verileri (canavar türleri, eşya listesi, seviye tablosu).
 // Not: Gerçek değerler sunucu veritabanında; sunucu bağlandığında oradan gelecek.
 
+import { tamirUcreti } from '../../../kopru/protokol/envanter.ts';
+
 export interface EsyaTanimi {
   /** Şimdiki dayanıklılık (sunucu: giyili/çanta yuvası kaydı ve WIZ_DURATION); yoksa azami (`dayanim`) sayılır. */ suru?: number;
   /** Görünüm kaynağı (Item_Org 7. sütun): zırh parçası dosya adı bundan türetilir (giyim/<ırk>/<kaynak>.glb); yoksa 0. */ kaynak?: number;
@@ -132,17 +134,25 @@ export function satisFiyati(e: { no: number; sunucuNo?: number; fiyat: number })
   return ekTamFiyat.has(no) ? e.fiyat : Math.floor(e.fiyat / 6);
 }
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
+/** İstemcinin yanlış bildiği eşyaların sunucudaki gerçek [alış fiyatı, azami dayanıklılık] değeri (tamir ücreti bununla hesaplanır). */
+const ekTamir = new Map<number, [number, number]>();
 /** +N eşyada ipucu değerlerini sunucudaki gerçek değerlerle değiştirir (client tablosu yalnız taban eşyayı bilir); verisi yoksa eşya aynen döner. */
 export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savunma?: number; hasar?: number; dayanim?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; gerekSeviye?: number; fiyat?: number }>(e: T): T {
-  const d = ekDeger.get(e.sunucuNo ?? e.no); if (!d) return e;
-  return { ...e, savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8], ...(d[9] !== undefined ? { fiyat: d[9] } : {}) }; // d[9] = sunucu alış fiyatı (taban fiyat × +N çarpanı)
+  const no = e.sunucuNo ?? e.no, d = ekDeger.get(no), t = ekTamir.get(no); if (!d && !t) return e;
+  return { ...e, ...(d ? { savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8], ...(d[9] !== undefined ? { fiyat: d[9] } : {}) } : {}), ...(t ? { fiyat: t[0], dayanim: t[1] } : {}) }; // d[9] = sunucu alış fiyatı (taban fiyat × +N çarpanı)
+}
+/** Eşyanın şu anki tamir ücreti (ipucu ve ödenen aynı). */
+export function esyaTamirUcreti(e: EsyaTanimi): number {
+  const g = esyaDegeriUygula(e), azami = g.dayanim ?? 0;
+  return tamirUcreti(g.fiyat, azami, e.suru ?? azami);
 }
 /** Türkçe/bozuk eşya adlarını İngilizceye çevirir (tablo değişmez). */
 export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.NL.K\]?/g, (_, n) => `[${n} ${n === '1' ? 'DAY' : 'DAYS'}]`).replace(/\bHazir Paket\b/g, 'Ready Pack').replace(/\((\d+) Adet\)/g, '($1 pcs)');
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number> };
+    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]> };
+    for (const [n, t] of Object.entries(j.tamir ?? {})) ekTamir.set(Number(n), t);
     for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
     for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
     for (const [n, d] of Object.entries(j.deger ?? {})) ekDeger.set(Number(n), d);

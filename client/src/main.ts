@@ -1043,7 +1043,7 @@ async function basla(): Promise<void> {
   const tamirEt = (k: YuvaKonumu) => {
     const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) return;
     if (!sunucuOturumu) { hud.mesaj('Repairs need a server connection.', 'sistem'); return; }
-    const azami = e.dayanim ?? 0, simdiki = e.suru ?? azami;
+    const azami = esyaDegeriUygula(e).dayanim ?? 0, simdiki = e.suru ?? azami; // +N eşyanın azami dayanıklılığı tabanınkinden büyüktür
     if (azami <= 1) { hud.mesaj('This item cannot be repaired.', 'sistem'); return; }
     if (simdiki >= azami) { hud.mesaj('This item does not need repairs.', 'sistem'); return; }
     const h = magazaHazir(); if (!h) return;
@@ -1053,7 +1053,7 @@ async function basla(): Promise<void> {
   const tamirCevabiSunucudan = (c: { basarili: boolean; altin: number }) => {
     const b = tamirBekleyen.shift(); oyuncu.altin = c.altin;
     if (!c.basarili) { hud.mesaj('The item could not be repaired (not enough Coin?).', 'sistem'); envanterYenile(); return; }
-    if (b) { b.e.suru = b.e.dayanim ?? b.e.suru; hud.mesaj(`${b.e.ad} has been repaired.`, 'sistem'); }
+    if (b) { b.e.suru = esyaDegeriUygula(b.e).dayanim ?? b.e.suru; hud.mesaj(`${b.e.ad} has been repaired.`, 'sistem'); }
     envanterYenile();
   };
   const magazaSunucudan = (c: MagazaCevabi) => {

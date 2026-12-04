@@ -40,4 +40,6 @@ test('dayanıklılık paketi, tamir isteği/cevabı ve ücret formülü', () => 
   assert.deepEqual(esyaTamirCevabi(bayt('01e8030000')), { basarili: true, altin: 1000 });
   assert.equal(tamirUcreti(1000, 8000, 8000), 0);
   assert.ok(tamirUcreti(1000, 8000, 4000) > 0);
+  assert.equal(tamirUcreti(1532, 10000, 1000), 220); // Dagger(+5): kendi BuyPrice ve azami dayanıklılığıyla
+  assert.equal(tamirUcreti(383, 6000, 1000), 72); // taban Dagger ile aynı eksik farklı ücret
 });

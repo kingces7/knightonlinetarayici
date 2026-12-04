@@ -60,8 +60,13 @@ export function esyaTamirIstegi(yer: 1 | 2, yuva: number, npcKimligi: number, es
 export function esyaTamirCevabi(govde: Uint8Array): { basarili: boolean; altin: number } {
   const o = new PaketOkuyucu(govde); return { basarili: o.u8() === 1, altin: o.u32() };
 }
-/** Tamir ücreti (sunucu ItemRepair): ((fiyat−10)/10000 + fiyat^0,75) × eksik dayanıklılık / azami dayanıklılık. */
+/**
+ * Tamir ücreti (sunucu ItemRepair): ((BuyPrice−10)/10000 + BuyPrice^0,75) × eksik / azami dayanıklılık; sunucuyla AYNI 32 bit
+ * yuvarlama (float ara değerler, BuyPrice işaretsiz), yoksa ipucu ile ödenen 1 Coin kayabilir. `fiyat` = eşyanın (+N dahil) kendi BuyPrice'ı.
+ */
 export function tamirUcreti(fiyat: number, azami: number, simdiki: number): number {
   if (azami <= 1 || simdiki >= azami) return 0;
-  return Math.floor(((fiyat - 10) / 10000 + Math.pow(fiyat, 0.75)) * (azami - simdiki) / azami);
+  const f = Math.fround;
+  const taban = f(f(f((fiyat - 10) >>> 0) / 10000) + f(Math.pow(f(fiyat), 0.75)));
+  return Math.floor(f(taban * (azami - simdiki)) / azami);
 }
