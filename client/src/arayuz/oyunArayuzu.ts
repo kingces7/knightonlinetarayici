@@ -296,6 +296,7 @@ export class OyunArayuzu {
     this.genel.davranis.set('re_el_page_quest', (p) => { this.sekmeDugmeleriBagla(p, 'gorev'); this.gorevSayfasiKur(p); });
     this.genel.davranis.set('re_el_party', (p) => this.partiKur(p));
     this.genel.acilista.set('re_el_party', (p) => this.partiCiz(p));
+    this.genel.kapaninca.set('re_el_party', () => { this.partiDolu = false; });
     this.genel.acilista.set('re_el_page_quest', (p) => void this.gorevSayfasiDoldur(p));
     this.genel.davranis.set('re_el_page_friend', (p) => { ustCerceveEkle(p, () => this.genel.kapat('re_el_page_friend')); this.sekmeSeridi(p, 'dost', 44); this.dostBagla(p); });
     this.genel.davranis.set('re_exitmenu', (p, kapat) => {
@@ -780,7 +781,7 @@ export class OyunArayuzu {
   }
   /** Oyuncu hareket edince NPC pencereleri (mağaza, banka) kapanır; açılışın hemen ardından 0,4 sn tolerans vardır. */
   // ---------------------------------------------------------------- parti penceresi (re_el_party: 8 üye satırı, can/mana çubukları, lider menüsü)
-  private partiPenceresi: UiPencere | null = null; private partiSecili = -1;
+  private partiPenceresi: UiPencere | null = null; private partiSecili = -1; private partiDolu = false;
   private partiKur(p: UiPencere): void {
     this.partiPenceresi = p; p.goster('Base_menu', false);
     for (let i = 0; i < 8; i++) for (const satir of p.bul(`Base_Party${i}`)) for (const x of satir.querySelectorAll<HTMLElement>('*')) if (!x.closest(`[data-id="base_choice${i}"]`)) x.style.pointerEvents = 'none'; // can/mana çubukları ve yazılar satır tıklamasını yutuyordu: satırın her yerine tıklayınca üye seçilir
@@ -804,7 +805,8 @@ export class OyunArayuzu {
       if (!u) continue;
       p.metin(`str_name${i}`, `${u.ad}${i === 0 ? ' (L)' : ''} Lv.${u.seviye}`); for (const e of p.bul(`str_name${i}`)) { e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'clip'; } // orijinal yerleşim: ad çubukların altında tek satır (uzun yazı iki satıra bölünüp çubuğa biniyordu); (L) = lider
       p.ilerleme(`progress_hp_${i}`, u.enCokCan ? u.can / u.enCokCan : 0); p.ilerleme(`progress_mp_${i}_curse`, u.enCokMana ? u.mana / u.enCokMana : 0);
-      for (const e of p.bul(`base_choice${i}`)) e.style.outline = i === this.partiSecili ? '1px solid #8fd6e6' : '';
+      // base_choice resimleri orijinaldeki yeşil seçim çerçevesidir: yalnız seçili üyede görünür (tıklama alanı hep açık)
+      for (const e of p.bul(`base_choice${i}`)) for (const x of e.querySelectorAll<HTMLElement>(':scope > .ui-t4')) x.style.visibility = i === this.partiSecili ? '' : 'hidden';
     }
     const benLider = !!pt && uyeler[0]?.id === pt.benimId, sec = uyeler[this.partiSecili];
     p.goster('Base_menu', !!sec && (benLider || sec.id === pt?.benimId));
@@ -1967,7 +1969,12 @@ export class OyunArayuzu {
     h.metin('text_Level', `Level ${o.seviye}`);
     h.metin('text_cordinate', `${o.konum.x.toFixed(0)}, ${o.konum.y.toFixed(0)}`);
     if (this.minimapCiz && this.genel.acik('re_minimap')) this.minimapCiz();
-    if (this.partiPenceresi && this.genel.acik('re_el_party')) this.partiCiz(this.partiPenceresi);
+    if (this.partiPenceresi && this.genel.acik('re_el_party')) {
+      this.partiCiz(this.partiPenceresi);
+      const dolu = (this.b.parti?.().uyeler.length ?? 0) >= 2;
+      if (!dolu && this.partiDolu) this.genel.kapat('re_el_party'); // parti dağılınca / çıkınca pencere kendiliğinden kapanır
+      else this.partiDolu = dolu;
+    }
     if (this.acik.has('durum')) this.durumCiz();
     if (this.acik.has('beceri')) this.beceriCiz();
     this.hedefCiz(); this.ganimetCiz();

@@ -9,6 +9,13 @@ const KAPAT = /^(btn_?)?(close|cancel|exit|x|no|ok)\d*$|close/i;
 /** Sekme düğmeleri (karakter/görev/dost/klan/unvan çerçevesi): düğme kimliği → açılacak pencere. */
 const SEKME: Record<string, string> = { btn_friends: 're_el_page_friend', btn_clan: 're_el_clan_window', btn_title: 're_title_window', btn_quest: 're_el_page_quest' };
 
+/**
+ * Sahibi (ya da oyuncu X ile) kapatana kadar açık kalan pencereler: parti listesi. Haritaya tıklayıp yürümek (hepsiniKapat) ve Esc kapatmaz,
+ * hep en üsttedir, sürüklendiği yerde kalır. İlk açılışta orijinaldeki gibi sağ üste konur (GameProcMain: SetPos(ekran - genişlik, 0)).
+ */
+const SABIT = new Set(['re_el_party']);
+const SABIT_Z = '7000'; // genel pencerelerin (2000+) üstünde, mesaj kutularının (8500) altında
+
 /** Envanter gibi sağ kenardan kayarak açılan pencereler. */
 const SAGDAN = new Set(['re_el_cmdlist']);
 
@@ -64,7 +71,7 @@ export class GenelPencereler {
     p.el.style.display = 'none';
     if (SAGDAN.has(p.ad)) { p.el.classList.add('kayan', 'kapali'); p.el.style.setProperty('--kay', '150px'); }
     p.surukle();
-    p.el.addEventListener('pointerdown', () => { p.el.style.zIndex = String(++this.z); });
+    if (!SABIT.has(p.ad)) p.el.addEventListener('pointerdown', () => { p.el.style.zIndex = String(++this.z); });
     // Kapatma düğmeleri: kimliğinden tanınır
     const kapat = () => this.kapat(p.ad);
     for (const el of p.tumDugmeler()) { const id = el.dataset.id ?? ''; if (KAPAT.test(id) && !p.tikla.has(id)) p.tikla.set(id, kapat); }
@@ -93,6 +100,9 @@ export class GenelPencereler {
         p.el.style.top = `${Math.max(-t2 * ol, Math.min(innerHeight - bos - b2 * ol, ust - t2 * ol))}px`;
         p.el.style.display = ''; void p.el.offsetWidth;
         p.el.classList.remove('kapali');
+      } else if (SABIT.has(ad)) {
+        if (!p.el.style.left) { p.el.style.left = `${innerWidth - r2 * ol}px`; p.el.style.top = `${-t2 * ol}px`; } // sonraki açılışlarda oyuncunun sürüklediği yer korunur
+        p.el.style.display = '';
       } else {
         p.el.style.left = `${Math.max(-l2 * ol, Math.min(innerWidth - r2 * ol, (innerWidth - gw) / 2 - l2 * ol + kay - 60))}px`;
         p.el.style.top = `${Math.max(-t2 * ol, Math.min(innerHeight - bos - b2 * ol, (innerHeight - bos - gh) / 2 - t2 * ol + kay - 60))}px`;
@@ -100,7 +110,7 @@ export class GenelPencereler {
       }
       this.acildi.get(ad)?.(p); // varsayılan yerleşimden SONRA: pencereye özel sabit konum
     }
-    p.el.style.zIndex = String(++this.z);
+    p.el.style.zIndex = SABIT.has(ad) ? SABIT_Z : String(++this.z);
     return true;
   }
 
@@ -114,13 +124,13 @@ export class GenelPencereler {
 
   async degistir(ad: string): Promise<void> { if (this.acik(ad)) this.kapat(ad); else await this.ac(ad); }
 
-  /** Açık olan bütün genel pencereleri kapatır. */
-  hepsiniKapat(): void { for (const ad of [...this.acikPencereler.keys()]) this.kapat(ad); }
+  /** Açık olan bütün genel pencereleri kapatır (sabit pencereler kalır). */
+  hepsiniKapat(): void { for (const ad of [...this.acikPencereler.keys()]) if (!SABIT.has(ad)) this.kapat(ad); }
 
   /** Esc: en üstteki genel pencereyi kapatır; kapattıysa true. */
   enUsttekiniKapat(): boolean {
     let son: UiPencere | null = null;
-    for (const p of this.acikPencereler.values()) if (!son || Number(p.el.style.zIndex) > Number(son.el.style.zIndex)) son = p;
+    for (const p of this.acikPencereler.values()) if (!SABIT.has(p.ad) && (!son || Number(p.el.style.zIndex) > Number(son.el.style.zIndex))) son = p;
     if (!son) return false;
     this.kapat(son.ad); return true;
   }
