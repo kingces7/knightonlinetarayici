@@ -79,6 +79,8 @@ export interface ArayuzBaglami {
   emote: (animNo: number) => void;
   /** Seçili oyuncuya parti daveti gönder (görev çubuğundaki Party düğmesi). */
   partiDavet: () => void;
+  /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
+  seciliOyuncu?: () => number | null;
   /** Otur / kalk (görev çubuğu düğmesi ve C tuşu). */
   otur: () => void;
   /** Yürüme ↔ koşma geçişi (görev çubuğu düğmesi ve R tuşu). */
@@ -115,7 +117,7 @@ const MINIHARITA_IC_PAYI = 0.12;
 const GENEL_TUSLAR: Record<string, string> = { KeyL: 're_el_clan_window', }; // F (Friend) kaldırıldı: Friend listesine yalnız U sekmesinden gidilir; N = yama notları
 /** Görev çubuğu düğmesi → orijinal pencere (eşleşme pencerenin metinlerinden tahmin edildi). */
 const GOREV_PENCERELERI: Record<string, string> = {
-  btn_map: 're_minimap', btn_exit: 're_exitmenu', btn_command: 're_el_cmdlist', btn_invite: 're_el_party', btn_option: 're_el_various_frame',
+  btn_map: 're_minimap', btn_exit: 're_exitmenu', btn_command: 're_el_cmdlist', btn_option: 're_el_various_frame',
   btn_menu: 're_minimenu', btn_question: 're_seed_helper', btn_rank: 're_el_dailyoverallrank', btn_trade: 're_el_personaltrade', btn_powerup: 're_powerupstore',
 };
 /** Sohbette sistem iletilerinin rengi (oyundaki ### ... ### satırları sarı). */
@@ -128,17 +130,6 @@ const ESYA_SIMGE = '142.22% 142.22%';
 /** Ganimet penceresinde kullanılan yuva kimlikleri (re_droppeditem): sol sütun 0-2, sağ sütun 4-6. */
 const GANIMET_KARELERI = ['0', '1', '2', '4', '5', '6'];
 type Ad = 'durum' | 'beceri' | 'envanter' | 'magaza' | 'depo';
-
-/** Bir UIF düğmesini `x`e taşıyıp `genislik`e daraltır: içindeki resimler ve yazı kutuları yatayda aynı oranda küçülür, yazı boyu değişmez. */
-function yatayDaralt(el: HTMLElement, x: number, genislik: number): void {
-  const k = genislik / parseFloat(el.style.width);
-  el.style.left = `${x}px`; el.style.width = `${genislik}px`;
-  const carp = (s: string) => s.replace(/^-?[\d.]+px/, (v) => `${parseFloat(v) * k}px`); // yalnız ilk (yatay) değer
-  for (const c of el.querySelectorAll<HTMLElement>('.ui-dugum')) {
-    c.style.left = carp(c.style.left); c.style.width = carp(c.style.width);
-    if (c.style.backgroundSize) { c.style.backgroundSize = carp(c.style.backgroundSize); c.style.backgroundPosition = carp(c.style.backgroundPosition); }
-  }
-}
 
 /** Eşyanın tamir ücreti (sunucu formülü); tamir gerekmiyorsa 0. */
 
@@ -466,7 +457,7 @@ export class OyunArayuzu {
     g.gizleDesen(/^(img_(3|7|8|9|10|11)|3|7|8|9|10|11)$/); g.el.style.width = '103px'; g.el.style.height = '149px';
     g.el.addEventListener('click', (ev) => {
       const el = (ev.target as HTMLElement).closest('.ui-t9') as HTMLElement | null; const k = this.ganimetKutusu; if (!el || !k) return;
-      const yuva = this.ganimetDagit(k)[GANIMET_KARELERI.indexOf(el.dataset.id ?? '')]; if (yuva === undefined) return;
+      const yuva = this.ganimetKare?.[GANIMET_KARELERI.indexOf(el.dataset.id ?? '')]; if (yuva === undefined) return;
       if (yuva === k.altinSatiri) { if (k.altin > 0) this.b.ganimetAl(k, 'altin'); }
       else { const j = k.yerler.indexOf(yuva); if (j >= 0 && k.esyalar[j]) this.b.ganimetAl(k, j); }
     });
@@ -475,6 +466,7 @@ export class OyunArayuzu {
   }
   /** Ganimet sandığını gösterir/gizler. */
   ganimetGoster(k: GanimetKutusu | null): void {
+    if (k !== this.ganimetKutusu) this.ganimetKare = null; // yeni açılış (aynı kutunun yenilenmesi dizilişi bozmaz)
     this.ganimetKutusu = k; this.ganimetImza = '';
     const g = this.ganimetPencere;
     g.el.style.display = k ? '' : 'none';
@@ -490,24 +482,22 @@ export class OyunArayuzu {
       g.el.style.top = `${Math.max(8, Math.min(sy - h / 2, innerHeight - bos - h)) - sn[1] * ol}px`;
     }
   }
-  private ganimetKarelerMap = new WeakMap<GanimetKutusu, (number | undefined)[]>();
-  /** Kare → kutudaki yuva (sunucu kutu başına en çok 8 yuva yollar). Atama kalıcıdır: alınan eşya diğerlerini kaydırmaz; sığmayan, boşalan ilk kareye gelir. */
-  private ganimetDagit(k: GanimetKutusu): (number | undefined)[] {
-    const dolu = [...(k.altin > 0 && k.altinSatiri >= 0 ? [k.altinSatiri] : []), ...k.yerler].sort((a, b) => a - b);
-    const kare = (this.ganimetKarelerMap.get(k) ?? new Array<number | undefined>(GANIMET_KARELERI.length).fill(undefined)).map((y) => (y !== undefined && dolu.includes(y) ? y : undefined));
-    for (const y of dolu) if (!kare.includes(y)) { const bos = kare.indexOf(undefined); if (bos >= 0) kare[bos] = y; }
-    this.ganimetKarelerMap.set(k, kare); return kare;
-  }
+  /**
+   * Kare → kutudaki yuva (sunucu kutu başına en çok 8 yuva yollar). Pencere açılışında BİR kez dizilir ve kapanana kadar değişmez:
+   * alınan eşyanın karesi boş kalır, hiçbir eşya yer değiştirmez; 6'ya sığmayanlar pencere kapatılıp yeniden açılınca gösterilir (kullanıcı isteği).
+   */
+  private ganimetKare: number[] | null = null;
   private ganimetCiz(): void {
     const k = this.ganimetKutusu; if (!k) return;
     const g = this.ganimetPencere;
     const imza = `${k.altin}|${k.altinSatiri}|${k.esyalar.map((e, j) => `${e.no}x${e.adet ?? 1}@${k.yerler[j]}`).join(',')}`;
     if (imza === this.ganimetImza) return;
     this.ganimetImza = imza;
-    const kare = this.ganimetDagit(k);
+    const dolu = [...(k.altin > 0 && k.altinSatiri >= 0 ? [k.altinSatiri] : []), ...k.yerler].sort((a, b) => a - b);
+    if (!this.ganimetKare && dolu.length) this.ganimetKare = dolu.slice(0, GANIMET_KARELERI.length); // içerik gelince bir kez
     GANIMET_KARELERI.forEach((kimlik, n) => {
       const alan = g.alan(kimlik); if (!alan) return;
-      const yuva = kare[n], noah = yuva !== undefined && yuva === k.altinSatiri;
+      const yuva = this.ganimetKare?.[n], noah = yuva !== undefined && yuva === k.altinSatiri && k.altin > 0;
       const j = yuva === undefined || noah ? -1 : k.yerler.indexOf(yuva), e = j < 0 ? null : k.esyalar[j];
       alan.style.backgroundImage = noah ? 'url(/esya/noah.png)' : e?.simge ? `url(${e.simge})` : ''; // Coin simgesi oyunun eşya tablosundan (Coin, 90001000)
       alan.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
@@ -1465,22 +1455,28 @@ export class OyunArayuzu {
   // ---------------------------------------------------------------- görev çubuğu
   private gorevKur(): void {
     const g = this.gorev;
-    g.gizleDesen(/^(base_menu|base_TaskBar|btn_option[12]|btn_uishow|btn_change|btn_close|btn_rank|img_backboard|btn_seed|btn_powerup|btn_question|btn_menu)/);
+    g.gizleDesen(/^(base_menu|base_TaskBar|btn_option[12]|btn_uishow|btn_change|btn_close|btn_disband|btn_rank|img_backboard|btn_seed|btn_powerup|btn_question|btn_menu)/);
     g.tikla.set('btn_inventory', () => this.degistir('envanter'));
     g.tikla.set('btn_character', () => this.degistir('durum'));
     g.tikla.set('btn_skill', () => this.degistir('beceri'));
     g.tikla.set('btn_camera', () => this.b.kamera.arkayaDon());
     for (const [id, pencere] of Object.entries(GOREV_PENCERELERI)) g.tikla.set(id, () => { void this.genel.degistir(pencere); });
-    // Party (kullanılmayan "Disband" düğmesinin görseli, yazısı Party) ve yanında orijinal Trade: ikisi de seçili oyuncuya istek yollar.
-    for (const el of g.bul('btn_disband')) for (const s of el.querySelectorAll('span')) if (s.textContent?.trim() === 'Disband') s.textContent = 'Party';
-    g.tikla.set('btn_disband', () => this.b.partiDavet());
+    // Sağ bölüm (kullanıcı sırası): Trade · Party · Command · Exit, hepsi orijinal yerinde; Party, Invite düğmesinin yazısı değişmiş hâlidir
+    for (const el of g.bul('btn_invite')) for (const s of el.querySelectorAll('span')) if (s.textContent?.trim() === 'Invite') s.textContent = 'Party';
+    g.tikla.set('btn_invite', () => this.partiDugmesi());
     g.tikla.set('btn_trade', () => (this.b.takas ? this.b.takas.iste() : this.yok()));
-    // Dört düğme, eski üçünün yerine (634..922) sığar: yalnız yatayda daraltılır, yazı boyu aynı kalır
-    for (const [id, x] of [['btn_disband', 634], ['btn_trade', 707], ['btn_invite', 780], ['btn_command', 853]] as const) for (const el of g.bul(id)) yatayDaralt(el, x, 69);
     // Her çift aynı yerde durur; durumun simgesi gösterilir (guncelle → simgeleriUygula).
     for (const id of ['btn_stand', 'btn_sit']) g.tikla.set(id, () => this.b.otur());
     for (const id of ['btn_run', 'btn_walk']) g.tikla.set(id, () => this.b.yuruKos());
     this.simgeler = null; this.simgeleriUygula();
+  }
+
+  /** Alt çubuktaki Party: partide olmayan seçili oyuncuyu davet eder; hedef yoksa (ya da üye seçiliyse) partideyken parti penceresini açıp kapatır. */
+  private partiDugmesi(): void {
+    const hedef = this.b.seciliOyuncu?.() ?? null, uyeler = this.b.parti?.().uyeler ?? [];
+    if (hedef !== null && !uyeler.some((u) => u.id === hedef)) this.b.partiDavet();
+    else if (uyeler.length >= 2) void this.genel.degistir('re_el_party');
+    else this.b.mesaj("Partide değilsin. Davet etmek için bir oyuncuya tıklayıp Party'ye bas.");
   }
 
   private simgeler: string | null = null;
