@@ -51,7 +51,7 @@ export class CanavarYoneticisi {
 
   private kapat(g: Grup): void {
     for (const c of g.canavarlar) {
-      this.sahne.remove(c.grup);
+      this.sahne.remove(c.grup); c.bellekSalla(); // kalıcı kaldırılıyor: GPU belleği
       const i = this.liste.indexOf(c); if (i >= 0) this.liste.splice(i, 1);
       if (this.oyuncu.hedef === c) this.oyuncu.hedef = null;
     }
