@@ -336,7 +336,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [ ] Parti/klan dışındaki küçük paketler: WIZ_ROTATE (0x09), emote (0x29 tür 4), hava/saat
 - [ ] İstemcide tanımı olmayan canavar/NPC modelleri (`bilinmeyenTurler`): tüm K_MONSTER (2.169) için model + tür tablosu
   - Fast denetimi 2026-12-04: kapıyla girilen 7 bölgede (1, 2, 11, 21, 30, 32, 71) yerleşik canavar/NPC'lerin hepsinde tür kaydı ve gövdeli model var; eksik olan yok. Yeni bölge açılınca yeniden bakılmalı.
-- [ ] Eşyalarda 413 simge yok (genel simge yer tutucu), yükseltme/ek kod gösterimi — **denetim (ross, 2026-11-22):** hâlâ 413 (client tablosunda simge yok: veri işi, SIRALI #17). Oyuncuya yalnız GM Market'te 118'i görünüyor; normal mağaza ve ganimette yok. Yükseltme/ek kod gösterimi bitti (mor/sarı/mavi + Item Grade).
+- [x] Eşyalarda 413 simge yok (hiçbir client dosyasında yok): boş hücre yerine giyilebilir eşya aynı türün (Kind) simgesini ödünç alır, gerisi kutu simgesi (2026-12-04, ross; `tumEsyalar.ts` + `magaza.ts`; başka kurulumda `npm run tum-esyalar` sonra `npm run magaza`). Gerçek simgeler bulunursa değiştirilir. Yükseltme/ek kod gösterimi de bitik.
 
 ## Veritabanı düzenlemeleri (2026-11-17, yedekleri `*_YEDEK` tablolarında)
 - Yeni karakter eşyasız başlar (`CREATE_NEW_CHAR_SET` boşaltıldı; eski hali `CREATE_NEW_CHAR_SET_YEDEK`).
@@ -409,7 +409,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 ## GM esya dukkani, GM kapi yetkisi (2026-11-18)
 - [x] `[Item Master] GM Market` (K_NPC 29990, satis grubu 999000): ITEM tablosundaki 3005 esya (126 sayfa), Moradon (268,308), Luferson (447,1630), El Morad (1601,417). Yalniz GM ucretsiz ve agirliksiz alir (`araclar/sunucu/yamalar/gm-esya-dukkani.patch`; sunucu normalde sayfa<12 sinirini uygular, bu grupta 255). SQL: `araclar/sunucu/gm-dukkani.sql`. Test: `client/scripts/gmDukkanTesti.mjs`.
 - [x] GM kapi yetkisi: irk ayrimi yok (`gm-isinlanma-kapilari.patch`) ve rakip irkin sehrinde yeniden giriste Moradon'a atilmaz (`gm-giriste-rakip-bolge.patch`). El Morad GM test hesabi Karus kapisindan Luferson'a gidip orada kaldi (dogrulandi).
-- [ ] Dukkanda 56 sunucuya ozel esyanin simge/bilgisi yok (Item_Org_us.tbl'de yok): gorunmuyor.
+- [x] GM Market'te simge/bilgi görünmeyen eşyalar: 2026-12-04 ölçümünde client tablosunda olmayan 19 eşyanın bilgisi ve simgesi vardı (sunucu ITEM kaydından); görünmeyen asıl grup simgesiz 118 eşyaydı, yer tutucu/ödünç simge aldı.
 - [x] Mağazada kategori sekmeleri (Tümü/Silah/Zırh/Takı/Diğer, ITEM.Kind; en az iki tür varsa görünür; GM Market dahil) (2026-12-04, ross; `magazaPenceresi.ts`).
 
 ## Luferson tüccarları (2026-11-18)

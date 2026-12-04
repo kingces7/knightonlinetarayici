@@ -48,6 +48,7 @@ function main(): number {
         simgeAd = `ikon/${simge}.png`;
       } catch { /* simge çözülemedi */ }
     }
+    if (!simgeAd) simgeAd = tum.get(no)?.simge ?? tum.get(no - (no % 1000))?.simge ?? ''; // tum-esyalar'ın ödünç/yer tutucu simgesi
     const metin = METIN_DUZELTME[String(s[0])];
     esyalar[String(no)] = {
       no, ad: metin?.ad ?? String(s[2]), aciklama: (metin?.aciklama ?? String(s[3])).replace(/\|\s*/g, ' '), simge: simgeAd,

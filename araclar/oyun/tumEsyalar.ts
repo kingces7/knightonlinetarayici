@@ -82,6 +82,11 @@ function main(): number {
   // Silahlar sınıfa özeldir (sunucu ITEM.Class ile aynı eşleme: araclar/sunucu/silah-sinifi.sql); ipucunda meslek satırı için sınıfı 0 olan silahlara yazılır
   const SILAH_SINIFI: Record<number, number> = { 11: 2, 70: 2, 71: 2, 21: 1, 22: 1, 31: 1, 32: 1, 41: 1, 42: 1, 51: 1, 52: 1, 110: 3, 181: 4 };
   for (const e of liste) { if (!e.sinif && SILAH_SINIFI[e.tip as number]) e.sinif = SILAH_SINIFI[e.tip as number]; }
+  // Simgesi hiçbir client dosyasında olmayan eşya boş hücre görünmesin: giyilebilir eşya aynı türün (Kind) ilk simgesini ödünç alır, gerisi genel kutu simgesi
+  const GIYILEBILIR = new Set([11, 21, 22, 31, 32, 41, 42, 51, 52, 60, 70, 71, 91, 92, 93, 94, 110, 181, 210, 220, 230, 240]);
+  const turSimgesi = new Map<unknown, unknown>();
+  for (const e of liste) if (e.simge && e.simge !== YEDEK_SIMGE && !turSimgesi.has(e.tip)) turSimgesi.set(e.tip, e.simge);
+  for (const e of liste) if (!e.simge) e.simge = (GIYILEBILIR.has(e.tip as number) && turSimgesi.get(e.tip)) || YEDEK_SIMGE;
   fs.writeFileSync(path.join(klasor, 'tum.json'), JSON.stringify(liste));
   od.kapat();
   console.log(`${liste.length} eşya, ${yazilan.size} simge (${ikonYok} eşyanın simgesi yok) -> ${klasor}`);
