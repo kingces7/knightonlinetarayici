@@ -71,7 +71,7 @@ export function seviyeDegisti(govde: Uint8Array): SeviyeDegisimi & { kalan: numb
 /** `WIZ_ITEM_DROP (0x23)`: ölen canavarın yanında bir ganimet torbası oluştu: `u16 canavar kimliği, u32 torba no, u8 12`. Torba `WIZ_BUNDLE_OPEN_REQ (0x24)` ile açılır. */
 export function esyaDustu(govde: Uint8Array): { canavarId: number; torbaNo: number; zarli: boolean } {
   const o = new PaketOkuyucu(govde);
-  // son bayt: 12 = normal kutu, 13 = zarlı kutu (sunucu yaması werewolf-zar.patch: içerik ancak tıklanınca istenir)
+  // son bayt: 12 = normal kutu, 13 = zarlı kutu (sunucu yaması werewolf-zar / zar-genel.patch: içerik ancak tıklanınca istenir)
   return { canavarId: o.u16(), torbaNo: o.u32(), zarli: o.kalan > 0 && o.u8() === 13 };
 }
 

@@ -894,7 +894,6 @@ async function basla(): Promise<void> {
     }
     k.altinYuvasi = k.altin > 0; k.icerikGeldi = true;
     k.altinSatiri = k.agAltinYuva; k.yerler = k.agYuvalar.map((y) => y.yuva); // pencere satırı = sunucudaki kutu yuvası (alınan eşya diğerlerini kaydırmaz)
-    // Zarlı kutunun sonucu (ic.zar) bilerek hiçbir yerde gösterilmez: mekanik arka planda kalır (kullanıcı kararı)
     if (!ic.dolu || k.bos) k.omur = 0;
     if (hud.acikGanimet === k) hud.ganimetAc(k.omur > 0 ? k : null); // pencere içerik gelmeden açıldıysa yenilenir
   };

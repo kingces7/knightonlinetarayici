@@ -13,18 +13,13 @@ export const GANIMET_HATALARI: Record<number, string> = { 0: 'You cannot take th
 /** Kutuyu aç (client → sunucu): `u32 torba no`. */
 export function kutuAcmaIstegi(torbaNo: number): Uint8Array { return new PaketYazici().u32(torbaNo).baytlar(); }
 
-export interface KutuIcerigi { torbaNo: number; dolu: boolean; yuvalar: { yuva: number; no: number; adet: number }[]; zar?: { sayi: number; kazandi: boolean } }
-/**
- * Kutu içeriği (sunucu → client): `u32 torba no, u8 dolu, 8 × (u32 eşya no, u16 adet)`. Boş yuvalar atlanır.
- * Zarlı kutu ilk açıldığında cevabın SONUNA `u8 'Z' (0x5A), u8 zar 1-100, u8 kazandı` eklenir (arada sunucunun boş yuva dolgusu olabilir;
- * dolgu sıfır, eşya numarasının en yüksek baytı < 0x5A olduğundan karışmaz).
- */
+export interface KutuIcerigi { torbaNo: number; dolu: boolean; yuvalar: { yuva: number; no: number; adet: number }[] }
+/** Kutu içeriği (sunucu → client): `u32 torba no, u8 dolu, 8 × (u32 eşya no, u16 adet)`. Boş yuvalar atlanır. */
 export function kutuIcerigi(govde: Uint8Array): KutuIcerigi {
   const o = new PaketOkuyucu(govde);
   const torbaNo = o.u32(), dolu = o.u8() === 1, yuvalar: KutuIcerigi['yuvalar'] = [];
   if (dolu) for (let i = 0; i < KUTU_YUVASI; i++) { const no = o.u32(), adet = o.u16(); if (no) yuvalar.push({ yuva: i, no, adet }); }
-  const n = govde.length, zarli = n >= 8 && govde[n - 3] === 0x5a;
-  return { torbaNo, dolu, yuvalar, ...(zarli ? { zar: { sayi: govde[n - 2], kazandi: govde[n - 1] === 1 } } : {}) };
+  return { torbaNo, dolu, yuvalar };
 }
 
 /** Kutudan al (client → sunucu): `u32 torba no, u32 eşya no, u16 kutudaki yuva`. */

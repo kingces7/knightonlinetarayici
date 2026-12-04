@@ -1,0 +1,245 @@
+# Zar dususu genellemesi (bugger, 2026-12-04, kullanici istegi). werewolf-zar.patch UYGULANMIS dosyalarin ustune.
+# ONCE araclar/sunucu/zar-dususu.sql calistirilir (ZAR_DUSUSU tablosu), sonra derlenip GameServer yeniden baslatilir.
+# Canavar turu basina esik/oran/odul tablodan; sayac tur basina bellekte; zar 1-10000. /reloaddrops tabloyu yeniden okur.
+# Normal ganimet yoksa zar olum aninda atilir (kaybederse kutu cikmaz); varsa kutuyu ilk acan atar. Zar sonucu client'a GONDERILMEZ.
+# Uygulama: GameServer klasorunde  patch --binary -p0 < zar-genel.patch
+--- GameDefine.h.orig
++++ GameDefine.h
+@@ -1565,11 +1565,14 @@
+ 	}
+ };
+ 
+-// KnightEmpire Werewolf zari (werewolf-zar.patch). Esik, oran ve numaralar yalniz burada degisir.
+-#define WZAR_ESIK 50	// sunucu genelinde her kacinci Werewolf kesiminde kutu zarli olur
+-#define WZAR_ORAN 25	// 1-100 zarda bu sayi ve alti kazanir
+-static const uint32 WZAR_CANAVARLAR[] = { 550 };	// canavar (K_MONSTER) numaralari: Werewolf
+-static const uint32 WZAR_ODULLER[] = { 180110008, 125310008, 110610008, 140210008 };	// +8: Wood Staff, Two-Handed Sword, Stiletto, Maul (kazaninca biri rastgele)
++// KnightEmpire zar dususu (zar-genel.patch): veritabani tablosu ZAR_DUSUSU, canavar turu (sSid) basina bir satir.
++struct _ZAR_DUSUSU
++{
++	uint32 sEsik = 0;	// bu turden her kacinci kesimde zar
++	uint32 sOran = 0;	// 1-10000 zarda bu sayi ve alti kazanir
++	std::vector<uint32> esyalar;	// odul esyalari; kazaninca biri rastgele
++};
++uint32 ZarOdulu(const _ZAR_DUSUSU & zar);	// kazanirsa listeden bir esya numarasi, kaybederse 0
+ 
+ struct _LOOT_BUNDLE
+ {
+@@ -1581,7 +1584,7 @@
+ 	time_t tDropTime;
+ 
+ 	_LOOT_ITEM Items[NPC_HAVE_ITEM_LIST];
+-	bool bZarli;	// Werewolf zari bekliyor (kutu ilk acildiginda atilir)
++	bool bZarli;	// zar bekliyor (kutu ilk acildiginda atilir)
+ 	_LOOT_BUNDLE() { Initialize(); }
+ 
+ 	void Initialize() {
+--- GameServerDlg.h.orig
++++ GameServerDlg.h
+@@ -117,6 +117,8 @@
+ 	bool LoadNpcItemTable();
+ 	bool LoadZoneKillReward();
+ 	bool LoadMakeItemGroupTable();
++	bool LoadZarDususu();
++	bool GetZarDususu(uint16 sSid, _ZAR_DUSUSU & zar);	// kopya dondurur: yeniden yukleme ile yarismaz
+ 	bool LoadMakeItemGroupRandomTable();
+ 	bool LoadMakeWeaponItemTableData();
+ 	bool LoadMakeDefensiveItemTableData();
+@@ -899,6 +901,8 @@
+ 	NpcItemArray						m_NpcItemArray;
+ 	MonsterItemArray					m_MonsterItemArray;
+ 	MakeItemGroupArray					m_MakeItemGroupArray;
++	std::map<uint16, _ZAR_DUSUSU>		m_ZarDususu;	// m_ZarKilidi altinda
++	std::mutex							m_ZarKilidi;
+ 	MakeItemGroupRandomArray			m_MakeItemGroupRandomArray;
+ 	MakeWeaponItemTableArray			m_MakeWeaponItemArray;
+ 	MakeWeaponItemTableArray			m_MakeDefensiveItemArray;
+--- GameServerDlg.cpp.orig
++++ GameServerDlg.cpp
+@@ -426,6 +426,8 @@
+ 		|| !LoadSaveBotData())
+ 		return false;
+ 
++		LoadZarDususu(); // tablo yoksa ya da okunamazsa sunucu yine acilir (yalniz zar olmaz)
++
+ 		g_DBAgent.SpecialStone();
+ 		g_DBAgent.LoadUpgrade();
+ 		g_DBAgent.LoadItemUpgradeSettings();
+--- LoadServerData.cpp.orig
++++ LoadServerData.cpp
+@@ -173,6 +173,64 @@
+ 	LOAD_TABLE(CMakeItemGroupSet, g_DBAgent.m_GameDB, &m_MakeItemGroupArray, false, false);
+ }
+ 
++class CZarDususuSet : public OdbcRecordset
++{
++public:
++	CZarDususuSet(OdbcConnection * dbConnection, std::map<uint16, _ZAR_DUSUSU> * pMap)
++		: OdbcRecordset(dbConnection), m_pMap(pMap) {}
++
++	virtual tstring GetTableName() { return _T("ZAR_DUSUSU"); }
++	virtual tstring GetColumns() { return _T("sSid, sEsik, sOran, iEsya1, iEsya2, iEsya3, iEsya4, iEsya5, iEsya6, iEsya7, iEsya8"); }
++
++	virtual bool Fetch()
++	{
++		int field = 1;
++		uint16 sSid = 0;
++		_ZAR_DUSUSU zar;
++		_dbCommand->FetchUInt16(field++, sSid);
++		_dbCommand->FetchUInt32(field++, zar.sEsik);
++		_dbCommand->FetchUInt32(field++, zar.sOran);
++		for (int i = 0; i < 8; i++) {
++			uint32 iEsya = 0;
++			_dbCommand->FetchUInt32(field++, iEsya);
++			if (iEsya == 0)
++				continue;
++			if (g_pMain->GetItemPtr(iEsya).isnull()) { // olmayan esya kutuda alinamadan kalirdi
++				printf("ZAR_DUSUSU %u: esya %u ITEM tablosunda yok, atlandi\n", sSid, iEsya);
++				continue;
++			}
++			zar.esyalar.push_back(iEsya);
++		}
++		if (zar.sEsik > 0 && !zar.esyalar.empty())
++			(*m_pMap)[sSid] = zar;
++		return true;
++	}
++	std::map<uint16, _ZAR_DUSUSU> * m_pMap;
++};
++
++bool CGameServerDlg::LoadZarDususu()
++{
++	std::map<uint16, _ZAR_DUSUSU> yeni;
++	_LOAD_TABLE(CZarDususuSet, g_DBAgent.m_GameDB, &yeni, true, false);
++	if (_szErrorCZarDususuSet != nullptr) {
++		_tprintf(_T("ZAR_DUSUSU okunamadi: %s\n"), _szErrorCZarDususuSet);
++		return false; // eldeki liste korunur
++	}
++	std::lock_guard<std::mutex> kilit(m_ZarKilidi);
++	m_ZarDususu.swap(yeni);
++	return true;
++}
++
++bool CGameServerDlg::GetZarDususu(uint16 sSid, _ZAR_DUSUSU & zar)
++{
++	std::lock_guard<std::mutex> kilit(m_ZarKilidi);
++	auto itr = m_ZarDususu.find(sSid);
++	if (itr == m_ZarDususu.end())
++		return false;
++	zar = itr->second;
++	return true;
++}
++
+ bool CGameServerDlg::LoadMakeItemGroupRandomTable()
+ {
+ 	LOAD_TABLE(CMakeItemGroupRandomSet, g_DBAgent.m_GameDB, &m_MakeItemGroupRandomArray, false, false);
+--- ChatHandler.cpp.orig
++++ ChatHandler.cpp
+@@ -1783,6 +1783,7 @@
+ 	LoadNpcItemTable();
+ 	m_MonsterItemArray.DeleteAllData();
+ 	LoadMonsterItemTable();
++	LoadZarDususu();
+ 	return true;
+ }
+ 
+--- Npc.cpp.orig
++++ Npc.cpp
+@@ -2,7 +2,6 @@
+ thread_local bool g_bGmTekVurusKapali = false; // Provoke gibi hasar vermemesi gereken GM skill'lerinde GM tek vurus ozelligi kapatilir (MagicInstance.cpp ExecuteType7)
+ #include "MagicInstance.h"
+ #include "../shared/DateTime.h"
+-#include <algorithm>
+ #include <atomic>
+ 
+ using namespace std;
+@@ -6469,10 +6468,10 @@
+ 	if ((GetProtoID() == 4301 || GetProtoID() == 4351) && !pUser->VaccuniBoxExp(1)) return;
+ 	if ((GetProtoID() == 616 || GetProtoID() == 666) && !pUser->VaccuniBoxExp(2)) return;
+ 
+-	// Werewolf zari: sunucu genelinde sayilir; yeniden baslatinca sifirlanir. NPC is parcaciklari ayri: atomic.
+-	static std::atomic<uint32> s_wzarSayac(0);
+-	const bool bZarli = isMonster() && std::find(std::begin(WZAR_CANAVARLAR), std::end(WZAR_CANAVARLAR), (uint32)GetProtoID()) != std::end(WZAR_CANAVARLAR)
+-		&& (++s_wzarSayac % WZAR_ESIK) == 0;
++	// Zar dususu: ZAR_DUSUSU satiri olan canavar turunun her sEsik. kesimi. Sayac tur basina, bellekte (yeniden baslatinca sifirlanir).
++	static std::atomic<uint32> s_zarSayac[0x10000];
++	_ZAR_DUSUSU zar;
++	bool bZarli = isMonster() && g_pMain->GetZarDususu((uint16)GetProtoID(), zar) && (++s_zarSayac[(uint16)GetProtoID()] % zar.sEsik) == 0;
+ 
+ 	_NpcGiveItem m_GiveItemList[NPC_HAVE_ITEM_LIST]{};
+ 	int MoneyRandom = myrand(70, 100), nCount = 0, iMakeItemCode = 0;
+@@ -6656,7 +6655,14 @@
+ 		}
+ 	}
+ 
+-	if (nCount <= 0 && !bZarli) return; // zarli kutu normal ganimet cikmasa da olusur
++	// Normal ganimet yoksa zar simdi atilir (bos kutu cikip mekanigi belli etmesin); kazanirsa normal kutu gibi duser.
++	if (bZarli && nCount <= 0) {
++		bZarli = false;
++		const uint32 odul = ZarOdulu(zar);
++		if (odul) { m_GiveItemList[0].sSid = odul; m_GiveItemList[0].count = 1; nCount = 1; }
++	}
++
++	if (nCount <= 0) return;
+ 
+ 	_LOOT_BUNDLE* pBundle = new _LOOT_BUNDLE;
+ 	pBundle->tDropTime = UNIXTIME;
+--- BundleSystem.cpp.orig
++++ BundleSystem.cpp
+@@ -3,6 +3,14 @@
+ 
+ using namespace std;
+ 
++// 1-10000 zar. Sonuc hicbir yere yazilmaz ve oyuncuya gonderilmez: mekanik arka planda kalir.
++uint32 ZarOdulu(const _ZAR_DUSUSU & zar)
++{
++	if (zar.esyalar.empty() || (uint32)myrand(1, 10000) > zar.sOran)
++		return 0;
++	return zar.esyalar[myrand(0, (int32)zar.esyalar.size() - 1)];
++}
++
+ #pragma region CUser::BundleOpenReq(Packet & pkt)
+ void CUser::BundleOpenReq(Packet & pkt)
+ {
+@@ -28,17 +36,17 @@
+ 	if (pBundleUser != this && !pBundleUser->isInParty())return;
+ 	if (pBundleUser != this && !isInSameParty(pBundleUser))return;
+ 
+-	// Werewolf zari: zarli kutuyu ilk acan atar. Iki parti uyesi ayni anda acabilir: kilit.
+-	uint8 zar = 0;
++	// Zarli kutu: zari ilk acan atar. Iki parti uyesi ayni anda acabilir: kilit.
+ 	{
+ 		static std::mutex s_zarKilidi;
+ 		std::lock_guard<std::mutex> kilit(s_zarKilidi);
+ 		for (int i = 0; pBundle->bZarli && i < NPC_HAVE_ITEM_LIST; i++) {
+ 			if (pBundle->Items[i].nItemID) continue; // odul icin bos yer aranir; kutu doluysa zar sonraki acilista atilir
+ 			pBundle->bZarli = false;
+-			zar = (uint8)myrand(1, 100);
+-			if (zar > WZAR_ORAN) break;
+-			pBundle->Items[i].nItemID = WZAR_ODULLER[myrand(0, (int)(sizeof(WZAR_ODULLER) / sizeof(WZAR_ODULLER[0])) - 1)];
++			_ZAR_DUSUSU zar;
++			const uint32 odul = g_pMain->GetZarDususu(pBundle->npcid, zar) ? ZarOdulu(zar) : 0;
++			if (!odul) break;
++			pBundle->Items[i].nItemID = odul;
+ 			pBundle->Items[i].sCount = 1;
+ 			pBundle->Items[i].slotid = i;
+ 			pBundle->ItemsCount++;
+@@ -46,18 +54,13 @@
+ 	}
+ 
+ 	result << uint8(pBundle->ItemsCount > 0 ? 1 : 0);
+-	if (pBundle->ItemsCount < 1) {
+-		if (zar) result << uint8(0x5A) << zar << uint8(zar <= WZAR_ORAN); // zar sonucu: cevabin sonunda 'Z', sayi, kazandi
+-		Send(&result);
+-		return;
+-	}
++	if (pBundle->ItemsCount < 1) { Send(&result); return; }
+ 
+ 	uint8 LOOT_ITEMS = 8;
+ 	int count = 0;
+ 	for (int i = 0; i < LOOT_ITEMS; i++) if (pBundle->Items[i].nItemID) count++;
+ 	for (int i = 0; i < LOOT_ITEMS; i++) result << pBundle->Items[i].nItemID << pBundle->Items[i].sCount;
+ 	if (count < LOOT_ITEMS) for (uint32 i = count; i < LOOT_ITEMS; i++) result << uint32(0) << uint16(0);
+-	if (zar) result << uint8(0x5A) << zar << uint8(zar <= WZAR_ORAN);
+ 	Send(&result);
+ }
+ #pragma endregion
