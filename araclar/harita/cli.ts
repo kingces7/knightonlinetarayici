@@ -6,7 +6,7 @@ import path from 'node:path';
 import { CIKTI_DIZINI, SUNUCU_HARITA_DIZINI, USKO_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
 import { carpismaBinYaz, smdOku, type SmdKapi } from './smd.ts';
 import { GOLGE_HARITALARI, golgeYaz } from './golge.ts';
-import { CARPISMA_OPD, SUNUCU_HARITASI, USKO_HARITALARI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
+import { CARPISMA_OPD, SUNUCU_HARITASI, USKO_HARITALARI, bariyerleriAc, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { hipO } from './karo-denetim.ts';
 import { KAPI_ADLARI } from '../../client/src/oyun/kapiAdlari.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
@@ -184,7 +184,7 @@ function sunucuVerisiniYaz(harita: string, hedef: string, arazi: Arazi | null, z
   let kaynakYuzler = s.yuzler, kaynakAdi = dosya;
   if (CARPISMA_OPD.has(harita.toLowerCase())) {
     const od = new OyunDosyalari();
-    try { if (od.var(`Zones/${harita}.opd`)) { kaynakYuzler = opdYuzleri(od.oku(`Zones/${harita}.opd`)); kaynakAdi = `${harita}.opd`; } else console.log(`  uyarı: ${harita}.opd yok; çarpışma .smd'den`); } finally { od.kapat(); }
+    try { if (od.var(`Zones/${harita}.opd`)) { kaynakYuzler = bariyerleriAc(harita, opdYuzleri(od.oku(`Zones/${harita}.opd`))); kaynakAdi = `${harita}.opd`; } else console.log(`  uyarı: ${harita}.opd yok; çarpışma .smd'den`); } finally { od.kapat(); }
   }
   const { bin, atlanan } = carpismaBinYaz(kaynakYuzler);
   fs.writeFileSync(path.join(hedef, 'carpisma.bin'), bin);

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
-import { CARPISMA_OPD } from './eslesme.ts';
+import { CARPISMA_OPD, bariyerleriAc } from './eslesme.ts';
 import { Dunya, yuru } from './yuruyus-sim.ts';
 import { yuzleriAl } from './carpisma-analiz.ts';
 
@@ -57,4 +57,14 @@ test('kanal (346,458): orijinaldeki görünmez bariyerle karşıya geçilmez, ka
     const s = yuru(opd, a[0], a[1], [b]);
     assert.ok(!s.vardi); assert.ok(s.enAlcakY >= 13, `kanala düştü: y ${s.enAlcakY}`);
   }
+});
+
+test('kale merdiveni (406,430): yalnız 4 bariyer üçgeni açılır; çıkılıp inilir, kanala düşülmez', { skip: !var_ }, () => {
+  const ozgun = yuzleriAl(H, 'opd'), acik = bariyerleriAc(H, ozgun);
+  assert.equal((ozgun.length - acik.length) / 9, 4);
+  assert.ok(!yuru(opd, 404, 427, [[414, 440]]).vardi, 'özgün .opd merdiveni kapalı tutuyordu');
+  const d = new Dunya(H, acik);
+  const cikis = yuru(d, 404, 427, [[414, 440]]), inis = yuru(d, 414, 440, [[404, 427]], 4.5, cikis.y);
+  assert.ok(cikis.vardi && cikis.y > 17 && cikis.enAlcakY >= 13, JSON.stringify([cikis.x, cikis.z, cikis.y, cikis.enAlcakY]));
+  assert.ok(inis.vardi && inis.enAlcakY >= 13, JSON.stringify([inis.x, inis.z, inis.y, inis.enAlcakY]));
 });

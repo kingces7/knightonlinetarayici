@@ -11,7 +11,7 @@ import { vmeshUcgenleri } from './vmesh.ts';
 import { carpismaBinYaz, smdOku, smdYaz } from './smd.ts';
 import { bosIslem, smdDegistir, yuzDizisiDegistir } from './smd-duzenle.ts';
 import type { NesneParcasi } from './karo-guncelle.ts';
-import { CARPISMA_OPD, SUNUCU_HARITASI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
+import { CARPISMA_OPD, SUNUCU_HARITASI, bariyerleriAc, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { dunyaYuz, matris, sahiplikBul, shapeDizini, yerelYuz } from './carpisma-sahiplik.ts';
 import { duzenlemeDenetle, haritaGenisligi, type HaritaDuzenlemesi, type NesneDonusumu } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
 
@@ -138,7 +138,7 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
   if (haritaDisi) uyarilar.add(`${haritaDisi} duvar yüzü harita sınırı dışında kaldı (sunucuda etkisiz)`);
   // Client çarpışmasının kaynağı cli.ts ile aynı: CARPISMA_OPD haritalarında .opd yüzleri, diğerlerinde sunucu .smd yüzleri
   const opdMi = CARPISMA_OPD.has(harita);
-  const once = carpismaBinYaz(opdMi ? k.o : k.s.yuzler).bin, sonra = carpismaBinYaz(opdMi ? yuzDizisiDegistir(k.o, oIslem).yuzler : smd.yuzler).bin;
+  const once = carpismaBinYaz(opdMi ? bariyerleriAc(harita, k.o) : k.s.yuzler).bin, sonra = carpismaBinYaz(opdMi ? bariyerleriAc(harita, yuzDizisiDegistir(k.o, oIslem).yuzler) : smd.yuzler).bin;
   return {
     smd: smdYaz(smd), bin: sonra,
     yuz: { sunucu: [k.s.yuzler.length / 9, smd.yuzler.length / 9], istemci: [once.length / 36, sonra.length / 36] },

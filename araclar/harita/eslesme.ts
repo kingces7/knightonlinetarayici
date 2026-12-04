@@ -36,6 +36,28 @@ export const SUNUCU_HARITASI: Record<string, string> = {
  */
 export const CARPISMA_OPD = new Set<string>(['14th_oldmoradon', 'moradon','karus2004', 'eslantzone', 'freezone_b', 'newfreezone_b', 'dungeon_a', 'freezone_a_event2012', 'warfreezone_a_event2012', 'freezone_a', 'battlezone_b', 'battlezone_d', 'battlezone_e', 'battlezone_e_fl', 'in_dungeon01', 'in_dungeon02', 'in_dungeon03', 'dungeon_b1th']);
 
+/**
+ * Client .opd'sindeki görünmez bariyerlerden açılanlar (kullanıcı kararı); her satır bariyerin iki ucu (x0, z0, x1, z1).
+ * 14th_oldmoradon (2026-12-05): kale merdiveninin ağzını kapatan duvar. Kanal kıyısını ayrı duvarlar korumaya devam eder.
+ */
+const ACILAN_BARIYERLER: Record<string, [number, number, number, number][]> = {
+  '14th_oldmoradon': [[375.9, 457.5, 434.2, 405.5]],
+};
+
+/** `.opd` yüzlerinden (üçgen başına 9 float) açılan bariyerlerin üçgenlerini çıkarır: köşeleri bariyerin iki ucunda olan sonsuz yükseklikli üçgenler. */
+export function bariyerleriAc(harita: string, yuzler: Float32Array): Float32Array {
+  const bariyerler = ACILAN_BARIYERLER[harita.toLowerCase()];
+  if (!bariyerler) return yuzler;
+  const kalan: number[] = [];
+  for (let o = 0; o < yuzler.length; o += 9) {
+    const v = yuzler.subarray(o, o + 9), ys = [v[1], v[4], v[7]];
+    const acik = Math.max(...ys) - Math.min(...ys) > 1000 && bariyerler.some(([x0, z0, x1, z1]) =>
+      [0, 3, 6].every((i) => Math.hypot(v[i] - x0, v[i + 2] - z0) < 0.1 || Math.hypot(v[i] - x1, v[i + 2] - z1) < 0.1));
+    if (!acik) kalan.push(...v);
+  }
+  return new Float32Array(kalan);
+}
+
 export interface IzgaraKaynak { boyut: number; yukseklik: Float32Array }
 
 export interface YukseklikEslesmesi {

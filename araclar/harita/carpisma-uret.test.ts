@@ -5,6 +5,7 @@ import path from 'node:path';
 import { carpismaKaynagi, carpismaUret, sunucuSmdAdi } from './carpisma-uret.ts';
 import { carpismaBinYaz, smdOku } from './smd.ts';
 import { opdYuzleri } from '../model/n3.ts';
+import { bariyerleriAc } from './eslesme.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
 
@@ -12,7 +13,7 @@ const H = '14th_oldmoradon';
 const atla = (!fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`)) || !fs.existsSync(path.join(SUNUCU_HARITA_DIZINI, sunucuSmdAdi(H)))) && 'oyun/sunucu dosyaları yok';
 
 // Canlı carpisma.bin düzenleme uygulanınca değişir; özgün hâli kaynaktan (.opd) üretilir.
-const ozgunBin = () => { const od = new OyunDosyalari(); try { return carpismaBinYaz(opdYuzleri(od.oku(`Zones/${H}.opd`))).bin; } finally { od.kapat(); } };
+const ozgunBin = () => { const od = new OyunDosyalari(); try { return carpismaBinYaz(bariyerleriAc(H, opdYuzleri(od.oku(`Zones/${H}.opd`)))).bin; } finally { od.kapat(); } };
 
 const bos = () => ({ degisti: [], silindi: [], eklendi: [] });
 const dilimler = (b: Buffer) => Array.from({ length: b.length / 36 }, (_, t) => b.toString('base64', t * 36, t * 36 + 36));
@@ -35,9 +36,10 @@ test('carpismaUret: taşınan nesnenin yüz sayısı korunur, yalnız onun yüzl
   const { k, id, x, n } = ornekNesne();
   const r = carpismaUret(H, { ...bos(), degisti: [{ id, konum: [n.konum[0] + 5, n.konum[1], n.konum[2]], donus: n.donus, olcek: n.olcek }] });
   assert.deepEqual(r.yuz.sunucu, [k.s.yuzler.length / 9, k.s.yuzler.length / 9]);
-  assert.deepEqual(r.yuz.istemci, [k.o.length / 9, k.o.length / 9]);
+  const ko = bariyerleriAc(H, k.o); // açılan bariyer client çıktısında yok (dosyanın son yüzleri: nesne yüz sıraları kaymaz)
+  assert.deepEqual(r.yuz.istemci, [ko.length / 9, ko.length / 9]);
   const s = smdOku(r.smd).yuzler, o = new Float32Array(r.bin.buffer.slice(r.bin.byteOffset, r.bin.byteOffset + r.bin.length));
-  for (const [eski, yeni, sahip] of [[k.s.yuzler, s, new Set(x.s)], [k.o, o, new Set(x.o)]] as const) {
+  for (const [eski, yeni, sahip] of [[k.s.yuzler, s, new Set(x.s)], [ko, o, new Set(x.o)]] as const) {
     for (let i = 0; i < eski.length; i++) {
       const fark = sahip.has(Math.floor(i / 9)) && i % 3 === 0 ? 5 : 0;
       if (fark) assert.ok(Math.abs(yeni[i] - eski[i] - fark) < 2e-3, `taşınan yüz ${Math.floor(i / 9)}`);
@@ -53,7 +55,8 @@ test('carpismaUret: silinen nesnenin yüzleri çıkar, kalanlar sırasıyla ayn�
   const bekle = (tum: string[], sil: number[]) => { const c = new Set(sil); return tum.filter((_, t) => !c.has(t)); };
   assert.deepEqual(smdYuzleri(r.smd), bekle(smdYuzleri(k.smdBayt), x.s));
   assert.deepEqual(dilimler(r.bin), bekle(dilimler(ozgunBin()), x.o));
-  assert.deepEqual(r.yuz.istemci, [k.o.length / 9, k.o.length / 9 - x.o.length]);
+  const n = bariyerleriAc(H, k.o).length / 9;
+  assert.deepEqual(r.yuz.istemci, [n, n - x.o.length]);
 });
 
 test('carpismaUret: eklenen nesne tür şablonu kadar yüz getirir', { skip: atla }, () => {
