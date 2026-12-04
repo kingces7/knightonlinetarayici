@@ -4,7 +4,7 @@
 import { PaketKanali, type Paket } from '../../../kopru/protokol/kanal.ts';
 import { PaketOkuyucu, PaketYazici } from '../../../kopru/protokol/ikili.ts';
 import { type YeniKarakter, irkUlusu, ulusSecIstegi, yeniKarakterIstegi } from '../../../kopru/protokol/olustur.ts';
-import { LS, WIZ, GIRIS_SONUCU } from '../../../kopru/protokol/opcode.ts';
+import { LS, WIZ, GIRIS_SONUCU, KOPRU_KAPANIS_IP_SINIRI } from '../../../kopru/protokol/opcode.ts';
 import { premiumDurumu } from '../oyun/veri.ts'; // uzantı: bu dosya Node'dan da (test araçları) yüklenir
 import {
   benimBilgim, karakterListesi, karakterSecCevabi, oyunGirisCevabi, oyunHavasi, oyunSaati,
@@ -12,6 +12,8 @@ import {
 } from '../../../kopru/protokol/paketler.ts';
 
 export class SunucuHatasi extends Error {}
+/** Köprü oyun bağlantısını reddetti: aynı IP'den izin verilenden çok karakter oyunda. */
+export class IpSiniriHatasi extends SunucuHatasi {}
 
 export const VARSAYILAN_KOPRU = 'ws://127.0.0.1:8081';
 
@@ -34,8 +36,10 @@ class Baglanti {
       try { for (const p of this.kanal.al(new Uint8Array(o.data as ArrayBuffer))) this.#paketGeldi(p); }
       catch (e) { this.#hata(e as Error); ws.close(); } // bozuk akış: bağlantı kullanılamaz, kopma sayılır
     });
-    ws.addEventListener('close', () => {
-      this.#hata(new SunucuHatasi('Sunucuyla bağlantı kesildi.'));
+    ws.addEventListener('close', (o) => {
+      this.#hata(o.code === KOPRU_KAPANIS_IP_SINIRI
+        ? new IpSiniriHatasi(`Aynı internet bağlantısından\nen fazla ${o.reason} karakter oyunda olabilir.`)
+        : new SunucuHatasi('Sunucuyla bağlantı kesildi.'));
       if (!this.#bizKapattik) { this.#koptu = true; this.#kopunca?.(); this.#kopunca = null; }
     });
   }

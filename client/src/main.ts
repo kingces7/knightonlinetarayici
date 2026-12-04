@@ -21,7 +21,7 @@ import { Gokyuzu } from './dunya/gokyuzu';
 import { Su } from './dunya/su';
 import { EfektDeneme, type Tanecik } from './dunya/efektDeneme';
 import { EfektYoneticisi } from './dunya/efekt';
-import { sunucuyaBaglan, type SunucuOturumu } from './ag/sunucu';
+import { sunucuyaBaglan, IpSiniriHatasi, type SunucuOturumu } from './ag/sunucu';
 import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI } from './arayuz/girisEkrani';
 import { duyguDegeri, duyguIstegi } from '../../kopru/protokol/komut.ts';
 import { TAKAS_COIN, TAKAS_KOMUTU, takasCevabi, takasEkleIstegi, takasIptalIstegi, takasIstegi, takasOnayIstegi, type TakasPaketi } from '../../kopru/protokol/takas.ts';
@@ -1756,7 +1756,14 @@ async function basla(): Promise<void> {
     sunucuyaBaglan: async (hesap: string, sifre: string, kopru?: string, karakter?: string, secici?: Parameters<typeof sunucuyaBaglan>[4]) => {
       await tumEsyalariYukle(); // sunucu her eşyayı verebilir: tüm eşya tablosu
       sunucuDunyasi?.tumunuKaldir(); sunucuOturumu?.kapat(); hareketGonderici = null; parti.temizle(); // yeni oturum: eski parti bilgisi geçersiz
-      const s = await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici, baglantiKoptu);
+      const s = await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici, baglantiKoptu).catch((e: unknown) => {
+        if (e instanceof IpSiniriHatasi) { // giriş ekranının üstünde oyunun mesaj kutusu; ileti ekranın durum satırında da kalır
+          const ust = document.body.appendChild(document.createElement('div'));
+          Object.assign(ust.style, { position: 'fixed', inset: '0', zIndex: '9500', background: 'rgba(0,0,0,.55)', pointerEvents: 'auto' });
+          void tamamKutusu(ust, 'Giriş Reddedildi', e.message, () => ust.remove()).catch(() => ust.remove());
+        }
+        throw e;
+      });
       sunucuOturumu = s; ulusKaydet(s.ulus); // yükleme ekranı ulusa göre (Karus/El Morad)
       const hedefHarita = BOLGE_HARITASI[s.bolge]; // karakter başka bir bölgedeyse (ör. Luferson) o haritaya geçilir; kayıtlı giriş yeniden girer
       if (hedefHarita && hedefHarita !== HARITA.toLowerCase() && (!navigator.webdriver || parametre.has('bolgeYonlendir'))) {

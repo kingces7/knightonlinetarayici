@@ -5,6 +5,8 @@
 import http from 'node:http';
 import net from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { IpSayaci, istemciIp, type IpSiniriAyari } from './ipSiniri.ts';
+import { KOPRU_KAPANIS_IP_SINIRI } from '../protokol/opcode.ts';
 
 export interface Hedef { host: string; port: number }
 
@@ -17,6 +19,8 @@ export interface KopruAyari {
   hedefler: Record<string, Hedef>;
   /** İzinli Origin ana bilgisayar adları (başlık yoksa, yani tarayıcı dışı bir araçsa, izin verilir). */
   izinliKokenler?: string[];
+  /** IP başına eşzamanlı `/oyun` oturumu sınırı; verilmezse sınır yok. */
+  ipSiniri?: IpSiniriAyari;
   /** Günlük satırı; varsayılan sessiz. */
   gunluk?: (satir: string) => void;
 }
@@ -40,17 +44,32 @@ export async function kopruBaslat(ayar: KopruAyari): Promise<Kopru> {
   const sunucu = http.createServer((_, y) => { y.writeHead(426); y.end('WebSocket gerekli'); });
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 16 });
   const acik = new Set<WebSocket>();
+  const sayac = ayar.ipSiniri ? new IpSayaci(ayar.ipSiniri) : null;
 
   sunucu.on('upgrade', (istek, soket, baslik) => {
     const yol = new URL(istek.url ?? '/', 'http://x').pathname;
     const hedef = Object.hasOwn(ayar.hedefler, yol) ? ayar.hedefler[yol] : undefined;
     if (!hedef) { soket.write('HTTP/1.1 404 Not Found\r\n\r\n'); soket.destroy(); gunluk(`red: bilinmeyen yol ${yol}`); return; }
     if (!kokenIzinli(istek.headers.origin, izinli)) { soket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); soket.destroy(); gunluk(`red: izinsiz köken ${istek.headers.origin}`); return; }
-    wss.handleUpgrade(istek, soket, baslik, (ws) => baglan(ws, yol, hedef));
+    wss.handleUpgrade(istek, soket, baslik, (ws) => baglan(ws, yol, hedef, istemciIp(istek, ayar.ipSiniri?.vekilGuven)));
   });
 
-  function baglan(ws: WebSocket, yol: string, hedef: Hedef): void {
+  function baglan(ws: WebSocket, yol: string, hedef: Hedef, ip: string): void {
     acik.add(ws);
+    // Denetim ve sayma aynı eşzamanlı adımda: aynı anda gelen bağlantılar sınırı aşamaz.
+    const birak = yol === '/oyun' && sayac ? sayac.al(ip) : () => {};
+    if (!birak) {
+      gunluk(`red: ${ip} için oturum sınırı dolu`);
+      ws.on('close', () => acik.delete(ws)); ws.on('error', () => {});
+      ws.close(KOPRU_KAPANIS_IP_SINIRI, String(ayar.ipSiniri!.azami)); // sunucuya hiç bağlanılmaz
+      return;
+    }
+    if (yol === '/oyun' && sayac) { // yarım kalan bağlantı (ağ koptu, kapanış gelmedi) sınırda yer tutmasın
+      let canli = true;
+      ws.on('pong', () => { canli = true; });
+      const nabiz = setInterval(() => { if (!canli) { ws.terminate(); return; } canli = false; ws.ping(); }, 30_000);
+      ws.on('close', () => clearInterval(nabiz));
+    }
     const tcp = net.connect(hedef.port, hedef.host);
     tcp.setNoDelay(true); // her WebSocket mesajı = tek TCP yazması (sunucu bölünmüş paketleri hoş görmez)
     let tcpHazir = false;
@@ -59,7 +78,7 @@ export async function kopruBaslat(ayar: KopruAyari): Promise<Kopru> {
 
     tcp.on('connect', () => { tcpHazir = true; for (const b of bekleyen.splice(0)) tcp.write(b); });
     tcp.on('data', (d) => { if (ws.readyState === ws.OPEN) ws.send(d, { binary: true }); });
-    tcp.on('close', () => { gunluk(`TCP kapandı ${yol}`); if (ws.readyState === ws.OPEN || ws.readyState === ws.CONNECTING) ws.close(1000, 'sunucu bağlantıyı kapattı'); });
+    tcp.on('close', () => { birak(); gunluk(`TCP kapandı ${yol}`); if (ws.readyState === ws.OPEN || ws.readyState === ws.CONNECTING) ws.close(1000, 'sunucu bağlantıyı kapattı'); });
     tcp.on('error', (e) => { gunluk(`TCP hatası ${yol}: ${e.message}`); if (ws.readyState === ws.OPEN) ws.close(1011, 'sunucuya bağlanılamadı'); tcp.destroy(); });
 
     ws.on('message', (veri, ikili) => {
@@ -67,7 +86,7 @@ export async function kopruBaslat(ayar: KopruAyari): Promise<Kopru> {
       const b = Buffer.isBuffer(veri) ? veri : Buffer.concat(veri as Buffer[]);
       if (tcpHazir) tcp.write(b); else bekleyen.push(b);
     });
-    ws.on('close', () => { acik.delete(ws); gunluk(`WebSocket kapandı ${yol}`); tcp.destroy(); });
+    ws.on('close', () => { birak(); acik.delete(ws); gunluk(`WebSocket kapandı ${yol}`); tcp.destroy(); });
     ws.on('error', () => { tcp.destroy(); });
   }
 

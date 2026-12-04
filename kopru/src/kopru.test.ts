@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import net from 'node:net';
 import { WebSocket } from 'ws';
 import { kopruBaslat, type Kopru } from './kopru.ts';
+import { IpSayaci, istemciIp } from './ipSiniri.ts';
+import type { IncomingMessage } from 'node:http';
 import { PaketKanali, cerceveYap } from '../protokol/kanal.ts';
 import { JvSifre } from '../protokol/jvSifre.ts';
 import { crc32 } from '../protokol/crc32.ts';
@@ -96,6 +98,47 @@ test('köprü: hedef bağlantıyı kapatırsa WebSocket de kapanır; hedef yoksa
     const kod = await new Promise<number>((c) => ws.once('close', (x) => c(x)));
     assert.equal(kod, 1011);
   } finally { await k.kapat(); }
+});
+
+// ---------- IP başına oturum sınırı ----------
+test('IP sayacı: sınır, bırakınca yer açılır (iki kez bırakmak bir sayılır), bu bilgisayar muaf', () => {
+  const s = new IpSayaci({ azami: 2 });
+  const a = s.al('1.2.3.4'), b = s.al('1.2.3.4');
+  assert.ok(a && b); assert.equal(s.al('1.2.3.4'), null); assert.ok(s.al('5.6.7.8'));
+  a(); a();
+  assert.ok(s.al('1.2.3.4')); assert.equal(s.al('1.2.3.4'), null);
+  for (const ip of ['127.0.0.1', '::1']) for (let i = 0; i < 5; i++) assert.ok(s.al(ip));
+});
+
+test('istemci IP: X-Forwarded-For yalnız güven açıkken ve son girdi; IPv4 eşlemeli adres sadeleşir', () => {
+  const istek = { headers: { 'x-forwarded-for': '9.9.9.9, 1.2.3.4' }, socket: { remoteAddress: '::ffff:10.0.0.1' } } as unknown as IncomingMessage;
+  assert.equal(istemciIp(istek), '10.0.0.1');
+  assert.equal(istemciIp(istek, true), '1.2.3.4');
+});
+
+test('köprü: aynı IP’den aynı anda 3. oyun oturumu 4001 ile reddedilir; biri kopunca yer açılır; giriş yolu sayılmaz', async () => {
+  let sunucuyaGelen = 0;
+  const hedef = await tcpSunucu((s) => { sunucuyaGelen++; s.on('data', (d) => s.write(d)); });
+  const h = { host: '127.0.0.1', port: hedef.port };
+  const k = await kopruBaslat({ port: 0, hedefler: { '/giris': h, '/oyun': h }, ipSiniri: { azami: 2, yerelDahil: true } });
+  const url = `ws://127.0.0.1:${k.port}`;
+  const calisiyor = async (ws: WebSocket) => { ws.send(Buffer.from([7])); assert.deepEqual(await sonrakiMesaj(ws), Buffer.from([7])); };
+  const kapanis = (ws: WebSocket) => new Promise<[number, string]>((c) => ws.once('close', (kod, neden) => c([kod, String(neden)])));
+  try {
+    // üç bağlantı aynı anda açılır (yarış): tam biri reddedilmeli
+    const uc = [1, 2, 3].map(() => new WebSocket(`${url}/oyun`));
+    const redler: [number, string][] = [];
+    for (const ws of uc) ws.on('close', (kod, neden) => { if (kod === 4001) redler.push([kod, String(neden)]); });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(redler, [[4001, '2']]);
+    const acik = uc.filter((ws) => ws.readyState === ws.OPEN);
+    assert.equal(acik.length, 2); assert.equal(sunucuyaGelen, 2); // reddedilen oyun sunucusuna hiç ulaşmaz
+    const giris = await wsAc(`${url}/giris`); await calisiyor(giris);
+    const dorduncu = new WebSocket(`${url}/oyun`);
+    assert.deepEqual(await kapanis(dorduncu), [4001, '2']);
+    const kapandi = kapanis(acik[0]); acik[0].terminate(); await kapandi; await new Promise((r) => setTimeout(r, 100));
+    const yeni = await wsAc(`${url}/oyun`); await calisiyor(yeni); await calisiyor(acik[1]);
+  } finally { await k.kapat(); await hedef.kapat(); }
 });
 
 // ---------- köprü + protokol: sahte login server ile uçtan uca ----------

@@ -239,7 +239,7 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `zar-genel` (4 Ara) | GameDefine.h, GameServerDlg.h/.cpp, LoadServerData.cpp, ChatHandler.cpp, Npc.cpp, BundleSystem.cpp | `werewolf-zar` üstüne: sabitler yerine `ZAR_DUSUSU` tablosu (tür başına eşik/oran/ödül, `/reloaddrops`), zar 1–10000, normal ganimet yoksa ölüm anında; zar baytları client'a gönderilmez (sütunlar: `docs/protokol.md`) | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
 | `dc-flash` (4 Ara) | Npc.cpp, UserLevelExperienceSystem.cpp | DC Flash düşme bonusu duyurudaki gibi (+%10/kullanım çarpan, en çok %100; eskiden en çok %5); Flash türü değişince kullanım sayacı sıfırlanır. Zar düşüşünü etkilemez. GM `DropTesterHaveItem` eskisi gibi | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
 | `premium-tamir` (4 Ara) | NPCHandler.cpp | Premium/klan premium tamir yüzdesi indirim sayılır: ücret × (100 − yüzde) / 100 (etkisi Bronze ve Silver; %50 türlerde sonuç aynı); client `premiumTamirUcreti` aynı | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
-| `herkes-sprint` (4 Ara) | MagicInstance.cpp | Warrior Sprint'i (101002/201002) bütün sınıflar kullanabilir (yalnız iki sınıf denetimi atlanır; veritabanı değişmez) | Henüz derlenmedi |
+| `herkes-sprint` (4 Ara) | MagicInstance.cpp | Warrior Sprint'i (101002/201002) bütün sınıflar kullanabilir (yalnız iki sınıf denetimi atlanır; veritabanı değişmez) | Uygulandı; gerçek sunucuda büyücü ve rahiple doğrulandı (4 Ara) |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 

@@ -109,3 +109,6 @@ export const GIRIS_SONUCU = {
   OTP: 0x10,
   BASARISIZ: 0xff,
 } as const;
+
+/** Köprünün WebSocket kapanış kodu: bu IP'den izin verilenden çok oyun oturumu. Kapanış nedeni sınır sayısıdır (kopru/src/ipSiniri.ts). */
+export const KOPRU_KAPANIS_IP_SINIRI = 4001;

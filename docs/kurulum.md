@@ -60,7 +60,7 @@ Kullanıcıya özel (`HKCU:\Software\ODBC\ODBC.INI`, yönetici gerekmez). Üç k
 
 ## 8. Servisleri başlatma
 1. Myko sunucusu: `powershell -ExecutionPolicy Bypass -File kopru\myko-baslat.ps1` (LogInServer → GameServer; ~25 sn; portlar 15100, 15001). Günlükler: `oyun-dosyalari\derleme\calistir\login.log`, `game.log`. Durdurma: `kopru\myko-durdur.ps1`.
-2. Köprü: `cd kopru && npm run baslat` (ws://127.0.0.1:8081, `/giris` → 15100, `/oyun` → 15001).
+2. Köprü: `cd kopru && npm run baslat` (ws://127.0.0.1:8081, `/giris` → 15100, `/oyun` → 15001). IP başına en çok 2 oyun oturumu (bu bilgisayar muaf; ayarlar `docs/protokol.md`).
 3. Client: `cd client && npm run dev` → **http://localhost:5173/**
 4. Uçtan uca deneme: `cd kopru && node src/deneme-myko.ts <hesap> <şifre>` (giriş + sunucu listesi + karakter listesi).
 
