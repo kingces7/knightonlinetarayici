@@ -13,11 +13,12 @@ const AZAMI_BAYT = 5 * 1024 * 1024;
 const YEREL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const YEREL_ADLAR = ['localhost', '127.0.0.1', '[::1]'];
 
-// Beyaz liste (salt okunur): fast'in donusturulmus/duzenleyici/ altındaki tür listeleri ve çarpışma verisi (carpisma/<harita>.json = sahiplik; -s.bin / -o.bin = sunucu/client yüz koordinatları).
-const VERI_YOLU = /^(npc-turleri\.json|canavar-turleri\.json|carpisma\/[a-z0-9_]+(\.json|-s\.bin|-o\.bin))$/;
+// Beyaz liste (salt okunur): fast'in donusturulmus/duzenleyici/ altındaki tür listeleri ve çarpışma verisi (carpisma/<harita>.json = sahiplik; -s.bin / -o.bin = sunucu/client yüz koordinatları;
+// -sablon.json = eklenen nesnenin duvar şablonları).
+const VERI_YOLU = /^(npc-turleri\.json|canavar-turleri\.json|carpisma\/[a-z0-9_]+(\.json|-sablon\.json|-s\.bin|-o\.bin))$/;
 
 /** Yalnız yerel adresten gelen ve Host başlığı yerel olan istekler (DNS yeniden bağlama saldırısına karşı). */
-function yerelIstek(istek: import('node:http').IncomingMessage): boolean {
+export function yerelIstek(istek: import('node:http').IncomingMessage): boolean {
   if (!YEREL.has(istek.socket.remoteAddress ?? '')) return false;
   try { return YEREL_ADLAR.includes(new URL('http://' + (istek.headers.host ?? '')).hostname); } catch { return false; }
 }
@@ -84,7 +85,7 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
             d = { ...d, npc: mevcutD.npc, canavar: mevcutD.canavar, npcTaban: mevcutD.npcTaban, canavarTaban: mevcutD.canavarTaban, bolge: mevcutD.bolge ?? d.bolge };
             korundu = true;
           }
-          d = { ...d, uygulamaNo: mevcutNo };
+          d = { ...d, uygulamaNo: mevcutNo, carpisma: mevcutD?.carpisma }; // çarpışma işaretini yalnız araç yazar
           const gecici = `${dosya}.${process.pid}.tmp`;
           try {
             fs.mkdirSync(duzenlemeler, { recursive: true });
