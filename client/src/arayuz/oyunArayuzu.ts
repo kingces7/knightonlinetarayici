@@ -29,6 +29,7 @@ import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { PartiPanosu, type PanoIstekleri, type PanoListesi } from './partiPanosu';
 import { KlanPenceresi, type KlanIstekleri, type KlanListesi } from './klanPenceresi';
 import { MektupPenceresi, type Mektup, type MektupIstekleri } from './mektupPenceresi';
+import { grafikAyari, grafikDuzeyi } from '../oyun/grafik';
 import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
@@ -342,7 +343,7 @@ export class OyunArayuzu {
     this.genel.acildi.set('re_el_page_friend', () => { this.b.dost?.({ tur: 'liste' }); }); // her açılışta liste ve durumlar yenilenir
     this.genel.davranis.set('re_exitmenu', (p, kapat) => {
       p.tikla.set('btn_exit', () => { kapat(); if (this.b.oyundanCik) this.b.oyundanCik(); else this.b.mesaj('Oyundan çıkmak için bu tarayıcı sekmesini kapat.'); });
-      p.tikla.set('btn_option', () => { kapat(); this.b.mesaj('Ayarlar henüz yok.'); }); // "Run option after exiting" orijinalde Option.exe'yi çalıştırır; tarayıcıda karşılığı yok
+      p.tikla.set('btn_option', () => { kapat(); this.grafikSor(); }); // orijinalde Option.exe açılır; tarayıcıdaki karşılığı şimdilik yalnız "Düşük grafik"
       p.tikla.set('btn_cancel', kapat);
     });
     const topAyari = { doku: 'co_show_icon', w: 512, h: 512, uv: [0.678, 0.178, 0.711, 0.213] as [number, number, number, number] };
@@ -953,6 +954,16 @@ export class OyunArayuzu {
   }
   /** Oyun sırasında yeni mektup bildirimi: orijinal uyarı penceresi ve zarf simgesi. */
   mektupGeldi(): void { this.mektupOkunmamis(1); void this.genel.ac('re_mailsystem_alarm'); }
+
+  /** Çıkış menüsü → Option: "Düşük grafik" aç / kapat (oyun/grafik.ts). */
+  private grafikSor(): void {
+    const dusuk = grafikDuzeyi() === 'dusuk';
+    void onayKutusu(document.body, `Düşük grafik: ${dusuk ? 'AÇIK' : 'KAPALI'}\nZayıf ekran kartlarında oyunu hızlandırır.`, dusuk ? 'Kapat' : 'Aç', 'Vazgeç', (evet) => {
+      if (!evet) return;
+      const yenile = grafikAyari(dusuk ? 'yuksek' : 'dusuk');
+      this.b.mesaj(`Düşük grafik ${dusuk ? 'kapatıldı' : 'açıldı'}.${yenile ? ' Kenar yumuşatma, sayfa yeniden yüklenince geçerli olur.' : ''}`);
+    });
+  }
 
   // ---------------------------------------------------------------- satıcı pazarı (pazarPenceresi.ts); main.ts aşağıdaki yöntemleri paket geldikçe çağırır
   private pazarNesnesi: PazarSistemi | null = null;
