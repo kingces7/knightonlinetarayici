@@ -48,7 +48,8 @@ import { premiumPaketi, premiumTamirUcreti } from './envanter.ts';
 test('premium tamir ücreti: sunucudaki yüzde ve yuvarlama; WIZ_PREMIUM çözümü', () => {
   assert.equal(premiumTamirUcreti(221, 0, false), 221);
   assert.equal(premiumTamirUcreti(221, 7, false), 110); // Platinum: %50 ödenir
-  assert.equal(premiumTamirUcreti(221, 3, false), 44); // Bronze: %20 ödenir
+  assert.equal(premiumTamirUcreti(221, 3, false), 176); // Bronze: %20 indirim (176,8 aşağı yuvarlanır)
+  assert.equal(premiumTamirUcreti(221, 4, false), 165); // Silver: %25 indirim
   assert.equal(premiumTamirUcreti(221, 7, true), 55); // sonra klan premium'u: 110 → 55
   assert.equal(premiumTamirUcreti(221, 1, false), 221); // tabloda 0
   assert.deepEqual(premiumPaketi(bayt('01' + '02' + '07' + '1800' + '0b' + '0100' + '0b' + '00000000')), { tur: 11 });

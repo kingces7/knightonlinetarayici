@@ -72,13 +72,13 @@ export function tamirUcreti(fiyat: number, azami: number, simdiki: number): numb
 }
 
 /**
- * PREMIUM_ITEM.RepairDiscountPercent (LILITH_MYKO): premium varken ÖDENEN yüzde (adı "indirim" olsa da sunucu ücret × yüzde / 100 yapar).
+ * PREMIUM_ITEM.RepairDiscountPercent (LILITH_MYKO): tamirde İNDİRİM yüzdesi (sunucu yaması premium-tamir.patch: ücret × (100 − yüzde) / 100).
  * Tabloda 0 olan türler (1, 2, 6, 8, 9) ücreti değiştirmez. Veritabanı değişirse burası da güncellenmeli.
  */
-const PREMIUM_TAMIR_YUZDESI: Record<number, number> = { 3: 20, 4: 25, 5: 50, 7: 50, 10: 50, 11: 50, 12: 50, 13: 50 };
+const PREMIUM_TAMIR_INDIRIMI: Record<number, number> = { 3: 20, 4: 25, 5: 50, 7: 50, 10: 50, 11: 50, 12: 50, 13: 50 };
 /** Sunucu ItemRepair ile aynı sıra: önce kişisel premium, sonra klan premium'u (tür 13); her adım aşağı yuvarlanır. */
 export function premiumTamirUcreti(ucret: number, premium: number, klan: boolean): number {
-  for (const tur of [premium, klan ? 13 : 0]) { const y = PREMIUM_TAMIR_YUZDESI[tur]; if (y) ucret = Math.floor((ucret * y) / 100); }
+  for (const tur of [premium, klan ? 13 : 0]) { const y = PREMIUM_TAMIR_INDIRIMI[tur]; if (y) ucret = Math.floor((ucret * (100 - y)) / 100); }
   return ucret;
 }
 

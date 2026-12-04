@@ -1,0 +1,24 @@
+# Premium tamir indirimi duzeltmesi (bugger, 2026-12-04, kullanici karari). Derlenip GameServer yeniden baslatilinca gecerli.
+# PREMIUM_ITEM.RepairDiscountPercent indirim sayilir: ucret x (100 - yuzde) / 100 (eskiden x yuzde / 100: Bronze %80 indirim oluyordu).
+# Klan premium'u (tur 13, %50) ayni formulde; sonucu degismez. Uygulama: GameServer klasorunde  patch --binary -p0 < premium-tamir.patch
+--- NPCHandler.cpp.orig
++++ NPCHandler.cpp
+@@ -59,11 +59,14 @@
+ 
+ 		MoneyID = (unsigned int)((((pTable.m_iBuyPrice-10) / 10000.0f) + pow((float)pTable.m_iBuyPrice, 0.75f)) * quantity / (double)durability);
+ 
+-		if (GetPremiumProperty(PremiumPropertyOpCodes::PremiumRepairDiscountPercent) > 0)
+-			MoneyID = MoneyID * GetPremiumProperty(PremiumPropertyOpCodes::PremiumRepairDiscountPercent) / 100;
++		// Premium tamir indirimi: tablodaki yuzde INDIRIMDIR (eskiden odenecek yuzde sayiliyordu). Once kisisel, sonra klan premium'u.
++		uint16 sIndirim = GetPremiumProperty(PremiumPropertyOpCodes::PremiumRepairDiscountPercent);
++		if (sIndirim > 0 && sIndirim <= 100)
++			MoneyID = MoneyID * (100 - sIndirim) / 100;
+ 
+-		if (GetClanPremiumProperty(PremiumPropertyOpCodes::PremiumRepairDiscountPercent) > 0)
+-			MoneyID = MoneyID * GetClanPremiumProperty(PremiumPropertyOpCodes::PremiumRepairDiscountPercent) / 100;
++		sIndirim = GetClanPremiumProperty(PremiumPropertyOpCodes::PremiumRepairDiscountPercent);
++		if (sIndirim > 0 && sIndirim <= 100)
++			MoneyID = MoneyID * (100 - sIndirim) / 100;
+ 
+ 		if (!GoldLose(MoneyID, false))
+ 			goto fail_return;
