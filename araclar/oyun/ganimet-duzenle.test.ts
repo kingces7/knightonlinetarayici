@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sqlSorgu } from '../tarama/sql.ts';
-import { ayar, canavarListesi, canavarOku, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, type Yuva } from './ganimet-duzenle.ts';
+import { ayar, canavarListesi, canavarOku, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, grupDenetle, grupKaydet, grupOku, gruplar, type Yuva } from './ganimet-duzenle.ts';
 
 const bos = (): Yuva[] => Array.from({ length: 12 }, () => ({ no: 0, oran: 0 }));
 const var_ = () => true, yok = () => false;
@@ -95,5 +95,49 @@ test('veritabanı: kaydet, bayat kayıt reddi, geri al', { skip: !sql && 'SQL Se
     sqlSorgu(`DELETE FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}; DELETE FROM ZAR_DUSUSU WHERE sSid = ${sid}`);
     fs.rmSync(path.dirname(ayar.gecmis), { recursive: true, force: true });
     ayar.gecmis = gercek;
+  }
+});
+
+test('grup denetimi: ad ve eşya numaraları', () => {
+  const g = { ad: ' Kılıçlar ', icerik: [110610006, 110610006] };
+  assert.deepEqual(grupDenetle(g, null, var_), { ad: 'Kılıçlar', icerik: g.icerik });
+  assert.throws(() => grupDenetle({ ...g, ad: '   ' }, null, var_));
+  assert.throws(() => grupDenetle({ ...g, ad: 'x'.repeat(61) }, null, var_));
+  assert.throws(() => grupDenetle({ ...g, ad: 'a\nb' }, null, var_));
+  assert.throws(() => grupDenetle({ ...g, icerik: [9001] }, null, var_), 'grup numarası eşya yerine geçemez');
+  assert.throws(() => grupDenetle({ ...g, icerik: ['1; DROP TABLE ITEM'] }, null, var_));
+  assert.throws(() => grupDenetle({ ...g, icerik: Array(201).fill(110610006) }, null, var_));
+  assert.throws(() => grupDenetle(g, null, yok), /veritabanında yok/);
+  assert.deepEqual(grupDenetle(g, { ad: 'e', icerik: [110610006] }, yok).icerik, g.icerik, 'grupta zaten duran eşya engellenmez');
+});
+
+test('veritabanı: grup aç, düzenle, geri al', { skip: !sql && 'SQL Server yok' }, () => {
+  const gercek = { ...ayar }, klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'ganimet-grup-'));
+  ayar.gecmis = path.join(klasor, 'gecmis.jsonl'); ayar.grupAdlari = path.join(klasor, 'grup-adlari.json');
+  let no = 0;
+  try {
+    assert.throws(() => grupKaydet(0, null, { ad: 'x', icerik: [1] }));
+    const ad = "Deneme çğışİ'; DROP TABLE ITEM; --";
+    const a = grupKaydet(0, null, { ad, icerik: [] }); no = a.no;
+    assert.ok(no >= 20000 && no < 30000);
+    assert.deepEqual([grupOku(no).ad, grupOku(no).icerik, grupOku(no).salt], [ad, [], false]);
+    assert.ok(gruplar().some((x) => x.no === no && x.ad === ad), 'boş ama adlı grup listede');
+    assert.ok(Number(sqlSorgu('SELECT COUNT(*) FROM ITEM')[0][0]) > 1000, 'ad sorguya girmedi');
+    const once = { ad, icerik: [] as number[] }, yeni = { ad: 'Deneme 2', icerik: [379016000, 379016000, 110610006] };
+    const k = grupKaydet(no, once, yeni).kayit!;
+    assert.deepEqual(grupOku(no).icerik, yeni.icerik);
+    assert.throws(() => grupKaydet(no, once, yeni), { kod: 409 });
+    assert.equal(grupKaydet(no, yeni, yeni).kayit, null);
+    assert.throws(() => grupKaydet(8888, null, yeni), { kod: 404 });
+    geriAl(k.no);
+    assert.deepEqual([grupOku(no).ad, grupOku(no).icerik], [ad, []]);
+    geriAl(a.kayit!.no);
+    assert.equal(sqlSorgu(`SELECT COUNT(*) FROM MAKE_ITEM_GROUP WHERE iItemGroupNum = ${no}`)[0][0], '0');
+    assert.equal(grupOku(no).ad, '');
+    assert.equal(gecmisOku().length, 4);
+  } finally {
+    if (no) sqlSorgu(`DELETE FROM MAKE_ITEM_GROUP WHERE iItemGroupNum = ${no}`);
+    fs.rmSync(klasor, { recursive: true, force: true });
+    Object.assign(ayar, gercek);
   }
 });

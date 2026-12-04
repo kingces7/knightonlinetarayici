@@ -1,48 +1,87 @@
-// Seçili canavarın küçük 3B önizlemesi: oyunun model yükleyicisi ve bekleme (nefes) animasyonu, yavaşça döner.
-// Tek çizici bütün canavarlar için yeniden kullanılır (tarayıcı sınırlı sayıda WebGL bağlamı açar).
+// Canavar görüntüleri: seçili canavarın büyük önizlemesi (yüzü kameraya, bekleme "nefes" animasyonu, doğduğu bölgenin arka planı)
+// ve listedeki küçük resimler (her model bir kez çizilir, sonuç bellekte kalır; ross'un harita düzenleyicideki yöntemi).
+// Oyunun model yükleyicisi kullanılır. Arka planlar: donusturulmus/web/ganimet/bolge/<bölge>.jpg (client/scripts/ganimetArkaplan.mjs).
 import * as THREE from 'three';
 import { animBilgisiYukle, KarakterModeli } from '../dunya/karakter';
 
-const BOY = 220, GORUS = 30, ACI = Math.PI - 0.6; // model -z'ye bakar: π kameraya çevirir, 0,6 rad 3/4 açı
+const BOY = 220, GORUS = 30;
+const animBilgisi = animBilgisiYukle(); // model animasyon hızları (oyundaki gibi)
 
+/** Işıklı sahne, kamera ve modelin konacağı eksen (model -z'ye bakar: π döndürünce yüzü kameraya gelir). */
+function sahneKur() {
+  const sahne = new THREE.Scene(), eksen = new THREE.Group(), gunes = new THREE.DirectionalLight(0xfff2dd, 1.8);
+  gunes.position.set(2, 4, 4); eksen.rotation.y = Math.PI;
+  sahne.add(eksen, new THREE.HemisphereLight(0xdfe8ff, 0x6b5a45, 1.8), gunes);
+  return { sahne, eksen, kamera: new THREE.PerspectiveCamera(GORUS, 1, 0.05, 2000) };
+}
+
+async function modelYukle(no: number): Promise<KarakterModeli> {
+  await animBilgisi;
+  const model = await KarakterModeli.olustur(`/karakter/${no}.glb`);
+  model.oynat('bekle');
+  return model;
+}
+
+/** Modeli ortalar ve kamerayı önden görünen en/boyuna göre yerleştirir. */
+function kadrajla(model: KarakterModeli, kamera: THREE.PerspectiveCamera, pay: number): void {
+  model.guncelle(0); model.kok.updateMatrixWorld(true);
+  const kutu = new THREE.Box3();
+  model.kok.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.visible) kutu.expandByObject(o, true); });
+  if (kutu.isEmpty()) kutu.setFromCenterAndSize(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 2, 1));
+  const orta = kutu.getCenter(new THREE.Vector3()), boyut = kutu.getSize(new THREE.Vector3());
+  model.kok.position.set(-orta.x, 0, -orta.z);
+  const uzak = (Math.max(boyut.x, boyut.y) / 2 / Math.tan(THREE.MathUtils.degToRad(GORUS / 2))) * pay + boyut.z / 2;
+  kamera.position.set(0, orta.y + uzak * 0.12, uzak); kamera.lookAt(0, orta.y, 0);
+}
+
+/** Ekran kartı belleğini boşaltır (yükleyicinin önbelleği durur; yeniden çizilirse yeniden gönderilir). */
+function bosalt(model: KarakterModeli): void {
+  model.kok.removeFromParent();
+  model.kok.traverse((o) => {
+    const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
+    if (m.isSkinnedMesh) m.skeleton.dispose();
+    m.geometry.dispose();
+    for (const mat of ([] as THREE.Material[]).concat(m.material)) { (mat as THREE.MeshStandardMaterial).map?.dispose(); mat.dispose(); }
+  });
+}
+
+// ---- Büyük önizleme (tek çizici bütün canavarlar için yeniden kullanılır) ----
 export class CanavarOnizleme {
   readonly kap = Object.assign(document.createElement('div'), { id: 'onizleme' });
   private readonly yazi = document.createElement('div');
   private cizici: THREE.WebGLRenderer | null = null;
-  private readonly sahne = new THREE.Scene();
-  private readonly kamera = new THREE.PerspectiveCamera(GORUS, 1, 0.05, 1000);
+  private readonly s = sahneKur();
   private model: KarakterModeli | null = null;
-  private readonly eksen = new THREE.Group(); // model kendi ortasının etrafında döner
   private istenen: number | undefined | null = null; // null = henüz istenmedi
   private sira = 0;
   private son = performance.now();
-  private readonly animBilgisi = animBilgisiYukle(); // model animasyon hızları (oyundaki gibi)
 
   constructor() {
     this.kap.append(this.yazi);
-    this.sahne.add(this.eksen, new THREE.HemisphereLight(0xdfe8ff, 0x6b5a45, 1.8));
-    const gunes = new THREE.DirectionalLight(0xfff2dd, 1.8); gunes.position.set(2, 4, 4); this.sahne.add(gunes);
     const kare = (an: number) => {
       requestAnimationFrame(kare);
       const dt = Math.min((an - this.son) / 1000, 0.1); this.son = an;
       if (!this.model || !this.cizici || !this.kap.isConnected) return;
-      this.model.guncelle(dt); this.eksen.rotation.y += dt * 0.5;
-      this.cizici.render(this.sahne, this.kamera);
+      this.model.guncelle(dt);
+      this.cizici.render(this.s.sahne, this.s.kamera);
     };
     requestAnimationFrame(kare);
   }
 
-  /** no = canavarın model numarası (K_MONSTER.sPid); undefined = sunucu tarafı eski. */
-  async goster(no: number | undefined): Promise<void> {
+  /** no = model numarası (K_MONSTER.sPid; undefined = sunucu tarafı eski), bolge = en çok doğduğu bölge (0 = sahada yok). */
+  async goster(no: number | undefined, bolge = 0): Promise<void> {
+    this.kap.style.backgroundImage = bolge ? `url(/ganimet/bolge/${bolge}.jpg)` : '';
+    this.kap.dataset.bolge = String(bolge);
     if (no === this.istenen) return;
     this.istenen = no;
     const sira = ++this.sira;
-    this.birak();
+    delete this.kap.dataset.model;
+    if (this.cizici) this.cizici.domElement.hidden = true;
+    if (this.model) { bosalt(this.model); this.model = null; }
     if (no === undefined) { this.yazi.textContent = 'Görüntü için geliştirme sunucusu yeniden başlatılmalı'; return; }
     this.yazi.textContent = 'Yükleniyor…';
     try {
-      await this.animBilgisi;
-      const model = await KarakterModeli.olustur(`/karakter/${no}.glb`);
+      const model = await modelYukle(no);
       if (sira !== this.sira) return; // bu arada başka canavar seçildi
       if (!this.cizici) {
         this.cizici = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -50,9 +89,8 @@ export class CanavarOnizleme {
         this.cizici.setSize(BOY, BOY);
         this.kap.append(this.cizici.domElement);
       }
-      model.oynat('bekle');
-      this.kadrajla(model);
-      this.eksen.rotation.y = ACI; this.eksen.add(model.kok); this.model = model;
+      kadrajla(model, this.s.kamera, 1.12);
+      this.s.eksen.add(model.kok); this.model = model;
       this.cizici.domElement.hidden = false; this.yazi.textContent = ''; this.kap.dataset.model = String(no);
     } catch (e) {
       console.warn('Canavar modeli yüklenemedi', no, e);
@@ -60,34 +98,39 @@ export class CanavarOnizleme {
     }
   }
 
-  /** Modeli ortalar ve kamerayı boyuna göre yerleştirir; dönerken taşmasın diye yatayda taban dikdörtgeninin dış çemberi kullanılır. */
-  private kadrajla(model: KarakterModeli): void {
-    model.guncelle(0); model.kok.updateMatrixWorld(true);
-    const kutu = new THREE.Box3();
-    model.kok.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.visible) kutu.expandByObject(o, true); });
-    if (kutu.isEmpty()) kutu.setFromCenterAndSize(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 2, 1));
-    const orta = kutu.getCenter(new THREE.Vector3()), boyut = kutu.getSize(new THREE.Vector3());
-    model.kok.position.set(-orta.x, 0, -orta.z);
-    const yaricap = Math.hypot(boyut.x, boyut.z) / 2;
-    const uzak = (Math.max(boyut.y / 2, yaricap) / Math.tan(THREE.MathUtils.degToRad(GORUS / 2))) * 1.05 + yaricap * 0.5;
-    this.kamera.position.set(0, orta.y + uzak * 0.18, uzak); this.kamera.lookAt(0, orta.y, 0);
-  }
-
-  /** Eski canavarın ekran kartı belleğini boşaltır (yükleyicinin önbelleği durur; yeniden seçilirse yeniden gönderilir). */
-  private birak(): void {
-    delete this.kap.dataset.model;
-    if (this.cizici) this.cizici.domElement.hidden = true;
-    if (!this.model) return;
-    this.eksen.remove(this.model.kok);
-    this.model.kok.traverse((o) => {
-      const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
-      if (m.isSkinnedMesh) m.skeleton.dispose();
-      m.geometry.dispose();
-      for (const mat of ([] as THREE.Material[]).concat(m.material)) { (mat as THREE.MeshStandardMaterial).map?.dispose(); mat.dispose(); }
-    });
-    this.model = null;
-  }
-
   /** Tarayıcı testi için: ekran kartındaki geometri ve doku sayısı. */
   bellek(): { geometries: number; textures: number } | null { return this.cizici ? { ...this.cizici.info.memory } : null; }
+}
+
+// ---- Liste küçük resimleri ----
+const resimler = new Map<number, Promise<string>>(); // model no → data URL ('' = çizilemedi)
+let resimci: (ReturnType<typeof sahneKur> & { cizici: THREE.WebGLRenderer }) | null = null;
+let kuyruk: Promise<unknown> = Promise.resolve();
+
+async function resimCiz(no: number): Promise<string> {
+  try {
+    const model = await modelYukle(no);
+    if (!resimci) {
+      const cizici = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+      cizici.setSize(128, 128);
+      resimci = { cizici, ...sahneKur() };
+    }
+    kadrajla(model, resimci.kamera, 1.05);
+    resimci.eksen.add(model.kok);
+    resimci.cizici.render(resimci.sahne, resimci.kamera);
+    const url = resimci.cizici.domElement.toDataURL('image/png');
+    bosalt(model);
+    return url;
+  } catch { return ''; }
+}
+
+/** Modelin küçük resmi; her model bir kez, sırayla çizilir. */
+export function kucukResim(no: number): Promise<string> {
+  let p = resimler.get(no);
+  if (!p) {
+    p = kuyruk.then(() => resimCiz(no));
+    kuyruk = p;
+    resimler.set(no, p);
+  }
+  return p;
 }

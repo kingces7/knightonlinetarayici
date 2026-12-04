@@ -1,6 +1,6 @@
 // Ganimet düzenleyicisi uç noktası (yalnız Vite GELİŞTİRME sunucusunda). Sayfa: /ganimet.html. Veri işi: araclar/oyun/ganimet-duzenle.ts
 //   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&hepsi=, gruplar, grup?no=, gecmis, csv}
-//   POST /__ganimet/{dusus, zar, geri-al, gorunum-yenile}   (JSON)
+//   POST /__ganimet/{dusus, zar, grup-kaydet, geri-al, gorunum-yenile}   (JSON)
 // Güvenlik /__duzenleme ile aynı, ek olarak sec-fetch-site: cross-site reddedilir: yalnız yerel adres + yerel Host; POST yalnız application/json ve (varsa) yerel Origin; gövde en çok 100 KB.
 // Veri modülü istek anında yüklenir: oradaki bir hata oyunun geliştirme sunucusunu düşürmez.
 import { spawn } from 'node:child_process';
@@ -62,6 +62,7 @@ export function ganimetUcNoktasi(kok: string): Plugin {
             const m = await modul();
             if (yol === '/dusus') return json({ kayit: m.dususKaydet(b.sid, b.onceki, b.yeni) });
             if (yol === '/zar') return json({ kayit: m.zarKaydet(b.sid, b.onceki, b.yeni) });
+            if (yol === '/grup-kaydet') return json(m.grupKaydet(b.no, b.onceki, b.yeni));
             if (yol === '/geri-al') return json({ kayit: m.geriAl(b.no) });
             if (yol === '/gorunum-yenile') {
               if (yeniliyor) return json({ hata: 'Zaten yenileniyor' }, 409);

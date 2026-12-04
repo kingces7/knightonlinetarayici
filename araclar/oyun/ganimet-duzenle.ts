@@ -1,5 +1,5 @@
-// Ganimet düzenleyicisinin veri tarafı (client/vite.ganimet.ts çağırır): K_MONSTER_ITEM ve ZAR_DUSUSU okuma/yazma, geçmiş, geri alma, CSV.
-// Yalnız bu iki tabloya yazar. SQL'e yalnız denetlenmiş TAM SAYILAR girer; arama metni bellekte eşleştirilir, sorguya konmaz.
+// Ganimet düzenleyicisinin veri tarafı (client/vite.ganimet.ts çağırır): K_MONSTER_ITEM, ZAR_DUSUSU ve MAKE_ITEM_GROUP okuma/yazma, geçmiş, geri alma, CSV.
+// Yalnız bu üç tabloya yazar. SQL'e yalnız denetlenmiş TAM SAYILAR girer; arama metni bellekte eşleştirilir, grup adları JSON dosyasında tutulur ([Desc] sütunu varchar: Türkçe harfleri bozar).
 // Geri alma kaynağı geçmiş dosyasıdır (her değişikliğin önceki/sonraki hâli). *_EDITOR_YEDEK tabloları yalnız İLK yazmadan önceki hâli tutar ve yenilenmez.
 // shortcut: sqlcmd eşzamanlı çalışır (ilk eşya yüklemesi ~1 sn geliştirme sunucusunu bekletir); sorun olursa asenkron yapılır.
 import fs from 'node:fs';
@@ -8,20 +8,27 @@ import { sqlSorgu } from '../tarama/sql.ts';
 import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
 import { ALANLAR } from './esya-ek.ts';
 
-export const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000;
+export const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200, YENI_GRUP_BAS = 20000;
+/** Eşya grubu: ad (JSON'da) ve içerik (yinelenen numara = o eşyanın payı artar). */
+export interface Grup { ad: string; icerik: number[] }
 export interface Yuva { no: number; oran: number }
 /** Bir canavarın zar düşüşlerinden biri; sira = ZAR_DUSUSU.sSira (sunucu sayacı canavar + sira başına). */
 export interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 export interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
 /** tur 'zar': once/sonra canavarın bütün zar listesi. Tek zarlı dönemden kalan kayıtlarda tek nesne ya da null'dur (zarNormal). */
-export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar'; once: Yuva[] | Zar[] | Zar | null; sonra: Yuva[] | Zar[] | Zar | null; geriAlinan?: string; onceSatirlar?: Yuva[][] }
+export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar' | 'grup'; once: Yuva[] | Zar[] | Zar | Grup | null; sonra: Yuva[] | Zar[] | Zar | Grup | null; geriAlinan?: string; onceSatirlar?: Yuva[][] }
+// tur 'grup': sid = grup numarası, sIndex = 0, ad = grup adı; once = null grubun yeni açıldığını gösterir.
 
 export function zarNormal(d: unknown): Zar[] {
   const liste = d == null ? [] : Array.isArray(d) ? d : [d];
   return (liste as Partial<Zar>[]).map((z) => ({ sira: z.sira ?? 1, esik: z.esik!, oran: z.oran!, esyalar: z.esyalar! }));
 }
 
-export const ayar = { gecmis: path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'gecmis.jsonl') };
+// Ortam değişkenleri yalnız tarayıcı testi için: test sunucusu kullanıcının geçmişine ve grup adlarına yazmasın.
+export const ayar = {
+  gecmis: process.env.KE_GANIMET_GECMIS || path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'gecmis.jsonl'),
+  grupAdlari: process.env.KE_GANIMET_GRUPLAR || path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'grup-adlari.json'),
+};
 
 const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { kod });
 const ayni = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -84,16 +91,87 @@ function grupTablosu(): Map<number, number[]> {
   for (const [grup, liste] of rastgele) g.set(grup, liste);
   return g;
 }
-export function gruplar(): { no: number; adet: number; ornek: string }[] {
-  const k = esyaKatalogu();
-  return [...grupTablosu()].filter(([, l]) => l.length).sort(([a], [b]) => a - b)
-    .map(([no, l]) => ({ no, adet: l.length, ornek: [...new Set(l.map((n) => k.get(n)?.ad ?? String(n)))].slice(0, 4).join(', ') }));
+/** Dosya yoksa boş; bozuksa hata (adların üstüne yazılmasın). */
+function grupAdlari(): Record<string, string> {
+  try { return JSON.parse(fs.readFileSync(ayar.grupAdlari, 'utf8')) as Record<string, string>; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {}; throw e; }
+}
+function grupAdiYaz(no: number, ad: string | null): void {
+  const adlar = grupAdlari();
+  if (ad) adlar[no] = ad; else delete adlar[no];
+  fs.mkdirSync(path.dirname(ayar.grupAdlari), { recursive: true });
+  fs.writeFileSync(`${ayar.grupAdlari}.tmp`, JSON.stringify(adlar, null, 2), 'utf8');
+  fs.renameSync(`${ayar.grupAdlari}.tmp`, ayar.grupAdlari);
+}
+const rastgeleGrup = (no: number) => sqlSorgu(`SELECT TOP 1 1 FROM MAKE_ITEM_GROUP_RANDOM WHERE GroupNo = ${no}`).length > 0;
+
+export function gruplar(): { no: number; ad: string; adet: number; ornek: string }[] {
+  const k = esyaKatalogu(), adlar = grupAdlari();
+  return [...grupTablosu()].filter(([no, l]) => l.length || adlar[no]).sort(([a], [b]) => a - b)
+    .map(([no, l]) => ({ no, ad: adlar[no] ?? '', adet: l.length, ornek: [...new Set(l.map((n) => k.get(n)?.ad ?? String(n)))].slice(0, 4).join(', ') }));
 }
 
-export function grupOku(no: number): { icerik: number[]; esyalar: Record<number, Esya> } {
-  const icerik = grupTablosu().get(no) ?? [], k = esyaKatalogu(), esyalar: Record<number, Esya> = {};
-  for (const n of icerik) { const e = k.get(n); if (e) esyalar[n] = e; }
-  return { icerik, esyalar };
+/** MAKE_ITEM_GROUP'taki hâl (yoksa null). */
+function grupDurumu(no: number): Grup | null {
+  const r = sqlSorgu(`SELECT * FROM MAKE_ITEM_GROUP WHERE iItemGroupNum = ${no}`)[0];
+  return r ? { ad: grupAdlari()[no] ?? '', icerik: r.slice(2).map(Number).filter(Boolean) } : null;
+}
+
+/** Grubu düşüş listesinde kullanan canavarlar. */
+function grupKullananlar(no: number): { sid: number; ad: string }[] {
+  const yuvalar = Array.from({ length: YUVA }, (_, i) => `iItem${String(i + 1).padStart(2, '0')}`).join(', ');
+  return sqlSorgu(`SELECT DISTINCT m.sSid, ISNULL(m.strName, '') FROM K_MONSTER m JOIN K_MONSTER_ITEM i ON i.sIndex = m.sItem WHERE ${no} IN (${yuvalar}) ORDER BY m.sSid`).map((r) => ({ sid: Number(r[0]), ad: r[1].trim() }));
+}
+
+export function grupOku(no: number) {
+  const n = tam(no, 1, GRUP_SINIRI - 1, 'Grup numarası');
+  const icerik = grupTablosu().get(n) ?? [], k = esyaKatalogu(), esyalar: Record<number, Esya> = {};
+  for (const e of icerik) { const x = k.get(e); if (x) esyalar[e] = x; }
+  return { no: n, ad: grupAdlari()[n] ?? '', icerik, esyalar, salt: rastgeleGrup(n), kullanan: grupKullananlar(n) };
+}
+
+export function grupDenetle(yeni: unknown, eski: Grup | null, esyaVar: (no: number) => boolean): Grup {
+  const g = yeni as Partial<Grup> | null;
+  const ad = typeof g?.ad === 'string' ? g.ad.trim() : '';
+  // ad yalnız yeni grupta zorunlu (özgün grupların adı yok)
+  if ((!ad && !eski) || ad.length > 60 || /[\u0000-\u001f\u007f]/.test(ad)) throw hata(400, 'Grup adı 1–60 harf olmalı');
+  if (!Array.isArray(g!.icerik) || g!.icerik.length > GRUP_ESYA) throw hata(400, `Bir grupta en çok ${GRUP_ESYA} girdi olabilir`);
+  const eskiler = new Set(eski?.icerik ?? []);
+  const icerik = g!.icerik.map((v) => tam(v, GRUP_SINIRI, 2_147_483_647, 'Gruptaki eşya numarası'));
+  for (const no of icerik) if (!eskiler.has(no) && !esyaVar(no)) throw hata(400, `Eşya ${no} veritabanında yok`);
+  return { ad, icerik };
+}
+
+/** durum = null grubu siler (yalnız yeni açılan grubun geri alınması). */
+function grupYaz(no: number, durum: Grup | null): void {
+  ilkYedek('MAKE_ITEM_GROUP');
+  const sutunlar = Array.from({ length: GRUP_ESYA }, (_, i) => `iItem_${i + 1}`);
+  if (!durum) sqlSorgu(`DELETE FROM MAKE_ITEM_GROUP WHERE iItemGroupNum = ${sayilar([no])[0]}`);
+  else {
+    const d = sayilar(sutunlar.map((_, i) => durum.icerik[i] ?? 0));
+    sqlSorgu(`SET XACT_ABORT ON; BEGIN TRAN;
+      IF EXISTS (SELECT 1 FROM MAKE_ITEM_GROUP WHERE iItemGroupNum = ${sayilar([no])[0]}) UPDATE MAKE_ITEM_GROUP SET ${sutunlar.map((s, i) => `${s}=${d[i]}`).join(',')} WHERE iItemGroupNum = ${no}
+      ELSE INSERT INTO MAKE_ITEM_GROUP (iItemGroupNum,${sutunlar.join(',')}) VALUES (${no},${d.join(',')});
+      COMMIT`);
+  }
+  grupAdiYaz(no, durum?.ad ?? null);
+}
+
+/** no = 0: yeni grup açar (onceki = null). Aksi hâlde onceki sayfanın gördüğü hâl olmalı. */
+export function grupKaydet(no: unknown, onceki: unknown, yeni: unknown): { no: number; kayit: Kayit | null } {
+  let n = tam(no, 0, GRUP_SINIRI - 1, 'Grup numarası');
+  let simdiki: Grup | null = null;
+  if (n === 0) {
+    const son = Number(sqlSorgu(`SELECT ISNULL(MAX(no), ${YENI_GRUP_BAS - 1}) FROM (SELECT iItemGroupNum no FROM MAKE_ITEM_GROUP UNION SELECT GroupNo FROM MAKE_ITEM_GROUP_RANDOM) x WHERE no BETWEEN ${YENI_GRUP_BAS} AND ${YENI_GRUP_BAS + 9999}`)[0][0]);
+    n = son + 1; // aynı numaradan iki satır sunucunun grup tablosunu yükleyememesine yol açar
+  } else {
+    simdiki = grupDurumu(n);
+    if (!simdiki) throw hata(404, `${n} numaralı grup yok`);
+    if (rastgeleGrup(n)) throw hata(400, 'Bu numara rastgele eşya tablosundan okunuyor; buradan düzenlenemez');
+  }
+  if (!ayni(simdiki, onceki ?? null)) throw hata(409, BAYAT);
+  const k = esyaKatalogu();
+  const sonra = grupDenetle(yeni, simdiki, (e) => k.has(e));
+  return { no: n, kayit: ayni(simdiki, sonra) ? null : kaydet('grup', { sid: n, sIndex: 0, ad: sonra.ad }, simdiki, sonra) };
 }
 
 // ---- Canavarlar ----
@@ -102,9 +180,9 @@ export function canavarListesi() {
   const saha = new Map<number, { bolge: number; ad: string; adet: number }[]>();
   for (const [bolge, sid, adet] of sqlSorgu('SELECT ZoneID, NpcID, SUM(CASE WHEN NumNPC > 0 THEN NumNPC ELSE 1 END) FROM K_NPCPOS1098 WHERE ActType < 100 GROUP BY ZoneID, NpcID ORDER BY ZoneID'))
     saha.set(Number(sid), [...(saha.get(Number(sid)) ?? []), { bolge: Number(bolge), ad: bolgeAdi.get(Number(bolge)) ?? '', adet: Number(adet) }]);
-  const liste = new Map<number, { sid: number; ad: string; seviye: number; saha: { bolge: number; ad: string; adet: number }[] }>();
-  for (const [sid, ad, seviye] of sqlSorgu('SELECT sSid, ISNULL(strName, \'\'), sLevel FROM K_MONSTER ORDER BY sSid'))
-    if (!liste.has(Number(sid))) liste.set(Number(sid), { sid: Number(sid), ad: ad.trim(), seviye: Number(seviye), saha: saha.get(Number(sid)) ?? [] });
+  const liste = new Map<number, { sid: number; ad: string; seviye: number; model: number; saha: { bolge: number; ad: string; adet: number }[] }>();
+  for (const [sid, ad, seviye, model] of sqlSorgu('SELECT sSid, ISNULL(strName, \'\'), sLevel, sPid FROM K_MONSTER ORDER BY sSid'))
+    if (!liste.has(Number(sid))) liste.set(Number(sid), { sid: Number(sid), ad: ad.trim(), seviye: Number(seviye), model: Number(model), saha: saha.get(Number(sid)) ?? [] });
   return [...liste.values()];
 }
 
@@ -144,7 +222,10 @@ export function canavarOku(sid: unknown) {
   for (const no of [...nolar, ...Object.values(grupIcerik).flat()]) { const e = k.get(no); if (e) esyalar[no] = e; }
   const tum = tumJson(); // +N eşya client listesinde yoksa oyunda düz adla görünür
   const gorunumEksik = [...new Set(nolar.filter((no) => no >= GRUP_SINIRI && no % 1000 !== 0 && !tum.has(no)))];
-  return { ...c, yuvalar, satir, zarlar: zarListesi, paylasan, esyalar, gruplar: grupIcerik, gorunumEksik };
+  // Önizlemenin arka planı: canavarın en çok doğduğu bölge (0 = sahada yok)
+  const bolge = Number(sqlSorgu(`SELECT TOP 1 ZoneID FROM K_NPCPOS1098 WHERE NpcID = ${c.sid} AND ActType < 100 AND NumNPC > 0 GROUP BY ZoneID ORDER BY SUM(NumNPC) DESC, ZoneID`)[0]?.[0] ?? 0);
+  const adlar = grupAdlari(), grupAd = Object.fromEntries(Object.keys(grupIcerik).filter((g) => adlar[g]).map((g) => [g, adlar[g]]));
+  return { ...c, yuvalar, satir, zarlar: zarListesi, paylasan, esyalar, gruplar: grupIcerik, grupAdlari: grupAd, gorunumEksik, bolge };
 }
 
 // ---- Denetim ----
@@ -209,12 +290,12 @@ function zarYaz(sid: number, liste: Zar[]): void {
 }
 
 /** Önce geçmişe yazar (eski değer kaybolmasın), sonra veritabanına; veritabanı hata verirse geçmiş satırı geri alınır. */
-function kaydet(tur: 'dusus' | 'zar', c: { sid: number; sIndex: number; ad: string }, once: Kayit['once'], sonra: Kayit['sonra'], ek: { geriAlinan?: string; onceSatirlar?: Yuva[][]; geriYazilacak?: Yuva[][] } = {}): Kayit {
+function kaydet(tur: Kayit['tur'], c: { sid: number; sIndex: number; ad: string }, once: Kayit['once'], sonra: Kayit['sonra'], ek: { geriAlinan?: string; onceSatirlar?: Yuva[][]; geriYazilacak?: Yuva[][] } = {}): Kayit {
   const k: Kayit = { no: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, zaman: new Date().toISOString(), sid: c.sid, sIndex: c.sIndex, ad: c.ad, tur, once, sonra, ...(ek.geriAlinan ? { geriAlinan: ek.geriAlinan } : {}), ...(ek.onceSatirlar && ek.onceSatirlar.length > 1 ? { onceSatirlar: ek.onceSatirlar } : {}) };
   fs.mkdirSync(path.dirname(ayar.gecmis), { recursive: true });
   const boy = fs.existsSync(ayar.gecmis) ? fs.statSync(ayar.gecmis).size : 0;
   fs.appendFileSync(ayar.gecmis, JSON.stringify(k) + '\n', 'utf8');
-  try { if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
+  try { if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else if (tur === 'grup') grupYaz(c.sid, sonra as Grup | null); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
   return k;
 }
 
@@ -249,7 +330,8 @@ export function gecmisOzet(adet = 1000) {
   const k = esyaKatalogu();
   const ad = (no: number) => (no < GRUP_SINIRI ? `Grup ${no}` : (k.get(no)?.ad ?? String(no)));
   const yuzde = (o: number) => `%${(o / 100).toLocaleString('tr-TR')}`;
-  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'zar'
+  const grupYazi = (g: Grup | null) => (!g ? 'yok' : `"${g.ad}" (${g.icerik.length} girdi): ${[...new Set(g.icerik)].slice(0, 6).map((n) => k.get(n)?.ad ?? String(n)).join(', ')}`);
+  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'grup' ? grupYazi(d as Grup | null) : tur === 'zar'
     ? zarNormal(d).map((z) => `her ${z.esik}. kesim ${yuzde(z.oran)}: ${z.esyalar.filter(Boolean).map(ad).join(', ')}`).join(' | ') || 'yok'
     : !d ? 'yok' : (d as Yuva[]).filter((y) => y.no).map((y) => `${ad(y.no)} ${yuzde(y.oran)}`).join(', ') || 'boş');
   return gecmisOku().slice(0, adet).map((x) => ({ no: x.no, zaman: x.zaman, sid: x.sid, ad: x.ad, tur: x.tur, geriAlma: !!x.geriAlinan, once: yazi(x.tur, x.once), sonra: yazi(x.tur, x.sonra) }));
@@ -258,6 +340,12 @@ export function gecmisOzet(adet = 1000) {
 export function geriAl(no: unknown): Kayit {
   const k = gecmisOku().find((x) => x.no === no);
   if (!k) throw hata(404, 'Geçmiş kaydı bulunamadı');
+  if (k.tur === 'grup') {
+    const simdikiGrup = grupDurumu(k.sid);
+    if (!ayni(simdikiGrup, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı grup yeniden değişmiş: önce daha yeni değişikliği geri alın.');
+    if (!k.once && grupKullananlar(k.sid).length) throw hata(409, 'Bu grup canavarların düşüşünde kullanılıyor: önce oralardan çıkarın.');
+    return kaydet('grup', k, simdikiGrup, k.once, { geriAlinan: k.no });
+  }
   const dusus = k.tur === 'dusus' ? dususOku(k.sIndex) : null, simdiki = dusus ? dusus.yuvalar : zarOku(k.sid);
   if (!ayni(simdiki, dusus ? k.sonra : zarNormal(k.sonra))) throw hata(409, 'Bu kayıttan sonra aynı liste yeniden değişmiş: önce daha yeni değişikliği geri alın.');
   return kaydet(k.tur, k, simdiki, dusus ? k.once : zarNormal(k.once), { geriAlinan: k.no, onceSatirlar: dusus?.satirlar, geriYazilacak: k.onceSatirlar });

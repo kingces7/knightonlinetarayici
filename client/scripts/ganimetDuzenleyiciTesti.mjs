@@ -1,18 +1,20 @@
 // Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya ve birden çok zar ekle, katla, eşya ipucu, kaydet, kopyala, geçmişten geri al.
 // Yazma yalnız sahada olmayan, düşüşü olmayan iki canavarda yapılır ve sonunda geri alınır.
-//   cd client && npx vite --port 5194 --strictPort   sonra: node scripts/ganimetDuzenleyiciTesti.mjs [görüntü klasörü]
+// Test sunucusu kullanıcının geçmişine yazmasın diye ayrı dosyalarla başlatılır (başlatılmadıysa test çalışmayı reddeder):
+//   cd client && KE_GANIMET_GECMIS=<geçici>/gecmis.jsonl KE_GANIMET_GRUPLAR=<geçici>/grup-adlari.json npx vite --port 5194 --strictPort
+//   sonra: node scripts/ganimetDuzenleyiciTesti.mjs [görüntü klasörü]
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { edgeAc } from './_bold.mjs';
 
 const ADRES = process.env.KE_ADRES ?? 'http://localhost:5194';
 const KLASOR = process.argv[2] ?? os.tmpdir();
-const GECMIS = path.resolve(import.meta.dirname, '../../ganimet-duzenlemeleri/gecmis.jsonl');
 
 const al = async (yol) => (await fetch(`${ADRES}/__ganimet/${yol}`)).json();
 const yolla = async (yol, govde) => (await fetch(`${ADRES}/__ganimet/${yol}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) })).json();
+
+assert.equal((await al('gecmis')).length, 0, 'test sunucusu ayrı ve boş geçmiş dosyasıyla başlatılmalı (dosyanın başındaki komut)');
 
 const bosCanavarlar = [];
 for (const c of (await al('liste')).filter((c) => !c.saha.length).reverse()) {
@@ -21,6 +23,7 @@ for (const c of (await al('liste')).filter((c) => !c.saha.length).reverse()) {
   if (bosCanavarlar.length === 2) break;
 }
 const [A, B] = bosCanavarlar;
+let grupNo = 0;
 assert.ok(B, 'iki deneme canavarı bulunamadı');
 
 const { ctx, kapat } = await edgeAc({ en: 1500, boy: 900 });
@@ -30,7 +33,8 @@ try {
   s.on('response', (y) => { if (y.status() >= 400) hatalar.push(`${y.status()} ${y.url()}`); });
   s.on('pageerror', (e) => hatalar.push(e.message));
   s.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
-  s.on('dialog', (d) => { if (d.type() === 'alert') hatalar.push(`uyarı penceresi: ${d.message()}`); void d.accept(); });
+  let reddet = false, sonSoru = '';
+  s.on('dialog', (d) => { if (d.type() === 'alert') hatalar.push(`uyarı penceresi: ${d.message()}`); sonSoru = d.message(); void (reddet ? d.dismiss() : d.accept()); });
   await s.goto(`${ADRES}/ganimet.html`);
   await s.locator('#liste .satir').first().waitFor({ timeout: 60000 });
   const sec = async (sid) => { await s.fill('#ara', String(sid)); await s.locator('#liste .satir', { hasText: `#${sid} ` }).first().click(); await s.locator('#detay h2', { hasText: `#${sid} ` }).waitFor({ timeout: 30000 }); };
@@ -51,16 +55,47 @@ try {
   for (const sid of [750, 2452, 501, 550]) { await sec(sid); await modelBekle(sid); }
   const sonra = await bellek();
   assert.ok(sonra.geometries <= ilk.geometries && sonra.textures <= ilk.textures, `önizleme belleği birikiyor: ${JSON.stringify(ilk)} -> ${JSON.stringify(sonra)}`);
+  // önizleme: dönmez (yüzü kameraya), arka planı canavarın bölgesinden; listede küçük resimler
+  const aci = () => s.evaluate(() => window.keOnizleme.s.eksen.rotation.y);
+  const aci1 = await aci(); await s.waitForTimeout(1200); assert.equal(await aci(), aci1, 'önizleme dönüyor'); assert.equal(aci1, Math.PI, 'yüzü kameraya bakmıyor');
+  assert.match(await s.locator('#onizleme').evaluate((e) => e.style.backgroundImage), /ganimet[/]bolge[/]21.jpg/);
+  assert.equal((await fetch(`${ADRES}/ganimet/bolge/21.jpg`)).headers.get('content-type'), 'image/jpeg', 'arka plan dosyası yok (scripts/ganimetArkaplan.mjs)');
+  await s.fill('#ara', ''); await s.waitForFunction(() => document.querySelector('#liste img.kucuk-resim')?.src.startsWith('data:image/png'), null, { timeout: 60000 });
+  assert.equal(Math.round((await s.locator('#liste img.kucuk-resim').first().boundingBox()).width), 64);
+  await s.waitForTimeout(2500);
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-werewolf.png') });
+  await sec(550);
+  // ipucu yalnız simgede
+  await s.locator('#detay table .esya > div').first().hover(); await s.waitForTimeout(300); assert.ok(!(await s.locator('#ipucu').isVisible()), 'ipucu yazının üzerinde açıldı');
+  await s.locator('#detay table .esya .ikon').first().hover(); await s.locator('#ipucu .esya-bilgi').waitFor();
   await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 8);
-  await s.locator('#pencere .sonuclar .satir .esya').first().hover();
+  await s.locator('#pencere .sonuclar .satir .esya .ikon').first().hover();
   await s.locator('#pencere #ipucu .esya-bilgi').waitFor({ timeout: 15000 });
   assert.match(await s.locator('#ipucu .baslik').innerText(), /Stiletto.*[+]8/, 'seçicide eşya ipucu yok');
   assert.ok((await s.locator('#pencere img.ikon').first().boundingBox()).width >= 64, 'simge küçük');
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-esya-secici.png') });
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
 
+  // eşya grubu: aç (adla), arayıp ekle, payını artır, çıkar, kaydet, canavara ekle (taslak)
   await s.uncheck('#sahada'); await sec(A);
+  await dugme('+ Eşya grubu ekle').click(); await s.locator('#pencere input').first().fill('Deneme grubu çğış'); await s.locator('#pencere button', { hasText: 'Grubu oluştur' }).click();
+  await s.locator('#pencere input.esya-ara').waitFor({ timeout: 30000 });
+  grupNo = Number(/Eşya grubu (\d+)/.exec(await s.locator('#pencere strong').first().innerText())[1]);
+  const ara = async (q) => { await s.fill('#pencere input.esya-ara', q); await s.locator('#pencere .sonuclar:not(.grup-icerik) .satir').first().waitFor({ timeout: 30000 }); await s.waitForTimeout(500); };
+  await ara('upgrade scroll'); await s.locator('#pencere .sonuclar:not(.grup-icerik) .satir').first().click();
+  await ara('stiletto'); await s.locator('#pencere .sonuclar:not(.grup-icerik) .satir').first().click();
+  await s.locator('#pencere .grup-satiri button', { hasText: '+1' }).first().click();
+  await s.locator('#pencere .grup-satiri button', { hasText: 'Çıkar' }).nth(1).click();
+  await s.screenshot({ path: path.join(KLASOR, 'ganimet-grup.png') });
+  // kaydedilmemiş grup değişikliği sorulmadan kaybolmaz
+  reddet = true; await s.locator('#pencere button', { hasText: 'Kapat' }).click(); await s.waitForTimeout(300); reddet = false;
+  assert.match(sonSoru, /kaydedilmedi/); assert.ok(await s.locator('#grupKaydet').isVisible(), 'kaydedilmemiş grup penceresi kapandı');
+  await s.locator('#grupKaydet').click(); await s.locator('#pencere small', { hasText: 'Kaydedildi' }).waitFor({ timeout: 30000 });
+  const g = await al(`grup?no=${grupNo}`);
+  assert.deepEqual([g.ad, g.icerik.length, new Set(g.icerik).size], ['Deneme grubu çğış', 2, 1]);
+  await s.locator('#pencere button', { hasText: 'düşüşlerine ekle' }).click();
+  await s.locator('#detay summary', { hasText: 'Deneme grubu' }).waitFor({ timeout: 30000 });
+  await dugme('Vazgeç').click();
   await dugme('+ Eşya ekle').click(); await esyaSec('upgrade scroll');
   await s.locator('#pencere .sonuclar .satir').first().click();
   const yuzde = s.locator('#detay table input.kisa').first();
@@ -91,7 +126,7 @@ try {
   await dugme('Vazgeç').click();
   await sonZar.locator('summary').click(); assert.ok(!(await sonZar.locator('input[type=number]').isVisible()), 'zar satırı daralmadı');
   await sonZar.locator('summary').click(); await sonZar.locator('input[type=number]').waitFor();
-  await sonZar.locator('.esya').first().hover(); await s.locator('#ipucu .esya-bilgi').waitFor({ timeout: 15000 });
+  await sonZar.locator('.esya .ikon').first().hover(); await s.locator('#ipucu .esya-bilgi').waitFor({ timeout: 15000 });
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-zar-ipucu.png') });
   await dugme('+ Grup ekle').click();
   await s.locator('#pencere .sonuclar .satir').first().click();
@@ -128,6 +163,6 @@ try {
     if (d.zarlar.length) await yolla('zar', { sid, onceki: d.zarlar, yeni: [] });
     if (d.yuvalar) { for (const k of (await al('gecmis')).filter((k) => k.sid === sid && k.tur === 'dusus' && k.once === 'yok')) { await yolla('geri-al', { no: k.no }); break; } }
   }
-  // Geçmişten yalnız deneme canavarlarının satırları silinir: test sürerken kullanıcı kayıt yaparsa kaybolmaz.
-  if (fs.existsSync(GECMIS)) fs.writeFileSync(GECMIS, fs.readFileSync(GECMIS, 'utf8').split('\n').filter((x) => !x || ![A, B].includes(JSON.parse(x).sid)).join('\n'));
+  // deneme grubu: kayıtları en yeniden geri alınır (sonuncusu grubu siler)
+  if (grupNo) for (const k of (await al('gecmis')).filter((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma)) await yolla('geri-al', { no: k.no });
 }
