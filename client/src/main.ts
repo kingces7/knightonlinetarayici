@@ -1899,7 +1899,7 @@ async function basla(): Promise<void> {
     }
   };
   document.getElementById('yukleniyor')?.remove();
-  if (yukleme) { yukleme.ilerle(1, "KnightEmpire'a hoş geldin!"); const y = yukleme; yukleme = null; setTimeout(() => y.kapat(), 500); }
+  if (yukleme) { yukleme.ilerle(1, ''); const y = yukleme; yukleme = null; setTimeout(() => y.kapat(), 500); }
   /** Oyun adımı: mantık + ağ + sahne güncellemesi. `ciz` false ise (pencere arkada, tarayıcı çizim karesi vermiyor) yalnız çizim atlanır. */
   const oyunAdimi = (dt: number, ciz: boolean) => {
     if (document.body.dataset.girisAcik === '1') return; // giriş/taht salonu katmanı oyun kanvasını tamamen örter (bold): arkadaki oyun sahnesi çizilmez ve güncellenmez

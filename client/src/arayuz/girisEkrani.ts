@@ -2,7 +2,7 @@
 // Akış: hesap/şifre → sunucuya bağlan → karakter seç → oyuna gir. Gerçek bağlantı `baglan` ile dışarıdan verilir (bu dosya yalnızca arayüzdür).
 import { UiPencere } from './orijinal';
 import { KarakterOlustur } from './karakterOlustur';
-import { YuklemeEkrani } from './yuklemeEkrani';
+import { YuklemeEkrani, ulusKaydet } from './yuklemeEkrani';
 import type { OlusturmaAraclari } from '../ag/sunucu';
 import { kurallar, IRK_MODELLERI, esyaKaynagi, tumEsyalariYukle } from '../oyun/veri';
 import { SecimEkrani } from './secimEkrani';
@@ -401,6 +401,7 @@ export class GirisEkrani {
         kalkiyor = true;
         this.durum('');
         try { await ui.kalkVeGir(); } catch { /* sahne yoksa doğrudan gir */ }
+        ulusKaydet(Math.floor(k.sinif / 100)); // yükleme ekranı bu karakterin ulusuyla (sınıf 1xx Karus, 2xx El Morad)
         this.yukleme ??= new YuklemeEkrani(); this.yukleme.ilerle(0.6, ''); // giriş bitince (kapat) ya da giriş ekranına dönünce kapanır
         coz(k.ad);
       };

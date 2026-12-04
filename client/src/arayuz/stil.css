@@ -86,7 +86,9 @@ body.imlec-basili, body.imlec-basili * { cursor: url('/arayuz/doku/cursorel02.pn
 body.imlec-saldir, body.imlec-saldir * { cursor: url('/arayuz/doku/cursorattack.png') 3 3, auto !important; }
 
 /* Yığınlanan eşyanın adedi (yuvanın sağ altı) */
-.ui-t9[data-adet]:not([data-adet=""])::after { content: attr(data-adet); position: absolute; right: 2px; bottom: 0; font: bold 11px Verdana, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
+/* Eşya adedi her yerde ikonun SOL altında (kullanıcı kararı): data-adet yuvaları ve pencere dosyasının kendi adet yazıları (.ui-adet) */
+.ui-adet { justify-content: flex-start !important; text-align: left !important; padding-left: 2px; }
+.ui-t9[data-adet]:not([data-adet=""])::after { content: attr(data-adet); position: absolute; left: 2px; bottom: 0; font: bold 11px Verdana, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 
 /* Sağ tuşla etrafa bakarken imleç gizlenir, bırakınca geri gelir */
 body.kamera-donuyor, body.kamera-donuyor * { cursor: none !important; }

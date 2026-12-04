@@ -169,6 +169,7 @@ export class MektupPenceresi {
     const e = m.esya?.no ? this.b.esya(m.esya.no) : null;
     if (alan) Object.assign(alan.style, { backgroundImage: e?.simge ? `url("${e.simge}")` : '', backgroundSize: '64px 64px', backgroundRepeat: 'no-repeat', backgroundPosition: '0 0' });
     if (alan) alan.title = [e?.ad ?? '', m.esya?.altin ? `${m.esya.altin} coins` : ''].filter(Boolean).join(' + ');
+    sayi?.classList.add('ui-adet');
     const s = sayi?.querySelector('span'); if (s) s.textContent = m.esya && m.esya.adet > 1 ? String(m.esya.adet) : '';
   }
 

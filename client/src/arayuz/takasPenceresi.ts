@@ -136,7 +136,7 @@ export class TakasPenceresi {
 
   /** Yuva altındaki adet yazısı (pencere dosyasında yuvayla aynı numaralı yazı düğümü). */
   private adetYaz(kimlik: number, adet: number): void {
-    for (const el of this.p!.bul(String(kimlik))) if (!el.classList.contains('ui-t9')) { const s = el.querySelector('span'); if (s) s.textContent = adet > 1 ? adet.toLocaleString('en-US') : ''; }
+    this.p!.adet(String(kimlik), adet > 1 ? adet.toLocaleString('en-US') : '');
   }
 
   private ciz(): void {

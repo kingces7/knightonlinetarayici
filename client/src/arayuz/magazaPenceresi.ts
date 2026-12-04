@@ -58,7 +58,7 @@ export class MagazaPenceresi {
     for (let i = 0; i < 28; i++) for (const el of p.bul(String(i))) {
       const yuva = el.classList.contains('ui-t9');
       if (yuva) { if (y(el) < 300) this.magaza[i] = el; else if (y(el) >= 500) this.canta[i] = el; else el.style.display = 'none'; } // ortadaki sepet yuvaları gizli
-      else if (y(el) >= 500) this.cantaAdet[i] = el;
+      else if (y(el) >= 500) { this.cantaAdet[i] = el; el.classList.add('ui-adet'); }
     }
     for (let i = 0; i < 24; i++) this.fiyat[i] = p.bul(String(100 + i))[0];
     for (const t of p.bul('text_title')) Object.assign(t.style, { fontSize: '17px', fontWeight: '700', color: '#ffe9a8', textShadow: '0 1px 3px #000' }); // başlık "Store": daha büyük ve okunaklı

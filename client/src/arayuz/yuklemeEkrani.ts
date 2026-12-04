@@ -1,9 +1,9 @@
 // Klasik Knight Online yükleme ekranı: oyunun kendi `ka_loading_us` / `el_loading_us` penceresi (sanat + sürüm yazısı + ilerleme çubuğu), siyah tam ekran zeminde ortada.
-// Harita yüklenirken ve haritalar arası geçişte gösterilir. Ulus (Karus/El Morad) son girişten hatırlanır; ilk açılışta Karus.
+// Harita yüklenirken ve haritalar arası geçişte gösterilir. Ulus (Karus/El Morad) seçilen karakterden hatırlanır; henüz bilinmiyorsa ikisinden biri.
 import { UiPencere } from './orijinal';
 
 const ULUS_ANAHTARI = 'ke.ulus';
-export const ulusKaydet = (ulus: number): void => { try { localStorage.setItem(ULUS_ANAHTARI, String(ulus)); } catch { /* depolama kapalı */ } };
+export const ulusKaydet = (ulus: number): void => { if (ulus !== 1 && ulus !== 2) return; try { localStorage.setItem(ULUS_ANAHTARI, String(ulus)); } catch { /* depolama kapalı */ } };
 
 export class YuklemeEkrani {
   private katman = document.createElement('div');
@@ -16,11 +16,12 @@ export class YuklemeEkrani {
     Object.assign(this.katman.style, { position: 'fixed', inset: '0', background: '#000', zIndex: '10000', overflow: 'hidden' });
     ust.appendChild(this.katman);
     addEventListener('resize', this.yenidenBoyutla);
-    let ulus = 1; try { ulus = Number(localStorage.getItem(ULUS_ANAHTARI) ?? 1); } catch { /* varsayılan */ }
+    let ulus = 0; try { ulus = Number(localStorage.getItem(ULUS_ANAHTARI)); } catch { /* depolama kapalı */ }
+    if (ulus !== 1 && ulus !== 2) ulus = Math.random() < 0.5 ? 1 : 2;
     void UiPencere.yukle(ulus === 2 ? 'el_loading_us' : 'ka_loading_us').then((p) => {
       if (this.kapali) return;
       this.pencere = p; p.el.style.display = '';
-      p.metin('Text_Version', 'KnightEmpire');
+      p.gizle('Text_Version');
       this.katman.appendChild(p.el); this.yerlestir();
       if (this.bekleyen) this.ilerle(this.bekleyen.oran, this.bekleyen.metin);
     }).catch(() => { /* pencere yoksa düz siyah zemin kalır */ });

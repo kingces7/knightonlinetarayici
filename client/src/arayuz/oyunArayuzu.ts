@@ -571,7 +571,7 @@ export class OyunArayuzu {
       alan.style.cursor = noah || e ? 'pointer' : 'default';
       const coin = { no: 0, kaynak: 0, ad: 'Coin', aciklama: `${k.altin.toLocaleString('en-US')} Coin`, simge: '', tur: 'sarf', tip: 0, yuva: -1, hasar: 0, gecikme: 0, savunma: 0, fiyat: 0 } as unknown as EsyaTanimi; // ganimet penceresinde coin adı ipucuyla görünür
       alan.onmouseenter = noah ? (ev) => this.b.ipucuGoster(coin, ev) : e ? (ev) => this.b.ipucuGoster(e, ev) : null; alan.onmouseleave = () => this.b.ipucuGizle();
-      g.metin(kimlik, noah ? k.altin.toLocaleString('en-US') : '');
+      g.adet(kimlik, noah ? k.altin.toLocaleString('en-US') : '');
     });
   }
 

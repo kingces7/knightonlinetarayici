@@ -257,6 +257,14 @@ export class UiPencere {
   metin(id: string, deger: string | number): void {
     for (const el of this.bul(id)) { const s = el.querySelector('span'); if (s && s.textContent !== String(deger)) s.textContent = String(deger); }
   }
+  /** Eşya adedi yazar: her yerde ikonun SOL altında (kullanıcı kararı). İkonun kendisi (`.ui-t9`, aynı numaralı olabilir) atlanır. */
+  adet(id: string, deger: string): void {
+    for (const el of this.bul(id)) {
+      if (el.classList.contains('ui-t9')) continue;
+      el.classList.add('ui-adet');
+      const s = el.querySelector('span'); if (s && s.textContent !== deger) s.textContent = deger;
+    }
+  }
   goster(id: string, acik = true): void { for (const el of this.bul(id)) el.style.display = acik ? '' : 'none'; }
   gizle(id: string): void { this.goster(id, false); }
   /** Kimliği düzenli ifadeyle eşleşen düğümleri gizler/gösterir. */
