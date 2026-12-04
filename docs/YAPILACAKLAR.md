@@ -725,7 +725,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] Duyuru (0x2E/0xC4), bölge kuralları ve durumlar (0x5E), etkinlik bildirimi (0x5F) işleniyor; 0x83 ve 0xE9 sessizce yutuluyor (bugger, 2026-12-04; docs/protokol.md).
 - [ ] Hâlâ işlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE, 0xC0 CAPTCHA.
 - [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.); körlük durumunun ekran etkisi yok; bölge vergisi mağaza fiyatında gösterilmiyor.
-- [ ] Karar (kullanıcı): sunucunun giriş duyurusu (notice_up.txt) Myko reklamı (MykoNetwork, KESN bayileri) ve karşılama "Welcome to DiabloKO" diyor; KnightEmpire metniyle değiştirilsin mi? (sunucu dosyası/ayarı, müdür)
+- [x] Karar (kullanıcı, 2026-12-04: "sadece reklamı kaldır" — notice_up.txt boşaltıldı, yedek oyun-dosyalari/yedek/sunucu-dosyalari/; karşılama metni aynen): sunucunun giriş duyurusu (notice_up.txt) Myko reklamı (MykoNetwork, KESN bayileri) ve karşılama "Welcome to DiabloKO" diyor; KnightEmpire metniyle değiştirilsin mi? (sunucu dosyası/ayarı, müdür)
 - [ ] `docs/protokol.md`: sunucunun ürettiği 127 opcode'dan 50'si hiç belgelenmemiş (liste: `node araclar/performans/paket-kapsami.ts`).
 - [ ] 50 bot kararı gelince: 1/10/25/50 bot için client FPS/yığın/GPU ve sunucu CPU ölçümü (bold).
 
