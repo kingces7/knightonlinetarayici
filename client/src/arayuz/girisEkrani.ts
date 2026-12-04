@@ -2,6 +2,7 @@
 // Akış: hesap/şifre → sunucuya bağlan → karakter seç → oyuna gir. Gerçek bağlantı `baglan` ile dışarıdan verilir (bu dosya yalnızca arayüzdür).
 import { UiPencere } from './orijinal';
 import { KarakterOlustur } from './karakterOlustur';
+import { YuklemeEkrani } from './yuklemeEkrani';
 import type { OlusturmaAraclari } from '../ag/sunucu';
 import { kurallar, IRK_MODELLERI, esyaKaynagi, tumEsyalariYukle } from '../oyun/veri';
 import { SecimEkrani } from './secimEkrani';
@@ -131,7 +132,12 @@ export class GirisEkrani {
     if (ekran === 'giris') c.baslat(); else { c.durdur(); void girisMuzigiBaslat(c.secimMuzigi); }
   }
 
+  /** Taht odasından oyuna girerken gösterilen yükleme ekranı. */
+  private yukleme: YuklemeEkrani | null = null;
+  private yuklemeyiKapat(): void { this.yukleme?.kapat(); this.yukleme = null; }
+
   kapat(): void {
+    this.yuklemeyiKapat();
     this.uyariKapat?.();
     girisMuzigiDurdur();
     void this.canavar?.then((c) => c?.kapat());
@@ -296,7 +302,7 @@ export class GirisEkrani {
   }
 
   private girisGoster(): void {
-    this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.el.style.display = '';
+    this.yuklemeyiKapat(); this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.el.style.display = '';
     void this.sahneyeGec('giris');
   }
 
@@ -378,20 +384,22 @@ export class GirisEkrani {
       // Orijinal DoJobLeft/DojobRight: ortadan sola, sağdan ortaya (◀); ortadan sağa, soldan ortaya (▶). Boş tahtlar da seçilebilir.
       ui.tikla.left = () => { const yeni = sira === 0 ? 1 : sira === 2 ? 0 : 1; if (yeni !== sira) { sira = yeni; goster(); } };
       ui.tikla.right = () => { const yeni = sira === 0 ? 2 : sira === 1 ? 0 : 2; if (yeni !== sira) { sira = yeni; goster(); } };
-      // Start/Enter/karakter tıklaması: karakter tahttan kalkar (orijinal "selected" animasyonu), ardından oyuna girilir; boş tahtta karakter oluşturma açılır
+      // Start/Enter/karakter tıklaması: karakter tahttan kalkar (orijinal "selected" animasyonu), ardından oyuna girilir; boş tahtta karakter oluşturma açılır.
+      // Kalkış sürerken ikinci Enter/tık animasyonu atlar. Ekrana yazı çıkmaz (kullanıcı kararı): doğrudan yükleme ekranı.
       let kalkiyor = false;
       const baslat = async () => {
         const k = tahtalar()[sira];
         if (!k) { void olustur(); return; }
-        if (kalkiyor) return; kalkiyor = true;
-        this.durum('Oyuna giriliyor…');
+        if (kalkiyor) { ui.atla(); return; } kalkiyor = true;
+        this.durum('');
         try { await ui.kalkVeGir(); } catch { /* sahne yoksa doğrudan gir */ }
+        this.yukleme ??= new YuklemeEkrani(); this.yukleme.ilerle(0.6, ''); // giriş bitince (kapat) ya da giriş ekranına dönünce kapanır
         coz(k.ad);
       };
       ui.tikla.start = () => void baslat();
-      ui.tahtTikla = (i) => { if (kalkiyor) return; if (i !== sira) { sira = i; goster(); } else void baslat(); }; // başka tahta tıklanınca kamera oraya döner; seçili tahtın karakterine tıklanınca kalkıp girer
+      ui.tahtTikla = (i) => { if (kalkiyor) { ui.atla(); return; } if (i !== sira) { sira = i; goster(); } else void baslat(); }; // başka tahta tıklanınca kamera oraya döner; seçili tahtın karakterine tıklanınca kalkıp girer
       if (this.secimTusu) removeEventListener('keydown', this.secimTusu, true); // "Back" sonrası yeniden girişte eski dinleyici kalmasın (Enter boş tahtta karakter oluşturmayı açıyordu)
-      this.secimTusu = (e: KeyboardEvent) => { if (e.key === 'Enter' && this.sahne.style.visibility !== 'hidden' && ui.el.style.display !== 'none' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); e.stopPropagation(); void baslat(); } };
+      this.secimTusu = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat && this.sahne.style.visibility !== 'hidden' && ui.el.style.display !== 'none' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); e.stopPropagation(); void baslat(); } };
       addEventListener('keydown', this.secimTusu, true);
       void araclar.yenile().then((l) => { for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk); liste = l.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif, irk: y.irk, esyalar: y.esyalar })); goster(); void tumEsyalariYukle().then(goster); }).catch(() => undefined);
       this.karakterIstegi = { coz, hata: (e) => { this.karakterIstegi = null; hata(e); } };
