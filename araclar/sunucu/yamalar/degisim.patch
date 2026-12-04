@@ -1,0 +1,290 @@
+degisim: "Traveller" NPC (sSid 31900) esya degisimi. Yeni opcode 0xF1 (alt 1 liste, alt 2 uygula); tablo DEGISIM_LISTESI
+(araclar/sunucu/degisim-listesi.sql); +reloaddrops listeyi yeniden yukler. Her denetim silmeden once; yarida kalacak yol yok.
+mektup-turkce uygulanmis kaynak uzerine. Uygulama (LILITH_Game-Server kokunde): patch --binary -p0 < degisim.patch
+
+--- shared/packets.h.orig
++++ shared/packets.h
+@@ -178,6 +178,7 @@
+ 
+ // Anticheat
+ #define XSafe 0xE9
++#define WIZ_KE_DEGISIM 0xF1 // KnightEmpire: "Traveller" NPC esya degisimi
+ #define WIZ_PASSWORD_LOGIN 0xEA
+ #define CLAN_BANK_DB_SAVE 0x45
+ #define USER_LOOT_SETTINGS_DB_SAVE 0x46
+--- GameServer/GameDefine.h.orig
++++ GameServer/GameDefine.h
+@@ -1573,6 +1573,16 @@
+ 	uint32 sOran = 0;	// 1-10000 zarda bu sayi ve alti kazanir
+ 	std::vector<uint32> esyalar;	// odul esyalari; kazaninca biri rastgele
+ };
++// KnightEmpire degisim (degisim.patch): "Traveller" NPC'si bir esya alip bir esya verir (tablo DEGISIM_LISTESI).
++#define KE_GEZGIN_SSID 31900
++#define KE_DEGISIM_AZAMI 500 // liste paketi sinirli kalsin
++struct _DEGISIM
++{
++	uint32 nNo, iIstenen, iVerilen;
++	uint16 sIstenenAdet, sVerilenAdet;
++};
++enum KeDegisimSonucu { DEGISIM_OLMAZ = 0, DEGISIM_TAMAM = 1, DEGISIM_ESYA_YOK = 2, DEGISIM_YER_YOK = 3, DEGISIM_DEGISTI = 4 };
++
+ uint32 ZarOdulu(const _ZAR_DUSUSU & zar);	// kazanirsa listeden bir esya numarasi, kaybederse 0
+ 
+ struct _LOOT_BUNDLE
+--- GameServer/GameServerDlg.h.orig
++++ GameServer/GameServerDlg.h
+@@ -118,6 +118,9 @@
+ 	bool LoadZoneKillReward();
+ 	bool LoadMakeItemGroupTable();
+ 	bool LoadZarDususu();
++	bool LoadDegisimListesi();
++	std::vector<_DEGISIM> GetDegisimListesi();
++	bool GetDegisim(uint32 nNo, _DEGISIM & sonuc);
+ 	std::vector<_ZAR_DUSUSU> GetZarDususu(uint16 sSid);	// kopya dondurur: yeniden yukleme ile yarismaz
+ 	bool LoadMakeItemGroupRandomTable();
+ 	bool LoadMakeWeaponItemTableData();
+@@ -903,6 +906,8 @@
+ 	MakeItemGroupArray					m_MakeItemGroupArray;
+ 	std::map<uint16, std::vector<_ZAR_DUSUSU>>	m_ZarDususu;	// m_ZarKilidi altinda
+ 	std::mutex							m_ZarKilidi;
++	std::map<uint32, _DEGISIM>			m_DegisimListesi;	// m_DegisimKilidi altinda
++	std::mutex							m_DegisimKilidi;
+ 	MakeItemGroupRandomArray			m_MakeItemGroupRandomArray;
+ 	MakeWeaponItemTableArray			m_MakeWeaponItemArray;
+ 	MakeWeaponItemTableArray			m_MakeDefensiveItemArray;
+--- GameServer/GameServerDlg.cpp.orig
++++ GameServer/GameServerDlg.cpp
+@@ -427,6 +427,7 @@
+ 		return false;
+ 
+ 		LoadZarDususu(); // tablo yoksa ya da okunamazsa sunucu yine acilir (yalniz zar olmaz)
++		LoadDegisimListesi(); // tablo yoksa yalniz degisim listesi bos kalir
+ 
+ 		g_DBAgent.SpecialStone();
+ 		g_DBAgent.LoadUpgrade();
+--- GameServer/ChatHandler.cpp.orig
++++ GameServer/ChatHandler.cpp
+@@ -1784,6 +1784,7 @@
+ 	m_MonsterItemArray.DeleteAllData();
+ 	LoadMonsterItemTable();
+ 	LoadZarDususu();
++	LoadDegisimListesi();
+ 	return true;
+ }
+ 
+--- GameServer/LoadServerData.cpp.orig
++++ GameServer/LoadServerData.cpp
+@@ -232,6 +232,68 @@
+ 	return itr == m_ZarDususu.end() ? std::vector<_ZAR_DUSUSU>() : itr->second;
+ }
+ 
++class CDegisimSet : public OdbcRecordset
++{
++public:
++	CDegisimSet(OdbcConnection * dbConnection, std::map<uint32, _DEGISIM> * pMap)
++		: OdbcRecordset(dbConnection), m_pMap(pMap) {}
++
++	virtual tstring GetTableName() { return _T("DEGISIM_LISTESI"); }
++	virtual tstring GetColumns() { return _T("nNo, iIstenen, sIstenenAdet, iVerilen, sVerilenAdet"); }
++
++	virtual bool Fetch()
++	{
++		int field = 1;
++		_DEGISIM d = {};
++		_dbCommand->FetchUInt32(field++, d.nNo);
++		_dbCommand->FetchUInt32(field++, d.iIstenen);
++		_dbCommand->FetchUInt16(field++, d.sIstenenAdet);
++		_dbCommand->FetchUInt32(field++, d.iVerilen);
++		_dbCommand->FetchUInt16(field++, d.sVerilenAdet);
++		_ITEM_TABLE istenen = g_pMain->GetItemPtr(d.iIstenen), verilen = g_pMain->GetItemPtr(d.iVerilen);
++		if (istenen.isnull() || verilen.isnull() || istenen.m_bCountable == 2 || verilen.m_bCountable == 2
++			|| d.iIstenen == d.iVerilen // ayni esya cogaltmaya yol acar
++			|| d.sIstenenAdet < 1 || d.sIstenenAdet > ITEMCOUNT_MAX || d.sVerilenAdet < 1 || d.sVerilenAdet > ITEMCOUNT_MAX)
++			printf("DEGISIM_LISTESI %u: gecersiz satir atlandi\n", d.nNo);
++		else if (m_pMap->size() < KE_DEGISIM_AZAMI)
++			(*m_pMap)[d.nNo] = d;
++		else
++			printf("DEGISIM_LISTESI %u: %d satir siniri, atlandi\n", d.nNo, KE_DEGISIM_AZAMI);
++		return true;
++	}
++	std::map<uint32, _DEGISIM> * m_pMap;
++};
++
++bool CGameServerDlg::LoadDegisimListesi()
++{
++	std::map<uint32, _DEGISIM> yeni;
++	_LOAD_TABLE(CDegisimSet, g_DBAgent.m_GameDB, &yeni, true, false);
++	if (_szErrorCDegisimSet != nullptr) {
++		_tprintf(_T("DEGISIM_LISTESI okunamadi: %s\n"), _szErrorCDegisimSet);
++		return false; // eldeki liste korunur
++	}
++	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
++	m_DegisimListesi.swap(yeni);
++	return true;
++}
++
++std::vector<_DEGISIM> CGameServerDlg::GetDegisimListesi()
++{
++	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
++	std::vector<_DEGISIM> liste;
++	for (auto & s : m_DegisimListesi) liste.push_back(s.second);
++	return liste;
++}
++
++bool CGameServerDlg::GetDegisim(uint32 nNo, _DEGISIM & sonuc)
++{
++	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
++	auto itr = m_DegisimListesi.find(nNo);
++	if (itr == m_DegisimListesi.end()) return false;
++	sonuc = itr->second;
++	return true;
++}
++
+ bool CGameServerDlg::LoadMakeItemGroupRandomTable()
+ {
+ 	LOAD_TABLE(CMakeItemGroupRandomSet, g_DBAgent.m_GameDB, &m_MakeItemGroupRandomArray, false, false);
+--- GameServer/User.h.orig
++++ GameServer/User.h
+@@ -1743,6 +1743,8 @@
+ 	void InventoryClear(CUser * ClearUser);
+ 
+ 	void ItemTrade(Packet & pkt);
++	void KeDegisim(Packet & pkt);
++	uint8 KeDegisimUygula(uint16 sNpcID, const _DEGISIM & gorulen);
+ 	void ItemTradeRepurchase(Packet & pkt);
+ 	void BundleOpenReq(Packet & pkt);
+ 	void AutoLooter(_LOOT_BUNDLE* pBundle);
+--- GameServer/User.cpp.orig
++++ GameServer/User.cpp
+@@ -1214,6 +1214,9 @@
+ 		case WIZ_NPC_EVENT:
+ 			NpcEvent(pkt);
+ 			break;
++		case WIZ_KE_DEGISIM: // KnightEmpire: "Traveller" esya degisimi
++			if (!isCindIn) KeDegisim(pkt);
++			break;
+ 		case WIZ_ITEM_TRADE:
+ 			if (!isCindIn) ItemTrade(pkt);
+ 			break;
+--- GameServer/ItemHandler.cpp.orig
++++ GameServer/ItemHandler.cpp
+@@ -162,6 +162,119 @@
+ #pragma endregion
+ 
+ #pragma region CUser::RobItem(uint32 nItemID, uint16 sCount /*= 1*/)
++// KnightEmpire degisim: istek u8 1 (liste) ya da u8 2, u16 npc, u32 no, u32 istenen, u16 adet, u32 verilen, u16 adet (oyuncunun gordugu satir).
++void CUser::KeDegisim(Packet & pkt)
++{
++	uint8 alt = pkt.read<uint8>();
++	Packet result(WIZ_KE_DEGISIM, alt);
++	if (alt == 1) {
++		std::vector<_DEGISIM> liste = g_pMain->GetDegisimListesi();
++		result << uint16(liste.size());
++		for (auto & d : liste)
++			result << d.nNo << d.iIstenen << d.sIstenenAdet << d.iVerilen << d.sVerilenAdet;
++		Send(&result);
++		return;
++	}
++	if (alt != 2)
++		return;
++	uint16 sNpcID = pkt.read<uint16>();
++	_DEGISIM gorulen = {};
++	gorulen.nNo = pkt.read<uint32>();
++	gorulen.iIstenen = pkt.read<uint32>();
++	gorulen.sIstenenAdet = pkt.read<uint16>();
++	gorulen.iVerilen = pkt.read<uint32>();
++	gorulen.sVerilenAdet = pkt.read<uint16>();
++	uint8 sonuc = KeDegisimUygula(sNpcID, gorulen);
++	result << sonuc << gorulen.nNo;
++	Send(&result);
++}
++
++// Once her sey denetlenir ve yuvalar secilir, sonra tek seferde uygulanir (yarida kalacak yol yok). Yalniz canta; takili esya sayilmaz.
++uint8 CUser::KeDegisimUygula(uint16 sNpcID, const _DEGISIM & gorulen)
++{
++	if (isDead() || isTrading() || isMining() || isFishing() || isMerchanting()
++		|| isSellingMerchantingPreparing() || isBuyingMerchantingPreparing())
++		return DEGISIM_OLMAZ;
++	CNpc * pNpc = g_pMain->GetNpcPtr(sNpcID, GetZoneID());
++	if (pNpc == nullptr || pNpc->isDead() || pNpc->GetProtoID() != KE_GEZGIN_SSID || !isInRange(pNpc, MAX_NPC_RANGE))
++		return DEGISIM_OLMAZ;
++	_DEGISIM d;
++	if (!g_pMain->GetDegisim(gorulen.nNo, d) || d.iIstenen != gorulen.iIstenen || d.sIstenenAdet != gorulen.sIstenenAdet
++		|| d.iVerilen != gorulen.iVerilen || d.sVerilenAdet != gorulen.sVerilenAdet)
++		return DEGISIM_DEGISTI;
++	_ITEM_TABLE istenen = g_pMain->GetItemPtr(d.iIstenen), verilen = g_pMain->GetItemPtr(d.iVerilen);
++	if (istenen.isnull() || verilen.isnull())
++		return DEGISIM_OLMAZ;
++	const bool istenenYigilir = istenen.m_bCountable && istenen.m_bKind != 255;
++	const bool verilenYigilir = verilen.m_bCountable && verilen.m_bKind != 255;
++	auto ozel = [](_ITEM_DATA * p) { return p->isSealed() || p->isRented() || p->isBound() || p->isDuplicate() || p->isExpirationTime(); };
++
++	std::vector<std::pair<uint8, uint16>> alinacak; // yuva, adet
++	uint32 kalan = d.sIstenenAdet;
++	for (uint8 i = SLOT_MAX; i < SLOT_MAX + HAVE_MAX && kalan > 0; i++) {
++		_ITEM_DATA * p = GetItem(i);
++		if (p == nullptr || p->nNum != d.iIstenen || ozel(p)
++			|| (istenen.m_bKind == 255 && p->sDuration < istenen.m_sDuration)) // kullanilmis "kagit" kabul edilmez
++			continue;
++		uint16 a = !istenenYigilir ? 1 : uint16(kalan < p->sCount ? kalan : p->sCount);
++		if (a == 0)
++			continue;
++		alinacak.push_back(std::make_pair(i, a));
++		kalan -= a;
++	}
++	if (kalan > 0)
++		return DEGISIM_ESYA_YOK;
++
++	// Verilene yer: yigin varsa o; yoksa bos yuvalar (alinanlarin bosaltacaklari da sayilir).
++	std::vector<uint8> hedef;
++	const size_t gereken = verilenYigilir ? 1 : d.sVerilenAdet;
++	for (uint8 i = SLOT_MAX; verilenYigilir && i < SLOT_MAX + HAVE_MAX && hedef.empty(); i++) {
++		_ITEM_DATA * p = GetItem(i);
++		if (p != nullptr && p->nNum == d.iVerilen && !ozel(p) && p->sCount + d.sVerilenAdet <= ITEMCOUNT_MAX)
++			hedef.push_back(i);
++	}
++	for (uint8 i = SLOT_MAX; i < SLOT_MAX + HAVE_MAX && hedef.size() < gereken; i++) {
++		_ITEM_DATA * p = GetItem(i);
++		if (p == nullptr)
++			continue;
++		bool bosalacak = false;
++		for (auto & a : alinacak)
++			if (a.first == i)
++				bosalacak = !istenenYigilir || a.second >= p->sCount;
++		if (p->nNum == 0 || bosalacak)
++			hedef.push_back(i);
++	}
++	if (hedef.size() < gereken)
++		return DEGISIM_YER_YOK;
++	int64 agirlik = int64(m_sItemWeight) - int64(istenen.m_sWeight) * d.sIstenenAdet + int64(verilen.m_sWeight) * d.sVerilenAdet;
++	if (agirlik > int64(m_sMaxWeight))
++		return DEGISIM_YER_YOK;
++
++	for (auto & a : alinacak) {
++		_ITEM_DATA * p = GetItem(a.first);
++		if (!istenenYigilir || p->sCount <= a.second)
++			memset(p, 0, sizeof(_ITEM_DATA));
++		else
++			p->sCount -= a.second;
++		SendStackChange(d.iIstenen, p->sCount, p->sDuration, a.first - SLOT_MAX, false, p->nExpirationTime);
++		RobItemInsertLog(d.iIstenen, a.second, a.first, this);
++	}
++	for (uint8 i : hedef) {
++		_ITEM_DATA * p = GetItem(i);
++		if (p->nNum == 0) {
++			memset(p, 0, sizeof(_ITEM_DATA));
++			p->nSerialNum = g_pMain->GenerateItemSerial();
++		}
++		uint16 adet = verilenYigilir ? d.sVerilenAdet : 1;
++		p->nNum = d.iVerilen;
++		p->sCount = verilenYigilir ? p->sCount + adet : 1;
++		p->sDuration = verilen.m_sDuration;
++		SendStackChange(d.iVerilen, p->sCount, p->sDuration, i - SLOT_MAX, true, 0);
++		GiveItemInsertLog("KeDegisim", d.iVerilen, adet, this);
++	}
++	return DEGISIM_TAMAM;
++}
++
+ bool CUser::RobItem(uint32 nItemID, uint16 sCount /*= 1*/, bool sendpacket /*=false*/)
+ {
+ 	// Allow unused exchanges.
