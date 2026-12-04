@@ -336,7 +336,7 @@ Kaynak: `GameServer/MagicInstance.cpp`; kod `kopru/protokol/beceri.ts` `yenidenA
 Sunucu → client: avda `u8 9, u8 2, u16 görev, u8 grup (1–4), u16 sayı`; girişte ve görev durumu değişince `u8 9, u8 1, u16 görev, 4 × u16 sayı`. Kod `kopru/protokol/gorev.ts`, client `arayuz.gorevSayaci(görev, sayı, grup)`. Birim testli; gerçek sunucuda denenmedi.
 
 ## Parti arama panosu (`WIZ_PARTY_BBS` 0x4F)
-Kaynak: `GameServer/PartyHandler.cpp` (`PartyBBS`, `SendPartyBBSNeeded`); kod `kopru/protokol/partiPanosu.ts`, client `arayuz/partiPanosu.ts`. Birim testli; gerçek sunucuda henüz denenmedi.
+Kaynak: `GameServer/PartyHandler.cpp` (`PartyBBS`, `SendPartyBBSNeeded`); kod `kopru/protokol/partiPanosu.ts`, client `arayuz/partiPanosu.ts`. Birim testli; gerçek sunucuda doğrulandı (2026-12-04: kaydol, davet, üye ara, süzgeçler, sil).
 
 İstek: `u8 0 (parti arama; 2 = Dungeon Defence), u8 alt`.
 
