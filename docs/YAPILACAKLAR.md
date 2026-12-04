@@ -40,7 +40,7 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] Luferson → Moradon dönüş kapısı çalışıyor (bold, 2026-11-28): kapı (447,1617) listesinde Moradon var, GM ve normal Karus karakterle geçiş denendi. Kapı seviye 20 ister (sunucu kuralı).
 - [x] Oyun içi kabul testi (bold, varuna): giriş, devnotes 26/27, Ardream, Luferson kapısı, flash ipuçları geçti. Rapor: [raporlar/2026-11-28-bold-kabul-testi.md](raporlar/2026-11-28-bold-kabul-testi.md).
 - [ ] **Mağaza fiyat ipucu yanlış:** Small Shield ipucu "Small Shield(+1) … Purchasing Price: 415" diyor, sunucu 747 coin alıyor. Mağaza mor +1 çeşidini (170110001, BuyPrice 830, %10 indirim) satıyor; ipucu beyaz kaydın yarı fiyatını gösteriyor. (bugger fiyat mantığı + ross ipucu)
-- [ ] Flash ipucunda ne işe yaradığı yazmıyor, yalnız "Relog will not erase it." (veri sınırı).
+- [x] Flash ipucunda ne işe yaradığı yazmıyor, yalnız "Relog will not erase it." (veri sınırı). (2026-12-04 yapıldı)
 - [ ] Not: varuna testte seviye 15'e çıktı (GM tek vuruşu exp verdi); zararsız.
 
 ## 🧪 İksirler (2026-11-28, bugger; müdür doğruladı)
@@ -727,7 +727,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 
 ## Kullanıcı listesi kalanları (müdür, 2026-11-30)
 - [x] 21 Amon flash yazı rengi: 2026-11-23'ten beri düzgün (`esyaAciklama.ts` `aciklamaIsle`); ross doğruladı.
-- [ ] **Flash açıklamalarına etki metni** (kullanıcı onayı, 2026-11-30): DC/EXP/War Flash (399127000/128000/129000) ipucunda yalnız "Relog will not erase it." yazıyor; ne işe yaradığı da yazmalı. **Açıklamalar Türkçe** (kullanıcı kararı): ör. "Kazanılan deneyimi artırır." Tablodaki Türkçe "Relogta silinmez." satırı şu an `esyaAciklama.ts:24` kuralıyla siliniyor; flash'larda Türkçe satır gösterilmeli, İngilizcesi gizlenmeli. Etki değerleri sunucudan (ITEM/MAGIC tabloları) doğrulanıp yazılmalı. Sorumlu: fast (veri) + ross (gösterim).
+- [x] **Flash açıklamalarına etki metni** (kullanıcı onayı, 2026-11-30): DC/EXP/War Flash (399127000/128000/129000) ipucunda yalnız "Relog will not erase it." yazıyor; ne işe yaradığı da yazmalı. **Açıklamalar Türkçe** (kullanıcı kararı): ör. "Kazanılan deneyimi artırır." Tablodaki Türkçe "Relogta silinmez." satırı şu an `esyaAciklama.ts:24` kuralıyla siliniyor; flash'larda Türkçe satır gösterilmeli, İngilizcesi gizlenmeli. Etki değerleri sunucudan (ITEM/MAGIC tabloları) doğrulanıp yazılmalı. Sorumlu: fast (veri) + ross (gösterim). **Yapıldı (2026-12-04, ross):** etki, 3 saat süre, premium şartı ipucunda; DC Flash sunucuda yazılandan zayıf (her 2 kullanımda %1, en çok %5; oyun bildirimi "Item Drop +%10" diyor).
 - [ ] Kurian/Portu karakter desteği gelirse `main.ts` `giyilemezNedeni` içindeki sınıf 13-15 eşya yasağı (bugger, 2026-11-30) oyuncunun taban sınıfı 13-15 ise geçmeli (bold notu).
 - [ ] Eski İngilizce sistem mesajları ("You cannot equip…", "You unequipped…", "Your inventory is full.") yeni dil kuralına göre Türkçeye çevrilsin mi: kullanıcı kararı.
 - [ ] Düzenleyici: aynı anda iki taze sekme NPC/canavar kaydederse son yazan kazanır (bold, 2026-12-02). Her kayıtta artan bir sürüm sayacıyla kapatılabilir (bugger). Şimdilik kural: tek sekme.

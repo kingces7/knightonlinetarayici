@@ -21,7 +21,8 @@ const TURKCE_KURALLARI: [RegExp, string][] = [
   [/\s*Master Acmaz, Aciksada Kapatmaz\./, ''],
   [/\s*MASTER ACIKSA KAPATIR/, ''],
   [/10x Moradon'da bulunan (?:Hepa|hepa pupil)(?:'dan|den)\s+kirdirabilirsiniz\.\s*/, ''],
-  [/<(?:font|b)[^>]*>\s*Relogta silinmez\.\s*/, ''],
+  // Flash eşyaları (cümle yalnız onlarda geçer): Türkçe "Relogta silinmez." kalır, İngilizce tekrarı gizlenir
+  [/(?:<[^>]*>)*\s*Relog will not erase it\.?/, ''],
   // Power Up Store / pet eşyaları
   [/Power Up Store'de satilmaktadir\./g, 'Sold at the Power Up Store.'],
   [/Maradon > ([\d.]+) > \[VIP Manager\] Julianeden kirabilirsiniz\./, 'Rent it from [VIP Manager] Juliane (Moradon $1).'],
@@ -35,6 +36,18 @@ const TURKCE_KURALLARI: [RegExp, string][] = [
   [/Pet slotuna takarak kullanilir\.+/, 'Equip it in the pet slot to use it.'],
   [/\s*MSoft\b/g, ''],
 ];
+
+/**
+ * Flash eşyalarının etkisi tabloda yazmıyor. Değerler sunucudan doğrulandı: ITEM.Effect1 → MAGIC_TYPE4 (BuffType 48; SpecialAmount 1 DC, 2 EXP, 3 War),
+ * SERVER_SETTINGS.flashtime = 180 dk; GameServer ExpFlash/DcFlash/WarFlash (premium şartı, en çok 10 kullanım), Npc.cpp GiveNpcHaveItem
+ * (DC: düşme şansı × (1 + (kullanım / 2)%)), UserLoyaltySystem.cpp (War: PK National Point). Sunucu değişirse burası da güncellenmeli.
+ */
+export const FLASH_ETKISI: Record<number, { etki: string; sart: string }> = {
+  399127000: { etki: 'Kazanılan deneyimi her kullanımda %10 artırır (en çok %100).', sart: 'EXP Premium veya Platinum Premium gerekir.' },
+  399128000: { etki: 'Canavarlardan eşya düşme şansını her 2 kullanımda %1 artırır (en çok %5).', sart: 'DISC Premium veya Platinum Premium gerekir.' },
+  399129000: { etki: 'Düşman oyuncu öldürünce kazanılan National Point her kullanımda 1 artar (en çok +10).', sart: 'War Premium veya Platinum Premium gerekir.' },
+};
+export const FLASH_ORTAK = '3 saat sürer. Başka bir Flash kullanılırsa öncekinin etkisi biter.';
 
 /** Açıklamadaki Türkçe kısımları temizler (işaretler korunur). */
 export function aciklamaIngilizce(ham: string): string {
