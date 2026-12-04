@@ -36,7 +36,7 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 | `web/harita/<ad>/gokyuzu.json` | küçük | `npm run gokyuzu` | `KnightEmpire` gökyüzü dosyaları | hayır |
 | `web/harita/<ad>/canavar.json`, `npc.json` | küçük | `sunucu/canavar-disa-aktar.ps1 -Harita <ad> -Bolge <no>`, `sunucu/npc-disa-aktar.ps1` (`npc-tum-disa-aktar.ps1`) | DB `K_NPCPOS1098`, `K_MONSTER`, `K_NPC` | **evet** |
 | `web/harita/bolgeler.json`, `bolgeler-eksik.json` | küçük | `node harita/bolge-tara.ts` | Zones.csv + bolge-sunucu.json | hayır |
-| `web/karakter/` (113 dosya `.glb` + `karakterler.json`) | 178 MB | `npm run karakter -- <no…>`, `npm run irk` | `Chr`/`Object` paketi, `NPC_Looks`, `MON`, `UPC_DefaultLooks.tbl` | hayır |
+| `web/karakter/` (113 dosya `.glb` + `karakterler.json`) | 178 MB | `npm run karakter -- <no…>`, `npm run irk` | `Chr`/`Object` paketi, `NPC_Looks`, `MON`, `UPC_DefaultLooks.tbl`; `irk` ve `model/giris.ts` yüz/saçı resmî USKO 1298 client'tan alır (`model/yuzSac.ts`) | hayır |
 | `web/giyim/`, `web/giris/` (taht salonu irk modelleri), `web/pelerin/`, `web/silah/` | 61 / 19 / 0,4 / 92 MB | `npm run giyim`, `node model/giris.ts`, `npm run pelerin`, `npm run silahlar` | `Item`/`Object` paketi, `Item_Org_us.tbl` | hayır |
 | `web/giris/intro/` (giriş sahnesi: ay, baltalı canavar, 2 müzik) | 9 MB | `node model/intro.ts` | **resmî USKO 1298 client** (`../Knight All in one/Original USKO Client v1298/Client v1298`, başka yerdeyse `KE_USKO_DIZINI`) `Intro/` + `KnightEmpire/Snd` | hayır |
 | `web/esya/` (ikonlar, `esyalar.json`, `tum.json`, `ek.json`, `itembox.glb`) | 18 MB | `npm run esyalar`, `tum-esyalar`, `esya-ek`, `itembox` | `Item_Org_us.tbl`, `Item` paketi dokuları; `tum-esyalar` sunucuya özel eşyaları DB'den alır | `tum-esyalar` **evet** |
@@ -50,11 +50,11 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 | `onizleme/` (kuşbakışı PNG) | 33 MB | `npm run harita -- <ad> --onizleme` | | hayır |
 
 **Sıfırdan yeniden üretme sırası** (komut başlıklarından ve bağımlılıklardan çıkarıldı; **uçtan uca koşturulmadı**, 2 GB üretim canlı veriyi bozacağı için denenmedi; süre ölçülmedi):
-1. Önkoşullar: `../kurulum.md` (Node, SQL + `LILITH_MYKO`/`LILITH_LOG` + 3 ODBC, sqlcmd, Edge) + `KnightEmpire/` + `Myko_Source.rar`'ın `oyun-dosyalari/kaynak/` altına açılmış hali (`.smd` için) + giriş sahnesi için resmî USKO 1298 client (`KE_USKO_DIZINI`). `client`, `kopru`, `araclar` içinde `npm install`.
+1. Önkoşullar: `../kurulum.md` (Node, SQL + `LILITH_MYKO`/`LILITH_LOG` + 3 ODBC, sqlcmd, Edge) + `KnightEmpire/` + `Myko_Source.rar`'ın `oyun-dosyalari/kaynak/` altına açılmış hali (`.smd` için) + resmî USKO 1298 client (`KE_USKO_DIZINI`: giriş sahnesi, ırk yüz/saçı, `arayuz`). `client`, `kopru`, `araclar` içinde `npm install`.
 2. `npm run tbl-coz` (CSV tablolar; diyalog, harita-klasoru, bolge-tara, eslesme-tara bunları okur).
 3. SQL dışa aktarımlar: `yerlesim-disa-aktar.ps1`, `bolge-disa-aktar.ps1` → `node harita/bolge-tara.ts`.
 4. Her harita için `npm run harita -- <ad>` (ad listesi: `donusturulmus/web/harita/` klasörleri ya da `Zones.csv`); sonra `npm run gokyuzu`; sonra her harita için `canavar-disa-aktar.ps1` + `npc-disa-aktar.ps1`.
-5. Modeller: `karakter -- <no…>` (ör. `11610 100 200 300 500 700 800`), `irk`, `giyim`, `node model/giris.ts`, `node model/intro.ts` (USKO 1298 client gerekir), `pelerin`, `silahlar`.
+5. Modeller: `karakter -- <no…>` (ör. `11610 100 200 300 500 700 800`), `irk`, `giyim`, `node model/giris.ts`, `node model/intro.ts` (`irk`, `giris.ts`, `intro.ts` için USKO 1298 client gerekir), `pelerin`, `silahlar`.
 6. Veri: `esyalar`, `tum-esyalar` (**magaza'dan önce**), `esya-ek`, `itembox`, `magaza-disa-aktar.ps1` → `magaza`, `ganimet`, `beceriler`, `efekt`, `iksirler`, `kamera`, `oyuncu-disa-aktar.ps1`, `diyalog`, `ses`, `yazitipi`.
 7. `arayuz`, `node arayuz/giris-orijinal.ts`, `giris-orijinal-uif.ts`.
 8. `harita-botlar`; botlar için `node botlar/hesap-uret.ts` (+ `karakter-olustur.ts`, sunucu açıkken).

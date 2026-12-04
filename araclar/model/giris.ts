@@ -1,12 +1,12 @@
 // Karakter seçim sahnesi (taht salonu) karakterleri: oyunun kendi seçim iskeleti + seçim animasyonları (ChrSelect/*.n3joint, *.n3anim: pre_select = tahtta oturma döngüsü, selected = kalkış)
-// + ırkın çıplak parçaları (UPC_DefaultLooks.tbl). Eşleme GameProcCharacterSelect.cpp AddChr()'dan.
+// + ırkın çıplak parçaları (UPC_DefaultLooks.tbl; yüz ve saç: yuzSac.ts, resmî 1298 client gerekir). Eşleme GameProcCharacterSelect.cpp AddChr()'dan.
 //   node model/giris.ts   (araclar/ klasöründen)  -> donusturulmus/web/giris/irk<ırk>_<w|r|m|p>.glb (klipler: sec_bekle, sec_kalk)
 import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI } from '../ortak/yollar.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
-import { tbldenOku } from '../tbl/tablo.ts';
 import { karakterGlb } from './karakterGlb.ts';
+import { irkGorunumu } from './yuzSac.ts';
 
 /**
  * (ırk, sınıf grubu) → [ChrSelect iskeleti, ChrSelect animasyonu] (kaynak: GameProcCharacterSelect.cpp AddChr).
@@ -30,22 +30,21 @@ const YUVALAR: (string | null)[] = ['govde', 'bacak', null, 'el', 'ayak', 'bas']
 
 function main(): number {
   const od = new OyunDosyalari();
-  const satirlar = tbldenOku(od.oku('Data/UPC_DefaultLooks.tbl'), 'windows-1252').satirlar;
+  const gorunum = irkGorunumu(od);
   const hedef = path.join(CIKTI_DIZINI, 'web', 'giris'); fs.mkdirSync(hedef, { recursive: true });
   for (const irkStr of Object.keys(SECIM_DOSYALARI)) {
     const irk = Number(irkStr);
-    const s = satirlar.find((x) => Number(x[0]) === irk); if (!s) { console.log(`! ırk ${irk} tabloda yok`); continue; }
-    const parcalar = [4, 5, 6, 7, 8, 9].map((i) => { const p = String(s[i]); if (od.var(p) || !p) return p; return p.replace(/_(face|hair).n3cpart$/i, (_, k: string) => `_${k}${k.toLowerCase() === 'face' ? '01' : '00'}.n3cpart`); });
+    const parcalar = gorunum.parcalar(irk); if (!parcalar) { console.log(`! ırk ${irk} tabloda yok`); continue; }
     const etiketler = YUVALAR.map((y) => (y ? `${y}_ciplak` : null));
     for (const g of GRUPLAR) {
       const [joint, anim] = SECIM_DOSYALARI[irk][varyant(irk, g)];
       if (!od.var(joint) || !od.var(anim)) { console.log(`! ırk ${irk}/${g}: ${joint} / ${anim} yok`); continue; }
-      const { glb, rapor } = karakterGlb(od, { ad: `secim${irk}${g}`, iskelet: joint, animasyon: anim, parcalar, etiketler });
+      const { glb, rapor } = karakterGlb(gorunum.dosyalar, { ad: `secim${irk}${g}`, iskelet: joint, animasyon: anim, parcalar, etiketler });
       fs.writeFileSync(path.join(hedef, `irk${irk}_${g}.glb`), glb);
       if (g === 'w') console.log(`irk${irk}: ${rapor.kemik} kemik, klipler ${rapor.animasyonlar.join(',')}, ${(rapor.boyut / 1024).toFixed(0)} KB (+ sınıf grupları ${Object.keys(SECIM_DOSYALARI[irk]).join('')})`);
     }
   }
-  od.kapat();
+  gorunum.kapat(); od.kapat();
   return 0;
 }
 try { process.exit(main()); } catch (e) { console.log('HATA: ' + (e as Error).stack); process.exit(1); }
