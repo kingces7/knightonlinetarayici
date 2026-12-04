@@ -47,3 +47,8 @@ Erişim, sunucu verisinden çıkarıldı: kapı nesneleri (K_OBJECTPOS1098 tür 
   - 3212 nesne, 457 model, 10 NPC, 746 canavar; 4 canavar modeli eklendi (506, 1410, 1606, 9742). Kapılar 71 ↔ 1/2/21 tamam.
   - Yürüme 59/60 (kalan nokta kapının kendisi, 2 m yakınına varılıyor); sunucu duvar yüzlerinin %95ünün 20 m yakınında nesne var.
   - Sınır: düzenleyicide Ronark binalarının çarpışması uygulanamaz (Myko .opd yok). PvP bölgesi, sv 35+, NP > 0.
+
+## Ek 2: Delos "kuşatma nesneleri" (fast) — yukarıdaki açıklama YANLIŞTI
+- Kale kapıları çiziliyordu (haritanın sabit nesneleri: obj_war_castlgate/midcastlgate/sandgate); açılıp kapanmaları kuşatma sistemine bağlı.
+- Eksik olan 12 satıcı/görevli NPCydi (sid 501-528): npc dışa aktarımı yalnız 10000-29999 numaralarını alıyordu. Artık sunucu kuralı (ActType >= 100). Eklenenler: Moradon +3, Delos +12, zindan +29 (ışınlanma kapıları dahil), Ronark +48 (nöbet kuleleri, anıtlar). 8 model dönüştürüldü.
+- Aynı kural duzenleme-uygula.ts (501 hem canavar hem NPC: yanlış satır kopyalanabilirdi) ve tarama/dosyaKontrol.ts içinde. Veritabanı değişmedi.

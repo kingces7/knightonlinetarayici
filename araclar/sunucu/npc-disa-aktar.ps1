@@ -2,7 +2,8 @@
 # Kullanim (araclar klasorunde):
 #   powershell -File sunucu\npc-disa-aktar.ps1 -Bolge 21 -Harita 14th_oldmoradon
 # Cikti: ..\donusturulmus\web\harita\<harita>\npc.json
-# Not: "Dost NPC" = sSid 10000..29999 (esnaf, rahip, sanctuary, banka...). Canavarlar sonra eklenecek.
+# NPC = sunucunun kurali: ActType >= 100 olan kayit (NpcThread.cpp), kimligi K_NPC'dedir. Numara araligi yoktur (Delos saticilari 501-528).
+# Ad: 10000-29999 disindakilerde K_NPC adi (konum tablosundaki ad eskimis olabilir: 7001 "Orc Bandit" aslinda "Teleport Gate").
 param(
   [int]$Bolge = 21,
   [string]$Harita = '14th_oldmoradon',
@@ -18,10 +19,10 @@ $c = New-Object System.Data.SqlClient.SqlConnection $cs
 $c.Open()
 $q = $c.CreateCommand()
 $q.CommandText = @"
-SELECT p.NpcID, p.strName, p.LeftX, p.TopZ, p.NumNPC, p.iRange, p.byDirection, p.ActType,
+SELECT p.NpcID, CASE WHEN p.NpcID >= 10000 AND p.NpcID < 30000 THEN p.strName ELSE n.strName END AS strName, p.LeftX, p.TopZ, p.NumNPC, p.iRange, p.byDirection, p.ActType,
        n.sPid, n.sSize, n.byType, n.byGroup, n.sLevel, n.iSellingGroup
 FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid = p.NpcID
-WHERE p.ZoneID = @z AND p.NpcID >= 10000 AND p.NpcID < 30000
+WHERE p.ZoneID = @z AND p.ActType >= 100
 ORDER BY p.NpcID, p.LeftX
 "@
 [void]$q.Parameters.AddWithValue('@z', $Bolge)

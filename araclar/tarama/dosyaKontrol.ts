@@ -166,7 +166,7 @@ function yerlesimDosyalari(t: Toplayici, diskteki: string[], kullanilan: string[
     const bolge = HARITALAR[h].bolge;
     const b = bolge === undefined ? undefined : bolgeler.get(bolge);
     const kenar = b?.kenar ?? null;
-    const beklenen = bolge === undefined ? [] : sqlSorgu(`SELECT SUM(CASE WHEN NpcID BETWEEN 10000 AND 29999 THEN 1 ELSE 0 END), SUM(CASE WHEN NpcID < 10000 THEN 1 ELSE 0 END) FROM K_NPCPOS1098 WHERE ZoneID = ${bolge}`)[0] ?? [];
+    const beklenen = bolge === undefined ? [] : sqlSorgu(`SELECT SUM(CASE WHEN ActType >= 100 THEN 1 ELSE 0 END), SUM(CASE WHEN ActType < 100 THEN 1 ELSE 0 END) FROM K_NPCPOS1098 WHERE ZoneID = ${bolge}`)[0] ?? [];
     for (const [dosya, anahtar, sayiBekle] of [['npc.json', 'npc', Number(beklenen[0] || 0)], ['canavar.json', 'yerlesim', Number(beklenen[1] || 0)]] as const) {
       const yol = path.join(WEB_HARITA, h, dosya);
       if (!fs.existsSync(yol)) { if (sayiBekle > 0 && !(dosya === 'canavar.json' && HARITALAR[h].canavar === false)) eksikDosya.push(`${h}/${dosya}: veritabanında bölge ${bolge} için ${sayiBekle} kayıt var`); continue; }
@@ -205,7 +205,7 @@ function kullanilmayanHaritalar(t: Toplayici, diskteki: string[], kullanilan: st
     if (!smd) { notlar.push(`${h}: sunucu eşi (.smd) yok → sunucuda bu haritayı kullanan bölge yok, oyunda kullanılamaz`); continue; }
     const zonlar = [...bolgeler.values()].filter((b) => b.smd.toLowerCase() === smd.toLowerCase());
     const ayrinti = zonlar.map((z) => {
-      const [dost, mob] = sqlSorgu(`SELECT SUM(CASE WHEN NpcID BETWEEN 10000 AND 29999 THEN 1 ELSE 0 END), SUM(CASE WHEN NpcID < 10000 THEN 1 ELSE 0 END) FROM K_NPCPOS1098 WHERE ZoneID = ${z.no}`)[0] ?? [];
+      const [dost, mob] = sqlSorgu(`SELECT SUM(CASE WHEN ActType >= 100 THEN 1 ELSE 0 END), SUM(CASE WHEN ActType < 100 THEN 1 ELSE 0 END) FROM K_NPCPOS1098 WHERE ZoneID = ${z.no}`)[0] ?? [];
       return `bölge ${z.no} ${z.ad} (${Number(dost || 0)} dost NPC, ${Number(mob || 0)} mob)`;
     });
     notlar.push(`${h}: sunucu eşi ${smd}; ${zonlar.length ? `kullanan bölgeler: ${ayrinti.join('; ')}` : 'hiçbir bölge kullanmıyor'}; haritalar.ts'te tanımlı değil`);

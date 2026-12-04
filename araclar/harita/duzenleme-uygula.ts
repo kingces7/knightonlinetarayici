@@ -165,18 +165,17 @@ if (npcler.length && !tabanEsit(duzenleme!.npcTaban, npcTabani(npcDosyasi as unk
 if (canavarlar.length && !tabanEsit(duzenleme!.canavarTaban, canavarTabani(canavarDosyasi as unknown as Record<string, unknown>[]))) dur('Veri değişti: dosyadaki canavarTaban, haritanın şimdiki canavar.json verisiyle uyuşmuyor ya da yok. Düzenleyiciyi yenileyip düzenlemeyi yeniden yapın.');
 
 // ---------------------------------------------------------------- SQL parçaları (bütün değerler tam sayı)
-const NPC_ARALIK = 'NpcID BETWEEN 10000 AND 29999'; // haritanın npc.json dışa aktarımının aralığı: bunun dışına eklenen NPC editörde görünmezdi
-const npcEsles = (sid: number, e: { x: number; z: number; yon: number }) => `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND byDirection=${tam(e.yon, 'yon')}`;
+const NPC_SATIRI = 'ActType >= 100'; // NPC kaydı (npc.json dışa aktarımıyla aynı kural); aynı numaralı canavar satırıyla (ör. 501) karışmasın
+const npcEsles = (sid: number, e: { x: number; z: number; yon: number }) => `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND ${NPC_SATIRI} AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND byDirection=${tam(e.yon, 'yon')}`;
 const canEsles = (sid: number, e: { x: number; z: number; alan: number; adet: number; dogus: number }) =>
   `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND ActType<100 AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND iRange=${tam(e.alan, 'alan')} AND NumNPC=${tam(e.adet, 'adet')} AND RegTime=${tam(e.dogus, 'dogus')}`;
 /** Yeni satırın kopyalanacağı şablon: aynı sid'in satırı (önce bu bölgedekini), yoksa bu bölgede aynı byActType'lı bir satır. */
-const sablonNpc = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.${NPC_ARALIK} AND n.byActType=(SELECT byActType FROM K_NPC WHERE sSid=${sid}) ORDER BY p.ID))`;
+const sablonNpc = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} AND p.${NPC_SATIRI} ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.${NPC_SATIRI} AND n.byActType=(SELECT byActType FROM K_NPC WHERE sSid=${sid}) ORDER BY p.ID))`;
 const sablonCan = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} AND p.ActType<100 ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_MONSTER m ON m.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.ActType<100 AND m.byActType=(SELECT byActType FROM K_MONSTER WHERE sSid=${sid}) ORDER BY p.ID))`;
 
 interface Is { no: number; tur: 'npc' | 'canavar'; ozet: string; sorgu: string; beklenen: 'tek-satir' | 'sablon' }
 const isler: Is[] = [];
 npcler.forEach((n: NpcDuzenlemesi) => {
-  if (!(n.sid >= 10000 && n.sid <= 29999)) dur(`NPC sid ${n.sid}: 10000-29999 aralığında olmalı (dışa aktarım bu aralığı okur)`);
   const e = n.eski;
   const ozet = n.islem === 'ekle' ? `NPC ekle sid ${n.sid} (${n.x},${n.z}) yön ${n.yon}` : n.islem === 'tasi' ? `NPC taşı sid ${n.sid} (${e!.x},${e!.z},${e!.yon}) → (${n.x},${n.z},${n.yon})` : `NPC sil sid ${n.sid} (${e!.x},${e!.z})`;
   isler.push({ no: isler.length + 1, tur: 'npc', ozet, beklenen: n.islem === 'ekle' ? 'sablon' : 'tek-satir', sorgu: n.islem === 'ekle' ? sablonNpc(n.sid) : `(SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ${npcEsles(n.sid, e!)})` });
