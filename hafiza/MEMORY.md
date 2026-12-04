@@ -5,3 +5,4 @@
 - [Oyun içi Türkçe](feedback_oyun_ici_turkce.md) — bizim eklediğimiz yeni oyun metinleri Türkçe; orijinal adlar çevrilmez
 - [Moradon adları](project_moradon_adlari.md) — "1098 Moradon" = 14th_oldmoradon (bölge 21); "yeni Moradon" = moradon haritası
 - [King sistemi](feedback_king_sistemi.md) — King'e dokunma, YAPILACAKLAR'a yazma; kullanıcı sonra konuşacak
+- [Kullanıcı hesapları](project_kullanici_hesaplari.md) — admin ve admin2 gerçek hesaplar; karakterlerine dokunma, şifreler yerel git dışı dosyada
