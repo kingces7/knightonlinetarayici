@@ -350,3 +350,11 @@ Kaynak: `GameServer/PartyHandler.cpp` (`PartyBBS`, `SendPartyBBSNeeded`); kod `k
 - Cevap (her işlemden sonra): `u8 0, u8 0x0B, u8 1, u16 sayfa, u16 adet, kayıtlar, [dolgu], u16 sayfa, i32 toplam sayfa`. Kayıt: `u8 ulus, u8 0, yazı ad, u16 sınıf, u16 0, u16 seviye, u8 tür (3 lider, 2 tek), yazı(1) mesaj, u8 bölge, u8 üye sayısı`.
 - Sunucu kusurları: 22 eşleşmede adet 22 yazılır ama 21 kayıt gider; 22'den az kayıtta toplam sayfa 0; liste iki ulusu da içerir.
 - Ad üstü yazı: `WIZ_STATE_CHANGE` tür 2 (1 yok, 2 parti arıyor, 3 üye arıyor) ve kullanıcı kaydındaki aynı bayt. Orijinal gibi yalnız 2'de "Seeking Party : Level a ~ b" (±8; üst sınır 83).
+
+## Klan kurma (`WIZ_KNIGHTS_PROCESS` 0x3C alt 1)
+Kaynak: `GameServer/KnightsManager.cpp` CreateKnights, `CREATE_KNIGHTS` yordamı; kod `kopru/protokol/klan.ts`, client `main.ts` (pencere `arayuz.klanAdiSor`). Gerçek sunucuda doğrulandı (2026-12-04): kurma (500.000 Coin düşer), zaten klanda, ad kullanılıyor, dağıtma (alt 5).
+
+- Client → sunucu: `u8 1, ad`. Şart: seviye ≥ 30, 500.000 Coin, klansız, klan işlemine açık bölge.
+- Başarı (bölgedeki herkese): `u8 1, u8 1, u16 soket, u16 klan no, ad, u8 derece, u8 sıra, u32 kalan Coin`. Ret: `u8 1, u8 kod` (2 seviye, 3 ad geçersiz/kullanılıyor, 4 Coin, 5 zaten klanda, 6 olmadı, 8 sunucu grubu, 9 bölge). İletiler Texts_us 6500–6529.
+- Sunucu ad denetimini klan denetiminden önce yapar.
+- Klan penceresi (üye listesi, katılma, ayrılma) henüz yok.
