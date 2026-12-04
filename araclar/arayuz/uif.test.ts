@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { lilithOku, UI_TUR, type UiDugum } from './uif.ts';
+import { lilithOku, uifOku, UI_TUR, type UiDugum } from './uif.ts';
 import { lilithOtomatikCoz } from './lilith.ts';
 import { OYUN_DIZINI } from '../ortak/yollar.ts';
+import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 
 const dizin = path.join(OYUN_DIZINI, 'LilithACS');
 const atla = !fs.existsSync(dizin) && 'oyun klasörü yok';
@@ -49,4 +50,9 @@ test('uif: hedef çerçevesi (tür 17 = kademeli ilerleme çubuğu, ek alansız)
   assert.ok(bul(k, 'Text_Health'), 'can yazısı');
   const cubuk = bul(k, 'grpg_level_0');
   assert.equal(cubuk?.tur, UI_TUR.gradualProgress);
+});
+
+test('uif: orijinal USKO biçimi (ek = 1): giriş çubuğu co_login_us okunuyor', { skip: atla }, () => {
+  const k = uifOku(new OyunDosyalari().oku('ui/co_login_us.uif'));
+  for (const id of ['Edit_ID', 'Edit_PW', 'Btn_Login', 'Btn_Cancel', 'List_Server', 'Btn_Connect']) assert.ok(bul(k, id), id);
 });

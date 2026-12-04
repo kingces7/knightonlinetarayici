@@ -1,4 +1,4 @@
-// Giriş ve karakter seçim ekranı (Aşama 4): oyunun kendi pencereleri (`giris_orijinal` (resmî ka_login_intro_us), `re_characterselect`) tam ekran bir katmanda gösterilir.
+// Giriş ve karakter seçim ekranı (Aşama 4): oyunun kendi pencereleri (`co_login_us`: alttaki orijinal giriş çubuğu, `re_characterselect`) tam ekran bir katmanda gösterilir.
 // Akış: hesap/şifre → sunucuya bağlan → karakter seç → oyuna gir. Gerçek bağlantı `baglan` ile dışarıdan verilir (bu dosya yalnızca arayüzdür).
 import { UiPencere } from './orijinal';
 import { KarakterOlustur } from './karakterOlustur';
@@ -27,8 +27,6 @@ export interface GirisBaglami {
   kok: HTMLElement;
   /** Sunucuya bağlanır. Karakter listesi gelince `sec` çağrılır; seçilen karakterin adı döndürülür. Hata fırlatırsa iletisi ekranda gösterilir. */
   baglan: (hesap: string, sifre: string, sec: (karakterler: SecimKarakteri[], araclar: OlusturmaAraclari) => Promise<string>) => Promise<void>;
-  /** Bağlanmadan tek oyunculu oynamak için ekran kapatıldı. */
-  cevrimdisi: () => void;
 }
 
 /** Sınıf numarası → görünen ad (GameDef.h e_Class: 1xx Karus, 2xx El Morad). */
@@ -67,7 +65,6 @@ export class GirisEkrani {
   private mesgul = false;
   /** Kayıtlı hesapla otomatik girişte karakter seçimi de atlanır (tek karakter varsa doğrudan oyuna girilir). */
   private otomatik = false;
-  private cevrimdisiEl: HTMLElement | null = null;
   private yenidenBoyutla = () => this.yerlestir();
 
   constructor(private b: GirisBaglami) {}
@@ -75,11 +72,11 @@ export class GirisEkrani {
   /** Ekranı açar; yüklenemezse false (çağıran oyunu doğrudan gösterir). */
   async ac(): Promise<boolean> {
     try {
-      this.giris = await UiPencere.yukle('giris_orijinal'); // resmî USKO giriş düzeni (araclar/arayuz/giris-orijinal-uif.ts üretir)
+      this.giris = await UiPencere.yukle('co_login_us'); // orijinal giriş çubuğu (araclar: npm run arayuz -- co_login_us)
     } catch (e) { console.warn('Giriş ekranı yüklenemedi', e); return false; }
     // pointerEvents: kök (#arayuz) `pointer-events: none` olduğu için katman ve çocukları bunu devralırdı: karakter seçim sahnesinin ok/Start/Create düğmeleri tıklanamıyordu (yalnız Enter çalışıyordu)
     Object.assign(this.katman.style, { position: 'fixed', inset: '0', background: '#000', zIndex: '9000', overflow: 'hidden', pointerEvents: 'auto' });
-    Object.assign(this.sahne.style, { position: 'absolute', left: '0', top: '0', width: `${SAHNE_GENISLIK}px`, height: `${SAHNE_YUKSEKLIK}px`, transformOrigin: '0 0' });
+    Object.assign(this.sahne.style, { position: 'absolute', left: '0', top: '0', width: `${SAHNE_GENISLIK}px`, height: `${SAHNE_YUKSEKLIK}px`, transformOrigin: '0 0', background: 'url(/arayuz/doku/giris_orijinal_arka.png) center / cover' }); // 3B sahne dönüştürülmemişse görünen sabit resim
     this.katman.appendChild(this.sahne);
     this.girisKur(this.giris);
     this.secimKur();
@@ -107,10 +104,7 @@ export class GirisEkrani {
     const c = await (this.canavar ??= GirisCanavari.yukle());
     if (this.ekran !== ekran || !this.katman.isConnected) return;
     if (!c) { void girisMuzigiBaslat(); return; }
-    if (!c.el.isConnected) {
-      this.sahne.prepend(c.el);
-      for (const e of this.giris!.el.querySelectorAll<HTMLElement>('[style*="giris_orijinal_arka"]')) e.style.display = 'none'; // sabit resim sahneyi örterdi
-    }
+    if (!c.el.isConnected) this.sahne.prepend(c.el);
     if (ekran === 'giris') c.baslat(); else { c.durdur(); void girisMuzigiBaslat(c.secimMuzigi); }
   }
 
@@ -133,48 +127,55 @@ export class GirisEkrani {
 
   // ---------------------------------------------------------------- giriş penceresi
   private girisKur(p: UiPencere): void {
-    p.el.style.left = '0'; p.el.style.top = '0';
-    // Orijinal UILogin::Load: bildirim kutuları, premium yazısı gizlenir; sunucu listesi giriş yapılınca açılır. Krallar/tanıtım paneli (sunucudan gelen veri) bu sürümde yok.
-    for (const id of ['Group_Notice_1', 'Group_Notice_2', 'Group_Notice_3', 'Premium', 'Group_introduction']) p.gizle(id);
+    // Orijinal GameProcLogIn: pencere ekranın altına ortalanır (ay ve canavar açıkta kalır)
+    p.el.style.left = `${(SAHNE_GENISLIK - p.boyut[0]) / 2}px`; p.el.style.top = `${SAHNE_YUKSEKLIK - p.boyut[1]}px`;
+    // Orijinal UILogin::Load: bildirim kutuları, premium, telif ve yayıncı logoları gizlenir; sunucu listesi giriş yapılınca açılır
+    for (const id of ['Group_Notice_1', 'Group_Notice_2', 'Group_Notice_3', 'premium', 'Text_Rights', 'Img_Daum', 'Img_MGame']) p.gizle(id);
     this.sunucuListesiKur(p);
     this.idKutusu = this.kutuKoy(p, 'Edit_ID', 'text');
     this.sifreKutusu = this.kutuKoy(p, 'Edit_PW', 'password');
     try { this.idKutusu.value = localStorage.getItem(KAYIT_HESAP) ?? ''; } catch { /* depolama kapalı */ }
     const gonder = () => void this.girisYap();
-    p.tikla.set('btn_ok', gonder);
-    p.tikla.set('btn_cancel', () => { this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.durum(''); this.idKutusu.focus(); }); // orijinalde oyundan çıkar; tarayıcıda alanları temizler
-    p.tikla.set('btn_option', () => this.durum('Options are not available yet.'));
-    p.tikla.set('btn_homepage', () => this.durum('The homepage is not available yet.'));
-    for (const k of [this.idKutusu, this.sifreKutusu]) k.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); else if (e.key === 'Tab') { e.preventDefault(); (k === this.idKutusu ? this.sifreKutusu : this.idKutusu).focus(); } }); // Tab: ID ↔ Password (orijinal FocusCircular; resmî UIF'te Edit_PW DOM'da önce geldiği için varsayılan sıra bozuktu)
-    // Bağlanmadan oynamak için bağlantı orijinalde yok: yalnızca adrese ?cevrimdisi=1 eklenince görünür (geliştirme)
-    const cevrimdisi = document.createElement('div');
-    cevrimdisi.textContent = 'Play offline (single player)';
-    Object.assign(cevrimdisi.style, { position: 'absolute', left: '700px', top: '668px', width: '300px', textAlign: 'right', color: '#bbb', font: '12px Verdana, Arial, sans-serif', cursor: 'pointer', textDecoration: 'underline', textShadow: '0 1px 2px #000', display: new URLSearchParams(location.search).has('cevrimdisi') ? '' : 'none' });
-    cevrimdisi.addEventListener('click', () => { this.kapat(); this.b.cevrimdisi(); });
-    p.el.appendChild(cevrimdisi); this.cevrimdisiEl = cevrimdisi;
+    p.tikla.set('Btn_Login', gonder);
+    p.tikla.set('Btn_Cancel', () => { this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.durum(''); this.idKutusu.focus(); }); // orijinalde oyundan çıkar; tarayıcıda alanları temizler
+    p.tikla.set('Btn_Option', () => this.durum('Ayarlar henüz yok.'));
+    p.tikla.set('Btn_Join', () => this.durum('Kayıt olma henüz yok.'));
+    for (const k of [this.idKutusu, this.sifreKutusu]) k.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); else if (e.key === 'Tab') { e.preventDefault(); (k === this.idKutusu ? this.sifreKutusu : this.idKutusu).focus(); } }); // Tab: ID ↔ Password (orijinal FocusCircular)
   }
 
   // ---------------------------------------------------------------- sunucu seçimi (orijinal sunucu listesi paneli)
   private swapVarMi(): boolean { try { return !!sessionStorage.getItem(SWAP_ANAHTARI); } catch { return false; } }
   private sunucuAcilis = 0;
   private sunucuKarari: ((tamam: boolean) => void) | null = null;
-  /** Oyunun kendi sunucu listesi paneli (giris_orijinal / Group_ServerList_01): tek sunucu "ATAKUM". */
+  /**
+   * Oyunun kendi sunucu listesi paneli (co_login_us / Group_ServerList): tek sunucu "ATAKUM".
+   * Açılışta hiçbiri seçili değildir; sol tık seçer (yeşil), sonra Connect ya da Enter girer; çift tık doğrudan girer (orijinal UIMSG_LIST_DBLCLK); Esc geri.
+   */
   private sunucuListesiKur(p: UiPencere): void {
-    p.gizle('Group_ServerList_01');
-    for (let i = 2; i <= 21; i++) p.gizle(`server_${i}`);
-    p.metin('server_1', 'ATAKUM');
-    const bitir = (tamam: boolean) => { const k = this.sunucuKarari; this.sunucuKarari = null; p.gizle('Group_ServerList_01'); if (k) k(tamam); };
-    p.tikla.set('Btn_Connect', () => bitir(true));
-    for (const e of p.bul('server_1')) { e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.addEventListener('dblclick', () => bitir(true)); }
+    p.gizle('Group_ServerList');
+    // Orijinal OpenServerList: liste ekranın sol üst köşesinde açılır (pencerenin kendisi altta)
+    for (const e of p.bul('Group_ServerList')) { e.style.left = `${-parseFloat(p.el.style.left)}px`; e.style.top = `${-parseFloat(p.el.style.top)}px`; }
+    const satir = document.createElement('div');
+    satir.textContent = 'ATAKUM'; satir.dataset.sunucu = 'ATAKUM';
+    Object.assign(satir.style, { font: 'bold 12px Verdana, Arial, sans-serif', lineHeight: '18px', padding: '0 4px', cursor: 'pointer' });
+    p.alan('List_Server')?.appendChild(satir);
+    let secili = false;
+    const sec = (v: boolean) => { secili = v; satir.style.color = v ? '#3f3' : '#fff'; satir.style.background = v ? 'rgba(0,255,0,.15)' : ''; };
+    sec(false);
+    const bitir = (tamam: boolean) => { const k = this.sunucuKarari; this.sunucuKarari = null; sec(false); p.gizle('Group_ServerList'); if (k) k(tamam); };
+    const baglan = () => { if (secili) bitir(true); };
+    satir.addEventListener('click', () => sec(true));
+    satir.addEventListener('dblclick', () => { sec(true); baglan(); });
+    p.tikla.set('Btn_Connect', baglan);
     addEventListener('keydown', (e) => {
       if (!this.sunucuKarari || performance.now() - this.sunucuAcilis < 300) return; // şifre kutusundaki Enter paneli açan olayın kendisidir
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); bitir(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); bitir(false); }
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); baglan(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); bitir(false); }
     }, true);
   }
   private sunucuSec(): Promise<boolean> {
     const p = this.giris!;
     this.sunucuAcilis = performance.now();
-    p.gizle('Group_LogIn'); p.goster('Group_ServerList_01'); this.durum('');
+    p.gizle('Group_LogIn'); p.goster('Group_ServerList'); this.durum('');
     return new Promise<boolean>((coz) => {
       this.sunucuKarari = (t) => { p.goster('Group_LogIn'); this.durum(''); coz(t); };
     });
@@ -190,7 +191,7 @@ export class GirisEkrani {
   }
 
   private durumKur(): void {
-    Object.assign(this.durumYazisi.style, { position: 'absolute', left: '150px', top: '578px', width: '290px', textAlign: 'center', color: '#ffe46b', font: 'bold 12px Verdana, Arial, sans-serif', textShadow: '0 1px 3px #000, 0 0 6px #000', pointerEvents: 'none', minHeight: '18px' });
+    Object.assign(this.durumYazisi.style, { position: 'absolute', left: '312px', bottom: '60px', width: '400px', textAlign: 'center', color: '#ffe46b', font: 'bold 12px Verdana, Arial, sans-serif', textShadow: '0 1px 3px #000, 0 0 6px #000', pointerEvents: 'none', minHeight: '18px' });
   }
   private durum(m: string): void { this.durumYazisi.textContent = m; this.secimUi?.durum(m); if (m && this.ortaYazi.isConnected) this.ortaYazi.textContent = m; }
 
@@ -221,6 +222,7 @@ export class GirisEkrani {
       this.sahneAc(); this.girisGoster(); this.otomatik = false;
       if (!(e instanceof GirisIptal)) this.durum((e as Error).message || 'Connection failed.');
       else this.durum('');
+      this.idKutusu.disabled = this.sifreKutusu.disabled = false; // kapalı kutuya odak verilemez
       this.sifreKutusu.value = ''; this.sifreKutusu.focus();
     } finally {
       this.mesgul = false; this.idKutusu.disabled = this.sifreKutusu.disabled = false;
@@ -236,13 +238,13 @@ export class GirisEkrani {
   }
 
   private girisGoster(): void {
-    this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.goster('copyright'); this.giris!.el.style.display = ''; if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = '';
+    this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.el.style.display = '';
     void this.sahneyeGec('giris');
   }
 
   /** Bağlantı açıkken karakter oluşturma ekranını açar; oluşturulan karakterin adı ya da iptalde null. */
   private async olusturAc(araclar: OlusturmaAraclari, yuva: number): Promise<string | null> {
-    this.secimUi.gizle(); this.giris!.gizle('Group_LogIn'); this.giris!.gizle('copyright');
+    this.secimUi.gizle(); this.giris!.gizle('Group_LogIn');
     this.sahne.style.visibility = 'hidden'; // oluşturma ekranı kendi tam ekran katmanını açar
     try { return await new KarakterOlustur({ kok: this.b.kok, araclar, baslangic: kurallar?.yeniKarakter ?? {}, yuva }).ac(); }
     finally { this.sahne.style.visibility = ''; this.secimUi.goster(this.secimUlus); }
@@ -334,8 +336,8 @@ export class GirisEkrani {
       addEventListener('keydown', this.secimTusu, true);
       void araclar.yenile().then((l) => { for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk); liste = l.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif, irk: y.irk, esyalar: y.esyalar })); goster(); void tumEsyalariYukle().then(goster); }).catch(() => undefined);
       this.karakterIstegi = { coz, hata: (e) => { this.karakterIstegi = null; hata(e); } };
-      // Giriş çubuğu ve telif satırı gizlenir
-      this.giris!.gizle('Group_LogIn'); this.giris!.gizle('copyright'); if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = 'none';
+      // Giriş çubuğu gizlenir
+      this.giris!.gizle('Group_LogIn');
       this.durum('');
       const swap = this.swapHedefi();
       if (swap) { void this.swapYap(swap, araclar, coz).then((tamam) => { if (!tamam) { this.sahneAc(); goster(); } }); return; } // /swap: seçim ekranı atlanır; olmazsa normal seçim ekranı kalır

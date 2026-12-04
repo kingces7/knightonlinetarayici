@@ -5,12 +5,12 @@
 // Çıktı: donusturulmus/web/arayuz/<pencere>.json (sadeleştirilmiş ağaç) ve donuşturulmus/web/arayuz/doku/<ad>.png
 import fs from 'node:fs';
 import path from 'node:path';
-import { CIKTI_DIZINI, OYUN_DIZINI } from '../ortak/yollar.ts';
+import { CIKTI_DIZINI, DEPO_KOKU, OYUN_DIZINI } from '../ortak/yollar.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 import { lilithOku, uifOku, type UiDugum } from './uif.ts';
 
-const VARSAYILAN = ['re_el_hpbar', 're_el_taskbar_main', 're_el_page_state', 're_el_skill', 're_el_inventory', 're_el_chatting_box', 're_el_information_box'];
+const VARSAYILAN = ['re_el_hpbar', 're_el_taskbar_main', 're_el_page_state', 're_el_skill', 're_el_inventory', 're_el_chatting_box', 're_el_information_box', 'co_login_us'];
 
 /** İstemcinin kullandığı sade düğüm. */
 interface Sade {
@@ -39,6 +39,7 @@ function sadeLestir(d: UiDugum, dokular: Set<string>): Sade {
 
 function main(argv: string[]): number {
   const od = new OyunDosyalari();
+  const usko = new OyunDosyalari(path.resolve(DEPO_KOKU, '..', 'Knight All in one', 'Original USKO Client v1298', 'Client v1298'));
   let liste = argv.length ? argv : VARSAYILAN;
   if (argv[0] === 'hepsi') {
     const adlar = new Set<string>();
@@ -61,7 +62,7 @@ function main(argv: string[]): number {
     const boyutlar: Record<string, { w: number; h: number }> = {};
     for (const dk of dokular) {
       if (!yazilan.has(dk)) {
-        const p = dokuPng(od, "ui" + BOLU + dk, 4096);
+        const p = dokuPng(od, "ui" + BOLU + dk, 4096) ?? dokuPng(usko, `UI_US/${dk}`, 4096); // giriş çubuğunun (co_login_us) resmi Myko paketinde yok
         if (!p) { console.log(`  uyarı: ${pencere}: doku ${dk} bulunamadı`); continue; }
         fs.writeFileSync(path.join(hedef, 'doku', dk.replace(/\.dxt$/i, '.png')), p.png);
         yazilan.set(dk, { w: p.png.readUInt32BE(16), h: p.png.readUInt32BE(20) });

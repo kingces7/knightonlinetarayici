@@ -1829,7 +1829,6 @@ async function girisEkraniAc(): Promise<void> {
   const ekran = new GirisEkrani({
     kok: document.getElementById('arayuz')!,
     baglan: async (hesap, sifre, sec) => { await ke.sunucuyaBaglan(hesap, sifre, undefined, undefined, async (yuvalar, araclar) => sec(yuvalar.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif })), araclar)); },
-    cevrimdisi: () => {},
   });
   await ekran.ac();
 }

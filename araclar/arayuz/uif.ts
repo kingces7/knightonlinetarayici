@@ -51,7 +51,7 @@ function dugumOku2(r: Okuyucu, tur: number): UiDugum {
   d.kutu = kutuOku(r); d.tasi = kutuOku(r);
   d.stil = r.u32(); d.ayrik = r.u32();
   d.ipucu = metinOku(r); metinOku(r); metinOku(r); // ipucu, açılış sesi, kapanış sesi
-  if (ek) r.o += ek; // çocuk sayısının yanındaki ikinci int16: bu kadar bayt tür-özel alanlardan önce gelir (zeros)
+  if (ek > 1) r.o += ek; // Myko dosyaları (ek 2-3): bu kadar sıfır bayt tür-özel alanlardan önce gelir; orijinal USKO biçiminde (ek 1: co_login, ka_*) yok
   switch (tur) {
     case UI_TUR.image:
       d.doku = metinOku(r); d.uv = [r.f32(), r.f32(), r.f32(), r.f32()]; d.animKare = r.f32(); break;

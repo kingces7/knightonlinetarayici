@@ -11,7 +11,7 @@ await s.evaluate(async () => {
   window.ke.arayuz().genel.hepsiniKapat(); try { localStorage.removeItem('ke_giris_sifre'); localStorage.removeItem('ke_giris_hesap'); } catch {}
   const { GirisEkrani } = await import('/src/arayuz/girisEkrani.ts');
   window.__cagri = 0;
-  const g = new GirisEkrani({ kok: document.body, baglan: async (h, sf, sec) => { window.__cagri++; if (window.__cagri === 1) throw new Error('Wrong ID or password.'); await new Promise(() => {}); }, cevrimdisi: () => undefined });
+  const g = new GirisEkrani({ kok: document.body, baglan: async (h, sf, sec) => { window.__cagri++; if (window.__cagri === 1) throw new Error('Wrong ID or password.'); await new Promise(() => {}); } });
   window.__g = g; await g.ac();
 });
 const boyut = [['16x9', 1600, 900], ['dar', 700, 900], ['genis', 2560, 1080], ['kare', 1024, 768]];

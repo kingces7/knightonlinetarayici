@@ -13,7 +13,7 @@ Okuyucu: `araclar/arayuz/lilith.ts` (şifre) + `uif.ts` (yapı); dışa aktarım
 ## Yapı (hepsi little-endian; düğümler özyinelemeli)
 ```
 düğüm := metin ad                      (int32 uzunluk + bayt)
-         int16 çocukSayısı, int16 ek   (sürüm 1264+; ek = tür-özel alanlardan önce atlanacak bayt sayısı, sıfır dolu)
+         int16 çocukSayısı, int16 ek   (sürüm 1264+; ek 2-3 (Myko) = tür-özel alanlardan önce atlanacak sıfır bayt sayısı; ek 1 (orijinal USKO biçimi: co_login, ka_*) = atlanmaz)
          çocukSayısı × { int32 tür, düğüm }
          metin id, RECT kutu, RECT taşınabilirBölge (4×int32: sol, üst, sağ, alt)
          uint32 stil, uint32 ayrık ("reserved"), metin ipucu, metin sesAç, metin sesKapat

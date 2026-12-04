@@ -10,7 +10,7 @@ await s.waitForFunction(() => window.ke?.arayuz?.(), null, { timeout: 120000 });
 await s.evaluate(async () => {
   window.ke.arayuz().genel.hepsiniKapat(); try { localStorage.removeItem('ke_giris_sifre'); localStorage.removeItem('ke_giris_hesap'); } catch {}
   const { GirisEkrani } = await import('/src/arayuz/girisEkrani.ts');
-  const g = new GirisEkrani({ kok: document.body, baglan: async () => { await new Promise(() => {}); }, cevrimdisi: () => undefined }); window.__g = g; await g.ac();
+  const g = new GirisEkrani({ kok: document.body, baglan: async () => { await new Promise(() => {}); } }); window.__g = g; await g.ac();
 });
 await s.waitForTimeout(2000); await s.screenshot({ path: `${k}/giris_a.png` });
 await s.evaluate(() => { window.__g.idKutusu.value = 'kingces'; window.__g.sifreKutusu.value = 'sifre12'; }); await s.screenshot({ path: `${k}/giris_c.png` }); await s.evaluate(() => { window.__g.idKutusu.value = 'kingces'; window.__g.sifreKutusu.value = 'sifre12'; window.__g.girisYap(); });

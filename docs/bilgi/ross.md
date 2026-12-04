@@ -44,7 +44,7 @@ Yollar: `KE\` = `E:\Knight Online Browser Project\KnightEmpire\` (Myko client), 
 | Yer | Sayı | Okunan | Notlar |
 |---|---|---|---|
 | `LilithACS/` | 187 | 187 çözülüyor | 52 `re_el_*` (El Morad), 51 `re_ka_*` (Karus), 75 diğer `re_*`, 5 `co_*`, 6 mesaj kutusu |
-| Paket `ui\*.uif` | 885 (düz klasör) | 861 okunuyor, **24 okunamıyor** | Okunamayanlar: `co_login(_us)`, `ka_characterselect(_us)`, `ka_hotkey(_us)`, `ka_page_clan(_us)`, `ka_page_friends(_us)`, `ka_page_knights`, `ka_page_knights_union_main/sub(_us)`, `ka_page_knights_us`, `ka_page_quest(_us)`, `ka_page_state(_us)`, `ka_partyboard(_us)`, `re_auction_register` (geçersiz metin uzunluğu); `re_powerup_store` (bilinmeyen arayüz türü). `ka_*` karşılıkları `LilithACS`'te `re_ka_*` adıyla okunuyor |
+| Paket `ui\*.uif` | 885 (düz klasör) | 883 okunuyor, **2 okunamıyor** | Okunamayanlar: `re_auction_register`, `re_powerup_store`. `co_login` ve `ka_*` (orijinal USKO biçimi, ek = 1) 2026-12-04'te açıldı; USKO `UI_US` dosyaları da okunuyor |
 | İkisinde de aynı ad | 68 | — | `cli.ts` önce `LilithACS/<ad>.lilith`, yoksa paketteki `<ad>.uif` okur |
 | Paketteki ad biçimleri | — | — | `co_*_us` / `ka_*_us` / `el_*_us` (eski resmî biçim, 1298 adları), `re_*` (Myko'nun yeni pencereleri), `re_ka_*`/`re_el_*` yalnız `LilithACS`'te |
 
@@ -60,7 +60,7 @@ Paket `.uif` başlık baytları (4–8): `xx00 0200` / `0300 0200` / `0200 0300`
 | `symbol_us/` | 22 dosya | Hepsi Myko `symbol_us`'ta da var |
 | `Intro/`, `ChrSelect/`, `Data/`, `Item/`, `Object/` … | — | Benim alanım değil (intro 3B sahnesi bugger'da) |
 
-Şu an USKO'dan **kullanılan** tek şey: giriş ekranı arka planı. `araclar/arayuz/giris-orijinal.ts` ve `giris-orijinal-uif.ts`, `UI_US/ka_login0N_img_us.dxt` / `el_login0N_img_us.dxt` (3 parça, 1024×768'e birleşir) ile Myko'nun "Lilith" arka planının yerine resmî giriş görselini koyar; düzen (`ka_login_intro_us`, `el_login_intro_us`) Myko paketinden okunur → `giris_orijinal.json` (Karus), `giris_orijinal_el.json`.
+USKO'dan kullanılanlar: giriş çubuğu `co_login_us`'un resmi (`ui_login_us.dxt`; Myko paketinde yok, `araclar/arayuz/cli.ts` USKO `UI_US`'tan alır) ve 3B giriş sahnesi yoksa gösterilen sabit arka plan (`giris-orijinal.ts` + `giris-orijinal-uif.ts` → `giris_orijinal_arka.png`). Giriş ekranı düzeni artık `co_login_us` (altta yatay çubuk; sunucu listesi sol üstte; liste açılınca seçim yok, tık = yeşil, Connect/Enter/çift tık girer).
 
 **Henüz kullanılmayan önemli USKO dokuları:** `item_loadbar*/failbar*` (eşya yükseltme ilerleme animasyonu, 10'ar kare), `ui_challenge_*` (challenge listesi), `king_explain_*` (kral seçimi açıklaması), `rental system_*`, `Service_Logos_us` / `ui_curtail_us` / `Ui_EndMessage_us` (çıkış/perde).
 
@@ -68,7 +68,7 @@ Paket `.uif` başlık baytları (4–8): `xx00 0200` / `0300 0200` / `0200 0300`
 
 | Alan | Pencere adları |
 |---|---|
-| Giriş / seçim | `giris_orijinal`(+`_el`), `re_login_intro`, `re_characterselect`, `re_el_characterselect`, `re_ka_characterselect`, `re_el_charactercreate`, `re_ka_charactercreate`, `re_nation_select` |
+| Giriş / seçim | `co_login_us`, `re_login_intro`, `re_characterselect`, `re_el_characterselect`, `re_ka_characterselect`, `re_el_charactercreate`, `re_ka_charactercreate`, `re_nation_select` |
 | HUD / görev çubuğu | `re_el_hpbar`, `re_el_taskbar_main`, `re_target_framebar`, `re_minimap`, `re_minimenu`, `re_el_hotkey`, `re_el_information_box` |
 | Ana pencereler | `re_el_page_state` (U), `re_el_skill` (K), `re_el_inventory` (I), `re_el_page_quest`, `re_el_page_friend`, `re_el_clan_window`, `re_el_party`, `re_el_cmdlist` |
 | Alışveriş / ticaret | `re_el_transaction`, `re_el_warehouse`, `re_el_personaltrade`, `re_tradeinventory`, `re_powerupstore`, `re_droppeditem` (ganimet) |
@@ -101,7 +101,7 @@ Not: kodda Karus (`re_ka_*`) varyantı yalnız seçim/oluşturma/ışınlanma i�
 ## 7. Açık sorular
 
 - USKO `UI_US/*.uif` düzeni (başlık "ek"=1) neden okunamıyor? Yeni düğüm türü ya da farklı alan sırası olabilir; çözülürse resmî 1298 pencereler Myko'nunkilerle karşılaştırılabilir.
-- 24 okunamayan paket `.uif` (özellikle `co_login`, `ka_page_*`, `re_auction_register`, `re_powerup_store` türü): okuyucuya yeni alan/tür eklenmeli (`docs/formatlar/uif.md` "15, 16, 18–20 türleri henüz görülmedi" notuyla ilgili).
+- Okunamayan 3 paket `.uif` (`re_auction_register`, `re_powerup_store`, `chrselect\char_select`): okuyucuya yeni alan/tür eklenmeli.
 - `FD/*.swf` oyunda nasıl çağrılıyor? Exe'de iz yok.
 - `symbol_us` klan sembolleri ve `ani_*` animasyonları client'ta henüz gösterilmiyor (klan penceresi tamamlanınca bağlanır).
 - Kısayol tuşları (U, K, I…): `KnightOnline.exe` içinde saklı, dosyalarda yok; şu an kullanıcı isteğiyle sabit (`uif.md`).

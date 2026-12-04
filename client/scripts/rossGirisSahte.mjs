@@ -12,7 +12,7 @@ await s.evaluate(async (ulus) => {
   window.ke.arayuz().genel.hepsiniKapat();
   const { GirisEkrani } = await import('/src/arayuz/girisEkrani.ts');
   const araclar = { ulus: Number(ulus), olustur: async () => 0, yenile: async () => [{ ad: 'kingces', seviye: 1, sinif: Number(ulus) === 1 ? 101 : 201, irk: Number(ulus) === 1 ? 1 : 12, yuz: 1, sac: 1 }, { ad: 'Second', seviye: 20, sinif: 102, irk: 1, yuz: 1, sac: 1 }] };
-  const g = new GirisEkrani({ kok: document.body, baglan: async (_h, _s, sec) => { await sec([{ ad: 'kingces', seviye: 1, sinif: Number(ulus) === 1 ? 101 : 201 }, { ad: 'Second', seviye: 20, sinif: 102 }, { ad: '', seviye: 0, sinif: 0 }, { ad: '', seviye: 0, sinif: 0 }], araclar); }, cevrimdisi: () => undefined });
+  const g = new GirisEkrani({ kok: document.body, baglan: async (_h, _s, sec) => { await sec([{ ad: 'kingces', seviye: 1, sinif: Number(ulus) === 1 ? 101 : 201 }, { ad: 'Second', seviye: 20, sinif: 102 }, { ad: '', seviye: 0, sinif: 0 }, { ad: '', seviye: 0, sinif: 0 }], araclar); } });
   window.__g = g; await g.ac();
   g.idKutusu.value = 'x'; g.sifreKutusu.value = 'y'; g.girisYap();
 }, ulus);
