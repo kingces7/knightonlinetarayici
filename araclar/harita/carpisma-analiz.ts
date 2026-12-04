@@ -7,10 +7,11 @@ import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { opdYuzleri } from '../model/n3.ts';
 import { smdOku } from './smd.ts';
 import { SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
+import { SUNUCU_HARITASI } from './eslesme.ts';
 
 export function yuzleriAl(harita: string, kaynak: 'bin' | 'opd' | 'smd'): Float32Array {
   if (kaynak === 'opd') { const od = new OyunDosyalari(); const f = opdYuzleri(od.oku(`Zones/${harita}.opd`)); od.kapat(); return f; }
-  if (kaynak === 'smd') return smdOku(fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, 'old_moradon.smd'))).yuzler;
+  if (kaynak === 'smd') return smdOku(fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, SUNUCU_HARITASI[harita] ?? `${harita}.smd`))).yuzler;
   const b = fs.readFileSync(path.join(CIKTI_DIZINI, 'web', 'harita', harita, 'carpisma.bin'));
   return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
 }
