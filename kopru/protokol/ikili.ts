@@ -1,17 +1,13 @@
 // Paket gövdesi okuyucu/yazıcı. Sunucudaki `ByteBuffer` (shared/ByteBuffer.h) ile aynı kurallar:
-// sayılar little-endian; yazı = önce uzunluk (1 bayt "SByte" ya da 2 bayt "DByte"), sonra ANSI (Windows-1252) baytlar, sonlandırıcı yok.
-// Tarayıcıda ve Node'da çalışır (Buffer kullanmaz).
+// sayılar little-endian; yazı = önce uzunluk (1 bayt "SByte" ya da 2 bayt "DByte"), sonra ANSI baytlar, sonlandırıcı yok.
+// ANSI = Windows-1254 (Türkçe): sunucunun çalıştığı Windows kod sayfası. 1252'den yalnız 8 konumda ayrılır (Ğ İ Ş ğ ı ş, 0x8E, 0x9E);
+// docs/protokol.md "Metin kodlaması". Tarayıcıda ve Node'da çalışır (Buffer kullanmaz).
 
-const KOD_COZ = new TextDecoder('windows-1252');
+const KOD_COZ = new TextDecoder('windows-1254');
+const BAYT = new Map(Array.from({ length: 256 }, (_, b) => [KOD_COZ.decode(Uint8Array.of(b)), b]));
 
-function ansiKodla(s: string): Uint8Array {
-  const b = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) {
-    const k = s.charCodeAt(i);
-    b[i] = k < 256 ? k : 0x3f; // Latin-1 dışı karakter: '?'
-  }
-  return b;
-}
+/** Kod sayfasında olmayan karakter: '?'. */
+const ansiKodla = (s: string): Uint8Array => Uint8Array.from(s, (c) => BAYT.get(c) ?? 0x3f);
 
 export class PaketYazici {
   #parcalar: number[] = [];

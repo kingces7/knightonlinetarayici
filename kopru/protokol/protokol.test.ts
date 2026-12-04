@@ -43,7 +43,7 @@ test('PaketYazici/PaketOkuyucu: sayılar, 64 bit, yazılar (1 ve 2 baytlık uzun
   const o = new PaketOkuyucu(y.baytlar());
   assert.equal(o.u8(), 255); assert.equal(o.i8(), -2); assert.equal(o.u16(), 0xbeef); assert.equal(o.i16(), -300);
   assert.equal(o.u32(), 0xdeadbeef); assert.equal(o.i32(), -70000); assert.equal(o.u64(), 0x0102030405060708n); assert.equal(o.f32(), 1.5);
-  assert.equal(o.yazi(false), 'admin'); assert.equal(o.yazi(), 'Çınar'.replace('ı', '?')); // 'ı' Windows-1252'de yok -> '?'
+  assert.equal(o.yazi(false), 'admin'); assert.equal(o.yazi(), 'Çınar'); // Windows-1254: Türkçe harfler korunur
   assert.equal(o.kalan, 0);
   // bayt düzeni: little-endian, yazı uzunluğu önde
   assert.equal(hex(new PaketYazici().u16(0x1234).yazi('ab', false).baytlar()), '34 12 02 61 62');

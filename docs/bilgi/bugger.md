@@ -242,6 +242,7 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `sifirlama-fiyat` (4 Ara) | NPCHandler.cpp | Sıfırlama fiyat sorgusu = alınan ücret (`getskillpointreqmoney`; `FreeSkillandStat` = 1 iken 0) | Uygulandı; gerçek sunucuda doğrulandı (4 Ara: stat ve skill sorgusu 0) |
 | `herkes-sprint` (4 Ara) | MagicInstance.cpp | Warrior Sprint'i (101002/201002) bütün sınıflar kullanabilir (yalnız iki sınıf denetimi atlanır; veritabanı değişmez) | Uygulandı; gerçek sunucuda büyücü ve rahiple doğrulandı (4 Ara) |
 | `zar-coklu` (4 Ara) | GameDefine.h, GameServerDlg.h, LoadServerData.cpp, Npc.cpp, BundleSystem.cpp | Canavar başına en çok 8 zar (`ZAR_DUSUSU` anahtarı `sSid, sSira`); sayaç satır başına; tutan her zar kutuda ayrı yer. ÖNCE `zar-coklu-2026-12-04.sql` | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
+| `mektup-turkce` (5 Ara) | DBAgent.cpp, shared/database/OdbcParameter.cpp | Mektup konusu/metni `SQL_WVARCHAR` bağlanır: Türkçe harfler veritabanında korunur. ÖNCE `mektup-turkce.sql` (uygulandı; yedek `MAIL_BOX_YEDEK_20261205`) | Derlenmeyi bekliyor; bağlama küçük ODBC programıyla doğrulandı |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 

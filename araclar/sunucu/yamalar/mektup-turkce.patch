@@ -1,0 +1,33 @@
+mektup-turkce: mektup konusu ve metni veritabanina Unicode (SQL_WVARCHAR) baglanir; aksi halde ODBC surucusu 1252 veritabaninda
+Turkce g/s/i harflerini bozuyor. ONCE araclar/sunucu/mektup-turkce.sql (sutunlar ve MAIL_BOX_SEND nvarchar; 2026-12-05 uygulandi).
+Uygulama (LILITH_Game-Server kokunde): patch --binary -p0 < mektup-turkce.patch
+
+--- GameServer/DBAgent.cpp.orig
++++ GameServer/DBAgent.cpp
+@@ -1854,8 +1854,9 @@
+ 	dbCommand->AddParameter(SQL_PARAM_OUTPUT, &bRet);
+ 	dbCommand->AddParameter(SQL_PARAM_INPUT, strSenderID.c_str(), strSenderID.length());
+ 	dbCommand->AddParameter(SQL_PARAM_INPUT, strRecipientID.c_str(), strRecipientID.length());
+-	dbCommand->AddParameter(SQL_PARAM_INPUT, strSubject.c_str(), strSubject.length());
+-	dbCommand->AddParameter(SQL_PARAM_INPUT, strMessage.c_str(), strMessage.length());
++	// KnightEmpire (mektup-turkce): konu ve metin Unicode baglanir, yoksa surucu 1252 veritabaninda g/s/i yapar (sutunlar nvarchar: mektup-turkce.sql).
++	dbCommand->AddParameter(SQL_PARAM_INPUT, strSubject.c_str(), strSubject.length(), SQL_WVARCHAR);
++	dbCommand->AddParameter(SQL_PARAM_INPUT, strMessage.c_str(), strMessage.length(), SQL_WVARCHAR);
+ 	if (!dbCommand->Execute(string_format(_T("{? = CALL MAIL_BOX_SEND(?, ?, ?, ?, %d, %d, %d, %d, " I64FMTD ",%d, %d)}"),
+ 		bType, nItemID, sCount, sDurability, nSerialNum, nItemExpiration, nCoins))) {
+ 		ReportSQLError(m_GameDB->GetError());
+--- shared/database/OdbcParameter.cpp.orig
++++ shared/database/OdbcParameter.cpp
+@@ -17,6 +17,12 @@
+ 			m_pCBValue = m_dataTypeLength;
+ 		break;
+ 
++	case SQL_WVARCHAR: // KnightEmpire (mektup-turkce): ANSI metni surucu Unicode'a kendisi cevirir
++		m_dataTypeLength = maxLength > 0 ? maxLength : 1;
++		m_dataType = SQL_WVARCHAR;
++		m_cDataType = SQL_C_CHAR;
++		break;
++
+ 	case SQL_C_STINYINT:
+ 	case SQL_C_UTINYINT:
+ 		m_dataType = SQL_TINYINT;

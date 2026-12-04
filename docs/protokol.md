@@ -391,3 +391,13 @@ Her paket `u8 6, u8 alt` ile başlar. Yazılar 1 bayt uzunluklu.
 - Tür 2 (ekli) **gönderme sunucuda kapalı**; ekli mektuplar yalnız sunucunun kendisinden gelir (hediye, ödül).
 - Coin üst sınırını (2.100.000.000) aşacak ek alınamaz.
 - Sunucu girişte sayıyı kendisi yollamaz: client oyuna girince alt 1 ister.
+
+## Metin kodlaması (2026-12-05, ölçüldü)
+
+Paketlerdeki yazılar **Windows-1254** (`kopru/protokol/ikili.ts`): sunucunun çalıştığı Windows kod sayfası. 1252'den yalnız 8 baytta ayrılır (`Ğ İ Ş ğ ı ş`, 0x8E, 0x9E).
+
+- Sohbet ve parti panosu sunucu belleğinden geçer: baytlar **aynen** döner.
+- Veritabanı `SQL_Latin1_General_CP1` (1252), sunucu eski "SQL Server" ODBC sürücüsüyle `char` bağlar: veritabanına yazılan yazıda `ğ ş ı İ Ğ Ş` → `g s i I G S` olur (sürücü çevirir; yalnız sütunu `nvarchar` yapmak yetmez).
+- Mektup konusu/metni bu yüzden `nvarchar` (`araclar/sunucu/mektup-turkce.sql`) **ve** sunucuda `SQL_WVARCHAR` bağlanır (`yamalar/mektup-turkce.patch`). Veritabanına yazılacak yeni bir serbest metin (ör. klan duyurusu) eklenirse aynı ikisi gerekir.
+- Karakter ve klan adları yalnız A-Z a-z 0-9 _ (client ve `ad-kurallari.sql`).
+- Tablolardan gelen yazılar (NPC konuşmaları, Texts) paketten geçmez; kodlamaları değişmedi.
