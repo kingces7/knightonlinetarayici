@@ -82,10 +82,11 @@ export function duzenlemeUygula(kok: THREE.Object3D, d: HaritaDuzenlemesi, gizle
 }
 
 /** Geliştirme sunucusundan düzenleme dosyasını okur. Dosya yoksa (204/404) sessizce null; dosya VAR ama geçersizse nedeniyle konsola uyarı yazar ve null (oyun düzenlemesiz açılır). */
-export async function duzenlemeYukle(harita: string): Promise<HaritaDuzenlemesi | null> {
+export async function duzenlemeYukle(harita: string, surumAl?: (surum: string) => void): Promise<HaritaDuzenlemesi | null> {
   if (!HARITA_ADI.test(harita)) return null;
   try {
     const [r, arazi] = await Promise.all([fetch(`/__duzenleme/${harita}`), fetch(`/harita/${harita}/arazi.json`)]); // harita genişliği: NPC/canavar konumları haritanın içinde olmalı
+    surumAl?.(r.headers.get('X-Surum') ?? ''); // düzenleyici kayıtta geri yollar (iki sekme koruması)
     if (r.status === 204 || r.status === 404 || !r.ok) return null;
     try { return duzenlemeDenetle(await r.json(), harita, haritaGenisligi((await arazi.json()) as { boyut: number; birim: number })); }
     catch (e) { console.warn(`Düzenleme dosyası atlandı (${(e as Error).message}): ${harita}`); return null; }

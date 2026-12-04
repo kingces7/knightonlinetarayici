@@ -6,13 +6,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const klasor = process.argv[2];
-const dosya = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'harita-duzenlemeleri', '14th_oldmoradon.json');
+// KE_DOSYA: sunucu geçici bir klasöre yazıyorsa onun dosyası (gerçek harita-duzenlemeleri'ne dokunmadan test)
+const dosya = process.env.KE_DOSYA ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'harita-duzenlemeleri', '14th_oldmoradon.json');
 if (fs.existsSync(dosya)) { console.log('DURDU: düzenleme dosyası zaten var, test ezmesin:', dosya); process.exit(2); }
 const sonuc = [];
 const kontrol = (ad, tamam, ayrinti = '') => { sonuc.push(tamam); console.log(`${tamam ? 'GEÇTİ' : 'KALDI'}  ${ad}${ayrinti ? ' — ' + ayrinti : ''}`); };
 
 const PORT = process.env.KE_PORT ?? '5173', TABAN = `http://localhost:${PORT}`, U = `${TABAN}/__duzenleme/14th_oldmoradon`;
-const gonder = (govde, baslik = {}) => fetch(U, { method: 'POST', headers: { 'Content-Type': 'application/json', ...baslik }, body: typeof govde === 'string' ? govde : JSON.stringify(govde) });
+const surumu = async () => (await fetch(U)).headers.get('X-Surum') ?? '';
+const gonder = async (govde, baslik = {}) => fetch(U, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Surum': await surumu(), ...baslik }, body: typeof govde === 'string' ? govde : JSON.stringify(govde) });
 const gecerli = { surum: 1, harita: '14th_oldmoradon', nesneler: { degisti: [], silindi: [], eklendi: [] } };
 const DZ = { konum: [1, 2, 3], donus: [0, 0, 0, 1], olcek: [1, 1, 1] };
 // Uç nokta: dosya yokken 204, geçersiz içerik diske yazılmaz (400)
@@ -109,6 +111,7 @@ try {
   kontrol('İkinci kayıtta eski dosya .bak oldu', fs.existsSync(dosya + '.bak'));
   // Sürüm bağı: dosya başka bir glb için yazılmışsa UYGULANMAZ ve uyarı verilir
   const uyar = []; s.on('console', (m) => { if (m.type() === 'warning') uyar.push(m.text()); });
+  const editorunBildigi = fs.readFileSync(dosya);
   await gonder({ ...gecerli, kokSayisi: 5, nesneler: { ...gecerli.nesneler, degisti: [{ id: 1, ...DZ }] } });
   const uyum = await s.evaluate(async () => {
     const { nesneleriYukle } = await import('/src/dunya/nesneler.ts'); const { duzenlemeYukle } = await import('/src/duzenleyici/duzenleme.ts');
@@ -116,6 +119,7 @@ try {
     return { once: a.kutular.length, sonra: b.kutular.length };
   });
   kontrol('Sürüm uyuşmazlığı: dosya uygulanmadı + uyarı yazıldı', uyum.once === uyum.sonra && uyar.some((m) => m.includes('UYGULANMADI')), JSON.stringify({ ...uyum, uyari: uyar.length }));
+  fs.writeFileSync(dosya, editorunBildigi); // açık editör sekmesi sonraki adımlarda yine kaydedebilsin
   // ---- Adım 3: NPC ve canavar bölgeleri
   const y0 = await s.evaluate(() => { const x = window.duzenleyici; return { npc: x.npcler().length, canavar: x.canavarlar().length, npcTur: x.npcTurleri().length, canTur: x.canavarTurleri().length }; });
   kontrol('NPC ve canavar bölgeleri yüklendi, tür listeleri dolu', y0.npc > 5 && y0.canavar > 20 && y0.npcTur > 100 && y0.canTur > 50, JSON.stringify(y0));
@@ -311,6 +315,10 @@ try {
   const tazeYanit = await gonder({ ...gecerli, uygulamaNo: 1, npc: [] }); const tazeDisk = JSON.parse(fs.readFileSync(dosya, 'utf8'));
   kontrol('Taze sekme (uygulamaNo eşleşiyor) NPC işlemlerini silerse dosyada gerçekten silinir', tazeYanit.status === 200 && tazeDisk.npc.length === 0 && tazeDisk.uygulamaNo === 1);
   kontrol('İstemci uygulamaNo\'yu sunucudan yazdıramaz (bayat No 9, işlem yok → diskteki 1 kalır)', (await gonder({ ...gecerli, uygulamaNo: 9 })).status === 200 && JSON.parse(fs.readFileSync(dosya, 'utf8')).uygulamaNo === 1);
+  const eskiSurum = await surumu();
+  await gonder({ ...gecerli, uygulamaNo: 1, nesneler: { degisti: [], silindi: [8], eklendi: [] } });
+  const ikinci = await gonder({ ...gecerli, uygulamaNo: 1 }, { 'X-Surum': eskiSurum });
+  kontrol('İki sekme: eski sürümle nesne kaydı 409, ilk sekmenin kaydı durur', ikinci.status === 409 && (await ikinci.text()).includes('Başka bir sekmede') && JSON.parse(fs.readFileSync(dosya, 'utf8')).nesneler.silindi.includes(8));
   const editorBayat = await s.evaluate(async () => { try { await window.duzenleyici.kaydet(); return 'kaydedildi?'; } catch (e) { return e.message; } });
   kontrol('Editör (uygulamaNo 0, NPC/canavar işlemli) araç sonradan uygulayınca Kaydet: 409 + "Veri değişti" ve kirli sürüyor', editorBayat.includes('409') && editorBayat.includes('Veri değişti') && (await s.evaluate(() => window.duzenleyici.kirli)) === true, editorBayat.slice(0, 120));
 

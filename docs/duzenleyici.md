@@ -7,6 +7,7 @@ Kullanıcı kararları (2026-12-01): ilk sürümde **nesne taşı/döndür/ölç
 - Orijinal oyun dosyaları (`KnightEmpire\`) **değişmez**. Düzenlemeler depoda ayrı bir katmandır: `harita-duzenlemeleri/<harita>.json` (git'e girer, geri alınabilir).
 - Düzenleyici ayrı sayfa: `client/map-editor.html` (+ `client/src/duzenleyici/`), oyunun harita yükleme kodunu yeniden kullanır. Oyun da aynı düzenleme dosyasını yükleyip uygular (düzenleyicide görülen = oyunda görülen).
 - Kayıt: Vite geliştirme sunucusuna eklenecek küçük bir uç nokta (`POST /__duzenleme/<harita>`) dosyayı yazar. **Güvenlik:** harita adı yalnız `[a-z0-9_]+` ve `donusturulmus/web/harita/` altında var olan bir klasör olmalı; yalnız geliştirme sunucusunda (yerel) çalışır.
+- **İki sekme:** GET cevabı dosyanın sürümünü `X-Surum` başlığında verir; POST aynı başlığı geri yollar. Başlık yoksa ya da disk o arada değiştiyse 409 (hiçbir şey yazılmaz, editör "yeniden yükleyin" der). Veritabanına uygulama aracı yalnız NPC/canavar bölümünü değiştirdiği için, nesne-yalnız kayıt ondan sonra da geçer.
 - Arayüz metinleri **Türkçe** (CLAUDE.md dil kuralı); orijinal nesne/NPC/canavar adları çevrilmez.
 
 ## Düzenleme dosyası biçimi (`harita-duzenlemeleri/<harita>.json`)

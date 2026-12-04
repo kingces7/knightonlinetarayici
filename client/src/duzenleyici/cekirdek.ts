@@ -59,6 +59,9 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private npcTaban: Taban = { sayi: 0, ozet: '00000000' };
   private canavarTaban: Taban = { sayi: 0, ozet: '00000000' };
   private uygulamaNo = 0;
+  /** Okunan/son yazılan dosya sürümü; sunucu diskteki farklıysa kaydı reddeder (başka sekme). */
+  private surum = '';
+  private kayitSirasi: Promise<unknown> = Promise.resolve();
   private ornekler!: NesneOrnekleri; // çizim: veri ağacı (kok) sahneye eklenmez, örneklenmiş kopyaları çizilir
   private yerlesim!: YerlesimKatmani;
   private carpisma: CarpismaGosterimi | null = null; // seçili nesnenin duvar gösterimi (veri yoksa null)
@@ -98,7 +101,8 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     }
     const orijinal = new Map<NesneKimligi, NesneDonusumu>();
     for (const [id, n] of nesneleriIndeksle(kok)) orijinal.set(id, donusumuOku(n)); // dosya uygulanmadan önceki (özgün) dönüşümler
-    const yuklenen = (await duzenlemeYukle(harita)) ?? bosDuzenleme(harita);
+    let surum = '';
+    const yuklenen = (await duzenlemeYukle(harita, (s) => { surum = s; })) ?? bosDuzenleme(harita);
     const ozet = kokOzeti(kok), uyumsuz = duzenlemeUyumsuzlugu(kok, yuklenen); // glb ile dosya uyuşmuyorsa dosya uygulanmaz (duzenlemeUygula uyarır)
     const indeks = duzenlemeUygula(kok, yuklenen, true);
     kok.updateMatrixWorld(true);
@@ -131,6 +135,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim; d.carpisma = carpisma;
     d.npcTaban = npcTabani(npcler as unknown as Record<string, unknown>[]); d.canavarTaban = canavarTabani(bolgeler as unknown as Record<string, unknown>[]); d.uygulamaNo = yuklenen.uygulamaNo ?? 0; // editörün gördüğü veri: kayıtta taban olarak yazılır
     d.bekleyen = { npc: yuklenen.npc.length, canavar: yuklenen.canavar.length };
+    d.surum = surum;
     ucan.hedefUzakligi = (ekran) => { d.isinlayici.setFromCamera(ekran, kamera); return d.isinlayici.intersectObject(arazi.mesh, true)[0]?.distance ?? null; };
     d.silinenler = new Set(uyumsuz ? [] : yuklenen.nesneler.silindi.filter((id) => indeks.has(id)));
     const uyarilar = [...(uyumsuz ? [`Kayıtlı nesne düzenlemesi uygulanmadı: ${uyumsuz}.`] : []), ...yerlesimUyarilari];
@@ -403,13 +408,21 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   geriAl(): void { const k = this.gecmis.pop(); if (!k) return; k.geri(); this.ileri.push(k); }
   yinele(): void { const k = this.ileri.pop(); if (!k) return; k.ileri(); this.gecmis.push(k); }
 
-  async kaydet(): Promise<void> {
+  /** Kayıtlar sırayla gider: art arda Ctrl+S ikinci isteği eski sürümle yollamasın. */
+  kaydet(): Promise<void> {
+    const is = this.kayitSirasi.then(() => this.kaydetSimdi());
+    this.kayitSirasi = is.catch(() => undefined);
+    return is;
+  }
+
+  private async kaydetSimdi(): Promise<void> {
     const d = this.duzenlemeUret();
     let bayat = false;
     try {
-      const r = await fetch(`/__duzenleme/${this.harita}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const r = await fetch(`/__duzenleme/${this.harita}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Surum': this.surum }, body: JSON.stringify(d) });
       if (!r.ok) throw new Error(`Sunucu reddetti (${r.status}): ${await r.text()}`);
-      bayat = !!((await r.json().catch(() => null)) as { bayat?: boolean } | null)?.bayat;
+      const y = (await r.json().catch(() => null)) as { bayat?: boolean; surum?: string } | null;
+      bayat = !!y?.bayat; this.surum = y?.surum ?? this.surum;
     } catch (e) {
       const m = `Kaydedilemedi: ${(e as Error).message}`; this.hata(m); throw new Error(m); // kayitliImza değişmez: "kaydedilmemiş" durumu sürer
     }
