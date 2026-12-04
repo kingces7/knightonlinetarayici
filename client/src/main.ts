@@ -1073,6 +1073,7 @@ async function basla(): Promise<void> {
     if (!e.repeat && e.code === 'KeyE' && !oyuncu.olu) { otoIleri = !otoIleri; if (otoIleri) { oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; } } // E: otomatik ilerleme (orijinal KM_TOGGLE_MOVE_CONTINOUS)
     if (!e.repeat && e.code === 'KeyO') hud.mesaj(hud.nickDegistir() ? 'Oyuncu adları gösteriliyor.' : 'Oyuncu adları gizlendi.', 'sistem'); // O: oyuncu adlarını aç/kapat
     if (e.code === 'Home' || e.code === 'End') e.preventDefault(); // kamera eğimi: Home/End basılı tutulunca (döngüde)
+    if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) kamera.gorunumDegistir(); } // kamera görünümü (orijinal KM_CAMERA_CHANGE)
   });
   addEventListener('keyup', (e) => { tuslar.delete(e.code); if (e.code === 'Home' || e.code === 'End') kamera.egimKaydet(); });
   addEventListener('blur', () => tuslar.clear()); // Alt+Tab: pencere odağı gidince keyup gelmez; basılı kalan W/A/S/D/Alt/Shift dönüşte karakteri yürütüyor/kilitliyordu
@@ -1540,7 +1541,8 @@ async function basla(): Promise<void> {
     const dAci = Math.atan2(Math.sin(kamera.aci - oncekiKameraAci), Math.cos(kamera.aci - oncekiKameraAci));
     oncekiKameraAci = kamera.aci;
     // Sol + sağ tuş birlikte: karakter kameranın dönüşüyle AYNI anda ve aynı derecede döner. Yalnız sağ tuşla bakarken (duruyorsan) karakter SABİT kalır, yalnız kamera döner.
-    if (ikiTus && dAci !== 0) {
+    // Sırt/birinci/ön görünümde (F9) kamera karakterin yönüne bağlıdır: sağ tuşla sürüklemek de karakteri döndürür (orijinal RotAdd)
+    if ((ikiTus || kamera.gorunum !== 'ucuncu') && dAci !== 0) {
       const h = oyuncu.bakisAcisi + dAci;
       oyuncu.bak(new THREE.Vector2(oyuncu.konum.x + Math.cos(h), oyuncu.konum.y + Math.sin(h))); oyuncu.yon = oyuncu.hedefYon;
     }
@@ -1794,8 +1796,9 @@ async function basla(): Promise<void> {
     efektDeneme?.guncelle(efektTanecikleri, dt, sahne);
     efektler.guncelle(dt);
     for (let i = ucanEfektler.length - 1; i >= 0; i--) { const u = ucanEfektler[i]; u.t += dt; u.nesne.position.lerpVectors(u.bas, u.bit, Math.min(1, u.t / u.sure)); if (u.t > u.sure + 0.6) { sahne.remove(u.nesne); ucanEfektler.splice(i, 1); } }
+    if (kamera.gorunum !== 'ucuncu') { kamera.arkayaKilitle(oyuncu.bakisAcisi); oncekiKameraAci = kamera.aci; }
     kamera.guncelle(oyuncu.grup.position, (x, z) => arazi.yukseklikAl(x, -z), dt,
-      arazi.carpisma ? (a, b) => arazi.carpisma!.dogruKesisimi(a.x, a.y, -a.z, b.x, b.y, -b.z) : undefined); // sahne z'si = −z (KO dünyası)
+      arazi.carpisma ? (a, b) => arazi.carpisma!.dogruKesisimi(a.x, a.y, -a.z, b.x, b.y, -b.z) : undefined, oyuncu.model?.kemikTepesi() ?? 1.8); // sahne z'si = −z (KO dünyası)
     if (secilenOyuncu && !digerOyuncular.includes(secilenOyuncu)) { secilenOyuncu = null; pvpSaldiriyor = false; }
     if (sunucuOturumu && secilenOyuncu && !oyuncu.hedef && simdiSn() - pvpSonCanSn > 1) { pvpSonCanSn = simdiSn(); sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(secilenOyuncu.kimlik)); } // seçili oyuncunun canı saniyede bir istenir
     if (acilacakKapi) { // kapıya yürürken menzile girince kapı kullanılır; başka bir yere gidilirse iptal

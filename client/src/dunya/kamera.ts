@@ -5,11 +5,23 @@ import * as THREE from 'three';
 /** Oyuna bu uzaklıktan (m) başlanır (kullanıcı ayarı: karakter ekranda rahat oynanacak yakınlıkta). */
 const BASLANGIC_UZAKLIK = 12.5;
 
+/**
+ * Orijinal kamera görünümleri (F9, CGameEng::ViewPointChange sırasıyla): sırt arkası, birinci şahıs, önden, üçüncü şahıs (varsayılan; bizim ayarlı takip kameramız).
+ * İlk üçünde kamera karakterin yönüne bağlıdır (main.ts: arkayaKilitle; sağ tuşla sürüklemek karakteri döndürür), eğim sıfırdır.
+ */
+const GORUNUMLER = ['sirt', 'birinci', 'on', 'ucuncu'] as const;
+export type Gorunum = (typeof GORUNUMLER)[number];
+/** Orijinal sırt arkası uzaklığı 2 × boy / FOV(70°, rad) × yakınlık; önden 2 × boy × yakınlık (yakınlık 0,4–1,6). */
+const ORIJINAL_FOV = (70 * Math.PI) / 180;
+
 export class TakipKamerasi {
   readonly kamera: THREE.PerspectiveCamera;
   aci = Math.PI * 0.75; // yatay açı
   egim = (23 * Math.PI) / 180; // dikey açı: 23° (kullanıcı ayarı; varsayılan kamera dosyasındaki 13° fazla yataydı)
   uzaklik = 14;
+  gorunum: Gorunum = 'ucuncu';
+  /** Sırt arkası ve önden görünümde tekerlek yakınlığı. */
+  private yakinlik = 1;
   /** Bakış açısını (derece) değiştirir: 8°–45° arası, kaydedilir. Yeni değeri döndürür. */
   egimDegistir(derece: number): number {
     const yeni = Math.max(8, Math.min(45, Math.round((this.egim * 180) / Math.PI + derece)));
@@ -55,10 +67,22 @@ export class TakipKamerasi {
       // Sağ tuşla sürükleme: yalnızca yatay dönüş (yukarı/aşağı eğim kapalı); yavaş ve yumuşak
       this.aci -= e.movementX * 0.0032; // anlık (yumuşatma yok)
     });
+    try { const g = localStorage.getItem('ke_kamera_gorunum') as Gorunum; if (GORUNUMLER.includes(g)) this.gorunum = g; } catch { /* kayıt yok */ }
     tuval.addEventListener('wheel', (e) => {
-      this.uzaklik = THREE.MathUtils.clamp(this.uzaklik * (e.deltaY > 0 ? 1.1 : 0.9), this.enYakin, this.enUzak);
+      const kat = e.deltaY > 0 ? 1.1 : 0.9;
+      if (this.gorunum === 'sirt' || this.gorunum === 'on') this.yakinlik = THREE.MathUtils.clamp(this.yakinlik * kat, 0.4, 1.6);
+      else if (this.gorunum === 'ucuncu') this.uzaklik = THREE.MathUtils.clamp(this.uzaklik * kat, this.enYakin, this.enUzak);
     }, { passive: true });
   }
+
+  /** F9: sıradaki görünüme geçer, seçim kaydedilir (orijinal "CameraMode" ayarı). */
+  gorunumDegistir(): Gorunum {
+    this.gorunum = GORUNUMLER[(GORUNUMLER.indexOf(this.gorunum) + 1) % GORUNUMLER.length];
+    try { localStorage.setItem('ke_kamera_gorunum', this.gorunum); } catch { /* depolama kapalı */ }
+    return this.gorunum;
+  }
+  /** Kamerayı karakterin yönüne bağlar (heading: Knight Online x,z açısı). */
+  arkayaKilitle(heading: number): void { this.aci = Math.atan2(-Math.cos(heading), Math.sin(heading)); this.donusHedefi = null; this.bekleyenDonus = 0; }
 
   /** Hızlıca 180° arkaya döner (orta fare tuşu / görev çubuğu kamera düğmesi). */
   arkayaDon(): void {
@@ -68,13 +92,6 @@ export class TakipKamerasi {
 
   /** Fareyle kamera çevriliyor mu? */
   get suruklenirken(): boolean { return this.surukleniyor; }
-  /** Karakter ilerlerken kamerayı yavaşça karakterin arkasına getirir (heading: Knight Online x,z açısı). Fareyle çevirirken karışmaz. */
-  arkayaHizala(heading: number, dt: number): void {
-    if (this.surukleniyor || this.donusHedefi !== null) return;
-    let fark = Math.atan2(-Math.cos(heading), -Math.sin(heading)) - this.aci;
-    fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-    this.aci += fark * Math.min(1, 2.5 * dt);
-  }
   /** Kamerayı doğrudan `d` radyan döndürür (sol+sağ tuş basılıyken A/D: karakter kamerayla birlikte döner). */
   aciEkle(d: number): void { this.aci += d; }
   /** Kameranın yatay bakış yönü. */
@@ -87,7 +104,7 @@ export class TakipKamerasi {
   /**
    * @param engel (başlangıç → kamera) doğru parçası (sahne koordinatı) ilk engelle hangi oranda (0..1) kesişiyor; yoksa null.
    */
-  guncelle(hedef: THREE.Vector3, zeminYuksekligi: (x: number, zSahne: number) => number, dt = 1 / 60, engel?: (a: THREE.Vector3, b: THREE.Vector3) => number | null): void {
+  guncelle(hedef: THREE.Vector3, zeminYuksekligi: (x: number, zSahne: number) => number, dt = 1 / 60, engel?: (a: THREE.Vector3, b: THREE.Vector3) => number | null, boy = 1.8): void {
     if (this.donusHedefi !== null) {
       this.donusGecen += dt / TakipKamerasi.DONUS_SURESI;
       const t = Math.min(1, this.donusGecen), e = t * t * (3 - 2 * t); // yumuşak başla, yumuşak dur
@@ -95,13 +112,18 @@ export class TakipKamerasi {
       if (t >= 1) { this.aci = this.donusHedefi; this.donusHedefi = null; }
     }
     if (this.bekleyenDonus !== 0) { const adim = this.bekleyenDonus * (1 - Math.exp(-9 * dt)); this.aci += adim; this.bekleyenDonus -= adim; if (Math.abs(this.bekleyenDonus) < 1e-5) this.bekleyenDonus = 0; }
+    const ileri = new THREE.Vector3(-Math.sin(this.aci), 0, -Math.cos(this.aci));
+    if (this.gorunum === 'birinci') { // göz karakterin başında; çarpışma denetimi yok (orijinal), kendi başı yakın düzlemde kalır
+      this.kamera.position.set(hedef.x, hedef.y + boy - 0.1, hedef.z);
+      this.kamera.lookAt(this.kamera.position.clone().add(ileri));
+      return;
+    }
+    const bakY = this.gorunum === 'ucuncu' ? 1.6 : boy * 0.8;
+    const bas = new THREE.Vector3(hedef.x, hedef.y + bakY, hedef.z);
     const yatay = Math.cos(this.egim) * this.uzaklik;
-    const k = new THREE.Vector3(
-      hedef.x + Math.sin(this.aci) * yatay,
-      hedef.y + 1.6 + Math.sin(this.egim) * this.uzaklik,
-      hedef.z + Math.cos(this.aci) * yatay,
-    );
-    const bas = new THREE.Vector3(hedef.x, hedef.y + 1.6, hedef.z);
+    const k = this.gorunum === 'sirt' ? bas.clone().addScaledVector(ileri, (-2 * boy / ORIJINAL_FOV) * this.yakinlik)
+      : this.gorunum === 'on' ? bas.clone().addScaledVector(ileri, 2 * boy * this.yakinlik)
+      : new THREE.Vector3(hedef.x + Math.sin(this.aci) * yatay, hedef.y + 1.6 + Math.sin(this.egim) * this.uzaklik, hedef.z + Math.cos(this.aci) * yatay);
     if (engel) {
       const boy = bas.distanceTo(k);
       const t = engel(bas, k);
@@ -112,7 +134,7 @@ export class TakipKamerasi {
     }
     k.y = Math.max(k.y, zeminYuksekligi(k.x, k.z) + 1.0); // kamera yerin altına girmesin
     this.kamera.position.copy(k);
-    this.kamera.lookAt(hedef.x, hedef.y + 1.6, hedef.z);
+    this.kamera.lookAt(bas);
   }
 
   /** Oyunun varsayılan kamera ayarı (Data/DefaultCamera.N3Camera → /oyun/kamera.json): görüş açısı (rad), yakın ve uzak düzlem. */
