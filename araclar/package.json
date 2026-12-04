@@ -34,6 +34,7 @@
     "kamera": "node oyun/kamera.ts",
     "ses": "node oyun/ses.ts",
     "diyalog": "node oyun/diyalog.ts",
+    "gorev-ayrinti": "node oyun/gorevAyrinti.ts",
     "silahlar": "node oyun/silahlar.ts",
     "magaza": "node oyun/magaza.ts",
     "magaza-fiyat": "node oyun/magaza-fiyat-dogrula.ts",

@@ -392,7 +392,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Inn Hostess "Create a Clan": orijinal ad penceresi (`re_creat_clan`) + ücret onayı → `b.klanKur(ad)` (2026-12-04, ross).
 - [ ] Klan kurma protokolü (WIZ_KNIGHTS_PROCESS; bugger). Sunucu seviye 30 + 500.000 Coin ister (orijinal client 20 der).
 - [ ] Power Up Store: pencere açılıyor, içi boş (2026-12-04). Ne satılacağı ve para birimi: kullanıcı sonra karar verecek.
-- [ ] Sundries: "I want to exchange." gri (işlevsiz). Kullanıcı kararı 2026-12-04: çalışacak; önce fast araştırıyor, pencere gerekirse ross.
+- [ ] Sundries: "I want to exchange." gri (işlevsiz). Kullanıcı kararı 2026-12-04: çalışacak. **fast araştırması (2026-12-05):** orijinalde de büyük olasılıkla bir şey yapmıyor (`co_smith.uif` ekranında `Btn_change` var ama `KnightOnline.exe` yalnız `Btn_Sale`/`Btn_Repair` adlarını içeriyor; 1299 kaynağında bu düğmenin kodu yorum satırı); sunucuda Sundries için takas yok. **Kullanıcı kararı bekliyor:** (a) gri kalsın ya da menüden kalksın; (b) sunucuda hazır "eşya parçalama" (`ITEM_SMASH`, 177 satır) bu düğmeye bağlansın (sunucu: NPC tipi izni; ross: pencere); (c) kullanıcı kendi "şu eşya → şu eşya" listesini versin.
 - [x] Dragon tooth Mentor ganimeti oyunda doğrulandı (`client/scripts/bossGanimetTesti.mjs`; test için geçici HP=1 ve %100 oran kullanıldı, sonra geri alındı).
 
 ## Işınlanma kapıları (2026-11-18)
