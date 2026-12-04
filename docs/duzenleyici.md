@@ -58,4 +58,5 @@ GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüş
 ## Ganimet düzenleyici (`/ganimet.html`)
 Canavar düşüşleri (`K_MONSTER_ITEM`) ve zar düşüşleri (`ZAR_DUSUSU`). Kod: `araclar/oyun/ganimet-duzenle.ts`, `client/vite.ganimet.ts`, `client/src/ganimet/`.
 Zar: canavar başına en çok 8 (anahtar `sSid`+`sSira`, her biri ayrı sayılır; şema `zar-dususu.sql` + `zar-coklu-2026-12-04.sql`). Zar bölümü ve her zar `+`/`−` ile açılır. Eşyanın üzerine gelince oyundaki ipucu çıkar (`arayuz/esyaBilgisi.ts`). Düzenleyicinin sunucu kodu değişince geliştirme sunucusu yeniden başlatılmalı.
+Seçili canavarın 3B önizlemesi: `client/src/ganimet/onizleme.ts` (oyunun model yükleyicisi, bekleme animasyonu; model = `K_MONSTER.sPid`).
 Kayıttan sonra oyunda GM sohbete `+reloaddrops` yazar. **Geri alma kaynağı `ganimet-duzenlemeleri/gecmis.jsonl`** (her değişikliğin önceki/sonraki hâli); `*_EDITOR_YEDEK` tabloları yalnız ilk yazmadan önceki hâldir, yenilenmez.

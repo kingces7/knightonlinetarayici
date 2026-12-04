@@ -1,5 +1,6 @@
 // Ganimet düzenleyici sayfası (/ganimet.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
 import { ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
+import { CanavarOnizleme } from './onizleme';
 import { esyaBilgisiOlustur } from '../arayuz/esyaBilgisi';
 import { esyaBulSunucu, esyaEkYukle, esyalariYukle, tumEsyalariYukle } from '../oyun/veri';
 
@@ -8,7 +9,7 @@ interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
 interface Saha { bolge: number; ad: string; adet: number }
 interface Canavar { sid: number; ad: string; seviye: number; saha: Saha[] }
-interface Detay { sid: number; ad: string; seviye: number; sIndex: number; yuvalar: Yuva[] | null; satir: number; zarlar: Zar[]; paylasan: { sid: number; ad: string }[]; esyalar: Record<number, Esya>; gruplar: Record<number, number[]>; gorunumEksik: number[] }
+interface Detay { sid: number; ad: string; seviye: number; sIndex: number; model?: number; yuvalar: Yuva[] | null; satir: number; zarlar: Zar[]; paylasan: { sid: number; ad: string }[]; esyalar: Record<number, Esya>; gruplar: Record<number, number[]>; gorunumEksik: number[] }
 
 const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000;
 const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın).';
@@ -38,6 +39,8 @@ let zarlar: Zar[] = [];
 let bilinen: Record<number, Esya> = {};
 let gruplar: Record<number, number[]> = {};
 let mesaj = '';
+const onizleme = new CanavarOnizleme();
+(window as unknown as { keOnizleme: CanavarOnizleme }).keOnizleme = onizleme; // tarayıcı testi için
 const acik = new Set<string>(['zar']); // açık duran katlanır bölümler (yeniden çizimde korunur)
 
 const bosYuvalar = (): Yuva[] => Array.from({ length: YUVA }, () => ({ no: 0, oran: 0 }));
@@ -121,13 +124,15 @@ function detayCiz(): void {
   const d = detay!;
   ipucuGizle();
   bul('detay').replaceChildren(...[
-    el('h2', {}, d.ad, ' ', el('small', {}, `#${d.sid} · seviye ${d.seviye}`)),
-    el('div', { className: 'dugmeler' }, el('button', { onclick: () => kopyalaPenceresi() }, 'Başka canavara kopyala…')),
+    el('div', { className: 'ust' }, onizleme.kap, el('div', {},
+      el('h2', {}, d.ad, ' ', el('small', {}, `#${d.sid} · seviye ${d.seviye}`)),
+      el('div', { className: 'dugmeler' }, el('button', { onclick: () => kopyalaPenceresi() }, 'Başka canavara kopyala…')))),
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
     d.paylasan.length ? el('div', { className: 'kutu' }, `Dikkat: normal düşüş listesi şu canavarlarla ORTAK, değişiklik hepsini etkiler: ${d.paylasan.map((p) => `${p.ad} #${p.sid}`).join(', ')}`) : null,
     d.satir > 1 ? el('div', { className: 'kutu' }, `Dikkat: veritabanında bu listeden ${d.satir} satır var; kaydedince hepsi aynı olur (geçmişten geri alınca her biri eski hâline döner).`) : null,
     d.gorunumEksik.length ? el('div', { className: 'kutu' }, `${d.gorunumEksik.length} yükseltmeli eşyanın oyun ekranı kaydı yok (oyunda düz adla görünür). `, el('button', { onclick: (o) => void gorunumYenile(o.target as HTMLButtonElement) }, 'Eşya görünümlerini yenile (1-2 dakika)')) : null,
     dususBolumu(), zarBolumu()].filter((c): c is HTMLElement => !!c));
+  void onizleme.goster(d.model);
   dugmeDurumu();
 }
 

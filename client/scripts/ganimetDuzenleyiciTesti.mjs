@@ -41,13 +41,22 @@ try {
     await s.locator('#pencere .sonuclar .satir').first().waitFor({ timeout: 30000 });
   };
 
-  await sec(550);
+  // 3B önizleme: model yüklenir; canavar değiştikçe ekran kartı belleği birikmez
+  const modelBekle = async (sid) => { const { model } = await al(`canavar?sid=${sid}`); await s.locator(`#onizleme[data-model="${model}"]`).waitFor({ timeout: 60000 }); await s.waitForTimeout(700); };
+  const bellek = () => s.evaluate(() => window.keOnizleme.bellek());
+  await sec(750); await modelBekle(750);
+  await s.screenshot({ path: path.join(KLASOR, 'ganimet-worm.png') });
+  await sec(550); await modelBekle(550);
+  const ilk = await bellek();
+  for (const sid of [750, 2452, 501, 550]) { await sec(sid); await modelBekle(sid); }
+  const sonra = await bellek();
+  assert.ok(sonra.geometries <= ilk.geometries && sonra.textures <= ilk.textures, `önizleme belleği birikiyor: ${JSON.stringify(ilk)} -> ${JSON.stringify(sonra)}`);
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-werewolf.png') });
   await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 8);
   await s.locator('#pencere .sonuclar .satir .esya').first().hover();
   await s.locator('#pencere #ipucu .esya-bilgi').waitFor({ timeout: 15000 });
   assert.match(await s.locator('#ipucu .baslik').innerText(), /Stiletto.*[+]8/, 'seçicide eşya ipucu yok');
-  assert.ok((await s.locator('#pencere img.ikon').first().boundingBox()).width >= 48, 'simge küçük');
+  assert.ok((await s.locator('#pencere img.ikon').first().boundingBox()).width >= 64, 'simge küçük');
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-esya-secici.png') });
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
 

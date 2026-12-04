@@ -108,11 +108,11 @@ export function canavarListesi() {
   return [...liste.values()];
 }
 
-function canavarTemel(sid: unknown): { sid: number; ad: string; seviye: number; sIndex: number } {
+function canavarTemel(sid: unknown): { sid: number; ad: string; seviye: number; sIndex: number; model: number } {
   const s = tam(sid, 1, 32767, 'Canavar numarası');
-  const r = sqlSorgu(`SELECT TOP 1 ISNULL(strName, ''), sLevel, sItem FROM K_MONSTER WHERE sSid = ${s}`)[0];
+  const r = sqlSorgu(`SELECT TOP 1 ISNULL(strName, ''), sLevel, sItem, sPid FROM K_MONSTER WHERE sSid = ${s}`)[0];
   if (!r) throw hata(404, `${s} numaralı canavar yok`);
-  return { sid: s, ad: r[0].trim(), seviye: Number(r[1]), sIndex: Number(r[2]) };
+  return { sid: s, ad: r[0].trim(), seviye: Number(r[1]), sIndex: Number(r[2]), model: Number(r[3]) };
 }
 
 const SUTUNLAR = Array.from({ length: YUVA }, (_, i) => { const k = String(i + 1).padStart(2, '0'); return [`iItem${k}`, `sPersent${k}`]; }).flat();
