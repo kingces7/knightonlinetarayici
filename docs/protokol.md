@@ -309,3 +309,17 @@ Kaynak: `GameServer/User.cpp` (SendNotice, TopSendNotice, SendUserStatusUpdate),
 
 - Tür 1'de sunucu ek etkinlik satırlarını (Exp/Noah Event) sayıya eksik katar; okuyucu sayıya bakmaz, paket sonuna kadar okur.
 - Kullanılmayanlar: `0x5E` alt 1'deki vergi (mağaza fiyatına eklenir; Moradon'da 10 = vergisiz), körlüğün ekran etkisi, `0x5F`'in diğer alt türleri.
+
+## Dost listesi (`WIZ_FRIEND_PROCESS` 0x49)
+Kaynak: `GameServer/FriendHandler.cpp`, `DatabaseThread.cpp`, `DBAgent.cpp`; kod `kopru/protokol/dost.ts`, client `oyunArayuzu.ts` (Friends sekmesi). Liste **karakter başına** sunucuda (`FRIEND_LIST`, en çok 24). Gerçek sunucuda doğrulandı (2026-12-04).
+
+| Alt | Client → sunucu | Sunucu → client |
+|---|---|---|
+| 1 liste | — | alt 2 biçiminde cevap |
+| 2 durum | `u16 n, n × ad` (client kullanmıyor: alt 1 yeterli) | `u16 n, n × (ad, i16 soket, u8 durum)`; durum 0 yok, 1 oyunda, 3 partide |
+| 3 ekle | `ad` | `u8 sonuç (0 oldu, 1 olmadı, 2 dolu), ad, i16 soket, u8 durum`; **ad oyunda değilse hiç cevap yok** |
+| 4 sil | `ad` | `u8 sonuç (0 oldu, 1 olmadı, 2 listede yok), ad, i16, u8` |
+
+- Sunucu yinelemeyi ve kendini eklemeyi denetlemez; client engeller. Cevapsız eklemede client 3 sn sonra "oyunda değil" yazar.
+- Orijinal (OpenKO 1299): listeyi yerel metin dosyasında tutar, yalnız durum sorar; Register seçili oyuncuyu ekler. Myko sunucusu listeyi kendisi tuttuğu için alt komutlar farklıdır; Register davranışı aynen (seçili yoksa ad sorulur).
+- Eski yerel liste (`localStorage` `ke_dostlar`) artık okunmuyor (silinmiyor).

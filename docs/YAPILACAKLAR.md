@@ -721,7 +721,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 
 ## Entegrasyon riskleri (bold, 2026-11-23) — rapor: docs/raporlar/2026-11-23-bold-entegrasyon-riskleri.md
 - [x] `WIZ_LOYALTY_CHANGE` (0x2A) işleniyor: National Point (Character penceresi) anında güncelleniyor (bugger, 2026-12-04). Orijinal client ayrıca sohbete "kazanıldı/kaybedildi" iletisi yazar; eklenmedi.
-- [ ] Dost listesi yalnız yerel (`localStorage`); sunucunun `WIZ_FRIEND_PROCESS` (0x49) paketi kullanılmıyor: karar gerekir (bugger/müdür).
+- [x] Dost listesi sunucuya bağlandı (`WIZ_FRIEND_PROCESS` 0x49; ekle/sil/durum/özel mesaj/parti, 24 kişi 3 sayfa; bugger, 2026-12-04). `client/scripts/rossDostEkleTesti.mjs` eski yerel listeye göre yazılmıştı: güncel değil.
 - [x] Duyuru (0x2E/0xC4), bölge kuralları ve durumlar (0x5E), etkinlik bildirimi (0x5F) işleniyor; 0x83 ve 0xE9 sessizce yutuluyor (bugger, 2026-12-04; docs/protokol.md).
 - [ ] Hâlâ işlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE, 0xC0 CAPTCHA.
 - [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.); körlük durumunun ekran etkisi yok; bölge vergisi mağaza fiyatında gösterilmiyor.

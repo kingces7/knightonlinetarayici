@@ -27,6 +27,7 @@ import { skillPuaniReddi } from '../../../kopru/protokol/skillPuani.ts';
 import { altinDegisti, sinifDegisti, ulusPuaniDegisti } from '../../../kopru/protokol/sinif.ts';
 import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol/oldurme.ts';
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
+import { dostPaketi, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
@@ -98,6 +99,8 @@ export interface SavasKancalari {
   durumDegisti?: (durum: number, basladi: boolean, aktif: ReadonlySet<number>) => void;
   /** Zamanlı etkinlik açıldı (0x5F). */
   etkinlik?: (ad: string, kalanSn: number) => void;
+  /** Dost listesi cevabı (0x49). */
+  dost?: (p: DostPaketi) => void;
   ozelHedef?: (bulundu: boolean) => void;
   /** Işınlanma kapısı: kapı listesi / sonuç (WIZ_WARP_LIST), bölge değişimi (WIZ_ZONE_CHANGE), nesne olayı reddi (WIZ_OBJECT_EVENT). */
   isinlanma?: (p: IsinlanmaPaketi) => void; bolgeDegisimi?: (govde: Uint8Array) => void; nesneOlayi?: (govde: Uint8Array) => void;
@@ -217,6 +220,7 @@ export class SunucuDunyasi {
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
       case WIZ.DUYURU: this.duyuru(duyuruPaketi(p.govde)); break;
       case WIZ.BOLGE_YETENEGI: this.bolgeYetenegi(bolgePaketi(p.govde)); break;
+      case WIZ.DOST: { const d = dostPaketi(p.govde); if (d) this.kancalar.dost?.(d); break; }
       case WIZ.ETKINLIK: { const e = etkinlikPaketi(p.govde); if (e) this.kancalar.etkinlik?.(e.ad, e.kalanSn); break; }
       case WIZ.KARSILAMA: case WIZ.ARAZI_ETKILERI: case WIZ.OZEL_XSAFE: break; // karşılama girişte gösterildi; arazi efekti ve XSafe (Windows hile koruması) tarayıcıda kullanılmaz
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
@@ -343,7 +347,7 @@ export class SunucuDunyasi {
       const dd = this.oyuncular.get(s.hedef); // PvP: başka oyuncuya temel saldırı
       if (dd && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${dd.ad} Missed.`, 'bilgi');
       if (dd && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${dd.ad} adlı oyuncuyu yendin.`, 'sistem');
-      if (c && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${c.tur.ad} has been defeated.`, 'sistem');
+      if (c && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${c.tur.ad} yenildi.`, 'sistem');
       return;
     }
     const yorum = saldiriYorumu(s.sonuc);

@@ -720,7 +720,10 @@ async function basla(): Promise<void> {
       if (swap[1].toLowerCase() === oyuncu.ad.toLowerCase()) { hud.mesaj(`Zaten ${oyuncu.ad} ile oynuyorsun.`, 'sistem'); return true; }
       try { sessionStorage.setItem(SWAP_ANAHTARI, swap[1]); } catch { hud.mesaj('Karakter değiştirilemiyor: tarayıcı depolaması engelli.', 'sistem'); return true; }
       hud.mesaj(`${swap[1]} karakterine geçiliyor… oyun yeniden yüklenecek.`, 'sistem');
-      setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 800);
+      // Hedef karakterin haritası biliniyorsa doğrudan oraya geçilir (yoksa giriş sonrası ikinci bir yenileme gerekir)
+      const bolge = sunucuOturumu?.karakterler.find((k) => k.ad.toLowerCase() === swap[1].toLowerCase())?.bolge;
+      const harita = (bolge !== undefined && BOLGE_HARITASI[bolge]) || HARITA.toLowerCase();
+      setTimeout(() => haritayaGec(harita, GECIS_BEKLEME_MS), 800);
       return true;
     }
     const kmt = /^\/(stats[ıiİI]f[ıiİI]rla|skills[ıiİI]f[ıiİI]rla)\s*$/i.exec(mesaj.trim()); // kendi stat/skill puanlarını ücretsiz sıfırlar (sunucu +statsifirla / +skillsifirla); sonucu sunucunun cevabı günceller (statSifirlandi / skillSifirlandi)

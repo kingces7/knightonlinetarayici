@@ -101,6 +101,8 @@ export const WIZ = {
   /** Karşılama mesajı (WIZ_NOTICE_SEND): giriş sırasında okunur (client/src/ag/sunucu.ts). */
   KARSILAMA: 0xc4,
   ARAZI_ETKILERI: 0x83,
+  /** Dost listesi (0x49, dost.ts). */
+  DOST: 0x49,
   OZEL_XSAFE: 0xe9,
 } as const;
 
