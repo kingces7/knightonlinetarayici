@@ -8,6 +8,8 @@ import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import os from 'node:os';
+import { yuzleriAl } from '../../araclar/harita/carpisma-analiz.ts';
 import {
   haritaBilgisiYukle, yolBul, yurunebilirMi, dunyaYolBul, dunyaYurunebilir, yukseklikDunya, hucreDunya,
   type HaritaBilgisi,
@@ -19,7 +21,11 @@ const N = 129, BIRIM = 4;
 
 let onbellek: HaritaBilgisi | null = null;
 function moradon(): HaritaBilgisi {
-  onbellek ??= haritaBilgisiYukle('14th_oldmoradon', path.join(KLASOR, 'carpisma.bin'), path.join(KLASOR, 'arazi.bin'), N, BIRIM, 2);
+  if (onbellek) return onbellek;
+  // Canlı carpisma.bin harita düzenlemesi uygulanınca değişir; test özgün .opd yüzlerinden geçici bir dosyayla çalışır.
+  const gecici = path.join(os.tmpdir(), `ke-yolbul-${process.pid}.bin`), f = yuzleriAl('14th_oldmoradon', 'opd');
+  fs.writeFileSync(gecici, Buffer.from(f.buffer, f.byteOffset, f.byteLength));
+  try { onbellek = haritaBilgisiYukle('14th_oldmoradon', gecici, path.join(KLASOR, 'arazi.bin'), N, BIRIM, 2); } finally { fs.rmSync(gecici, { force: true }); }
   return onbellek;
 }
 

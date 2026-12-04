@@ -8,17 +8,19 @@ import path from 'node:path';
 import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
 import { CARPISMA_OPD } from './eslesme.ts';
 import { Dunya, yuru } from './yuruyus-sim.ts';
+import { yuzleriAl } from './carpisma-analiz.ts';
 
 const H = '14th_oldmoradon';
-const var_ = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'carpisma.bin')) && fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`));
+const var_ = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'arazi.bin')) && fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`));
 const smdVar = var_ && fs.existsSync(path.join(SUNUCU_HARITA_DIZINI, 'old_moradon.smd'));
-const opd = var_ ? new Dunya(H, 'bin') : (null as never); // dönüştürülmüş carpisma.bin = .opd yüzleri
+// Canlı carpisma.bin harita düzenlemesi uygulanınca değişir; test özgün kaynaktan (.opd) beslenir.
+const opd = var_ ? new Dunya(H, 'opd') : (null as never);
 const smd = smdVar ? new Dunya(H, 'smd') : (null as never);
 
 test('CARPISMA_OPD: eski Moradon client .opd çarpışmasını kullanır', () => { assert.ok(CARPISMA_OPD.has(H)); });
 
-test('carpisma.bin .opd yüzleri (10085) — sunucu .smd (9421) değil', { skip: !var_ }, () => {
-  assert.equal(fs.statSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'carpisma.bin')).size / 36, 10085);
+test('özgün .opd çarpışması 10085 yüz (sunucu .smd 9421 değil)', { skip: !var_ }, () => {
+  assert.equal(yuzleriAl(H, 'opd').length / 9, 10085);
 });
 
 test('köprü (171,370): iki yönde de geçilir', { skip: !var_ }, () => {

@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { carpismaBinYaz, smdOku, smdYaz } from './smd.ts';
-import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
+import { OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { opdYuzleri } from '../model/n3.ts';
-import { CARPISMA_OPD, SUNUCU_HARITASI } from './eslesme.ts';
 
 const smdVar = fs.existsSync(SUNUCU_HARITA_DIZINI);
 const smdler = smdVar ? fs.readdirSync(SUNUCU_HARITA_DIZINI).filter((f) => f.toLowerCase().endsWith('.smd')).sort() : [];
@@ -52,17 +51,15 @@ test('carpismaBinYaz: bozuk yüzleri atar, geri kalanı ham float32', () => {
   assert.equal(bin.readFloatLE(36), 9);
 });
 
-// Var olan carpisma.bin dosyaları (npm run harita ile üretilmiş) yazıcıyla birebir aynı mı? Kaynak seçimi cli.ts ile aynı.
-const webHarita = path.join(CIKTI_DIZINI, 'web', 'harita');
-const binler = fs.existsSync(webHarita) ? fs.readdirSync(webHarita).filter((h) => fs.existsSync(path.join(webHarita, h, 'carpisma.bin'))) : [];
-
-test('carpismaBinYaz: 14th_oldmoradon carpisma.bin = .opd yüzleri, bayt bayt aynı', { skip: (!binler.includes('14th_oldmoradon') || !fs.existsSync(path.join(OYUN_DIZINI, 'Zones', '14th_oldmoradon.opd'))) && 'dosyalar yok' }, () => {
+// Canlı carpisma.bin düzenleme uygulanınca değiştiği için yazıcı, kaynak dosyanın ham yüz baytlarıyla karşılaştırılır.
+test('carpismaBinYaz: 14th_oldmoradon çıktısı .opd içindeki yüz baytlarıyla aynı', { skip: !fs.existsSync(path.join(OYUN_DIZINI, 'Zones', '14th_oldmoradon.opd')) && 'oyun dosyaları yok' }, () => {
   const od = new OyunDosyalari();
   try {
-    const { bin } = carpismaBinYaz(opdYuzleri(od.oku('Zones/14th_oldmoradon.opd')));
-    const var_ = fs.readFileSync(path.join(webHarita, '14th_oldmoradon', 'carpisma.bin'));
-    assert.equal(bin.length, var_.length);
-    assert.ok(Buffer.compare(bin, var_) === 0);
+    const b = od.oku('Zones/14th_oldmoradon.opd');
+    const o = 4 + b.readInt32LE(0) + 4, n = b.readInt32LE(o + 8);
+    const { bin, atlanan } = carpismaBinYaz(opdYuzleri(b));
+    assert.equal(atlanan, 0);
+    assert.ok(n === 10085 && Buffer.compare(bin, b.subarray(o + 12, o + 12 + n * 36)) === 0);
   } finally { od.kapat(); }
 });
 
@@ -74,17 +71,15 @@ test('smdYaz: hucreHam kaydı olmayan hücre ve aralık dışı yüz indeksi hat
   assert.throws(() => smdYaz({ ...s, hucreler: new Map(s.hucreler).set(anahtar, bozuk) }), /aralık dışı/);
 });
 
-test('carpismaBinYaz: sunucu .smd kaynaklı carpisma.bin dosyaları bayt bayt aynı', { skip: (!binler.length || !smdler.length) && 'carpisma.bin ya da .smd yok' }, () => {
+test('carpismaBinYaz: .smd kaynaklı çıktı dosyadaki yüz baytlarıyla aynı (bozuk yüzü olmayan bütün .smd)', { skip: !smdler.length && 'sunucu .smd dosyaları yok' }, () => {
   let sinanan = 0;
-  for (const h of binler) {
-    if (CARPISMA_OPD.has(h)) continue; // .opd kaynaklılar yukarıda / oyun dosyası gerekir
-    const ad = SUNUCU_HARITASI[h] ?? `${h}.smd`;
-    const dosya = smdler.find((f) => f.toLowerCase() === ad.toLowerCase());
-    if (!dosya) continue;
-    const var_ = fs.readFileSync(path.join(webHarita, h, 'carpisma.bin'));
-    const { bin } = carpismaBinYaz(smdOku(fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, dosya))).yuzler);
-    assert.ok(var_.length === bin.length && Buffer.compare(var_, bin) === 0, `${h} (${dosya}): carpisma.bin yazıcıyla aynı değil`);
+  for (const f of smdler) {
+    const b = fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, f));
+    const s = smdOku(b);
+    if (s.bozukYuz) continue;
+    const bas = s.bas.length + 4;
+    assert.ok(Buffer.compare(carpismaBinYaz(s.yuzler).bin, b.subarray(bas, bas + s.yuzler.byteLength)) === 0, f);
     sinanan++;
   }
-  assert.ok(sinanan > 0, 'hiçbir carpisma.bin karşılaştırılmadı');
+  assert.ok(sinanan > 0, 'hiçbir .smd karşılaştırılmadı');
 });

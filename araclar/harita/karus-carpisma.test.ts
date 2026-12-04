@@ -7,13 +7,15 @@ import path from 'node:path';
 import { CIKTI_DIZINI, OYUN_DIZINI } from '../ortak/yollar.ts';
 import { CARPISMA_OPD } from './eslesme.ts';
 import { Dunya, yuru } from './yuruyus-sim.ts';
+import { yuzleriAl } from './carpisma-analiz.ts';
 
 const H = 'karus2004';
-const var_ = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'carpisma.bin')) && fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`));
-const d = var_ ? new Dunya(H, 'bin') : (null as never);
+const var_ = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'arazi.bin')) && fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`));
+// Canlı carpisma.bin harita düzenlemesi uygulanınca değişir; test özgün kaynaktan (.opd) beslenir.
+const d = var_ ? new Dunya(H, 'opd') : (null as never);
 
 test('CARPISMA_OPD: Luferson client .opd çarpışmasını kullanır', () => { assert.ok(CARPISMA_OPD.has(H)); });
-test('carpisma.bin .opd yüzleri (31423)', { skip: !var_ }, () => { assert.equal(fs.statSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'carpisma.bin')).size / 36, 31423); });
+test('özgün .opd çarpışması 31423 yüz', { skip: !var_ }, () => { assert.equal(yuzleriAl(H, 'opd').length / 9, 31423); });
 test('gri yapı (1872,1200) içinden geçilmez (eski .smd çarpışmasında yoktu)', { skip: !var_ }, () => {
   assert.equal(yuru(d, 1840, 1200, [[1900, 1200]]).vardi, false);
   assert.equal(yuru(d, 1872, 1170, [[1872, 1230]]).vardi, false);

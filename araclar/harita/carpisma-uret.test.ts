@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { carpismaKaynagi, carpismaUret, sunucuSmdAdi } from './carpisma-uret.ts';
-import { smdOku } from './smd.ts';
-import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
+import { carpismaBinYaz, smdOku } from './smd.ts';
+import { opdYuzleri } from '../model/n3.ts';
+import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
+import { OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
 
 const H = '14th_oldmoradon';
-const binYolu = path.join(CIKTI_DIZINI, 'web', 'harita', H, 'carpisma.bin');
-const atla = (!fs.existsSync(binYolu) || !fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`)) || !fs.existsSync(path.join(SUNUCU_HARITA_DIZINI, sunucuSmdAdi(H)))) && 'oyun/sunucu dosyaları yok';
+const atla = (!fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`)) || !fs.existsSync(path.join(SUNUCU_HARITA_DIZINI, sunucuSmdAdi(H)))) && 'oyun/sunucu dosyaları yok';
+
+// Canlı carpisma.bin düzenleme uygulanınca değişir; özgün hâli kaynaktan (.opd) üretilir.
+const ozgunBin = () => { const od = new OyunDosyalari(); try { return carpismaBinYaz(opdYuzleri(od.oku(`Zones/${H}.opd`))).bin; } finally { od.kapat(); } };
 
 const bos = () => ({ degisti: [], silindi: [], eklendi: [] });
 const dilimler = (b: Buffer) => Array.from({ length: b.length / 36 }, (_, t) => b.toString('base64', t * 36, t * 36 + 36));
@@ -23,7 +27,7 @@ const ornekNesne = () => {
 test('carpismaUret: düzenleme yokken .smd ve carpisma.bin orijinalle bayt bayt aynı', { skip: atla }, () => {
   const r = carpismaUret(H, bos());
   assert.ok(Buffer.compare(r.smd, fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, sunucuSmdAdi(H)))) === 0, '.smd');
-  assert.ok(Buffer.compare(r.bin, fs.readFileSync(binYolu)) === 0, 'carpisma.bin');
+  assert.ok(Buffer.compare(r.bin, ozgunBin()) === 0, 'carpisma.bin');
   assert.deepEqual(r.uyarilar, []);
 });
 
@@ -48,7 +52,7 @@ test('carpismaUret: silinen nesnenin yüzleri çıkar, kalanlar sırasıyla ayn�
   const r = carpismaUret(H, { ...bos(), silindi: [id] });
   const bekle = (tum: string[], sil: number[]) => { const c = new Set(sil); return tum.filter((_, t) => !c.has(t)); };
   assert.deepEqual(smdYuzleri(r.smd), bekle(smdYuzleri(k.smdBayt), x.s));
-  assert.deepEqual(dilimler(r.bin), bekle(dilimler(fs.readFileSync(binYolu)), x.o));
+  assert.deepEqual(dilimler(r.bin), bekle(dilimler(ozgunBin()), x.o));
   assert.deepEqual(r.yuz.istemci, [k.o.length / 9, k.o.length / 9 - x.o.length]);
 });
 
