@@ -3,6 +3,7 @@ import { davetGoster, tamamKutusu } from './arayuz/davetPenceresi';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
+import { grafik, grafikDegisince } from './oyun/grafik';
 import { Kar } from './dunya/kar';
 import { duzenlemeYukle } from './duzenleyici/duzenleme';
 import { TakipKamerasi } from './dunya/kamera';
@@ -107,8 +108,9 @@ async function basla(): Promise<void> {
   await bolgeleriYukle(); // bölge no → harita eşlemesi (bolgeler.json); sonra bu haritanın ayarı
   ayar = haritaAyari(HARITA);
   const tuval = document.getElementById('oyun') as HTMLCanvasElement;
-  const cizici = new THREE.WebGLRenderer({ canvas: tuval, antialias: true });
-  cizici.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const cizici = new THREE.WebGLRenderer({ canvas: tuval, antialias: grafik().msaa });
+  const cozunurlukAyarla = () => cizici.setPixelRatio(Math.min(devicePixelRatio, 2) * grafik().cozunurluk);
+  cozunurlukAyarla();
   const sahne = new THREE.Scene();
   sahne.background = SIS.clone();
   sahne.fog = new THREE.Fog(SIS, 150, 600);
@@ -338,6 +340,7 @@ async function basla(): Promise<void> {
   } catch { /* dosya yoksa kendi değerlerimiz kalır */ }
   const boyut = () => { cizici.setSize(innerWidth, innerHeight, false); kamera.boyutlandir(innerWidth, innerHeight); };
   addEventListener('resize', boyut); boyut();
+  grafikDegisince(() => { cozunurlukAyarla(); boyut(); });
 
   // Yürüme/koşma ve oturma (görev çubuğu düğmeleri; C = otur, T = yürü/koş)
   let kosuyor = true;

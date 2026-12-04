@@ -413,6 +413,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Kök neden: arazi tek geometriydi (513×513 → ≈526 bin üçgen) ve aynı dokulu nesneler tüm harita boyunca tek geometride birleşiyordu; ikisi de görüş alanı kırpmasına takılmadan hep çiziliyordu (El Morad ≈797 bin üçgen/kare; Moradon ≈200 bin).
 - [x] Çözüm: arazi 32×32 karelik parçalara (`dunya/arazi.ts`), nesneler 256 m'lik hücrelere (`dunya/nesneler.ts`, `?hucre=0` eski davranış) bölündü: El Morad ≈126 bin, Luferson ≈140 bin üçgen. Görüntü piksel piksel aynı. Ölçüm: `client/scripts/fpsOlcum.mjs`.
 - [ ] Test makinesinde (güçlü GPU) kare süresi değişmedi (≈8-9 ms, çizim çağrısı sınırlı: ≈385); asıl kazanç zayıf ekran kartlarında beklenir. Daha fazlası için dokuları atlasa birleştirmek (çizim çağrısını düşürür) gerekir.
+- [~] "Düşük grafik" ayarı (bugger, 2026-12-05): oyun tarafı hazır (`client/src/oyun/grafik.ts`, `grafikAyari('yuksek'|'dusuk')`; varsayılan yüksek). Yazılım çiziminde Moradon 534→164 ms, El Morad 322→109 ms (`donusturulmus/test-bugger/grafik-olcum.mjs`). **Kalan:** ayar menüsünde düğme (ross); gerçek zayıf bilgisayarda denenmedi.
 - [x] Zemin geçiş karolarının (yol kenarındaki turuncu lekeler) birebir karışım kuralı hâlâ bilinmiyor. → Eski madde; çözülmüş (2026-12-04, bkz. "Zeminin birebir görünümü"). Karlı Moradon'daki karo sınırı çizgisi ayrıca düzeltildi.
 
 ## GM esya dukkani, GM kapi yetkisi (2026-11-18)

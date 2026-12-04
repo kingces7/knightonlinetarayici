@@ -1,6 +1,7 @@
 // Arazi: yükseklik ızgarası + karo dokuları (araclar/harita ile üretilen veriler).
 // Koordinatlar: Knight Online (x, y, z) -> sahne (x, y, -z). glTF nesneleri de aynı dönüşümle üretildi.
 import * as THREE from 'three';
+import { suzme } from '../oyun/grafik';
 import { Carpisma } from './carpisma';
 
 export interface AraziBilgisi {
@@ -60,7 +61,7 @@ export class Arazi {
     if (bilgi.renk) {
       const r = bilgi.renk, veri = new Uint8Array(await (await fetch(`${klasor}/${r.dosya}`)).arrayBuffer());
       taban = new THREE.DataTexture(veri, r.boyut, r.boyut, THREE.RGBAFormat, THREE.UnsignedByteType);
-      taban.minFilter = THREE.LinearMipmapLinearFilter; taban.generateMipmaps = true; taban.anisotropy = 8;
+      taban.minFilter = THREE.LinearMipmapLinearFilter; taban.generateMipmaps = true; suzme(taban, 'arazi', 8);
     } else {
       const tabanVeri = new Uint8Array(await (await fetch(`${klasor}/taban.bin`)).arrayBuffer());
       taban = new THREE.DataTexture(tabanVeri, k, k, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -259,7 +260,7 @@ async function karoDizisi(url: string, bilgi: AraziBilgisi): Promise<THREE.DataA
   // Kenara sabitle: Repeat'te karo kenarı karşı kenarla karışır; geçiş karolarında (bir kenar siyah, öbürü dolu) karo sınırında ince çizgi çıkar.
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true; t.anisotropy = 4; // 8 idi: zayıf ekran kartında arazi süresi ~%15 fazla, görüntü farkı gözle seçilmiyor
+  t.generateMipmaps = true; suzme(t, 'arazi', 4); // 8 idi: zayıf ekran kartında arazi süresi ~%15 fazla, görüntü farkı gözle seçilmiyor
   t.needsUpdate = true;
   return t;
 }

@@ -1,6 +1,7 @@
 // Harita nesneleri (binalar, ağaçlar…): araclar/harita ile üretilen nesneler.glb.
 // Çizim sayısını azaltmak için aynı malzemeyi kullanan sabit parçalar birleştirilir.
 import * as THREE from 'three';
+import { suzme } from '../oyun/grafik';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { duzenlemeUygula, ornekAdlariniYaz, type HaritaDuzenlemesi } from '../duzenleyici/duzenleme';
@@ -71,7 +72,7 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
     const birlesik = mergeGeometries(geos, false);
     if (!birlesik) continue;
     const std = mat as THREE.MeshStandardMaterial;
-    if (std.map) std.map.anisotropy = anizotropi; // eğik bakılan yüzeylerde (zemin, duvar) dokular bulanıklaşmasın
+    if (std.map) suzme(std.map, 'nesne', anizotropi); // eğik bakılan yüzeylerde (zemin, duvar) dokular bulanıklaşmasın
     const yeni = new THREE.MeshLambertMaterial({
       map: std.map ?? null, transparent: std.transparent, alphaTest: std.alphaTest || (std.map && !std.transparent ? 0 : 0),
       side: std.side, depthWrite: !std.transparent, forceSinglePass: true, // saydam+çift yüz: tek geçiş (bkz. yukarı)
