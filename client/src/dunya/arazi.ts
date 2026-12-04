@@ -259,7 +259,7 @@ async function karoDizisi(url: string, bilgi: AraziBilgisi): Promise<THREE.DataA
   // Kenara sabitle: Repeat'te karo kenarı karşı kenarla karışır; geçiş karolarında (bir kenar siyah, öbürü dolu) karo sınırında ince çizgi çıkar.
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true; t.anisotropy = 8;
+  t.generateMipmaps = true; t.anisotropy = 4; // 8 idi: zayıf ekran kartında arazi süresi ~%15 fazla, görüntü farkı gözle seçilmiyor
   t.needsUpdate = true;
   return t;
 }
