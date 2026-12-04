@@ -28,6 +28,7 @@ function main(): number {
   const GIYILEBILIR = '11,21,22,31,32,41,42,51,52,60,70,71,91,92,93,94,110,181,210,220,230,240';
   const buyulu = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 1 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
   const nadir = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 2 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
+  const uretim = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 3 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0])); // Craft: yeşil ad
   // GM Market (GM dükkanı) sekmeleri: +1…+9 yükseltilmiş eşyalar (ItemType 5/11/12, numara sonu 001-009), her seviye ayrı liste
   const yukselt: Record<string, number[]> = {};
   for (let n = 1; n <= 9; n++) yukselt[n] = sqlSorgu(`SELECT Num FROM ITEM WHERE Num % 1000 = ${n} AND ItemType IN (5, 11, 12) AND LEN(ISNULL(strName, '')) > 0 ORDER BY Num`).map((r) => Number(r[0]));
@@ -58,7 +59,7 @@ function main(): number {
     const d = deger[n], fiyat = d ? d[9] : r.fiyat, azami = d ? d[2] : r.dayanim ?? 0;
     if ((dayanim > 1 || azami > 1) && (fiyat !== alis || azami !== dayanim)) tamir[n] = [alis, dayanim];
   }
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, yukselt, ek, deger, tamFiyat, satisNpc, tamir }));
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukselt, ek, deger, tamFiyat, satisNpc, tamir }));
   console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer, ${Object.keys(tamir).length} eşyada tamir değeri -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }

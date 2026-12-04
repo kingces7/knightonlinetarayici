@@ -137,6 +137,8 @@ export class GirisEkrani {
   private yuklemeyiKapat(): void { this.yukleme?.kapat(); this.yukleme = null; }
 
   kapat(): void {
+    // Bekleyen sunucu seçimi iptal edilir: yoksa söz askıda kalır ve listenin tuş dinleyicisi oyunda Enter/Esc'i yutar
+    const karar = this.sunucuKarari; this.sunucuKarari = null; karar?.(false);
     this.yuklemeyiKapat();
     this.uyariKapat?.();
     girisMuzigiDurdur();

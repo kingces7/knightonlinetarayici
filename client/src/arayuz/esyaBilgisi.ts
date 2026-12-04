@@ -2,7 +2,7 @@
 // Sıra (kullanıcının oyun ekran görüntülerine göre): ad (ortalı; yükseltilmişse mor) → tür → ırk → meslek (uymuyorsa kırmızı) → saldırı gücü/hızı/menzil → dayanıklılık → savunma →
 //       gereken seviye/güç/dayanıklılık/çeviklik/zekâ/büyü gücü (yetmeyen kırmızı) → Item Grade (yeşil) → fiyat. Ağırlık ve zırh/silah açıklaması gösterilmez.
 import { aciklamaIsle, aciklamaIngilizce, FLASH_ETKISI, FLASH_ORTAK } from './esyaAciklama';
-import { esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, type EsyaTanimi } from '../oyun/veri';
+import { esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, esyaUretimMi, type EsyaTanimi } from '../oyun/veri';
 
 export interface OyuncuOzeti { altin?: number; seviye: number; sinif: number; irk: number; stat: { str: number; sta: number; dex: number; int: number; cha: number } }
 
@@ -39,13 +39,14 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   // Orijinal renkler (sınıfı ne olursa olsun): yükseltilmiş eşya (+N) → mor ad + "(Upgrade Item)"; unique eşya (ITEM.ItemType = 4) → sarı ad + "(Unique Item)"; unique önceliklidir.
   const unique = esyaUniqueMi(e), arti = unique ? 0 : (e.sunucuNo ?? e.no) % 10; // unique eşyada son haneler özel koddur, yükseltme değildir
   const adMetni = arti > 0 && !/\(\+\d+\)/.test(e.ad) ? `${e.ad}(+${arti})` : e.ad;
-  const nadir = !unique && esyaNadirMi(e), buyulu = !unique && !nadir && esyaBuyuluMu(e); // Rare = sarı, Magic = mavi (yükseltilemez)
-  const yukseltme = !unique && !nadir && !buyulu && /\(\+\d+\)\s*$/.test(adMetni);
-  const ad = satir(adMetni, unique || nadir ? ALTIN : buyulu ? MAVI : yukseltme ? MOR : AKSA, true); // yığın adedi eşyanın üstünde zaten yazar: ipucu başlığında (N) yok
+  const nadir = !unique && esyaNadirMi(e), buyulu = !unique && !nadir && esyaBuyuluMu(e), uretim = !unique && esyaUretimMi(e); // Rare = sarı, Magic = mavi, Craft = yeşil (yükseltilemez)
+  const yukseltme = !unique && !nadir && !buyulu && !uretim && /\(\+\d+\)\s*$/.test(adMetni);
+  const ad = satir(adMetni, unique || nadir ? ALTIN : buyulu ? MAVI : uretim ? YESIL : yukseltme ? MOR : AKSA, true); // yığın adedi eşyanın üstünde zaten yazar: ipucu başlığında (N) yok
   ad.classList.add('baslik'); kok.appendChild(ad);
   if (unique) kok.appendChild(satir('(Unique Item)', ALTIN, true));
   else if (nadir) kok.appendChild(satir('(Rare Item)', ALTIN, true));
   else if (buyulu) kok.appendChild(satir('(Magic Item)', MAVI, true));
+  else if (uretim) kok.appendChild(satir('(Craft Item)', YESIL, true));
   else if (yukseltme) kok.appendChild(satir('(Upgrade Item)', MOR, true));
   if (!e.sayilabilir && TUR_YAZISI[e.tip]) kok.appendChild(satir(TUR_YAZISI[e.tip], AKSA, true));
   if (e.irk) kok.appendChild(satir(IRK_YAZISI[e.irk] ?? 'Unconfirmed race', o && o.irk !== e.irk ? KIRMIZI : AKSA, true));
@@ -64,7 +65,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   const gerek = (yazi: string, deger: number | undefined, sahip: number | undefined) => {
     if (deger && deger > 0) kok.appendChild(satir(`${yazi} : ${deger}`, o && (sahip ?? 0) < deger ? KIRMIZI : AKSA));
   };
-  if (unique || yukseltme || nadir || buyulu) for (const { alan, deger } of esyaEkAlanlari(e)) if (EK_YAZISI[alan]) kok.appendChild(satir(`${EK_YAZISI[alan]} : ${deger}`, YESIL)); // bonus satırları yeşil
+  if (unique || yukseltme || nadir || buyulu || uretim) for (const { alan, deger } of esyaEkAlanlari(e)) if (EK_YAZISI[alan]) kok.appendChild(satir(`${EK_YAZISI[alan]} : ${deger}`, YESIL)); // bonus satırları yeşil
   gerek('Required Level', e.gerekSeviye, o?.seviye);
   gerek('Required Strength', e.gerekGuc, o?.stat.str);
   gerek('Required Health', e.gerekSta, o?.stat.sta);

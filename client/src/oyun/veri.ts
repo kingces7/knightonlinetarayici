@@ -122,7 +122,7 @@ export async function tumEsyalariYukle(): Promise<void> {
 /** Eşya ipucu ek bilgisi (araclar: npm run esya-ek): unique eşya numaraları ve sıfırdan farklı bonus/direnç/element alanları ([alanSırası, değer, ...]). */
 let ekAlanlar: string[] = [];
 const ekUnique = new Set<number>();
-const ekBuyulu = new Set<number>(), ekNadir = new Set<number>(); // ItemType 1 (Magic, mavi) ve 2 (Rare, sarı)
+const ekBuyulu = new Set<number>(), ekNadir = new Set<number>(), ekUretim = new Set<number>(); // ItemType 1 (Magic, mavi), 2 (Rare, sarı), 3 (Craft, yeşil)
 const ekBilgi = new Map<number, number[]>();
 const ekYukselt = new Map<number, number[]>(); // +N (1-9) → yükseltilmiş eşya numaraları
 const ekTamFiyat = new Set<number>(); // SellPrice = 1: mağazaya alış fiyatının tamamıyla satılır (coin, külçe vb.)
@@ -153,7 +153,7 @@ export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.N
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]> };
+    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]> };
     for (const [n, t] of Object.entries(j.tamir ?? {})) ekTamir.set(Number(n), t);
     for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
     for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
@@ -161,6 +161,7 @@ export async function esyaEkYukle(): Promise<void> {
     for (const n of j.unique) ekUnique.add(n);
     for (const n of j.buyulu ?? []) ekBuyulu.add(n);
     for (const n of j.nadir ?? []) ekNadir.add(n);
+    for (const n of j.uretim ?? []) ekUretim.add(n);
     for (const [n, d] of Object.entries(j.ek)) ekBilgi.set(Number(n), d);
     for (const [n, d] of Object.entries(j.yukselt ?? {})) ekYukselt.set(Number(n), d);
     ekAlanlar = j.alanlar;
@@ -169,6 +170,7 @@ export async function esyaEkYukle(): Promise<void> {
 /** Sunucu eşya numarası (sunucuNo, yoksa no) unique eşya mı (ITEM.ItemType = 4)? */
 export const esyaBuyuluMu = (e: { no: number; sunucuNo?: number }): boolean => ekBuyulu.has(e.sunucuNo ?? e.no);
 export const esyaNadirMi = (e: { no: number; sunucuNo?: number }): boolean => ekNadir.has(e.sunucuNo ?? e.no);
+export const esyaUretimMi = (e: { no: number; sunucuNo?: number }): boolean => ekUretim.has(e.sunucuNo ?? e.no);
 export const esyaUniqueMi = (e: { no: number; sunucuNo?: number }): boolean => ekUnique.has(e.sunucuNo ?? e.no);
 /** Eşyanın sıfırdan farklı ek alanları: [{ alan: 'StrB', deger: 5 }, ...] (veritabanı sırasıyla). */
 export function esyaEkAlanlari(e: { no: number; sunucuNo?: number }): { alan: string; deger: number }[] {

@@ -39,7 +39,7 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] Ardream (72), Clan War Ardream (77), Mini Ardream (115): ZONE_INFO1098 Status=0 (yedek `ZONE_INFO1098_YEDEK_20261128`, SQL `araclar/sunucu/ardream-kaldir.sql`, geri alma bölümüyle). Client kapı listelerinden çıkarıldı (`ERISIME_KAPALI_BOLGELER`). GameServer 2026-11-28 01:10'da yeniden başlatıldı.
 - [x] Luferson → Moradon dönüş kapısı çalışıyor (bold, 2026-11-28): kapı (447,1617) listesinde Moradon var, GM ve normal Karus karakterle geçiş denendi. Kapı seviye 20 ister (sunucu kuralı).
 - [x] Oyun içi kabul testi (bold, varuna): giriş, devnotes 26/27, Ardream, Luferson kapısı, flash ipuçları geçti. Rapor: [raporlar/2026-11-28-bold-kabul-testi.md](raporlar/2026-11-28-bold-kabul-testi.md).
-- [ ] **Mağaza fiyat ipucu yanlış:** Small Shield ipucu "Small Shield(+1) … Purchasing Price: 415" diyor, sunucu 747 coin alıyor. Mağaza mor +1 çeşidini (170110001, BuyPrice 830, %10 indirim) satıyor; ipucu beyaz kaydın yarı fiyatını gösteriyor. (bugger fiyat mantığı + ross ipucu)
+- [x] **Mağaza fiyat ipucu yanlış:** Small Shield ipucu "Small Shield(+1) … Purchasing Price: 415" diyor, sunucu 747 coin alıyor. Mağaza mor +1 çeşidini (170110001, BuyPrice 830, %10 indirim) satıyor; ipucu beyaz kaydın yarı fiyatını gösteriyor. (bugger fiyat mantığı + ross ipucu) → Yapıldı (aşağıdaki "Mağaza fiyatı" maddesi).
 - [x] Flash ipucunda ne işe yaradığı yazmıyor, yalnız "Relog will not erase it." (veri sınırı). (2026-12-04 yapıldı)
 - [ ] Not: varuna testte seviye 15'e çıktı (GM tek vuruşu exp verdi); zararsız.
 
@@ -322,13 +322,13 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Skill penceresindeki P kutuları kaldırıldı. Canavar: doğduğu yere dönüş ve 200 m sınırı. Yığınlanan eşyalar (adet, ok 20, satış). Kamera açısı PageUp/PageDown. Mini harita (oyunun kendi resmi, oyuncu noktası, yakınlaştırma).
 - [ ] Skill efektleri (.fxb): çözülemedi, bulgular `formatlar/fxb.md`. Mini harita: NPC listesi/ışınlanma işaretleri yok. Boş kalan pencereler (parti, dost listesi sunucusu, klan, görev…) sunucu ile gelecek.
 
-- [ ] **Parti sistemi (devam):** Party düğmesi ve davet gönderme/alma yapıldı (`kopru/protokol/parti.ts`), ama canlı sunucuda iki oyuncuyla denenmedi. Eksikler: parti üye listesi/can çubukları (PARTY_INSERT üye paketi), partiden çıkma/dağıtma, lider devri; gelen davet şimdilik tarayıcı onay kutusuyla soruluyor (özel pencere yapılabilir). Alış-veriş (Trade) düğmesi Party'ye dönüştüğü için yok.
+- [x] **Parti sistemi (devam):** Party düğmesi ve davet gönderme/alma yapıldı (`kopru/protokol/parti.ts`), ama canlı sunucuda iki oyuncuyla denenmedi. Eksikler: parti üye listesi/can çubukları (PARTY_INSERT üye paketi), partiden çıkma/dağıtma, lider devri; gelen davet şimdilik tarayıcı onay kutusuyla soruluyor (özel pencere yapılabilir). Alış-veriş (Trade) düğmesi Party'ye dönüştüğü için yok. → Yapıldı: üye listesi, ayrılma, lider devri, davet penceresi.
 - [x] **Bilgi penceresi taşması:** Kullanıcı yazıların taştığını bildirdi; geliştirme ortamında yeniden üretilemedi (1280×800 ve 1920×1080'de yazı pencerede kırpılıyor, köşeden büyütünce açılıyor). Uzun sözcükler artık satır kırıyor. Sürerse kullanıcıdan ekran görüntüsü iste. — **denetim (ross, 2026-11-22):** 120+ karakterlik boşluksuz satırla denendi, taşma yok (rossEskiMaddeDenetimi.mjs).
 
 - [ ] **Skill combo (orijinal):** `MagicSkillMng.cpp` — yakın dövüş skill'i (`CastTime == 0`) tablodaki `iNumCombo` kadar animasyon adımı (`iAct[0..2]`) oynatır; her adım `saldırıHızı × 1,2 sn`; adımlar sürerken (`m_iSkillStep > 0`) sürekli saldırı (R) bekler, bitince kendiliğinden devam eder; son adımdan sonra `iReCastTime / 10` sn skill bekleme başlar. Bizde şimdilik skill tek animasyon; "R beklemesi/devamı" yapıldı, çok adımlı combo ve `SkillMagicTable Type1` (iNumCombo, iAct) henüz okunmuyor.
 
 ## Sunucu bağlantısı: kalanlar (2026-11-17)
-- [ ] Parti tam: üye listesi, ayrılma, lider, üye canı (0x2F alt komutları; şimdilik yalnız davet/kabul)
+- [x] Parti tam: üye listesi, ayrılma, lider, üye canı (0x2F alt komutları; şimdilik yalnız davet/kabul) → Yapıldı (3 hesapla doğrulandı).
 - [ ] NPC konuşmaları ve görevler (WIZ_NPC_EVENT 0x20, SELECT_MSG, Lua görevleri): NPC'lere tıklayınca sunucu diyalogu
 - [ ] Diğer oyuncuların ekipmanı/görünümü (WIZ_USER_LOOK_CHANGE) ve kendi giysi değişimimizin başkalarına görünmesi
 - [ ] Eşya kullanma (iksir, kâğıt…): WIZ_ITEM_USE; eşya yere atma (0x1F tür 5)
@@ -445,7 +445,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Eşya statları: resmî 1298 veritabanıyla karşılaştırma: ortak 56 280 satırdan yalnız **152**'si farklıydı (Dark Vane +7…+10 hasar, Tooth/Sword of Beast serisi gecikme 114→108) → orijinale döndürüldü (`araclar/sunucu/esya-stat-orijinal.sql`, yedek `ITEM_STAT_YEDEK`). Myko'ya özel 48 755 satır (resmî tabloda olmayan) olduğu gibi kaldı.
 - [x] **Kekuri Ring**: oyundaki gerçek eşya 330310014 (Dex +8, ateş/buz/şimşek direnci 15; Kekurikekukaka'nın özgün ganimeti %20). Kekurikekukaka boss'una yanlış eşya (810864000, fiyatı 100 olan etkinlik eşyası) konmuştu; düzeltildi (oran %15 kaldı).
 - [ ] Sword dancing / Howling Sword vuruş animasyonu: tablo iAct = 113 (skill_axe01_B), 135, 150 (NumCombo 1); "bir ayağı havaya kalkan vuruş" için hangi klibin doğru olduğu görsel karşılaştırma ister (adaylar: 135 twoH_sword_B, 143 attack_Kick0_A, 150 attack_jamadar_B).
-- [ ] Item tooltip'te canavar ganimetindeki yükseltmeli eşyaların (+bonus) değerleri client tablosunda yok (tum.json'da bonus alanları tutulmuyor).
+- [x] Item tooltip'te canavar ganimetindeki yükseltmeli eşyaların (+bonus) değerleri client tablosunda yok (tum.json'da bonus alanları tutulmuyor). → Bonuslar `esya/ek.json`dan zaten gösteriliyor; ayrıca craft (ItemType 3) eşyalar artık orijinaldeki gibi yeşil "(Craft Item)" (2026-12-04, ross; `npm run esya-ek` gerekir).
 
 ## Harita klasörü ve diğerleri (2026-11-19)
 - [x] `harita/<harita adı>/` (77 bölge): canavarlar, drop, npc, mağaza, kapılar/olaylar, bölge bilgisi, istemci dosyaları; `harita/README.md` + `_tum-haritalar.csv`. Üretici: `node araclar/oyun/harita-klasoru.ts` (CSV'ler yenilenir, `NOTLAR.md` yenilenmez). Fast'in okuma erişimi var.
@@ -531,7 +531,7 @@ Rapor: `docs/raporlar/2026-11-19-harita-hata-raporu-fast.md`. Kod: `araclar/hari
 ## Güncelleme (2026-11-20): /swap, silah sınıfları, ATAKUM ve kalın ipucu
 - [x] **`/swap` düzeltildi:** portal için eklenen "mevcut karakteri sakla" satırı `/swap`'ın hedef karakterini eziyordu (hep aynı karaktere dönülüyordu); artık hedef zaten bırakılmışsa ezilmez (`main.ts` `haritayaGec`).
 - [x] **Silahlar sınıfa özel:** `ITEM.Class` silahlarda 0'dı (herkes giyiyordu; Warrior, Mage asası takıyordu). Eşleme: hançer/yay/tatar yayı = Rogue; kılıç/balta/gürz/mızrak = Warrior; asa (110) = Mage; Priest topuzu (181) = Priest (`araclar/sunucu/silah-sinifi.sql`, yedek `ITEM_SINIF_YEDEK_20261120`). Zırhlar zaten sınıf kısıtlıydı; kalkan ve takılar herkese açık. İpucunda meslek satırı için `tum.json` da güncellendi (`tumEsyalar.ts`). **Sunucu yeniden başlatılınca geçerli** (kingces oyundaydı).
-- [ ] **ross'a verildi:** (A) eşya ipucu yazısı kalın; (B) ID/şifre sonrası "ATAKUM" server ekranı → (karakter yoksa ırk seçimi → karakter oluşturma) → animasyonlu karakter ekranı → Start/Enter ile karakter yürür + loading ekranı.
+- [x] **ross'a verildi:** (A) eşya ipucu yazısı kalın; (B) ID/şifre sonrası "ATAKUM" server ekranı → (karakter yoksa ırk seçimi → karakter oluşturma) → animasyonlu karakter ekranı → Start/Enter ile karakter yürür + loading ekranı. → Yapıldı.
 
 ## Arazi karo taraması (fast, 2026-11-20): yollardaki bozuk karolar
 Kullanıcı: "haritada hâlâ bozuk karolar var, özellikle yollarda". Rapor: `docs/raporlar/2026-11-20-karo-taramasi-fast.md`.
@@ -550,7 +550,7 @@ Kullanıcı: "haritada hâlâ bozuk karolar var, özellikle yollarda". Rapor: `d
 
 ## devnotes ilk 5 görev (2026-11-20)
 - [x] **1. +N eşya statları:** DB'de +N satırında savunma/saldırı/dayanıklılık ve stat şartı seviyeyle artıyor (Small Shield: +3 → Ac 49 / Str 61, +6 → Ac 64 / Str 67, +9 → Ac 97); client ipucu taban eşyanın değerini gösteriyordu. İpucu artık her +N için gerçek değeri gösterir (`ek.json` `deger` alanı, 91.185 eşya; `veri.ts` `esyaDegeriUygula`). **Önceki "stat şartını ipucuna indir" işlemi geri alındı** (72.771 satır özgün değerine döndü; `mor-esya-giyilebilir.ts` aracı silindi). Sonuç: yüksek +N eşya yüksek stat ister (orijinal kural); şart artık ipucunda doğru görünür.
-- [ ] **2. N tuşu yama notları** ve **3. F kısayolu kaldırma:** ross'a verildi.
+- [x] **2. N tuşu yama notları** ve **3. F kısayolu kaldırma:** ross'a verildi. → Yapıldı (N açık; oyunda F kısayolu yok).
 - [x] **4. Slotlar yakınlaştı:** birden çok canavarlı gezinen slotlarda doğma yarıçapı (`K_NPCPOS1098.iRange`) %60'a indirildi, en az 3 m (1.170 slot; Luferson/El Morad ortalama 10 → 6 m). `araclar/sunucu/slot-yakinlastir.sql`, yedek `K_NPCPOS1098_RANGE_YEDEK_20261120`. GameServer yeniden başlatılınca geçerli.
 - [x] **5. Yığın adedi:** ipucu başlığında "(N)" yok (`esyaBilgisi.ts`).
 - [x] **Özel drop düzeltmesi (ces, 2026-11-20):** Werewolf grubu 9101'de ilk eşya 379221000 yerine **379205000 Upgrade Scroll (Middle Class)**; Bandicoot ailesi (13 slot) 379221000 Upgrade Scroll (Low Class) oranı **%20** (`sPersent` 2000). Önceki "teyit bekliyor" maddesi kapandı. GameServer yeniden başlatılınca geçerli.
@@ -571,9 +571,9 @@ Ayrıntı: `docs/raporlar/2026-11-20-bolge-haritalari-fast.md`.
 - [x] **Eslant dosyası (fast, 2026-12-04, karar gerekmedi):** `k_eslant` doğru. İki .smd'de de kapı yok; fark yalnız 8 bayt (çıkış karolarının olay no'su 1131/1231). Sunucu El Morad kapısını da bölge 11'e yönlendiriyor (ortak, uluslar birbirine saldıramaz); çıkış herkesi kendi kalesine gönderiyor. `e_eslant` (bölge 12/15/16) kapılardan kullanılmıyor.
 - [ ] **Performans:** `newfreezone_b` (bölge 113 Ronark Land) 1,7 milyon üçgen, ~510 MB JS belleği: zayıf makinede ağır; gerekirse nesne sadeleştirme.
 - [x] **devnotes 24 (canavar hareketi):** gezinen canavarların bekleme süresi 1000–5000 ms → **100 ms** (`araclar/sunucu/canavar-bekleme-24.sql`; yedek `K_MONSTER_STANDTIME_YEDEK_24`). Ölçüm (El Morad, 40 sn, 24 canavar): hareket paketi 691 (1,5 sn bekleme) → **1.539**; canavarlar neredeyse sürekli hareket ediyor. 1 sn'den uzun duran olay sayısı hâlâ ~100 (oyuncu görüş alanı dışındaki canavarlar sunucuda hareket etmez, bazı adımlar kısa). Çok hızlı görünürse 300–500 ms'e çıkarılır.
-- [ ] devnotes 23 (yama notları Türkçe): bekliyor.
+- [x] devnotes 23 (yama notları Türkçe): bekliyor. → Yapıldı.
 - [x] **devnotes 25 (uyumsuz eşya giyince eldeki düşüyor):** iki elli silah (ör. Mage asası) giyilirken client önce öbür eldeki eşyayı çantaya alıyor, sonra sunucu asayı sınıf şartı yüzünden reddediyordu. Artık giymeden önce sınıf/seviye/stat şartı denetlenir (`main.ts` `giyilemezNedeni`; +N eşyada gerçek değerlerle) ve sebep sohbet/bilgi satırına yazılır ("You cannot equip X: it can only be used by the Mage class."); eldeki eşyaya dokunulmaz. Çift tık, sağ tık ve sürükle-bırak yolları. GM kısıtsız.
-- [ ] devnotes 23: ross'a verildi. devnotes 26: dosyada henüz yok, ces'e sorulacak.
+- [x] devnotes 23: ross'a verildi. devnotes 26: dosyada henüz yok, ces'e sorulacak. → 23 yapıldı. 26 için dosyada kayıt yoktu.
 - [x] devnotes 23: yama notları Türkçe (`yama-notlari.json`, pencere başlığı "Yama Notları"); ross oturumu kapalı olduğundan müdür yaptı.
 
 ## Canavar hareketi: kök neden ve düzeltme (2026-11-20, ces: "yapay, hepsi aynı anda duruyor, ışınlanıyor")
@@ -612,7 +612,7 @@ Ayrıntı ve kanıt: `docs/raporlar/2026-11-21-moradon-carpisma-fast.md`.
 - [x] **Parti durumu saf modüle taşındı:** `kopru/protokol/partiDurumu.ts` (`PartiDurumu`) + `partiDurumu.test.ts` (11 test; kopru testleri 108/108). `main.ts`'teki `partiUyeleri/partidayiz` kalktı. Düzeltilen hatalar: (1) **lider devrinde sıra**: sunucu `std::swap(uid[0], uid[yeni])` yapar; liste artık her üyede sunucudaki sırayla aynı (yeni lider başta); eski liderin kendi kaydı listeye girer. `parti.ts`: PARTY_INSERT `konum = 100` → `uye.lider`. (2) **3+ kişilik partide lider tarafında biri çıkınca liste yanlışlıkla boşalıyordu** (sayım liderin kendisini hesaba katmıyordu). (3) Parti hatası (dolu…) zaten partideki oyuncunun "partideyim" durumunu bozmuyor. (4) Parti penceresi **lider tarafında da** kendiliğinden açılır; `oyuncu.partide` (ad rengi) artık canlı yazılıyor.
 - [x] **Parti penceresi çubukları:** `re_el_party` her satırda 5 can çubuğunu (normal + zehir/yavaşlama/ölümsüz/kalıcı hasar katmanları) üst üste gösteriyordu; üstteki koyu katman kırmızı çubuğu örtüyordu. Yalnız `progress_hp_N` açık; başlıktaki varsayılan "999" (`str_Count`) gizli (`oyunArayuzu.ts partiKur`, 4 satır). Artık kırmızı can + mavi mana çubuğu görünür.
 - [x] Doğrulama (3 hesap kotest/kotest2/kotest3, Moradon, Edge headless): davet→kabul→iki tarafta liste + pencere; 3. üye (lider davet eder); üye canı (B hasar alınca A'nın listesinde 56→55) ve mana (Sprint: 47→46) üyelere yansıyor (0x06); C ayrılınca parti A+B olarak sürüyor (lider tarafında liste korunuyor); lider devri A→B: üç tarafta aynı sıra; yeni lider C'yi davet edince sıra B,A,C her yerde aynı; lider B, A'yı atınca (3→2) kalanlar B+C; son üye ayrılınca iki kişilik parti dağılıyor (herkeste liste kapanıyor). Ekran görüntüsü: parti penceresi 3 üye, kırmızı/mavi çubuklar.
-- [ ] Kalan: gelen davet hâlâ tarayıcı `confirm` kutusuyla (özel pencere yapılabilir); parti skill'leri, parti sohbeti içeriği, parti aranıyor panosu; `WIZ_PARTY_HP` (0xE8, "can değerini yazıyla göster" Myko uzantısı) işlenmiyor; atma/lider devri için pencere düğmeleri (btn_out/btn_chief) görsel olarak tıklanarak denenmedi, `b.partiAyril/partiLider` çağrılarıyla denendi.
+- [ ] Kalan (parti): parti skill'leri, parti sohbeti içeriği; `WIZ_PARTY_HP` (0xE8, "can değerini yazıyla göster" Myko uzantısı) işlenmiyor; btn_out/btn_chief düğmeleri görsel olarak tıklanarak denenmedi. (Davet penceresi ve parti panosu penceresi yapıldı; panonun sunucu bağlantısı bugger'da.)
 
 ## Taht salonu ve giriş turu (2026-11-21, müdür)
 - Müzik (4): giriş ekranında `bgm_login`, taht salonunda `bgm_el_battle` çalar (orijinal ses 35 ve 20003; sahne dönüştürülmemişse `Intro_Sound.ogg`) (`client/src/oyun/girisMuzigi.ts`, `araclar/oyun/ses.ts` → ses.json `giris`); oyuna girince durur, bölge müziği zaten orijinal `Snd/<bölge>_*.ogg`. Tarayıcı ilk tık/tuşa kadar sesi engeller. Göz/kulak kontrolü bekliyor.
