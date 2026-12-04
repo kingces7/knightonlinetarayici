@@ -491,6 +491,9 @@ async function basla(): Promise<void> {
     const ik = iksirBeceri.get(p.no);
     if (ik) { // iksir: kimsede animasyon yok; onaylanınca hedef efekti (orijinal MsgRecv_Effecting → iTargetFX), başkası içince onda da; ret sessiz (bekleme sürer)
       if (p.komut === BECERI_KOMUTU.ETKI && ik.efektHedef) { const v = benim ? oyuncu : sunucuDunyasi?.oyuncular.get(p.kullanan); if (v) void efektler.oynat(ik.efektHedef, v.grup); }
+      if (benim && p.komut === BECERI_KOMUTU.ETKI && ik.sureliMiktar > 0 && ik.sure > 0) { // süreli iyileştirme: buff şeridinde geri sayımlı simge
+        oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no); oyuncu.buflar.push({ no: p.no, ad: ik.ad, bitis: simdiSn() + ik.sure, hiz: 0, ac: 0, sure: ik.sure });
+      }
       return;
     }
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;

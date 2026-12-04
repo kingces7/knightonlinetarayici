@@ -29,7 +29,7 @@ import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
-import { esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, kurallar } from '../oyun/veri';
+import { esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
 export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string }
@@ -130,6 +130,11 @@ const ARKA_PLAN_SAYDAMLIK = 0.55;
 export const BECERI_EN_YUKSEK = 70;
 const SISTEM_SARI = '#e8e84a';
 const ESYA_SIMGE = '142.22% 142.22%';
+/** Görev ayrıntısı (av hedefi, ödül): fast'in ürettiği /oyun/gorev-ayrinti.json; anahtar görev numarası. Dosya yoksa ayrıntı paneli hiç açılmaz. */
+interface GorevAyrinti { hedefler?: { adlar: string[]; adet: number }[]; oduller?: { ad: string; adet: number; simge?: string }[]; exp?: number; coin?: number }
+let gorevAyrintiIstegi: Promise<Record<string, GorevAyrinti>> | null = null;
+const gorevAyrintilari = (): Promise<Record<string, GorevAyrinti>> => (gorevAyrintiIstegi ??= fetch('/oyun/gorev-ayrinti.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, GorevAyrinti>>) : {})).catch(() => ({})));
+
 /** Ganimet penceresinde kullanılan yuva kimlikleri (re_droppeditem): sol sütun 0-2, sağ sütun 4-6. */
 const GANIMET_KARELERI = ['0', '1', '2', '4', '5', '6'];
 type Ad = 'durum' | 'beceri' | 'envanter' | 'magaza' | 'depo';
@@ -864,7 +869,7 @@ export class OyunArayuzu {
   /** Sayfa tekerleği ve satır seçimi: pencere açıldıkça Quest_Npc_Desc adlarıyla gerçek görev durumları listelenir. */
   private gorevSayfasiKur(p: UiPencere): void {
     // `quest_rewards` (seçili görev ayrıntısı, "Reward of Winner") orijinal Quest sekmesinde görünmez; kök de daraltılır ki boş alan haritaya tıklamayı yutmasın
-    const odul = p.bul('quest_rewards')[0]; if (odul) { p.el.style.width = odul.style.left; p.goster('quest_rewards', false); }
+    this.gorevPenceresi = p; this.gorevTamGenislik = p.el.style.width; this.gorevAyrintiGoster(p, false);
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); this.gorevSayfa = Math.max(0, this.gorevSayfa + (ev.deltaY > 0 ? 1 : -1)); void this.gorevSayfasiDoldur(p); }, { passive: false });
     for (let i = 0; i < OyunArayuzu.GOREV_SATIRI; i++) p.tikla.set(`btn_selectquest${String(i).padStart(2, '0')}`, () => { this.gorevSecili = i; void this.gorevSayfasiDoldur(p); });
     p.tikla.set('btn_right', () => { this.gorevSayfa++; void this.gorevSayfasiDoldur(p); });
@@ -882,6 +887,42 @@ export class OyunArayuzu {
       g.style.outline = s && i === this.gorevSecili ? '1px solid #f0d48a' : '';
     }
     p.metin('text_page', this.gorevSayfa + 1);
+    const secili = this.gorevSecili >= 0 ? liste[this.gorevSayfa * N + this.gorevSecili] : undefined;
+    this.gorevSeciliNo = secili ? secili[0] : null;
+    await this.gorevAyrintiCiz(p, secili ? v.gorev[String(secili[0])][0] : '');
+  }
+
+  private gorevPenceresi: UiPencere | null = null; private gorevTamGenislik = ''; private gorevSeciliNo: number | null = null;
+  private gorevSayaclari = new Map<number, number[]>();
+  /** Sunucudan öldürme sayısı (WIZ_QUEST alt 9): görev no, o gruptaki sayı, grup 1–4. Görev sayfasında seçili görevse hemen yazılır. */
+  gorevSayaci(gorevNo: number, sayi: number, grup = 1): void {
+    const l = this.gorevSayaclari.get(gorevNo) ?? []; l[grup - 1] = sayi; this.gorevSayaclari.set(gorevNo, l);
+    if (this.gorevSeciliNo === gorevNo && this.gorevPenceresi) void this.gorevSayfasiDoldur(this.gorevPenceresi);
+  }
+  /** Ayrıntı paneli (quest_rewards) kapalıyken pencere daraltılır: boş alan haritaya tıklamayı yutmasın. */
+  private gorevAyrintiGoster(p: UiPencere, acik: boolean): void {
+    const panel = p.bul('quest_rewards')[0]; if (!panel) return;
+    p.goster('quest_rewards', acik); p.el.style.width = acik ? this.gorevTamGenislik : panel.style.left;
+  }
+  /** Seçili görevin av hedefi ve ödülleri; verisi yoksa panel kapalı kalır. */
+  private async gorevAyrintiCiz(p: UiPencere, ad: string): Promise<void> {
+    const no = this.gorevSeciliNo, a = no === null ? undefined : (await gorevAyrintilari())[String(no)];
+    if (no !== this.gorevSeciliNo) return; // bu arada başka satır seçildi
+    const oduller = [...(a?.oduller ?? []), ...(a?.exp ? [{ ad: 'Experience Points', adet: a.exp }] : []), ...(a?.coin ? [{ ad: 'Coin', adet: a.coin, simge: '/esya/noah.png' }] : [])];
+    const hedefler = a?.hedefler ?? [];
+    this.gorevAyrintiGoster(p, hedefler.length > 0 || oduller.length > 0);
+    p.metin('text_quest_name', ad); p.metin('text_zone', '');
+    const sayac = this.gorevSayaclari.get(no ?? -1) ?? [];
+    p.goster('Hunt', hedefler.length > 0);
+    p.metin('text_hunt_name', hedefler.map((h) => h.adlar[0] ?? '').join(', '));
+    p.metin('text_hunt_count', hedefler.map((h, i) => `${Math.min(sayac[i] ?? 0, h.adet)} / ${h.adet}`).join(' · '));
+    for (let i = 0; i < 4; i++) { // pencerede dört ödül satırı var
+      const satir = p.bul(`Reward${i + 1}`)[0]; if (!satir) continue;
+      const o = oduller[i]; satir.style.display = o ? '' : 'none'; if (!o) continue;
+      const yaz = (id: string, t: string) => { const e = satir.querySelector<HTMLElement>(`[data-id="${id}"] span`); if (e) e.textContent = t; };
+      yaz('str_name', o.ad); yaz('str_count', o.adet.toLocaleString('en-US'));
+      const simge = satir.querySelector<HTMLElement>('[data-id="icon"]'); if (simge && o.simge) Object.assign(simge.style, { backgroundImage: `url(${o.simge})`, backgroundSize: ESYA_SIMGE, backgroundPosition: '0 0' });
+    }
   }
 
   /** Oyun alanına (pencere dışına) tıklanınca: envanter, skill, karakter, mağaza, banka, diyalog ve bütün genel pencereler kapanır. */
@@ -1317,7 +1358,8 @@ export class OyunArayuzu {
       this.buffImza = imza; this.buffSeridi.replaceChildren();
       for (const x of liste) {
         const b = this.beceriBul(x.no), kutu = document.createElement('div'); kutu.dataset.no = String(x.no);
-        Object.assign(kutu.style, { position: 'relative', width: `${boyut}px`, height: `${boyut}px`, opacity: '0.9', borderRadius: '4px', overflow: 'hidden', backgroundImage: b?.simge ? `url(/beceri/${b.simge})` : '', backgroundSize: '100% 100%', backgroundColor: b?.simge ? '' : 'rgba(143,214,230,.35)' });
+        const iksirSimge = b ? undefined : this.b.iksir?.(x.no)?.simge; // süreli iyileştirme iksiri: eşyanın simgesi
+        Object.assign(kutu.style, { position: 'relative', width: `${boyut}px`, height: `${boyut}px`, opacity: '0.9', borderRadius: '4px', overflow: 'hidden', backgroundImage: b?.simge ? `url(/beceri/${b.simge})` : iksirSimge ? `url(${iksirSimge})` : '', backgroundSize: iksirSimge ? ESYA_SIMGE : '100% 100%', backgroundColor: b?.simge || iksirSimge ? '' : 'rgba(143,214,230,.35)' });
         const kaplama = document.createElement('div'); kaplama.className = 'buff-kaplama';
         Object.assign(kaplama.style, { position: 'absolute', inset: '0', transform: 'scaleX(-1)' }); // aynalı: saat yönünün tersine açılır
         kutu.appendChild(kaplama); this.buffSeridi.appendChild(kutu);
@@ -2015,7 +2057,9 @@ export class OyunArayuzu {
     if (imza === this.sonEnvanterImza) return;
     this.sonEnvanterImza = imza;
     const yuvaCiz = (el: HTMLElement, e: EsyaTanimi | null, konum: YuvaKonumu, sagTik?: () => void) => {
-      el.style.backgroundImage = e ? `url(${e.simge})` : ''; el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
+      // tür 255 premium iksirde kalan kullanım hakkı dayanıklılıkta tutulur: karede adet yerine o yazılır
+      const hak = e && iksirEsya.get(e.sunucuNo ?? e.no)?.esyaTuru === 255 ? e.suru : undefined;
+      el.style.backgroundImage = e ? `url(${e.simge})` : ''; el.dataset.adet = hak ? String(hak) : (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
       el.style.backgroundSize = ESYA_SIMGE; el.style.backgroundPosition = '0 0';
       const tamirUcreti = e && this.tamirModu ? esyaTamirUcreti(e) : 0;
       this.yuvaIpucu(el, e, tamirUcreti);

@@ -46,7 +46,7 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 ## 🧪 İksirler (2026-11-28, bugger; müdür doğruladı)
 - [x] 97 can/mana iksiri kullanılabilir: miktar veritabanından birebir (MAGIC_TYPE3.FirstDamage; ör. Potion of Soul +1920 MP, Water of favors +720 HP), azami cana/manaya kırpılır, değerler yalnız sunucu cevabıyla değişir. Envanterde sağ tık, skill çubuğu (sürükle + rakam tuşu). Ortak bekleme 2,4 sn (sunucu `PLAYER_POTION_REQUEST_INTERVAL`), çubukta gösterge. Efektler orijinalden (kendi 2601/2602, hedef can 601/602, mana 701/702). Veri `npm run iksirler` → `donusturulmus/web/oyun/iksir.json`. Rapor: [raporlar/2026-11-28-bugger-iksirler.md](raporlar/2026-11-28-bugger-iksirler.md).
 - [ ] Doğrulanmadı: başka oyuncunun iksir efekti, süreli iksirler (Potion of recovery, Green Pearl, Abyss Blessing), client tablosunda olmayan 22 iksirin varsayılan efekti.
-- [ ] Efekt bağlanma noktası (`iSelfPart1`/`iTargetPart`) kullanılmıyor; 701'in 3 mesh parçası dönüştürücüde atlanıyor; premium iksirde kalan hak çantada görünmüyor; süreli iksir buff simgesi yok (ross).
+- [ ] Efekt bağlanma noktası (`iSelfPart1`/`iTargetPart`) kullanılmıyor; 701'in 3 mesh parçası dönüştürücüde atlanıyor. (ross 2026-12-04: premium iksirde kalan hak çantada yazıyor, süreli iksir buff şeridinde geri sayımlı görünüyor.)
 
 ## 🧩 Eksikler ve sonraki işler (2026-11-14 oturumundan)
 
