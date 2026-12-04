@@ -110,6 +110,8 @@ export interface SunucuOturumu {
   hava: ReturnType<typeof oyunHavasi> | null;
   /** Sunucunun karşılama mesajı (varsa). */
   karsilama: string | null;
+  /** Hesabın karakterleri ve bulundukları bölge (girişteki liste): /swap doğru haritaya tek yenilemeyle geçsin. */
+  karakterler: { ad: string; bolge: number }[];
   /** Oyun akışına geç: bekleyen ve bundan sonra gelen bütün paketler işleyiciye verilir (işleyici hata fırlatırsa yutulur ve konsola yazılır). */
   akisaGec(fn: (p: Paket) => void): void;
   /** Sunucuya paket gönderir (oyun içi: hareket, sohbet…). */
@@ -205,6 +207,7 @@ export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSA
       sunucuAdi, karakter, bolge: sec.bolge, ulus: giris.ulus === -1 ? 0 : giris.ulus, benim,
       saat: saatPaketi ? oyunSaati(saatPaketi.govde) : null, hava: havaPaketi ? oyunHavasi(havaPaketi.govde) : null,
       karsilama, kapat: () => b.kapat(),
+      karakterler: yuvalar.filter((y) => y.ad).map(({ ad, bolge }) => ({ ad, bolge })),
       akisaGec: (fn) => b.akisaGec((p) => { try { fn(p); } catch (e) { console.warn(`Packet 0x${p.opcode.toString(16)} could not be handled`, e); } }),
       gonder: (opcode, govde) => b.gonder(opcode, govde),
     };

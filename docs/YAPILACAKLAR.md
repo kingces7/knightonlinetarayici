@@ -710,7 +710,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **(müdür, 2026-11-23) Tanrı adlı GM karakterleri:** kullanıcı kararıyla her ekip üyesinin bir GM karakteri var (odin, ptah, varuna, amaterasu, pachamama + nuwa, ogun, tangaroa). `TR_USERDATA_TANRI_GM` (araclar/sunucu/gm-tanri-karakterleri.sql): Authority 0, sınırsız para (2,1 milyar), tüm GM_SETTINGS yetkileri. Hesaplar TB_USER + CHECK_ACCOUNT'ta; şifreler yalnız proje hafızasında. kotest şifresi değiştirildi (eski şifre GitHub geçmişindeydi).
 - [x] **(müdür, 2026-11-23) Harita geçişi kısaltıldı:** `main.ts` `GECIS_BEKLEME_MS = 500` (portalda eskiden 0,4 + 3,5 sn sabit bekleme), `girisEkrani.ts` "already in the game" yeniden deneme 2,5 sn → 0,6 sn (en çok 50 deneme). Ölçüm: bold.
 - [x] Harita geçişi kısaltması ölçüldü (bold, 4. tur): kapı Moradon→Luferson onaydan oyunda hazıra 3,0-3,5 sn (eskiden ~10-13 sn tahmin), `/swap` aynı bölge 4,3 sn, farklı bölge 6,9 sn; bekleme ekranı/çifte giriş yok.
-- [ ] `/swap` ile başka BÖLGEDEKİ karaktere geçiş iki sayfa yenilemesi yapıyor (6,9 sn): hedef karakterin bölgesi yenilemeden önce biliniyorsa ilk yenileme doğrudan doğru haritaya yapılabilir (~2,5 sn kazanç). Karakter listesi paketinde bölge var mı kontrol edilmeli (bugger).
+- [x] `/swap` ile başka bölgedeki karaktere geçiş tek yenilemeyle: hedefin bölgesi girişteki karakter listesinden alınıyor (bugger, 2026-12-04; canlıda doğrulandı).
 - [x] `test-karakter-sil-bold.sql` hayalet hesap yuvası hatası düzeltildi (ana karakter kalınca KoBold yuvaları ve bCharNum temizlenmiyordu).
 
 ## Yapay zekâ botları (kullanıcı kararları, 2026-11-23)
