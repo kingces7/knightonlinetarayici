@@ -62,6 +62,18 @@ test('veritabanı: kaydet, bayat kayıt reddi, geri al', { skip: !sql && 'SQL Se
     assert.equal(canavarOku(sid).yuvalar, null);
     assert.throws(() => geriAl(k1.no), { kod: 409 });
     assert.equal(gecmisOku().length, 4);
+
+    // aynı sIndex'li iki FARKLI satır: geri alma ikisini de kendi eski içeriğine döndürür
+    const sutun = 'sIndex, iItem01, sPersent01';
+    sqlSorgu(`INSERT INTO K_MONSTER_ITEM (${sutun}) VALUES (${sIndex}, 379016000, 100); INSERT INTO K_MONSTER_ITEM (${sutun}) VALUES (${sIndex}, 389016000, 200)`);
+    const oku = () => sqlSorgu(`SELECT iItem01, sPersent01 FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex} ORDER BY iItem01`).map((r) => r.join(' '));
+    const once = canavarOku(sid);
+    assert.equal(once.satir, 2);
+    const yeni = once.yuvalar!.map((y, i) => (i === 0 ? { no: 379016000, oran: 900 } : { no: y.no, oran: y.oran }));
+    const k3 = dususKaydet(sid, once.yuvalar, yeni)!;
+    assert.deepEqual(oku(), ['379016000 900', '379016000 900']);
+    geriAl(k3.no);
+    assert.deepEqual(oku(), ['379016000 100', '389016000 200']);
   } finally {
     sqlSorgu(`DELETE FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}; DELETE FROM ZAR_DUSUSU WHERE sSid = ${sid}`);
     fs.rmSync(path.dirname(ayar.gecmis), { recursive: true, force: true });

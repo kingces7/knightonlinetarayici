@@ -1,7 +1,7 @@
 // Ganimet düzenleyicisi uç noktası (yalnız Vite GELİŞTİRME sunucusunda). Sayfa: /ganimet.html. Veri işi: araclar/oyun/ganimet-duzenle.ts
 //   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&hepsi=, gruplar, grup?no=, gecmis, csv}
 //   POST /__ganimet/{dusus, zar, geri-al, gorunum-yenile}   (JSON)
-// Güvenlik /__duzenleme ile aynı: yalnız yerel adres + yerel Host; POST yalnız application/json ve (varsa) yerel Origin; gövde en çok 100 KB.
+// Güvenlik /__duzenleme ile aynı, ek olarak sec-fetch-site: cross-site reddedilir: yalnız yerel adres + yerel Host; POST yalnız application/json ve (varsa) yerel Origin; gövde en çok 100 KB.
 // Veri modülü istek anında yüklenir: oradaki bir hata oyunun geliştirme sunucusunu düşürmez.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -32,6 +32,8 @@ export function ganimetUcNoktasi(kok: string): Plugin {
         const json = (v: unknown, kod = 200) => bitir(kod, JSON.stringify(v), 'application/json');
         const hataYaz = (e: unknown) => json({ hata: (e as Error).message }, (e as { kod?: number }).kod ?? 500);
         if (!yerelIstek(istek)) return bitir(403, 'Yalnız yerel adres');
+        // Başka bir sitenin tetiklediği istek (okuyamasa da GET'ler sqlcmd çalıştırıp sunucuyu bekletirdi)
+        if (istek.headers['sec-fetch-site'] === 'cross-site') return bitir(403, 'Siteler arası istek');
         const url = new URL(istek.url ?? '/', 'http://yerel'), yol = url.pathname, p = url.searchParams;
         if (istek.method === 'GET') {
           void modul().then((m) => {

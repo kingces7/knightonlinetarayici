@@ -1,5 +1,6 @@
 // Ganimet düzenleyicisinin veri tarafı (client/vite.ganimet.ts çağırır): K_MONSTER_ITEM ve ZAR_DUSUSU okuma/yazma, geçmiş, geri alma, CSV.
 // Yalnız bu iki tabloya yazar. SQL'e yalnız denetlenmiş TAM SAYILAR girer; arama metni bellekte eşleştirilir, sorguya konmaz.
+// Geri alma kaynağı geçmiş dosyasıdır (her değişikliğin önceki/sonraki hâli). *_EDITOR_YEDEK tabloları yalnız İLK yazmadan önceki hâli tutar ve yenilenmez.
 // shortcut: sqlcmd eşzamanlı çalışır (ilk eşya yüklemesi ~1 sn geliştirme sunucusunu bekletir); sorun olursa asenkron yapılır.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +12,7 @@ export const YUVA = 12, ZAR_ODUL = 8, GRUP_SINIRI = 100_000_000;
 export interface Yuva { no: number; oran: number }
 export interface Zar { esik: number; oran: number; esyalar: number[] }
 export interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
-export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar'; once: Yuva[] | Zar | null; sonra: Yuva[] | Zar | null; geriAlinan?: string }
+export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar'; once: Yuva[] | Zar | null; sonra: Yuva[] | Zar | null; geriAlinan?: string; onceSatirlar?: Yuva[][] }
 
 export const ayar = { gecmis: path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'gecmis.jsonl') };
 
@@ -109,9 +110,10 @@ function canavarTemel(sid: unknown): { sid: number; ad: string; seviye: number; 
 
 const SUTUNLAR = Array.from({ length: YUVA }, (_, i) => { const k = String(i + 1).padStart(2, '0'); return [`iItem${k}`, `sPersent${k}`]; }).flat();
 
-function dususOku(sIndex: number): { yuvalar: Yuva[] | null; satir: number } {
+function dususOku(sIndex: number): { yuvalar: Yuva[] | null; satir: number; satirlar: Yuva[][] } {
   const r = sqlSorgu(`SELECT ${SUTUNLAR.map((s) => `ISNULL(${s}, 0)`).join(', ')} FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}`);
-  return { yuvalar: r.length ? Array.from({ length: YUVA }, (_, i) => ({ no: Number(r[0][i * 2]), oran: Number(r[0][i * 2 + 1]) })) : null, satir: r.length };
+  const satirlar = r.map((s) => Array.from({ length: YUVA }, (_, i) => ({ no: Number(s[i * 2]), oran: Number(s[i * 2 + 1]) })));
+  return { yuvalar: satirlar[0] ?? null, satir: r.length, satirlar };
 }
 
 /** sid verilmezse bütün zar satırları. */
@@ -157,13 +159,24 @@ export function zarDenetle(zar: unknown, esyaVar: (no: number) => boolean): Zar 
 }
 
 // ---- Yazma ----
+/** SQL'e girecek her değer tam sayı olmalı (geri almada değerler diskteki geçmiş dosyasından gelir). */
+const sayilar = (l: unknown[]) => l.map((v) => tam(v, -32768, 2_147_483_647, 'Değer'));
+
+/** Aynı sIndex'li birden çok satır (ör. Giant golem 2452) geri alınırken her biri kendi içeriğiyle yazılır. */
+function satirlariYaz(sIndex: number, satirlar: Yuva[][]): void {
+  const ekle = satirlar.map((s) => `INSERT INTO K_MONSTER_ITEM (sIndex, ${SUTUNLAR.join(', ')}) VALUES (${sayilar([sIndex, ...s.flatMap((y) => [y.no, y.oran])]).join(', ')});`);
+  sqlSorgu(`SET XACT_ABORT ON; BEGIN TRAN; DELETE FROM K_MONSTER_ITEM WHERE sIndex = ${sayilar([sIndex])[0]};
+    ${ekle.join('\n    ')}
+    COMMIT`);
+}
+
 function yaz(tur: 'dusus' | 'zar', sid: number, sIndex: number, deger: Yuva[] | Zar | null): void {
   const tablo = tur === 'dusus' ? 'K_MONSTER_ITEM' : 'ZAR_DUSUSU';
   const anahtar = tur === 'dusus' ? 'sIndex' : 'sSid', no = tur === 'dusus' ? sIndex : sid;
   sqlSorgu(`IF OBJECT_ID('${tablo}_EDITOR_YEDEK') IS NULL SELECT * INTO ${tablo}_EDITOR_YEDEK FROM ${tablo}`); // ilk yazmadan önceki tam kopya
   if (!deger) { sqlSorgu(`DELETE FROM ${tablo} WHERE ${anahtar} = ${no}`); return; }
   const sutunlar = tur === 'dusus' ? SUTUNLAR : ['sEsik', 'sOran', ...Array.from({ length: ZAR_ODUL }, (_, i) => `iEsya${i + 1}`)];
-  const degerler = Array.isArray(deger) ? deger.flatMap((y) => [y.no, y.oran]) : [deger.esik, deger.oran, ...deger.esyalar];
+  const degerler = sayilar(Array.isArray(deger) ? deger.flatMap((y) => [y.no, y.oran]) : [deger.esik, deger.oran, ...deger.esyalar]);
   sqlSorgu(`SET XACT_ABORT ON; BEGIN TRAN;
     IF EXISTS (SELECT 1 FROM ${tablo} WHERE ${anahtar} = ${no}) UPDATE ${tablo} SET ${sutunlar.map((s, i) => `${s} = ${degerler[i]}`).join(', ')} WHERE ${anahtar} = ${no}
     ELSE INSERT INTO ${tablo} (${anahtar}, ${sutunlar.join(', ')}) VALUES (${no}, ${degerler.join(', ')});
@@ -171,12 +184,12 @@ function yaz(tur: 'dusus' | 'zar', sid: number, sIndex: number, deger: Yuva[] | 
 }
 
 /** Önce geçmişe yazar (eski değer kaybolmasın), sonra veritabanına; veritabanı hata verirse geçmiş satırı geri alınır. */
-function kaydet(tur: 'dusus' | 'zar', c: { sid: number; sIndex: number; ad: string }, once: Yuva[] | Zar | null, sonra: Yuva[] | Zar | null, geriAlinan?: string): Kayit {
-  const k: Kayit = { no: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, zaman: new Date().toISOString(), sid: c.sid, sIndex: c.sIndex, ad: c.ad, tur, once, sonra, ...(geriAlinan ? { geriAlinan } : {}) };
+function kaydet(tur: 'dusus' | 'zar', c: { sid: number; sIndex: number; ad: string }, once: Yuva[] | Zar | null, sonra: Yuva[] | Zar | null, ek: { geriAlinan?: string; onceSatirlar?: Yuva[][]; geriYazilacak?: Yuva[][] } = {}): Kayit {
+  const k: Kayit = { no: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, zaman: new Date().toISOString(), sid: c.sid, sIndex: c.sIndex, ad: c.ad, tur, once, sonra, ...(ek.geriAlinan ? { geriAlinan: ek.geriAlinan } : {}), ...(ek.onceSatirlar && ek.onceSatirlar.length > 1 ? { onceSatirlar: ek.onceSatirlar } : {}) };
   fs.mkdirSync(path.dirname(ayar.gecmis), { recursive: true });
   const boy = fs.existsSync(ayar.gecmis) ? fs.statSync(ayar.gecmis).size : 0;
   fs.appendFileSync(ayar.gecmis, JSON.stringify(k) + '\n', 'utf8');
-  try { yaz(tur, c.sid, c.sIndex, sonra); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
+  try { if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else yaz(tur, c.sid, c.sIndex, sonra); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
   return k;
 }
 
@@ -185,11 +198,11 @@ const BAYAT = 'Bu kayıt sayfa açıldıktan sonra değişmiş. Canavarı yenide
 export function dususKaydet(sid: unknown, onceki: unknown, yeni: unknown): Kayit | null {
   const c = canavarTemel(sid);
   if (c.sIndex <= 0) throw hata(400, 'Bu canavarın düşüş listesi numarası (sItem) yok');
-  const simdiki = dususOku(c.sIndex).yuvalar;
+  const { yuvalar: simdiki, satirlar } = dususOku(c.sIndex);
   if (!ayni(simdiki, onceki)) throw hata(409, BAYAT);
   const k = esyaKatalogu(), grup = grupTablosu();
   const sonra = yuvaDenetle(yeni, simdiki, (no) => k.has(no), (no) => !!grup.get(no)?.length);
-  return ayni(simdiki, sonra) ? null : kaydet('dusus', c, simdiki, sonra);
+  return ayni(simdiki, sonra) ? null : kaydet('dusus', c, simdiki, sonra, { onceSatirlar: satirlar });
 }
 
 /** yeni = null: zar düşüşünü siler. */
@@ -217,9 +230,9 @@ export function gecmisOzet(adet = 200) {
 export function geriAl(no: unknown): Kayit {
   const k = gecmisOku().find((x) => x.no === no);
   if (!k) throw hata(404, 'Geçmiş kaydı bulunamadı');
-  const simdiki = k.tur === 'dusus' ? dususOku(k.sIndex).yuvalar : zarOku(k.sid);
+  const dusus = k.tur === 'dusus' ? dususOku(k.sIndex) : null, simdiki = dusus ? dusus.yuvalar : zarOku(k.sid);
   if (!ayni(simdiki, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı liste yeniden değişmiş: önce daha yeni değişikliği geri alın.');
-  return kaydet(k.tur, k, simdiki, k.once, k.no);
+  return kaydet(k.tur, k, simdiki, k.once, { geriAlinan: k.no, onceSatirlar: dusus?.satirlar, geriYazilacak: k.onceSatirlar });
 }
 
 // ---- CSV ----
