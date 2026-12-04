@@ -27,6 +27,7 @@ import { IsinlanmaPenceresi, type KapiSatiri } from './isinlanmaPenceresi';
 export interface DuzSecenek { yazi: string; sec: () => void; pasif?: boolean }
 import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { PartiPanosu, type PanoIstekleri, type PanoListesi } from './partiPanosu';
+import { KlanPenceresi, type KlanIstekleri, type KlanListesi } from './klanPenceresi';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
@@ -87,6 +88,8 @@ export interface ArayuzBaglami {
   partiPanosu?: PanoIstekleri;
   /** Klan kurma isteği (WIZ_KNIGHTS_PROCESS); verilmezse "kurulamıyor" iletisi yazılır. Seviye/Coin şartını sunucu denetler. */
   klanKur?: (ad: string) => void;
+  /** Klan bilgisi ve üye işlemleri (klanPenceresi.ts); verilmezse pencere "No Clan" kalır, düğmeler "henüz hazır değil" der. */
+  klan?: KlanIstekleri;
   /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
   dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
@@ -252,13 +255,8 @@ export class OyunArayuzu {
       p.el.addEventListener('pointerdown', () => { p.el.style.zIndex = String(++this.z); });
     }
     this.genel = new GenelPencereler({ sagUst: () => { const e = this.pencereler.envanter; return (parseFloat(e.el.style.top) || 0) + e.sinir()[1] * e.olcek; }, kok: this.b.kok, altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14, mesaj: (m) => this.b.mesaj(m), acilirken: (ad) => { if (ad === 're_el_cmdlist') for (const o of ['envanter', 'beceri'] as Ad[]) if (this.acik.has(o)) this.ac(o, false); } });
-    this.genel.davranis.set('re_el_clan_window', (p) => {
-      this.sekmeDugmeleriBagla(p, 'klan');
-      // Pencere tasarım örnek verisiyle (Msoft_1098…) geliyor: örnek satırlar ve açılır kutular gizlenir; klan yok (sunucu yok)
-      p.gizleDesen(/^(group_notice|group_memo|group_purge|grp_member_list_[0-4])$/);
-      p.metin('text_clan_name', 'No Clan'); p.metin('text_clan_grade', '-'); p.metin('text_clan_duty', '-');
-      p.metin('text_clan_member_count', 'Toplam üye: 0'); p.metin('text_current_member_count', 'Çevrimiçi: 0');
-    });
+    this.genel.davranis.set('re_el_clan_window', (p) => { this.sekmeDugmeleriBagla(p, 'klan'); this.klanPenceresi().bagla(p); });
+    this.genel.acildi.set('re_el_clan_window', () => this.klanPenceresi().acildi()); // her açılışta üye listesi yenilenir
     // Mini harita (re_minimap): oyunun kendi mini harita resmi (Zones/<harita>.dxt → harita/<ad>/minimap.png), oyuncu noktası, koordinat ve yakınlaştırma
     this.genel.davranis.set('re_minimap', (p) => {
       p.gizleDesen(/^(Group_NpcList|Group_Battle|Group_Toggle|Group_Note|Group_WarMap|scroll_Alpah_line|btn_battle_[apn]|Btn_WarMap|btn_paper|Btn_globalmap|area_note)$/);
@@ -899,6 +897,21 @@ export class OyunArayuzu {
       });
     } });
   }
+  // ---------------------------------------------------------------- klan penceresi (klanPenceresi.ts)
+  private klanP: KlanPenceresi | null = null;
+  private klanPenceresi(): KlanPenceresi {
+    return (this.klanP ??= new KlanPenceresi({
+      istek: () => this.b.klan, benimAd: () => this.b.oyuncu.ad, sinifAdi,
+      onayla: (soru, evet) => void onayKutusu(document.body, soru, 'Yes', 'No', (e) => { if (e) evet(); }),
+      partiDavet: (ad) => this.b.partiDavet(ad), ozelYaz: (ad) => this.sohbetKomutu(`/${ad} `), mesaj: (m) => this.b.mesaj(m), yok: () => this.yok(),
+    }));
+  }
+  /** Sunucunun üye listesi cevabı (null: liste alınamadı / klan yok). */
+  klanListesiGoster(liste: KlanListesi | null): void { this.klanPenceresi().veri(liste); }
+  /** Kendi klan bilgisi değişti (kuruldu, katıldı, ayrıldı, atıldı, görev değişti): pencere açıksa yenilenir. */
+  klanDegisti(): void { if (this.genel.acik('re_el_clan_window')) this.klanPenceresi().acildi(); }
+  /** Başkasından gelen klana katılma daveti (alt 17); `cevap` seçimi sunucuya yollar. */
+  klanDaveti(klanAdi: string, cevap: (kabul: boolean) => void): void { void onayKutusu(document.body, `Will you join the clan ${klanAdi} ? `, 'Yes', 'No', cevap); }
   private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
   /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */
   partiPanosuGoster(liste: PanoListesi): void {
@@ -1661,9 +1674,9 @@ export class OyunArayuzu {
       ['Allow party', () => { this.partiEngelli = false; b.mesaj('Allow all Party Requests.'); }],
     ];
     if (ust === 'Clan') return [
-      ['Join clan', () => this.yok()], // klan protokolü (WIZ_KNIGHTS_PROCESS) client'ta yok
-      ['Quit clan', () => this.yok()],
-      ['Ban from clan', () => b.mesaj('You do not have the authority.')], // klan sistemi gelince rol denetimi: Member kimseyi alamaz/atamaz
+      ['Join clan', () => this.klanPenceresi().davet()],
+      ['Quit clan', () => this.klanPenceresi().ayril()],
+      ['Ban from clan', () => this.klanPenceresi().at()], // klan penceresinde seçili üye
     ];
     if (ust === 'Knights' || ust === 'GM') return [['Yakında', () => this.yok()]];
     return [
