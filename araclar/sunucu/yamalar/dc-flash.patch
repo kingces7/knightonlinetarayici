@@ -1,0 +1,70 @@
+# DC Flash duzeltmesi (bugger, 2026-12-04, kullanici karari). Derlenip GameServer yeniden baslatilinca gecerli.
+# (1) Dusme sansi bonusu duyurudaki gibi: her kullanim +%10, en cok %100 (carpan). Eskiden (bonus/10)/2 yuzunden en cok %5 veriyordu.
+# (2) Flash turu degisince kullanim sayaci sifirlanir (relogda yeni tur eski turun sayisiyla geliyordu).
+# Zar dususu (ZAR_DUSUSU) etkilenmez. Uygulama: GameServer klasorunde  patch --binary -p0 < dc-flash.patch
+--- Npc.cpp.orig
++++ Npc.cpp
+@@ -6516,13 +6516,9 @@
+ 				if (g_pMain->m_byDropEventAmount)
+ 					iPer = iPer * (100 + g_pMain->m_byDropEventAmount) / 100;
+ 
+-				if (pUser->m_FlashDcBonus > 0) {
+-					int DcFlashBonus = (int)ceil(pUser->m_FlashDcBonus / 10) / 2;
+-					if (DcFlashBonus > 10)
+-						DcFlashBonus = 10;
+-
+-					iPer += iPer * DcFlashBonus / 100;
+-				}
++				// DC Flash: her kullanim dusme sansini %10 artirir, en cok %100 (EXP Flash gibi carpan; ust sinir DcFlash'ta). Zar dususune etkisi yok.
++				if (pUser->m_FlashDcBonus > 0)
++					iPer += iPer * pUser->m_FlashDcBonus / 100;
+ 
+ 				uint32 perkDrop = 0;
+ 				if (pUser->pPerks.perkType[(int)perks::percentDrop] > 0) {
+@@ -6617,11 +6613,9 @@
+ 				if (g_pMain->m_byDropEventAmount) 
+ 					iPer = iPer * (100 + g_pMain->m_byDropEventAmount) / 100;
+ 
+-				if (pUser->m_FlashDcBonus > 0) {
+-					int DcFlashBonus = (int)ceil(pUser->m_FlashDcBonus / 10) / 2;
+-					if (DcFlashBonus > 10) DcFlashBonus = 10;
+-					iPer += iPer * DcFlashBonus / 100;
+-				}
++				// DC Flash: her kullanim dusme sansini %10 artirir, en cok %100 (EXP Flash gibi carpan; ust sinir DcFlash'ta). Zar dususune etkisi yok.
++				if (pUser->m_FlashDcBonus > 0)
++					iPer += iPer * pUser->m_FlashDcBonus / 100;
+ 
+ 				if (iPer > 10000) iPer = 10000;
+ 				if (xxx > iPer) continue;
+--- UserLevelExperienceSystem.cpp.orig
++++ UserLevelExperienceSystem.cpp
+@@ -450,6 +450,9 @@
+ 		if (g_pMain->pServerSetting.flashtime && !m_flashtime || (m_flashtype != 1))
+ 			m_flashtime = g_pMain->pServerSetting.flashtime;
+ 
++		if (m_flashtype != 1)
++			m_flashcount = 0; // tur degisince sayac sifirdan (relogda eski turun sayisi gelmesin)
++
+ 		if (g_pMain->pServerSetting.flashtime && m_flashcount < 10)
+ 			m_flashcount++;
+ 
+@@ -473,6 +476,9 @@
+ 		if (g_pMain->pServerSetting.flashtime && !m_flashtime || (m_flashtype != 2))
+ 			m_flashtime = g_pMain->pServerSetting.flashtime;
+ 
++		if (m_flashtype != 2)
++			m_flashcount = 0; // tur degisince sayac sifirdan (relogda eski turun sayisi gelmesin)
++
+ 		if (g_pMain->pServerSetting.flashtime && m_flashcount < 10)
+ 			m_flashcount++;
+ 
+@@ -496,6 +502,9 @@
+ 		if (g_pMain->pServerSetting.flashtime && !m_flashtime || (m_flashtype != 3))
+ 			m_flashtime = g_pMain->pServerSetting.flashtime;
+ 
++		if (m_flashtype != 3)
++			m_flashcount = 0; // tur degisince sayac sifirdan (relogda eski turun sayisi gelmesin)
++
+ 		if (g_pMain->pServerSetting.flashtime && m_flashcount < 10)
+ 			m_flashcount++;
+ 		

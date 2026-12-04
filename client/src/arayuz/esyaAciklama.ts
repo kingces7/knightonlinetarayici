@@ -40,11 +40,11 @@ const TURKCE_KURALLARI: [RegExp, string][] = [
 /**
  * Flash eşyalarının etkisi tabloda yazmıyor. Değerler sunucudan doğrulandı: ITEM.Effect1 → MAGIC_TYPE4 (BuffType 48; SpecialAmount 1 DC, 2 EXP, 3 War),
  * SERVER_SETTINGS.flashtime = 180 dk; GameServer ExpFlash/DcFlash/WarFlash (premium şartı, en çok 10 kullanım), Npc.cpp GiveNpcHaveItem
- * (DC: düşme şansı × (1 + (kullanım / 2)%)), UserLoyaltySystem.cpp (War: PK National Point). Sunucu değişirse burası da güncellenmeli.
+ * (DC: düşme şansı × (1 + %10 × kullanım); araclar/sunucu/yamalar/dc-flash.patch derlenip GameServer yeniden başlayınca geçerli), UserLoyaltySystem.cpp (War: PK National Point). Sunucu değişirse burası da güncellenmeli.
  */
 export const FLASH_ETKISI: Record<number, { etki: string; sart: string }> = {
   399127000: { etki: 'Kazanılan deneyimi her kullanımda %10 artırır (en çok %100).', sart: 'EXP Premium veya Platinum Premium gerekir.' },
-  399128000: { etki: 'Canavarlardan eşya düşme şansını her 2 kullanımda %1 artırır (en çok %5).', sart: 'DISC Premium veya Platinum Premium gerekir.' },
+  399128000: { etki: 'Canavarlardan eşya düşme şansını her kullanımda %10 artırır (en çok %100).', sart: 'DISC Premium veya Platinum Premium gerekir.' },
   399129000: { etki: 'Düşman oyuncu öldürünce kazanılan National Point her kullanımda 1 artar (en çok +10).', sart: 'War Premium veya Platinum Premium gerekir.' },
 };
 export const FLASH_ORTAK = '3 saat sürer. Başka bir Flash kullanılırsa öncekinin etkisi biter.';
