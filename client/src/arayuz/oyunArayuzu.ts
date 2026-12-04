@@ -116,7 +116,7 @@ const MINIHARITA_IC_PAYI = 0.12;
 /** Görev çubuğu düğmesi → orijinal pencere (eşleşme pencerenin metinlerinden tahmin edildi). */
 const GOREV_PENCERELERI: Record<string, string> = {
   btn_map: 're_minimap', btn_exit: 're_exitmenu', btn_command: 're_el_cmdlist', btn_option: 're_el_various_frame',
-  btn_menu: 're_minimenu', btn_question: 're_seed_helper', btn_rank: 're_el_dailyoverallrank', btn_trade: 're_el_personaltrade', btn_powerup: 're_powerupstore',
+  btn_menu: 're_minimenu', btn_question: 'usko_co_help_us', btn_rank: 're_el_dailyoverallrank', btn_trade: 're_el_personaltrade', btn_powerup: 're_powerupstore',
 };
 /** Sohbette sistem iletilerinin rengi (oyundaki ### ... ### satırları sarı). */
 /** Bilgi penceresi arka planı sohbet penceresiyle aynı saydamlıkta. */
@@ -281,6 +281,8 @@ export class OyunArayuzu {
       else if (cr.left < pr.right && cr.right > pr.left && cr.top < pr.bottom && cr.bottom > pr.top) c.style.top = `${Math.min(innerHeight - cr.height, pr.bottom + 6)}px`; // haritanın altına in
     });
     this.genel.kapaninca.set('re_minimap', () => { if (cubukOnceki) { this.cubuk.el.style.left = cubukOnceki.l; this.cubuk.el.style.top = cubukOnceki.t; cubukOnceki = null; } });
+    this.genel.davranis.set('usko_co_help_us', (p) => this.yardimKur(p));
+    this.genel.acildi.set('usko_co_help_us', (p) => { const [l, t, r, b] = p.sinir(), o = p.olcek; p.el.style.left = `${(innerWidth - (r - l) * o) / 2 - l * o}px`; p.el.style.top = `${(innerHeight - (b - t) * o) / 2 - t * o}px`; }); // orijinal: ekranın ortası
     this.genel.davranis.set('re_el_cmdlist', (p) => this.komutListesi(p));
     this.genel.acilista.set('re_el_cmdlist', (p) => this.komutListesi(p)); // her açılışta yeşil çerçeve Private ve PM üzerinde başlar
     this.genel.davranis.set('re_title_window', (p) => this.sekmeSeridi(p, 'baslik', -37)); // bu pencerenin kendi sekmeleri farklı (Character/Clan/Friend/Achievements resimde); dört sekme üstüne dizilir
@@ -376,7 +378,8 @@ export class OyunArayuzu {
     // Orijinal tuş tablosu (GameDef.h eKeyMap): M mini harita, H komut listesi, F10 yardım, PageUp/PageDown skill çubuğu sayfası
     if (kod === 'KeyM') { void this.genel.degistir('re_minimap'); return true; }
     if (kod === 'KeyH') { void this.genel.degistir('re_el_cmdlist'); return true; }
-    if (kod === 'F10') { void this.genel.degistir('re_seed_helper'); return true; }
+    if (kod === 'F10') { void this.genel.degistir('usko_co_help_us'); return true; }
+    if ((kod === 'PageUp' || kod === 'PageDown') && this.genel.acik('usko_co_help_us')) { this.yardimSayfa(kod === 'PageUp' ? -1 : 1); return true; } // yardım açıkken tuşlar onundur (UIHelp::OnKeyPress)
     if (kod === 'PageUp') { if (this.cubukSayfa > 0) this.cubukSayfaDegistir(-1); return true; }
     if (kod === 'PageDown') { if (this.cubukSayfa < 7) this.cubukSayfaDegistir(1); return true; }
     if (kod === 'Enter' && this.isinlanma?.acik) { this.isinlanma.onayla(); return true; } // orijinal: Enter = Confirm
@@ -396,6 +399,17 @@ export class OyunArayuzu {
     }
     if (kod === 'Escape' && this.takas) return true; // takasta Esc çıkış menüsünü açmasın; iptal yalnız penceredeki X ile
     return false;
+  }
+
+  /** F10 yardım penceresi (orijinal USKO co_help_us + UIHelp.cpp): sayfa sayfa; geri ilk sayfada durur, ileri başa döner. */
+  private yardimSayfa: (yon: number) => void = () => undefined;
+  private yardimKur(p: UiPencere): void {
+    let sayfa = 0;
+    this.yardimSayfa = (yon) => { sayfa = yon < 0 ? Math.max(0, sayfa - 1) : (sayfa + yon) % 3; for (let i = 0; i < 3; i++) p.goster(`Page${i}`, i === sayfa); };
+    p.tikla.set('btn_left', () => this.yardimSayfa(-1)); p.tikla.set('btn_right', () => this.yardimSayfa(1));
+    p.gizle('btn_dontdisplayagain'); // yardım kendiliğinden açılmıyor: "bir daha gösterme" kutusunun işlevi yok
+    for (const e of p.el.querySelectorAll('span')) if (e.textContent?.startsWith('Do not display')) e.textContent = '';
+    this.yardimSayfa(0);
   }
 
   /** Alttaki görev çubuğu diğer pencerelerden %25 büyük çizilir (kullanıcı isteği); ekrana sığmazsa küçülür. */

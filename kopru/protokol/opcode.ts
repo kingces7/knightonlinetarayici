@@ -94,6 +94,13 @@ export const WIZ = {
   HAVA: 0x14,
   SURUM_KONTROL: 0x2b,
   SIKISTIRILMIS: 0x42,
+  /** Sunucu → client: duyurular, bölge kuralları/durumlar, etkinlik bildirimi (duyuru.ts). */
+  DUYURU: 0x2e,
+  BOLGE_YETENEGI: 0x5e,
+  ETKINLIK: 0x5f,
+  /** Karşılama mesajı (WIZ_NOTICE_SEND): giriş sırasında okunur (client/src/ag/sunucu.ts). */
+  KARSILAMA: 0xc4,
+  ARAZI_ETKILERI: 0x83,
   OZEL_XSAFE: 0xe9,
 } as const;
 

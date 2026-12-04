@@ -291,3 +291,21 @@ Kaynak: `GameServer/TradeHandler.cpp`; kod `kopru/protokol/takas.ts`, `takasDuru
 
 - Sunucu eklenen eşyayı/coini **hemen** düşer, iptalde ve çıkışta geri verir. Konan geri alınamaz. GM'ye istek reddedilir; iki taraf aynı bölgede ve (harita izin vermiyorsa) aynı ulusta olmalı.
 - **Sunucunun denetlemediği, client'ın kapattığı noktalar:** (1) satır sınırı aşılınca eşya düşülüp listeye konmuyor (kaybolur) → en çok 9 satır; (2) aynı yığılabilir eşya iki yuvadan eklenince ilk yuvada birleşiyor → ikinci yuvadan eklenmez; (3) mesafe takası bitirmiyor → uzaklaşınca client iptal yollar (ölüm, ışınlanma, harita değişimi ve çıkışta sunucu kendisi iptal eder: `ResetWindows`); (4) ağırlık denetimi satır başına tek birim sayıyor (sınır aşılabilir; client düzeltmiyor).
+
+## Duyurular, bölge kuralları, etkinlik (0x2E, 0xC4, 0x5E, 0x5F) ve yutulan paketler
+Kaynak: `GameServer/User.cpp` (SendNotice, TopSendNotice, SendUserStatusUpdate), `EventMainSystem.cpp`; kod `kopru/protokol/duyuru.ts`, client `oyun/sunucuDunyasi.ts` + `main.ts`. Hepsi sunucu → client. Orijinal davranış: elimizdeki OpenKO 1299 client'ıdır; Myko client kaynağı yok.
+
+| Paket | Gövde | Orijinal (OpenKO 1299) | Tarayıcı client |
+|---|---|---|---|
+| `0x2E` tür 1 (giriş duyurusu) | `u8 1, u8 sayı, sayı × yazı(u8 uzunluk)` | sağ üstte duyuru panosu (tür baytsız eski biçim) | Recent Notices sekmesi |
+| `0x2E` tür 2 | `u8 2, u8 sayı, sayı × (başlık, metin)`; `\|` satır ayracı | — | Recent Notices sekmesi |
+| `0x2E` tür 4 (başlıklı: klan duyurusu, süreli etkinlik, GM List) | `u8 4, u8 alt (1 ekle, 2 kaldır), başlık, [metin]` | — | Recent Notices + sohbet; aynı metin yinelenirse yazılmaz |
+| `0x2E` tür 5 (GM adları) | `u8 5, u8 sayı, sayı × ad` | — | gösterilmez |
+| `0xC4` karşılama | `yazı` | işlenmez | girişte bir kez Information sekmesine |
+| `0x5E` alt 1 (bölgeye girince) | `u8 diğer ulusla ticaret, u8 bölge türü, u8 diğer ulusla konuşma, u16 vergi` | yalnız kendi özel alt 3'ünü işler | tür 1 (PvP) ve 3–5 (kuşatma) için uyarı; ticaret/konuşma/vergi kullanılmaz |
+| `0x5E` alt 2 (durum) | `u8 durum (1 sürekli hasar, 2 zehir, 3 hastalık, 4 körlük, 5 gri can), u8 (1 başladı, 0 bitti)` | işlenmez | ileti; zehirde can çubuğu mor (`progress_HP_drop`), hastalıkta yeşil (`progress_HP_slow`). Başlamamış durumun "bitti"si yutulur |
+| `0x5F` alt 7 (zamanlı etkinlik) | `u8 7, i16 etkinlik (-1 yok; 4 BDW, 14 Monster Stone, 24 Chaos, 100 Juraid, 104 Knight Royale), u16 kayıt süresi (sn)` | işlenmez | açık etkinlik varsa ileti (katılma henüz yok) |
+| `0x83` arazi efektleri, `0xE9` XSafe | — | işlenmez | sessizce yutulur |
+
+- Tür 1'de sunucu ek etkinlik satırlarını (Exp/Noah Event) sayıya eksik katar; okuyucu sayıya bakmaz, paket sonuna kadar okur.
+- Kullanılmayanlar: `0x5E` alt 1'deki vergi (mağaza fiyatına eklenir; Moradon'da 10 = vergisiz), körlüğün ekran etkisi, `0x5F`'in diğer alt türleri.
