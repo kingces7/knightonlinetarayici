@@ -3,6 +3,7 @@
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
 import { adetKutusu } from './adetKutusu';
+import { onayKutusu } from './davetPenceresi';
 import type { EsyaTanimi } from '../oyun/veri';
 
 const SIMGE = '142.22% 142.22%';
@@ -97,10 +98,19 @@ export class TakasPenceresi {
     this.bekleyen = { yuva, adet }; this.k.ekle(yuva, adet);
   }
 
+  /** Trade düğmesi: önce onay kutusu (kullanıcı isteği); Trade takası onaylar, Cancel/Esc takas ekranına döner. Sunucuya onay ancak Trade'de gider. */
   private onaylaBas(): void {
-    if (this.onayladim || this.bekleyen) return; // bekleyen ekleme bitmeden onaylanmaz
-    this.onayladim = true; this.soruKapat(); this.k.onayla(); this.ciz();
+    if (this.onayladim || this.bekleyen || this.onaySoruluyor) return; // bekleyen ekleme bitmeden onaylanmaz
+    this.soruKapat(); this.onaySoruluyor = true;
+    let kapatIstendi = false, kapat: () => void = () => { kapatIstendi = true; };
+    this.soruKapat = () => { kapat(); this.onaySoruluyor = false; };
+    void onayKutusu(this.ust, 'Takası onaylıyor musun?', 'Trade', 'Cancel', (evet) => {
+      this.onaySoruluyor = false;
+      if (!evet || this.kapandi || this.onayladim || this.bekleyen) return;
+      this.onayladim = true; this.k.onayla(); this.ciz();
+    }).then((k) => { kapat = k; if (kapatIstendi) k(); }); // kutu yüklenirken takas kapandıysa
   }
+  private onaySoruluyor = false;
 
   /** Sunucunun benim eklememe cevabı. */
   eklendi(basarili: boolean): void {
