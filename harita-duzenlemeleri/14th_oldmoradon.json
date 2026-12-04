@@ -94,24 +94,6 @@
     },
     {
       "islem": "degistir",
-      "sid": 450,
-      "x": 218,
-      "z": 152,
-      "alan": 5,
-      "adet": 1,
-      "dogus": 3600,
-      "kayit": 44,
-      "eski": {
-        "sid": 450,
-        "x": 236,
-        "z": 168,
-        "alan": 5,
-        "adet": 1,
-        "dogus": 3600
-      }
-    },
-    {
-      "islem": "degistir",
       "sid": 751,
       "x": 251,
       "z": 275,
