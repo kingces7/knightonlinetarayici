@@ -86,6 +86,16 @@ test('yerinde dururken hiç paket yollanmaz; ilk kare yalnızca konumu kaydeder'
   assert.equal(paketler.length, 0);
 });
 
+test('durdur: yürürken hemen tek "durdu" yollar; duruyorken ve sonraki karede yeni paket yok', () => {
+  const paketler: number[] = [];
+  const g = new HareketGonderici((_g, y) => paketler.push(y));
+  const dt = 1 / 60; let x = 0;
+  g.durdur(x, 0, 0);
+  g.guncelle(x, 0, 0, dt); x += 4.5 * dt; g.guncelle(x, 0, 0, dt);
+  g.durdur(x, 0, 0); g.durdur(x, 0, 0); g.guncelle(x, 0, 0, dt);
+  assert.deepEqual(paketler, [YANKI.BASLADI, YANKI.DURDU]);
+});
+
 test('titreme/tek kare duraksama "durdu" üretmez', () => {
   const paketler: number[] = [];
   const g = new HareketGonderici((_g, y) => paketler.push(y));

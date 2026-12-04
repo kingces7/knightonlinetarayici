@@ -69,6 +69,14 @@ export class HareketGonderici {
     }
   }
 
+  /** Hareketi hemen bitirir: "durdu" paketi beklemeden gider (orijinal CommandMove(MD_STOP): büyü isteğinden ÖNCE). Zaten duruyorsa bir şey yollamaz. */
+  durdur(x: number, z: number, y: number): void {
+    this.#px = x; this.#pz = z;
+    if (!this.#hareketli) return;
+    this.#hareketli = false; this.#durma = 0;
+    this.#gonder(YANKI.DURDU, x, z, y);
+  }
+
   #gonder(yanki: number, x: number, z: number, y: number): void {
     const hiz10 = yanki === YANKI.DURDU ? 0 : Math.min(this.#azamiHiz10, Math.max(1, Math.round(this.#hiz * 10)));
     // Varış: hareket sürerken 1,5 sn sonraki tahmini konum; durunca şimdiki konum ("durağan" paket).

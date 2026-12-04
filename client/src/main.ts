@@ -325,6 +325,16 @@ async function basla(): Promise<void> {
     sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.BASARISIZ, buyuHazirlik.no, benimSoketNo, benimSoketNo, [0, 0, 0, -100]));
     buyuHazirlik = null; oyuncu.animKilidi = 0; beceriKilidi = 0;
   };
+  /**
+   * Büyü/ok hazırlığı başlarken karakter durur (orijinal StartSkillMagicAtTargetPacket → CommandMove(MD_STOP)): tıklayarak, E ile ve fareyle yürüme biter,
+   * "durdum" paketi büyü isteğinden önce gider. Basılı tutulan W/S hazırlık boyunca yok sayılır (kullanıcı kararı; orijinalde büyüyü bozardı), yeni basış yine bozar.
+   */
+  const bastirilanTuslar = new Set<string>();
+  const yurumeyiDurdur = () => {
+    oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null; otoIleri = false; sol.basili = false; kovalama = false; hareketEdiyor = false;
+    bastirilanTuslar.clear(); for (const k of ['KeyW', 'KeyS']) if (tuslar.has(k)) bastirilanTuslar.add(k);
+    hareketGonderici?.durdur(oyuncu.konum.x, oyuncu.konum.y, oyuncu.yuksek ?? 0);
+  };
   /** Uçan efektler (kaynaktan hedefe giden küre): kaynak noktası, varış noktası, geçen süre. */
   const ucanEfektler: { nesne: THREE.Object3D; bas: THREE.Vector3; bit: THREE.Vector3; t: number; sure: number }[] = [];
   /** Uçan efekti oynatır; merminin hedefe varma süresini (sn) döndürür, uçan efekt yoksa 0. */
@@ -348,8 +358,9 @@ async function basla(): Promise<void> {
     const animNo = animSec(no);
     const asil = hedef ?? dost; // canavar ya da (düşman/dost) oyuncu: yön, okçuluk ve uçan efekt için ortak
     if (dost && (v.moral ?? 0) === 7) sonPvpHedefi = { id: dost.kimlik, t: simdiSn() }; // düşman oyuncuya skill: öldürürsek sayaç artar
-    if (asil) { if (hedef) oyuncu.savastanBeri = 0; if (!hareketEdiyor) oyuncu.bak(asil.konum); }
     const sure = (v.hazirlik ?? 0) * 0.1;
+    if (sure > 0 || (v.tip === 2 && asil)) yurumeyiDurdur(); // hazırlıklı skill ve okçuluk; anlık skill'ler (Sprint, vuruşlar) yürümeyi kesmez
+    if (asil) { if (hedef) oyuncu.savastanBeri = 0; if (!hareketEdiyor) oyuncu.bak(asil.konum); }
     const adimSayisi = arayuz?.beceriKombo(no)?.length ?? 1;
     const arbalet = [oyuncu.ekipman[8]?.tip, oyuncu.ekipman[6]?.tip].includes(71); // arbalet: orijinal ANI_SHOOT_QUARREL_A/B (28/29), yay 26/27
     if (v.tip === 2 && asil) { // okçuluk: 1 hazırla (yay gerilir) → ≈1,05 sn sonra 2 uçuş (ok harcanır, hasar işlenir) → ok hedefe varınca 3 etki. Sunucu uçuşu 0,31–1,25 sn arasında kabul eder.
@@ -977,6 +988,7 @@ async function basla(): Promise<void> {
   addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return; // sohbet yazarken oyun tuşları çalışmasın
     tuslar.add(e.code);
+    if (!e.repeat) bastirilanTuslar.delete(e.code); // yeni basış: hazırlığı bilerek bozar
     // W/A/S/D: skill animasyonu yarıda kesilir (kullanıcı isteği). Basılı tutulan tuş değil yeni basış: koşarken atılan skill'in animasyonu oynar.
     if (!e.repeat && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && oyuncu.animKilidi > 0 && !buyuHazirlik && takas.asama !== 'acik') saldiriAniminiKes();
     const skillOynuyor = oyuncu.animKilidi > 0; // R: skill animasyonu sürerken saldırıyı kapatmaz, keser ve temel saldırıya geçer
@@ -1439,7 +1451,8 @@ async function basla(): Promise<void> {
     const egimTus = (tuslar.has('Home') ? 1 : 0) - (tuslar.has('End') ? 1 : 0);
     if (egimTus !== 0) kamera.egimKaydir(egimTus * 45 * dt);
     if (otoIleri && (tuslar.has('KeyW') || tuslar.has('KeyS') || oyuncu.yuruHedef || oyuncu.olu || oyuncu.model?.oturuyor)) otoIleri = false;
-    const tusYonu = (tuslar.has('KeyW') ? 1 : 0) - (tuslar.has('KeyS') ? 1 : 0); // W ileri, S geri (eskiden Math.max(0, …) geri yönü siliyordu)
+    const basili = (k: string) => tuslar.has(k) && !(buyuHazirlik && bastirilanTuslar.has(k)); // büyü başlarken basılı olan tuş, hazırlık bitene dek yürütmez
+    const tusYonu = (basili('KeyW') ? 1 : 0) - (basili('KeyS') ? 1 : 0); // W ileri, S geri (eskiden Math.max(0, …) geri yönü siliyordu)
     const ilerigeri = takasta ? 0 : ikiTus || otoIleri ? Math.max(1, tusYonu) : tusYonu;
     if (oyuncu.hedef?.olu) oyuncu.hedef = null;
     if (!oyuncu.hedef) oyuncu.saldiriyor = false;
@@ -1486,7 +1499,7 @@ async function basla(): Promise<void> {
      * Yalnız bir vuruş klibi zaten başlamışsa sürer; ilk vuruşu saldirTik başlatır.
      */
     const saldiriAnimDongusu = () => { if (oyuncu.animKilidi <= 0 && oyuncu.model?.aktifAd.startsWith('saldir') && !oyuncu.model.saldiriKlibiSuruyor()) saldiriAnimiBaslat(); };
-    if (!(oyuncu.hedef && oyuncu.saldiriyor) && !pvpSaldiriyor) kovalama = false;
+    if (buyuHazirlik || (!(oyuncu.hedef && oyuncu.saldiriyor) && !pvpSaldiriyor)) kovalama = false; // büyü hazırlanırken otomatik saldırı da kovalamaz
     const pvpHedef = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
     if (!pvpHedef || oyuncu.olu || oyuncu.hedef) pvpSaldiriyor = false;
     const menzilde = !!oyuncu.hedef && oyuncu.saldiriyor && oyuncu.konum.distanceTo(oyuncu.hedef.konum) <= menzilDe(oyuncu.hedef);
@@ -1513,7 +1526,7 @@ async function basla(): Promise<void> {
       } else { if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat(hareketAnimi()); if (menzilde && oyuncu.hedef) saldirTik(oyuncu.hedef, true); }
     } else if (pvpHedef && pvpSaldiriyor && !oyuncu.hedef) { // PvP temel saldırı: menzile yürü, bak, vur (isabet/hasarı sunucu belirler)
       const menzil = SALDIRI_MENZILI + 0.3, d = oyuncu.konum.distanceTo(pvpHedef.konum);
-      if (!kovalama && d > menzil + KOVALAMA_PAYI) kovalama = true; // eşik payı: menzil sınırında koş↔bekle titremesin (devnotes 26)
+      if (!kovalama && !buyuHazirlik && d > menzil + KOVALAMA_PAYI) kovalama = true; // eşik payı: menzil sınırında koş↔bekle titremesin (devnotes 26)
       if (kovalama) {
         if (oyuncu.yuru(pvpHedef.konum, hizAl() * dt, menzil - DURMA_PAYI)) kovalama = false;
         if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat(hareketAnimi());
@@ -1532,7 +1545,7 @@ async function basla(): Promise<void> {
       const h = oyuncu.hedef, d = oyuncu.konum.distanceTo(h.konum), menzil = menzilDe(h);
       // Eşik payı (devnotes 26): hedef menzil sınırında hareket ederken her karede "dışarıda → koş / içeride → bekle" kararı titreme yapıyordu.
       // Menzil + KOVALAMA_PAYI aşılınca kovalamaya başlanır, menzil − DURMA_PAYI'na girince durulur; arada vurmaya devam edilir.
-      if (!kovalama && d > menzil + KOVALAMA_PAYI) kovalama = true;
+      if (!kovalama && !buyuHazirlik && d > menzil + KOVALAMA_PAYI) kovalama = true;
       if (kovalama) { // menzil dışı: hedefe yürü (hareket eden canavarı da izler); menzildeyse yürürken vurur (orijinal: üst gövde)
         if (oyuncu.yuru(h.konum, hizAl() * dt, menzil - DURMA_PAYI)) kovalama = false;
         if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat(hareketAnimi());
