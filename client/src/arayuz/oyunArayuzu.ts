@@ -156,7 +156,7 @@ const gorevAyrintilari = (): Promise<Record<string, GorevAyrinti>> => (gorevAyri
 
 /** Ganimet penceresinde kullanılan yuva kimlikleri (re_droppeditem): sol sütun 0-2, sağ sütun 4-6. */
 const GANIMET_KARELERI = ['0', '1', '2', '4', '5', '6'];
-type Ad = 'durum' | 'beceri' | 'envanter' | 'magaza' | 'depo';
+type Ad = 'durum' | 'beceri' | 'envanter' | 'depo';
 
 /** Eşyanın tamir ücreti (sunucu formülü); tamir gerekmiyorsa 0. */
 
@@ -189,10 +189,6 @@ export class OyunArayuzu {
   private ganimetPencere!: UiPencere;
   private ganimetKutusu: GanimetKutusu | null = null;
   private ganimetImza = '';
-  private magazaSayfalar: EsyaTanimi[][] = [];
-  private magazaSayfa = 0;
-  private magazaAdi = '';
-  private magazaImza = '';
   private depoSayfa = 0;
   private depoImza = '';
   private sohbetGiris!: HTMLInputElement;
@@ -232,22 +228,22 @@ export class OyunArayuzu {
   constructor(b: ArayuzBaglami) { this.b = b; }
 
   async baslat(): Promise<void> {
-    const [hp, gorev, durum, beceri, env, sohbet, bilgi, cubuk, magaza, depo, hedefCubugu, ganimetPencere, bec, sohbetKucuk, bilgiKucuk] = await Promise.all([
+    const [hp, gorev, durum, beceri, env, sohbet, bilgi, cubuk, depo, hedefCubugu, ganimetPencere, bec, sohbetKucuk, bilgiKucuk] = await Promise.all([
       UiPencere.yukle('re_el_hpbar'), UiPencere.yukle('re_el_taskbar_main'), UiPencere.yukle('re_el_page_state'),
       UiPencere.yukle('re_el_skill'), UiPencere.yukle('re_el_inventory'),
-      UiPencere.yukle('el_chat_us'), UiPencere.yukle('re_el_information_box'), UiPencere.yukle('re_el_hotkey'), UiPencere.yukle('re_tradeinventory'), UiPencere.yukle('re_el_warehouse'), UiPencere.yukle('re_target_framebar'), UiPencere.yukle('re_droppeditem'),
+      UiPencere.yukle('el_chat_us'), UiPencere.yukle('re_el_information_box'), UiPencere.yukle('re_el_hotkey'), UiPencere.yukle('re_el_warehouse'), UiPencere.yukle('re_target_framebar'), UiPencere.yukle('re_droppeditem'),
       fetch('/beceri/beceriler.json').then((r) => r.json() as Promise<Beceri[]>).catch(() => [] as Beceri[]),
       UiPencere.yukle('el_chat_small_us'), UiPencere.yukle('el_msgoutput_small_us'),
     ]);
     this.sohbetKucuk = sohbetKucuk; this.bilgiKucuk = bilgiKucuk;
     this.hpbar = hp; this.gorev = gorev; this.sohbet = sohbet; this.bilgi = bilgi; this.cubuk = cubuk; this.hedefCubugu = hedefCubugu; this.ganimetPencere = ganimetPencere; this.tumBeceriler = Array.isArray(bec) ? bec.filter((b: Beceri) => b.seviye <= BECERI_EN_YUKSEK && b.ad !== 'Dribble' && b.ad !== 'Shoot') : []; // oyunda skill'ler en çok 70'e kadar; üstündekiler kullanım dışı (veritabanında durur, gösterilmez)
     this.beceriler = this.tumBeceriler.filter((b) => b.sayfa === 2010); // sunucusuz kipte temel Warrior skill'leri; sunucuda sinifAyarla değiştirir
-    this.pencereler = { durum, beceri, envanter: env, magaza, depo };
+    this.pencereler = { durum, beceri, envanter: env, depo };
     this.b.kok.classList.add('orijinal-arayuz');
     for (const olay of ['pointermove', 'pointerup'] as const) addEventListener(olay, (ev) => { this.sonFare = ev; }, true); // yuvaIpucu için imlecin son yeri
 
-    this.hpbarKur(); this.gorevKur(); this.durumKur(); this.beceriKur(); this.envanterKur(); this.sohbetKur(); this.bilgiKur(); this.cubukKur(); this.magazaKur(); this.depoKur(); this.hedefKur(); this.ganimetKur();
-    this.b.kok.append(this.hpbar.el, this.sohbet.el, this.bilgi.el, this.cubuk.el, this.hedefCubugu.el, this.ganimetPencere.el, this.gorev.el, durum.el, beceri.el, env.el, magaza.el, depo.el);
+    this.hpbarKur(); this.gorevKur(); this.durumKur(); this.beceriKur(); this.envanterKur(); this.sohbetKur(); this.bilgiKur(); this.cubukKur(); this.depoKur(); this.hedefKur(); this.ganimetKur();
+    this.b.kok.append(this.hpbar.el, this.sohbet.el, this.bilgi.el, this.cubuk.el, this.hedefCubugu.el, this.ganimetPencere.el, this.gorev.el, durum.el, beceri.el, env.el, depo.el);
     // Katlanmış (küçük) sohbet ve bilgi pencereleri: başlangıçta gizli; katlama düğmesine basılınca görünür.
     for (const [k, ad] of [[this.sohbetKucuk, 'sohbet'], [this.bilgiKucuk, 'bilgi']] as const) {
       k.el.style.display = 'none'; k.el.style.zIndex = '1';
@@ -256,7 +252,7 @@ export class OyunArayuzu {
     }
     this.hpbar.el.style.left = '0px'; this.hpbar.el.style.top = '0px';
     // Skill ve envanter sağdan, aynı yerden açılır; durum penceresi soldan. Konum ve ölçek pencereYerlestir()'de.
-    const yerles: [Ad, number][] = [['durum', -150], ['beceri', 150], ['envanter', 150], ['magaza', -150], ['depo', 150]]; // banka sağdan açılır
+    const yerles: [Ad, number][] = [['durum', -150], ['beceri', 150], ['envanter', 150], ['depo', 150]]; // banka sağdan açılır
     for (const [ad, kay] of yerles) {
       const p = this.pencereler[ad];
       p.el.style.display = 'none';
@@ -365,16 +361,16 @@ export class OyunArayuzu {
    */
   private pencereYerlestir(ilk: boolean): void {
     const altBos = this.gorev.boyut[1] * this.gorevOlcegi() + 14;
-    for (const ad of ['durum', 'beceri', 'envanter', 'magaza', 'depo'] as Ad[]) {
+    for (const ad of ['durum', 'beceri', 'envanter', 'depo'] as Ad[]) {
       const p = this.pencereler[ad];
       // Pencere kutusundaki saydam boşluklar atılır: yalnızca görünen resim ekrana yaslanır (sinir()).
       const [sl, st, sr, sb] = p.sinir();
       const ol = Math.max(0.45, Math.min(arayuzOlcegi(), (innerWidth - 16) / (sr - sl), (innerHeight - altBos - 8) / (sb - st)));
       p.olcekAyarla(ol);
       const [l2, t2, r2, b2] = p.sinir();
-      let x = ilk ? (ad === 'durum' || ad === 'magaza' ? -l2 * ol : innerWidth - r2 * ol) : parseFloat(p.el.style.left) || 0;
+      let x = ilk ? (ad === 'durum' ? -l2 * ol : innerWidth - r2 * ol) : parseFloat(p.el.style.left) || 0;
       // Envanter ve Skill aynı yerden açılır: ikisinin GÖRÜNEN üst kenarı 70 pikselde (pencere kutuları saydam boşluklarla farklı başladığı için kutu değil resim hizalanır).
-      let y = ilk ? (ad === 'durum' ? 110 : ad === 'magaza' ? 40 : ad === 'depo' ? 20 : 70 - t2 * ol) : parseFloat(p.el.style.top) || 0;
+      let y = ilk ? (ad === 'durum' ? 110 : ad === 'depo' ? 20 : 70 - t2 * ol) : parseFloat(p.el.style.top) || 0;
       x = Math.max(-l2 * ol, Math.min(x, innerWidth - r2 * ol)); y = Math.max(-t2 * ol, Math.min(y, innerHeight - altBos - b2 * ol));
       p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
     }
@@ -766,8 +762,7 @@ export class OyunArayuzu {
     p.metin('text_weight', `${o.envanter.filter(Boolean).length} / 28`);
   }
 
-  // ---------------------------------------------------------------- NPC mağazası (re_tradeinventory)
-  /** Mağazayı açar (envanterle birlikte). Sayfalar: satış grubunun sayfaları. */
+  // ---------------------------------------------------------------- NPC mağazası (magazaPenceresi.ts)
   /** Tamir modu (orijinaldeki INV_STATE_REPAIR): açıkken çanta/giyili eşyaya tıklamak onu tamir ettirir, bilgi kutusu tamir ücretini gösterir. */
   private tamirModu = false;
   private magazaYeni: MagazaPenceresi | null = null;
@@ -1130,7 +1125,6 @@ export class OyunArayuzu {
   private tamirModuDegistir(ac: boolean): void {
     this.tamirModu = ac; this.sonEnvanterImza = ''; this.b.ipucuGizle();
     document.body.classList.toggle('tamir-modu', ac);
-    const d = this.pencereler.magaza.bul('btn_ok1')[0]; if (d) d.style.filter = ac ? 'brightness(1.6) sepia(1) hue-rotate(60deg)' : '';
     if (ac) this.b.mesaj('Tamir modu: tamir etmek için eşyaya sağ tıkla. Çıkmak için Esc ya da pencereyi kapat.');
   }
   /** Tamirci NPC diyaloğunda "I want to repair": envanter açılır, imleç çekiç olur; sağ tıkla tamir, Esc/X ile çıkış. */
@@ -1140,10 +1134,10 @@ export class OyunArayuzu {
   tamirModuAcikMi(): boolean { return this.tamirModu; }
   /** Başka bir NPC penceresi/diyaloğu açılınca tamir ekranı kapanır (imleç eski haline döner). */
   private tamirModuKapat(): void { if (!this.tamirModu) return; this.tamirModuDegistir(false); this.ac('envanter', false); }
+  /** Mağazayı açar (envanterle birlikte). Sayfalar: satış grubunun sayfaları. */
   magazaAc(npcAdi: string, sayfalar: EsyaTanimi[][]): void {
     this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
-    // Mağaza + envanter tek "Store" penceresi (magazaPenceresi.ts); eski ayrı mağaza/envanter pencereleri kullanılmaz.
-    this.magazaAdi = npcAdi; this.magazaSayfalar = sayfalar;
+    // Mağaza + envanter tek "Store" penceresi (magazaPenceresi.ts).
     this.ac('envanter', false);
     const tamirci = !!this.b.tamirmi?.();
     if (!this.magazaYeni) {
@@ -1156,63 +1150,6 @@ export class OyunArayuzu {
     }
     this.magazaYeni.ac(npcAdi, sayfalar, tamirci);
   }
-  /**
-   * Mağaza ve envanter TEK pencere gibi üst üste durur (orijinal "Store" düzeni): mağaza üstte, envanter hemen altında, ikisi de sağ kenarda.
-   * Birlikte ekrana sığmıyorsa ikisi aynı oranda küçülür.
-   */
-  private magazaYerlestir(): void {
-    const m = this.pencereler.magaza, e = this.pencereler.envanter;
-    m.olcekAyarla(1); e.olcekAyarla(1);
-    const [ml, mt, mr, mb] = m.sinir(), [el, et, er, eb] = e.sinir();
-    const hM = mb - mt, hE = eb - et, gen = Math.max(mr - ml, er - el);
-    const altBos = this.gorev.boyut[1] * this.gorevOlcegi() + 14;
-    const ol = Math.max(0.4, Math.min(arayuzOlcegi(), (innerHeight - altBos - 8) / (hM + hE), (innerWidth - 16) / gen));
-    m.olcekAyarla(ol); e.olcekAyarla(ol);
-    const y0 = 4, cx = innerWidth - (gen * ol) / 2 - 2;
-    m.el.style.left = `${cx - ((ml + mr) / 2) * ol}px`; m.el.style.top = `${y0 - mt * ol}px`;
-    e.el.style.left = `${cx - ((el + er) / 2) * ol}px`; e.el.style.top = `${y0 + hM * ol - et * ol}px`;
-    m.el.style.zIndex = String(++this.z); e.el.style.zIndex = String(++this.z);
-  }
-  private magazaKur(): void {
-    const p = this.pencereler.magaza;
-    p.gizleDesen(/^(edit_message|btn_ok|at[0-9]+)$/); // at0-at11: öne çıkan eşya alanı (kullanılmıyor)
-    for (const el of p.tumDugmeler()) if (/close|cancel/i.test(el.dataset.id ?? '')) p.tikla.set(el.dataset.id!, () => { this.tamirModuDegistir(false); this.ac('magaza', false); }); // sağ üstteki çarpı (close) ve btn_cancel
-    p.tikla.set('btn_ok1', () => this.tamirModuDegistir(!this.tamirModu)); // tamirci NPC'de: Repair (tamir modu aç/kapat)
-    const rb = p.bul('btn_ok1')[0]; if (rb) { rb.title = 'Repair'; rb.style.color = '#ffe9a8'; rb.style.font = '700 13px Segoe UI, sans-serif'; rb.style.textShadow = '0 1px 2px #000'; rb.style.display = 'flex'; rb.style.alignItems = 'center'; rb.style.justifyContent = 'center'; rb.textContent = 'Repair'; }
-    for (let i = 0; i < 28; i++) {
-      const alan = p.alan(`a${i}`); if (!alan) continue;
-      alan.addEventListener('click', () => { const e = this.magazaSayfalar[this.magazaSayfa]?.[i]; if (e) this.b.magazaSatinAl(e); });
-    }
-    // Sayfa değiştirme: sayfa yazısına sol tık = sonraki, sağ tık = önceki
-    const sayfaEl = p.bul('text_sell_money')[0];
-    if (sayfaEl) {
-      sayfaEl.style.pointerEvents = 'auto'; sayfaEl.style.cursor = 'pointer';
-      const don = (d: number) => { const n = this.magazaSayfalar.length || 1; this.magazaSayfa = (this.magazaSayfa + d + n) % n; this.magazaImza = ''; };
-      sayfaEl.addEventListener('click', () => don(1));
-      sayfaEl.addEventListener('contextmenu', (ev) => { ev.preventDefault(); don(-1); });
-    }
-  }
-  private magazaCiz(): void {
-    const p = this.pencereler.magaza, o = this.b.oyuncu;
-    const imza = `${this.magazaSayfa}|${o.altin}|${this.magazaAdi}`;
-    if (imza === this.magazaImza) return;
-    this.magazaImza = imza;
-    const sayfa = this.magazaSayfalar[this.magazaSayfa] ?? [];
-    for (let i = 0; i < 28; i++) {
-      const alan = p.alan(`a${i}`); if (!alan) continue;
-      const e = sayfa[i] ?? null;
-      alan.style.backgroundImage = e?.simge ? `url(${e.simge})` : '';
-      alan.style.backgroundSize = ESYA_SIMGE; alan.style.backgroundPosition = '0 0';
-      alan.onmouseenter = e ? (ev) => this.b.ipucuGoster(e, ev, true) : null; // mağaza: alış fiyatı
-      alan.onmouseleave = () => this.b.ipucuGizle();
-      alan.style.opacity = e && o.altin < e.fiyat ? '0.55' : '1';
-      p.metin(String(200 + i), e ? e.fiyat.toLocaleString('en-US') : '');
-    }
-    p.metin('text_money', o.altin.toLocaleString('en-US'));
-    p.metin('text_sell_KnightCash', this.magazaAdi);
-    p.metin('text_sell_money', `Page ${this.magazaSayfa + 1}/${this.magazaSayfalar.length || 1}`);
-  }
-
   // ---------------------------------------------------------------- skill çubuğu
   private cubukKur(): void {
     if (!this.sinifBecerileri.length) { this.sekmeBeceriler[0] = [...this.beceriler]; this.sinifBecerileri = [...this.beceriler]; } // sunucusuz (yerel) mod: sınıf bilgisi gelmeden temel Warrior skill'leri
