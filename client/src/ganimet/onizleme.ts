@@ -55,17 +55,35 @@ export class CanavarOnizleme {
   private istenen: number | undefined | null = null; // null = henüz istenmedi
   private sira = 0;
   private son = performance.now();
+  /** Ekranda görünen aile kartları. Aile aynı modeli paylaşır: ayrıca çizilmez, önizlemenin karesi kopyalanır (tek WebGL bağlamı). */
+  private readonly gorunen = new Set<HTMLCanvasElement>();
+  private readonly gozcu = new IntersectionObserver((girdiler) => {
+    for (const g of girdiler) if (g.isIntersecting) this.gorunen.add(g.target as HTMLCanvasElement); else this.gorunen.delete(g.target as HTMLCanvasElement);
+  });
 
   constructor() {
     this.kap.append(this.yazi);
     const kare = (an: number) => {
       requestAnimationFrame(kare);
+      if (an - this.son < 30) return; // ~30 kare yeter; ekran kartı boşa çalışmasın
       const dt = Math.min((an - this.son) / 1000, 0.1); this.son = an;
       if (!this.model || !this.cizici || !this.kap.isConnected) return;
       this.model.guncelle(dt);
       this.cizici.render(this.s.sahne, this.s.kamera);
+      for (const k of this.gorunen) { // render ile aynı görevde: çizim tamponu henüz silinmedi
+        const c = k.getContext('2d')!;
+        c.clearRect(0, 0, k.width, k.height);
+        c.drawImage(this.cizici.domElement, 0, 0, k.width, k.height);
+      }
     };
     requestAnimationFrame(kare);
+  }
+
+  /** Seçili canavarla aynı modeli gösterecek kart tuvalleri (önceki liste bırakılır). */
+  kartlariAyarla(kartlar: HTMLCanvasElement[]): void {
+    this.gozcu.disconnect();
+    this.gorunen.clear();
+    for (const k of kartlar) this.gozcu.observe(k);
   }
 
   /** no = model numarası (K_MONSTER.sPid; undefined = sunucu tarafı eski), bolge = en çok doğduğu bölge (0 = sahada yok). */

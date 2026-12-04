@@ -78,16 +78,18 @@ function ciz(): void {
 
 /** yeni = null: siler. */
 async function kaydet(s: Satir, yeni: Degisim | null): Promise<void> {
-  try { await istek('kaydet', { no: s.no, onceki: s.kayitli, yeni }); } catch (e) { return hataGoster(e); }
-  mesaj = UYGULA;
+  try {
+    const { uyari } = await istek<{ uyari?: string }>('kaydet', { no: s.no, onceki: s.kayitli, yeni });
+    mesaj = uyari ? `${uyari} ${UYGULA}` : UYGULA;
+  } catch (e) { return hataGoster(e); }
   satirlar = satirlar.filter((x) => x !== s); // veritabanındaki hâli yeniden okunur
   try { await yukle(); } catch (e) { hataGoster(e); }
 }
 
 async function gecmisPenceresi(): Promise<void> {
-  let kayitlar: { no: string; zaman: string; kayitNo: number; geriAlma: boolean; once: string; sonra: string }[];
+  let kayitlar: { no: string; zaman: string; kayitNo: number; geriAlma: boolean; once: string; sonra: string; bozuk?: number }[];
   try { kayitlar = await istek('gecmis'); } catch (e) { return hataGoster(e); }
-  pencereAc('Değişiklik geçmişi (en yeni üstte)', el('div', { className: 'sonuclar' }, ...(kayitlar.length ? kayitlar.map((k) => el('div', { className: 'satir' },
+  pencereAc('Değişiklik geçmişi (en yeni üstte)', el('div', { className: 'sonuclar' }, ...(kayitlar.length ? kayitlar.map((k) => k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`) : el('div', { className: 'satir' },
     el('div', {}, `${new Date(k.zaman).toLocaleString('tr-TR')} · ${k.kayitNo} numaralı değişim${k.geriAlma ? ' (geri alma)' : ''} `,
       el('button', { onclick: async () => {
         try { await istek('geri-al', { no: k.no }); mesaj = 'Geri alındı.'; await yukle(); await gecmisPenceresi(); } catch (e) { hataGoster(e); }

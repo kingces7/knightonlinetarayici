@@ -11,7 +11,7 @@ const GM_GRUBU = 999000; // GM Market: GM için ücretsiz, fiyat denetimi anlams
 function main(): number {
   const web = path.join(CIKTI_DIZINI, 'web');
   const mag = JSON.parse(fs.readFileSync(path.join(web, 'magaza', 'magaza.json'), 'utf8')) as { esyalar: Record<string, { fiyat: number }> };
-  const deger = (JSON.parse(fs.readFileSync(path.join(web, 'esya', 'ek.json'), 'utf8')) as { deger?: Record<string, number[]> }).deger ?? {};
+  const { deger = {}, fiyat = {} } = JSON.parse(fs.readFileSync(path.join(web, 'esya', 'ek.json'), 'utf8')) as { deger?: Record<string, number[]>; fiyat?: Record<string, number> };
   const fiyatlar = new Map(sqlSorgu('SELECT Num, BuyPrice FROM ITEM WHERE Num IS NOT NULL').map((r) => [Number(r[0]), Number(r[1])]));
   const sutun = Array.from({ length: 24 }, (_, i) => `Item${i + 1}`).join(',');
   let toplam = 0, uyusmaz = 0, istemcideYok = 0, sunucudaYok = 0; const ornek: string[] = [];
@@ -22,7 +22,7 @@ function main(): number {
       const sunucu = fiyatlar.get(no), m = mag.esyalar[String(no)];
       if (sunucu === undefined) { sunucudaYok++; continue; }
       if (!m) { istemcideYok++; continue; } // grup hiçbir NPC'de yoksa client'a hiç yazılmaz (magaza-disa-aktar.ps1)
-      const istemci = deger[String(no)]?.[9] ?? m.fiyat; // client ipucu: esyaDegeriUygula ek.json fiyatını üstüne yazar
+      const istemci = fiyat[String(no)] ?? deger[String(no)]?.[9] ?? m.fiyat; // client ipucu: esyaDegeriUygula ek.json fiyatını üstüne yazar
       if (istemci !== sunucu) { uyusmaz++; if (ornek.length < 10) ornek.push(`grup ${grup} eşya ${no}: client ${istemci}, sunucu ${sunucu}`); }
     }
   }

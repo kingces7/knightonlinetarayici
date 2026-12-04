@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sqlSorgu } from '../tarama/sql.ts';
-import { ayar, canavarListesi, canavarOku, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, grupDenetle, grupKaydet, grupOku, gruplar, type Yuva } from './ganimet-duzenle.ts';
+import { ayar, canavarListesi, canavarOku, FIYAT_AZAMI, fiyatKaydet, gecmisOzet, gecmisSatirlari, satisHesapla, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, grupDenetle, grupKaydet, grupOku, gruplar, type Yuva } from './ganimet-duzenle.ts';
 
 const bos = (): Yuva[] => Array.from({ length: 12 }, () => ({ no: 0, oran: 0 }));
 const var_ = () => true, yok = () => false;
@@ -139,5 +139,55 @@ test('veritabanı: grup aç, düzenle, geri al', { skip: !sql && 'SQL Server yok
     if (no) sqlSorgu(`DELETE FROM MAKE_ITEM_GROUP WHERE iItemGroupNum = ${no}`);
     fs.rmSync(klasor, { recursive: true, force: true });
     Object.assign(ayar, gercek);
+  }
+});
+
+test('satış fiyatı: sunucu kuralı (alış/6; tam fiyat bayrağı; NPC sabit fiyatı)', () => {
+  assert.deepEqual(satisHesapla(1000, 0, 0, 0), { alis: 1000, satis: 166, kural: '' });
+  assert.deepEqual(satisHesapla(1000, 333, 0, 0).satis, 166, '1 dışındaki bayrak normal satış');
+  assert.deepEqual(satisHesapla(1000, 1, 0, 0), { alis: 1000, satis: 1000, kural: 'tam' });
+  assert.deepEqual(satisHesapla(1000, 1, 1, 77), { alis: 1000, satis: 77, kural: 'npc' });
+  assert.equal(satisHesapla(1000, 0, 1, 0).satis, 166);
+});
+
+test('geçmiş: bozuk satır atlanır ve sayılır', () => {
+  const dosya = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gecmis-')), 'g.jsonl');
+  fs.writeFileSync(dosya, '{"no":"1"}\n<<<<<<< HEAD\n123\n\n{"no":"2"}\r\n');
+  assert.deepEqual(gecmisSatirlari(dosya), { kayitlar: [{ no: '1' }, { no: '2' }], bozuk: 2 });
+  fs.rmSync(path.dirname(dosya), { recursive: true, force: true });
+});
+
+test('veritabanı: fiyat değiştir, yedekle, geri al; bozuk geçmiş değeri SQL\'e girmez', { skip: !sql && 'SQL Server yok' }, () => {
+  const gercek = ayar.gecmis, klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'ganimet-fiyat-'));
+  ayar.gecmis = path.join(klasor, 'gecmis.jsonl');
+  const no = 110610008, sid = canavarListesi()[0].sid;
+  const yedekte = () => sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL SELECT BuyPrice FROM ITEM_EDITOR_YEDEK WHERE Num = ${no}`).map((r) => Number(r[0]));
+  const oku = () => Number(sqlSorgu(`SELECT BuyPrice FROM ITEM WHERE Num = ${no}`)[0][0]);
+  const eski = oku(), yedekVardi = yedekte().length > 0;
+  try {
+    for (const yeni of [-1, 1.5, '5', null, FIYAT_AZAMI + 1, '1; DROP TABLE ITEM']) assert.throws(() => fiyatKaydet(sid, no, eski, yeni), { kod: 400 });
+    assert.throws(() => fiyatKaydet(sid, no, eski + 1, 5), { kod: 409 });
+    assert.throws(() => fiyatKaydet(sid, 900000000, 0, 5), { kod: 400 }, 'Coin gibi özel kayıtta fiyat yok');
+    assert.equal(fiyatKaydet(sid, no, eski, eski).kayit, null);
+    const r = fiyatKaydet(sid, no, eski, eski + 600);
+    assert.deepEqual([oku(), r.fiyat.alis, r.kayit!.tur, r.kayit!.esya, r.kayit!.sid], [eski + 600, eski + 600, 'fiyat', no, sid]);
+    if (!yedekVardi) assert.deepEqual(yedekte(), [eski], 'yedek ilk hâli tutar');
+    const r2 = fiyatKaydet(sid, no, eski + 600, 12);
+    if (!yedekVardi) assert.deepEqual(yedekte(), [eski], 'ikinci değişiklikte yedek ezilmez');
+    assert.throws(() => geriAl(r.kayit!.no), { kod: 409 });
+    for (const bozuk of [{ sid: '1; DROP TABLE ITEM' }, { sIndex: '0 OR 1=1' }, { esya: '1 OR 1=1' }, { once: '0 WHERE 1=1' }]) {
+      fs.appendFileSync(ayar.gecmis, JSON.stringify({ ...r2.kayit, no: 'bozuk', ...bozuk }) + '\n');
+      assert.throws(() => geriAl('bozuk'), { kod: 400 });
+      fs.writeFileSync(ayar.gecmis, fs.readFileSync(ayar.gecmis, 'utf8').split('\n').filter((s) => !s.includes('"bozuk"')).join('\n'));
+      assert.equal(oku(), 12);
+    }
+    geriAl(r2.kayit!.no); geriAl(r.kayit!.no);
+    assert.equal(oku(), eski);
+    assert.equal(gecmisOzet()[0].tur, 'fiyat');
+  } finally {
+    sqlSorgu(`UPDATE ITEM SET BuyPrice = ${eski} WHERE Num = ${no}`);
+    if (!yedekVardi) sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL DELETE FROM ITEM_EDITOR_YEDEK WHERE Num = ${no}`);
+    fs.rmSync(klasor, { recursive: true, force: true });
+    ayar.gecmis = gercek;
   }
 });

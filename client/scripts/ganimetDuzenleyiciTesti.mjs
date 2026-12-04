@@ -1,5 +1,6 @@
-// Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya ve birden çok zar ekle, katla, eşya ipucu, kaydet, kopyala, geçmişten geri al.
-// Yazma yalnız sahada olmayan, düşüşü olmayan iki canavarda yapılır ve sonunda geri alınır.
+// Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya ve birden çok zar ekle, katla, eşya ipucu, kaydet, fiyat değiştir, iki canavara kopyala,
+// geçmiş satırından sayfaya git, geri al, aile kartları.
+// Yazma yalnız sahada olmayan, düşüşü olmayan üç canavarda ve bir +7 stiletto fiyatında yapılır; sonunda geri alınır.
 // Test sunucusu kullanıcının geçmişine yazmasın diye ayrı dosyalarla başlatılır (başlatılmadıysa test çalışmayı reddeder):
 //   cd client && KE_GANIMET_GECMIS=<geçici>/gecmis.jsonl KE_GANIMET_GRUPLAR=<geçici>/grup-adlari.json npx vite --port 5194 --strictPort
 //   sonra: node scripts/ganimetDuzenleyiciTesti.mjs [görüntü klasörü]
@@ -7,29 +8,37 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { edgeAc } from './_bold.mjs';
+import { sqlSorgu } from '../../araclar/tarama/sql.ts';
 
 const ADRES = process.env.KE_ADRES ?? 'http://localhost:5194';
 const KLASOR = process.argv[2] ?? os.tmpdir();
 
-const al = async (yol) => (await fetch(`${ADRES}/__ganimet/${yol}`)).json();
-const yolla = async (yol, govde) => (await fetch(`${ADRES}/__ganimet/${yol}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) })).json();
+// Eşzamanlı sqlcmd sırasında sunucunun kapattığı boşta bağlantı yeniden kullanılabiliyor (ECONNRESET): bir kez daha denenir.
+const getir = (url, secenek) => fetch(url, secenek).catch(() => fetch(url, secenek));
+const al = async (yol) => (await getir(`${ADRES}/__ganimet/${yol}`)).json();
+const yolla = async (yol, govde) => (await getir(`${ADRES}/__ganimet/${yol}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) })).json();
 
 assert.equal((await al('gecmis')).length, 0, 'test sunucusu ayrı ve boş geçmiş dosyasıyla başlatılmalı (dosyanın başındaki komut)');
 
-const bosCanavarlar = [];
-for (const c of (await al('liste')).filter((c) => !c.saha.length).reverse()) {
-  const d = await al(`canavar?sid=${c.sid}`);
-  if (d.yuvalar === null && !d.zarlar.length && d.sIndex > 0 && !d.paylasan.length) bosCanavarlar.push(c.sid);
-  if (bosCanavarlar.length === 2) break;
-}
-const [A, B] = bosCanavarlar;
+// sahada olmayan, düşüşü ve zarı olmayan, listesini kimseyle paylaşmayan üç canavar (tek tek sunucuya sormak dakikalar sürüyordu)
+const [A, B, C] = sqlSorgu(`SELECT TOP 3 m.sSid FROM K_MONSTER m WHERE m.sItem > 0 AND NOT EXISTS (SELECT 1 FROM K_MONSTER_ITEM i WHERE i.sIndex = m.sItem)
+  AND NOT EXISTS (SELECT 1 FROM ZAR_DUSUSU z WHERE z.sSid = m.sSid) AND NOT EXISTS (SELECT 1 FROM K_NPCPOS1098 p WHERE p.NpcID = m.sSid AND p.ActType < 100)
+  AND (SELECT COUNT(*) FROM K_MONSTER o WHERE o.sItem = m.sItem) = 1 ORDER BY m.sSid DESC`).map((r) => Number(r[0]));
 let grupNo = 0;
-assert.ok(B, 'iki deneme canavarı bulunamadı');
+assert.ok(C, 'üç deneme canavarı bulunamadı');
+const fiyatEsyasi = (await al('esya-ara?q=stiletto&arti=7')).sonuc[0].no;
+const fiyatOku = async () => (await al(`fiyatlar?nolar=${fiyatEsyasi}`))[fiyatEsyasi].alis;
+const eskiFiyat = await fiyatOku();
+const yedekSayisi = () => Number(sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NULL SELECT 0 ELSE SELECT COUNT(*) FROM ITEM_EDITOR_YEDEK WHERE Num = ${fiyatEsyasi}`)[0][0]);
+const yedekVardi = yedekSayisi() > 0;
 
 const { ctx, kapat } = await edgeAc({ en: 1500, boy: 900 });
 const hatalar = [];
 try {
   const s = await ctx.newPage(); await s.setViewportSize({ width: 1500, height: 900 });
+  s.setDefaultTimeout(90_000); // görünmez Edge'de ekran görüntüsü yük altında 20+ sn sürebiliyor
+  // Görüntüler yalnız gözle bakmak içindir: görünmez Edge ara sıra kare vermiyor, test bu yüzden düşmesin.
+  const goruntu = (ad) => s.screenshot({ path: path.join(KLASOR, ad), timeout: 30_000 }).catch((e) => console.warn('görüntü alınamadı:', ad, e.message.split(String.fromCharCode(10))[0]));
   s.on('response', (y) => { if (y.status() >= 400) hatalar.push(`${y.status()} ${y.url()}`); });
   s.on('pageerror', (e) => hatalar.push(e.message));
   s.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
@@ -49,7 +58,7 @@ try {
   const modelBekle = async (sid) => { const { model } = await al(`canavar?sid=${sid}`); await s.locator(`#onizleme[data-model="${model}"]`).waitFor({ timeout: 60000 }); await s.waitForTimeout(700); };
   const bellek = () => s.evaluate(() => window.keOnizleme.bellek());
   await sec(750); await modelBekle(750);
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-worm.png') });
+  await goruntu('ganimet-worm.png');
   await sec(550); await modelBekle(550);
   const ilk = await bellek();
   for (const sid of [750, 2452, 501, 550]) { await sec(sid); await modelBekle(sid); }
@@ -63,7 +72,36 @@ try {
   await s.fill('#ara', ''); await s.waitForFunction(() => document.querySelector('#liste img.kucuk-resim')?.src.startsWith('data:image/png'), null, { timeout: 60000 });
   assert.equal(Math.round((await s.locator('#liste img.kucuk-resim').first().boundingBox()).width), 64);
   await s.waitForTimeout(2500);
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-werewolf.png') });
+  await goruntu('ganimet-werewolf.png');
+  await sec(550);
+  // aile: aynı modeli paylaşanlar altta; yalnız görünen kartlara çizilir; karta tıklayınca o canavar açılır
+  await modelBekle(550);
+  const liste = await al('liste'), model = liste.find((c) => c.sid === 550).model, aile = liste.filter((c) => c.model === model);
+  // doğuş yeri başlıkta; sahada toplam 5'ten az doğanlar ailede hiç görünmez (kutu kapalıyken de)
+  const slot = aile.filter((c) => c.saha.reduce((t, x) => t + x.adet, 0) >= 5);
+  assert.match(await s.locator('#dogusYeri').innerText(), /Moradon ×\d+/);
+  assert.equal(await s.locator('.aile button.kart').count(), slot.length);
+  await s.uncheck('#sahada');
+  assert.equal(await s.locator('.aile button.kart').count(), slot.length);
+  const tumu = Number(/^\d+/.exec(await s.locator('#sayac').innerText())[0]);
+  await s.check('#sahada'); // kutu açıkken az doğanlar gizlenir ve sayılır
+  assert.equal(await s.locator('#sayac').innerText(), `1 canavar · az doğan ${tumu - 1} tanesi gizli`);
+  // aynı adlılara kopyalama: pencere onlar seçili açılır (yazılmaz)
+  const adas = slot.filter((c) => c.sid !== 550 && c.ad === aile.find((x) => x.sid === 550).ad);
+  await s.locator('#adaslaraKopyala').click();
+  await s.locator('#pencere', { hasText: `${adas.length} canavar seçili` }).waitFor();
+  await goruntu('ganimet-adaslar.png');
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
+  assert.match(await s.locator('.aile button.kart.secili').getAttribute('title'), /#550/);
+  const boyali = (n) => s.locator('.aile button.kart canvas').nth(n).evaluate((k) => (k.getContext('2d').getImageData(0, 0, k.width, k.height).data.some((v, i) => i % 4 === 3 && v > 0)));
+  await s.locator('.aile').scrollIntoViewIfNeeded(); await s.locator('.aile').evaluate((e) => { e.scrollTop = 0; });
+  await s.waitForTimeout(1200);
+  assert.ok(await boyali(0), 'görünen aile kartına çizilmedi');
+  await goruntu('ganimet-aile.png');
+  const diger = slot.find((c) => c.sid !== 550);
+  await s.locator(`.aile button.kart[title*="#${diger.sid}"]`).click();
+  await s.locator('#detay h2', { hasText: `#${diger.sid} ` }).waitFor({ timeout: 30000 });
+  assert.match(await s.locator('.aile button.kart.secili').getAttribute('title'), new RegExp(`#${diger.sid}\\b`));
   await sec(550);
   // ipucu yalnız simgede
   await s.locator('#detay table .esya > div').first().hover(); await s.waitForTimeout(300); assert.ok(!(await s.locator('#ipucu').isVisible()), 'ipucu yazının üzerinde açıldı');
@@ -73,7 +111,7 @@ try {
   await s.locator('#pencere #ipucu .esya-bilgi').waitFor({ timeout: 15000 });
   assert.match(await s.locator('#ipucu .baslik').innerText(), /Stiletto.*[+]8/, 'seçicide eşya ipucu yok');
   assert.ok((await s.locator('#pencere img.ikon').first().boundingBox()).width >= 64, 'simge küçük');
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-esya-secici.png') });
+  await goruntu('ganimet-esya-secici.png');
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
 
   // eşya grubu: aç (adla), arayıp ekle, payını artır, çıkar, kaydet, canavara ekle (taslak)
@@ -86,7 +124,7 @@ try {
   await ara('stiletto'); await s.locator('#pencere .sonuclar:not(.grup-icerik) .satir').first().click();
   await s.locator('#pencere .grup-satiri button', { hasText: '+1' }).first().click();
   await s.locator('#pencere .grup-satiri button', { hasText: 'Çıkar' }).nth(1).click();
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-grup.png') });
+  await goruntu('ganimet-grup.png');
   // kaydedilmemiş grup değişikliği sorulmadan kaybolmaz
   reddet = true; await s.locator('#pencere button', { hasText: 'Kapat' }).click(); await s.waitForTimeout(300); reddet = false;
   assert.match(sonSoru, /kaydedilmedi/); assert.ok(await s.locator('#grupKaydet').isVisible(), 'kaydedilmemiş grup penceresi kapandı');
@@ -127,38 +165,86 @@ try {
   await sonZar.locator('summary').click(); assert.ok(!(await sonZar.locator('input[type=number]').isVisible()), 'zar satırı daralmadı');
   await sonZar.locator('summary').click(); await sonZar.locator('input[type=number]').waitFor();
   await sonZar.locator('.esya .ikon').first().hover(); await s.locator('#ipucu .esya-bilgi').waitFor({ timeout: 15000 });
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-zar-ipucu.png') });
+  await goruntu('ganimet-zar-ipucu.png');
   await dugme('+ Grup ekle').click();
   await s.locator('#pencere .sonuclar .satir').first().click();
   await s.locator('#detay details:not(.katlanir) summary').first().waitFor({ timeout: 30000 });
   await s.locator('#detay details:not(.katlanir) summary').first().click();
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-duzenleme.png') });
+  await s.locator('.grup-esyasi .fiyat input').first().waitFor({ timeout: 30000 }); // grup satırında fiyat yok, açınca eşya başına
+  await goruntu('ganimet-duzenleme.png');
   await dugme('Vazgeç').click();
 
+  // fiyat: yeni eklenen eşyada alanı dolar; geçersiz değer reddedilir; kaydedince veritabanı değişir ve düşüş taslağı durur
+  await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 7); await s.locator('#pencere .sonuclar .satir').first().click();
+  const fiyatKutusu = s.locator('#detay table tr', { hasText: String(fiyatEsyasi) }).locator('.fiyat');
+  await fiyatKutusu.locator('input').waitFor({ timeout: 30000 });
+  assert.equal(await fiyatKutusu.locator('input').inputValue(), String(eskiFiyat));
+  assert.ok(!(await fiyatKutusu.locator('button').isVisible()));
+  await fiyatKutusu.locator('input').fill('1,5'); assert.ok(await fiyatKutusu.locator('button').isDisabled(), 'ondalık fiyat kabul edildi');
+  await fiyatKutusu.locator('input').fill('2100000001'); assert.ok(await fiyatKutusu.locator('button').isDisabled());
+  assert.ok(!(await s.locator('#dususKaydet').isDisabled()), 'geçersiz fiyat düşüş kaydını kapattı');
+  await fiyatKutusu.locator('input').fill(String(eskiFiyat + 6000));
+  assert.match(await fiyatKutusu.innerText(), /Genel fiyattır/);
+  await goruntu('ganimet-fiyat.png');
+  await fiyatKutusu.locator('button').click();
+  await s.locator('.kutu.tamam', { hasText: '+reload_item' }).waitFor({ timeout: 90000 });
+  assert.equal(await fiyatOku(), eskiFiyat + 6000);
+  assert.match(await fiyatKutusu.innerText(), new RegExp(`satış: ${Math.floor((eskiFiyat + 6000) / 6).toLocaleString('tr-TR').replaceAll('.', '[.]')}`));
+  assert.ok(!(await s.locator('#dususKaydet').isDisabled()), 'fiyat kaydı düşüş taslağını sildi');
+  await dugme('Vazgeç').click();
+  // geçmiş satırından sayfaya git, sonra fiyatı geri al
+  await sec(550);
+  await s.locator('#gecmisDugme').click();
+  await s.locator('#pencere .satir', { hasText: 'Eşya fiyatı' }).first().click({ position: { x: 5, y: 40 } });
+  await s.locator('#detay h2', { hasText: `#${A} ` }).waitFor({ timeout: 30000 });
+  await s.locator('#gecmisDugme').click();
+  await s.locator('#pencere .satir', { hasText: 'Eşya fiyatı' }).first().locator('button', { hasText: 'Geri al' }).click();
+  await s.locator('.kutu.tamam', { hasText: 'Geri alındı' }).waitFor({ timeout: 90000 });
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
+  assert.equal(await fiyatOku(), eskiFiyat);
+
+  // iki canavara birden kopyala: seç, özet, onayla
   await dugme('Başka canavara kopyala').click();
-  await s.locator('#pencere input').first().fill(String(B));
-  await s.locator('#pencere button', { hasText: 'Kopyala' }).click();
-  await s.locator('#detay h2', { hasText: `#${B} ` }).waitFor({ timeout: 30000 });
-  const [a, b] = [await al(`canavar?sid=${A}`), await al(`canavar?sid=${B}`)];
-  assert.deepEqual([b.yuvalar, b.zarlar], [a.yuvalar, a.zarlar], 'kopya farklı');
+  await s.locator('#pencere label', { hasText: 'yalnız 5 ve üzeri' }).locator('input').uncheck();
+  assert.ok(await s.locator('#kopyaIleri').isDisabled(), 'hedefsiz kopyalama açık');
+  for (const sid of [B, C]) { await s.locator('#pencere input').first().fill(String(sid)); await s.locator(`#pencere .secim input[value="${sid}"]`).check(); }
+  await goruntu('ganimet-kopya-sec.png');
+  await s.locator('#kopyaIleri').click();
+  await s.locator('#kopyaOnayla').waitFor({ timeout: 90000 });
+  const ozet = await s.locator('#pencere').innerText();
+  assert.match(ozet, new RegExp(`#${B}\\b`)); assert.match(ozet, new RegExp(`#${C}\\b`)); assert.match(ozet, /1 satır; liste boş/); assert.match(ozet, /2 zar; zarı yok/);
+  await goruntu('ganimet-kopya-ozet.png');
+  assert.deepEqual((await al(`canavar?sid=${B}`)).zarlar, [], 'onaydan önce yazıldı');
+  await s.locator('#kopyaOnayla').click();
+  await s.locator('.kutu.tamam', { hasText: '2 canavara kopyalandı' }).waitFor({ timeout: 90000 });
+  const a = await al(`canavar?sid=${A}`);
+  for (const sid of [B, C]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [a.yuvalar, a.zarlar], `${sid} kopyası farklı`); }
 
   await s.locator('#gecmisDugme').click();
-  await s.locator('#pencere .satir').nth(4).waitFor({ timeout: 30000 });
-  await s.screenshot({ path: path.join(KLASOR, 'ganimet-gecmis.png') });
-  // En yeniden eskiye beş kayıt: her geri alma üste yeni satır ekler, sıradaki asıl kayıt iki satır aşağı kayar.
-  for (let i = 0; i < 5; i++) {
+  await s.locator('#pencere .satir').nth(6).waitFor({ timeout: 30000 });
+  await goruntu('ganimet-gecmis.png');
+  // Yedi düşüş/zar kaydı (A: düşüş + 2 zar, B ve C: düşüş + zar) en yeniden eskiye geri alınır; fiyat ve geri alma satırları atlanır.
+  const asil = (await al('gecmis')).filter((k) => (k.tur === 'dusus' || k.tur === 'zar') && !k.geriAlma).map((k) => k.no);
+  assert.equal(asil.length, 7);
+  for (const no of asil) {
+    const sira = (await al('gecmis')).findIndex((k) => k.no === no); // her geri alma üste yeni satır ekler
     // geri alma bitince sayfa geçmişi yeniden ister (satır sayısı liste sınırında büyümeyebilir)
-    const yenilendi = s.waitForResponse((r) => r.url().endsWith('/__ganimet/gecmis'), { timeout: 30000 });
-    await s.locator('#pencere .satir button', { hasText: 'Geri al' }).nth(i * 2).click();
+    const yenilendi = s.waitForResponse((r) => r.url().endsWith('/__ganimet/gecmis'), { timeout: 90000 });
+    await s.locator('#pencere .satir').nth(sira).locator('button', { hasText: 'Geri al' }).click();
     await yenilendi; await s.waitForTimeout(500);
   }
-  for (const sid of [A, B]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [null, []], `${sid} eski hâline dönmedi`); }
+  for (const sid of [A, B, C]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [null, []], `${sid} eski hâline dönmedi`); }
   assert.deepEqual(hatalar, []);
-  console.log(`GECTI (deneme canavarları ${A}, ${B}); görüntüler: ${KLASOR}`);
+  console.log(`GECTI (deneme canavarları ${A}, ${B}, ${C}); görüntüler: ${KLASOR}`);
+} catch (e) {
+  console.error('TEST HATASI:', e); // aşağıdaki temizlik de hata verirse asıl neden kaybolmasın
+  throw e;
 } finally {
   await kapat();
-  // Test yarıda kalsa da deneme canavarlarında satır kalmasın
-  for (const sid of [A, B]) {
+  // Test yarıda kalsa da deneme fiyatı ve canavarlarda satır kalmasın
+  if ((await fiyatOku()) !== eskiFiyat) await yolla('fiyat', { sid: A, esya: fiyatEsyasi, onceki: await fiyatOku(), yeni: eskiFiyat });
+  if (!yedekVardi && (await fiyatOku()) === eskiFiyat && yedekSayisi()) sqlSorgu(`DELETE FROM ITEM_EDITOR_YEDEK WHERE Num = ${fiyatEsyasi}`);
+  for (const sid of [A, B, C]) {
     const d = await al(`canavar?sid=${sid}`);
     if (d.zarlar.length) await yolla('zar', { sid, onceki: d.zarlar, yeni: [] });
     if (d.yuvalar) { for (const k of (await al('gecmis')).filter((k) => k.sid === sid && k.tur === 'dusus' && k.once === 'yok')) { await yolla('geri-al', { no: k.no }); break; } }

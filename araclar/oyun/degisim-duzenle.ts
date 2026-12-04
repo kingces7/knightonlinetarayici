@@ -4,14 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sqlSorgu } from '../tarama/sql.ts';
 import { DEPO_KOKU } from '../ortak/yollar.ts';
-import { esyaAra, esyaKatalogu, type Esya } from './ganimet-duzenle.ts';
+import { esyaAra, esyaKatalogu, gecmisSatirlari, type Esya } from './ganimet-duzenle.ts';
 
 /** ENVANTER: sunucudaki çanta yuvası (HAVE_MAX); yığılmayan eşyada adet bunu geçemez. SATIR_AZAMI: sunucunun yüklediği en çok kayıt. */
 export const ENVANTER = 28, ADET_AZAMI = 9999, SATIR_AZAMI = 500;
 /** istenen: Traveller'ın oyuncudan aldığı; verilen: karşılığında verdiği. */
 export interface Degisim { istenen: number; istenenAdet: number; verilen: number; verilenAdet: number }
 export interface Kayit { no: string; zaman: string; kayitNo: number; once: Degisim | null; sonra: Degisim | null; geriAlinan?: string }
-/** ITEM.Countable: 0 yığılmaz, 1 yığılır, 2 özel kayıt (Coin, EXP...). */
+/** 0 yığılmaz, 1 yığılır, 2 özel kayıt (Coin, EXP...). ITEM.Countable; Kind 255 ("kâğıt") Countable 1 olsa da sunucuda yığılmaz sayılır. */
 export type YiginTuru = (no: number) => number | undefined;
 
 // Ortam değişkeni yalnız tarayıcı testi için: test sunucusu kullanıcının geçmişine yazmasın.
@@ -26,7 +26,7 @@ function tam(v: unknown, enAz: number, enCok: number, ad: string): number {
 
 // ---- Eşyalar ----
 let yiginlar: Map<number, number> | null = null;
-const yiginTuru: YiginTuru = (no) => (yiginlar ??= new Map(sqlSorgu('SELECT Num, ISNULL(Countable, 0) FROM ITEM WHERE Num IS NOT NULL').map((r) => [Number(r[0]), Number(r[1])]))).get(no);
+const yiginTuru: YiginTuru = (no) => (yiginlar ??= new Map(sqlSorgu('SELECT Num, CASE WHEN Countable = 1 AND Kind = 255 THEN 0 ELSE ISNULL(Countable, 0) END FROM ITEM WHERE Num IS NOT NULL').map((r) => [Number(r[0]), Number(r[1])]))).get(no);
 /** Sayfaya giden eşya bilgisi; `uyari` düşüş kurallarıdır, değişimde geçerli değil. */
 const gorunum = (e: Esya) => ({ ...e, uyari: [] as string[], yigin: yiginTuru(e.no) === 1 });
 
@@ -47,6 +47,31 @@ export function degisimDenetle(yeni: unknown, yigin: YiginTuru): Degisim {
   const [istenen, istenenAdet] = taraf(d.istenen, d.istenenAdet, 'İstenen'), [verilen, verilenAdet] = taraf(d.verilen, d.verilenAdet, 'Verilen');
   if (istenen === verilen) throw hata(400, 'İstenen ve verilen aynı eşya olamaz (eşya çoğaltmaya yol açar)');
   return { istenen, istenenAdet, verilen, verilenAdet };
+}
+
+/** `yeni` listeye girerse döngü kuruyor mu (A ver → B al → … → yine A)? yol: döngüdeki eşyalar; kazanc: bir turda eldeki kaç katına çıkar. */
+export function dongu(digerleri: Degisim[], yeni: Degisim): { yol: number[]; kazanc: number } | null {
+  // yeni.verilen'den yeni.istenen'e dönen en kazançlı yol: oranların logaritmasıyla en uzun yol (Bellman-Ford)
+  const en = new Map<number, { puan: number; yol: number[] }>([[yeni.verilen, { puan: 0, yol: [yeni.verilen] }]]);
+  for (let tur = 0, degisti = true; degisti && tur <= digerleri.length; tur++) {
+    degisti = false;
+    for (const d of digerleri) {
+      const u = en.get(d.istenen); if (!u) continue;
+      const puan = u.puan + Math.log(d.verilenAdet / d.istenenAdet), v = en.get(d.verilen);
+      if (!v || puan > v.puan + 1e-9) { en.set(d.verilen, { puan, yol: [...u.yol, d.verilen] }); degisti = true; }
+    }
+  }
+  const don = en.get(yeni.istenen);
+  return don ? { yol: [yeni.istenen, ...don.yol], kazanc: Math.exp(don.puan + Math.log(yeni.verilenAdet / yeni.istenenAdet)) } : null;
+}
+
+/** Kazançlı döngü reddedilir (sınırsız eşya); kazançsız döngü kaydedilir ama uyarısı döner. */
+function donguDenetle(no: number, yeni: Degisim): string | undefined {
+  const d = dongu([...oku()].filter(([n]) => n !== no).map(([, x]) => x), yeni);
+  if (!d) return;
+  const k = esyaKatalogu(), yol = d.yol.map((n) => k.get(n)?.ad ?? String(n)).join(' → ');
+  if (d.kazanc > 1 + 1e-9) throw hata(400, `Bu satır kazançlı bir döngü kurar (${yol}): oyuncu aynı eşyaları döndürerek sınırsız eşya üretebilir. Adetleri ya da eşyaları değiştirin.`);
+  return `Dikkat, döngü var (${yol}): oyuncu eşyasını geri çevirebilir (kazanç yok).`;
 }
 
 // ---- Okuma ----
@@ -78,10 +103,8 @@ function yaz(no: number, durum: Degisim | null): void {
     COMMIT`);
 }
 
-export function gecmisOku(): Kayit[] {
-  if (!fs.existsSync(ayar.gecmis)) return [];
-  return fs.readFileSync(ayar.gecmis, 'utf8').split('\n').filter(Boolean).map((s) => JSON.parse(s) as Kayit).reverse();
-}
+/** En yeni üstte. */
+export const gecmisOku = (): Kayit[] => gecmisSatirlari<Kayit>(ayar.gecmis).kayitlar.reverse();
 
 /** Önce geçmişe yazar (eski değer kaybolmasın), sonra veritabanına; veritabanı hata verirse geçmiş satırı geri alınır. */
 function kaydet(kayitNo: number, once: Degisim | null, sonra: Degisim | null, geriAlinan?: string): Kayit {
@@ -94,29 +117,33 @@ function kaydet(kayitNo: number, once: Degisim | null, sonra: Degisim | null, ge
 }
 
 /** no = 0: yeni kayıt. yeni = null: siler. onceki: sayfanın gördüğü hâl (değiştiyse reddedilir). */
-export function degisimKaydet(no: unknown, onceki: unknown, yeni: unknown): { no: number; kayit: Kayit | null } {
+export function degisimKaydet(no: unknown, onceki: unknown, yeni: unknown): { no: number; kayit: Kayit | null; uyari?: string } {
   let n = tam(no, 0, 2_147_483_647, 'Kayıt numarası');
   let simdiki: Degisim | null = null;
   if (n === 0) {
     if (yeni === null) throw hata(400, 'Silinecek kayıt yok');
     if (Number(sqlSorgu('SELECT COUNT(*) FROM DEGISIM_LISTESI')[0][0]) >= SATIR_AZAMI) throw hata(400, `En çok ${SATIR_AZAMI} değişim olabilir`);
     // silinen numara yeniden kullanılmaz: geçmişten geri alma yanlış kaydın üstüne gelmesin
-    n = 1 + Math.max(Number(sqlSorgu('SELECT ISNULL(MAX(nNo), 0) FROM DEGISIM_LISTESI')[0][0]), ...gecmisOku().map((k) => k.kayitNo));
+    n = 1 + Math.max(Number(sqlSorgu('SELECT ISNULL(MAX(nNo), 0) FROM DEGISIM_LISTESI')[0][0]), ...gecmisOku().map((k) => k.kayitNo).filter(Number.isInteger));
   } else {
     simdiki = tek(n);
     if (!simdiki) throw hata(404, `${n} numaralı kayıt yok`);
   }
   if (!ayni(simdiki, onceki ?? null)) throw hata(409, 'Bu kayıt sayfa açıldıktan sonra değişmiş. Sayfayı yenileyip tekrar deneyin.');
   const sonra = yeni === null ? null : degisimDenetle(yeni, yiginTuru);
-  return { no: n, kayit: ayni(simdiki, sonra) ? null : kaydet(n, simdiki, sonra) };
+  if (ayni(simdiki, sonra)) return { no: n, kayit: null };
+  const uyari = sonra ? donguDenetle(n, sonra) : undefined;
+  return { no: n, kayit: kaydet(n, simdiki, sonra), uyari };
 }
 
 export function geriAl(no: unknown): Kayit {
   const k = gecmisOku().find((x) => x.no === no);
   if (!k) throw hata(404, 'Geçmiş kaydı bulunamadı');
-  const simdiki = tek(k.kayitNo);
+  const n = tam(k.kayitNo, 1, 2_147_483_647, 'Geçmişteki kayıt numarası'), simdiki = tek(n); // dosyadan gelen numara da denetlenir
   if (!ayni(simdiki, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı satır yeniden değişmiş: önce daha yeni değişikliği geri alın.');
-  return kaydet(k.kayitNo, simdiki, k.once ? degisimDenetle(k.once, yiginTuru) : null, k.no);
+  const once = k.once ? degisimDenetle(k.once, yiginTuru) : null;
+  if (once) donguDenetle(n, once);
+  return kaydet(n, simdiki, once, k.no);
 }
 
 /** Geçmişin okunur hâli (adlarla). */
@@ -124,5 +151,7 @@ export function gecmisOzet(adet = 500) {
   const k = esyaKatalogu();
   const ad = (no: number) => k.get(no)?.ad ?? String(no);
   const yazi = (d: Degisim | null) => (d ? `${ad(d.istenen)} ×${d.istenenAdet} → ${ad(d.verilen)} ×${d.verilenAdet}` : 'yok');
-  return gecmisOku().slice(0, adet).map((x) => ({ no: x.no, zaman: x.zaman, kayitNo: x.kayitNo, geriAlma: !!x.geriAlinan, once: yazi(x.once), sonra: yazi(x.sonra) }));
+  const { kayitlar, bozuk } = gecmisSatirlari<Kayit>(ayar.gecmis);
+  const satirlar = kayitlar.reverse().slice(0, adet).map((x) => ({ no: x.no, zaman: x.zaman, kayitNo: x.kayitNo, geriAlma: !!x.geriAlinan, once: yazi(x.once), sonra: yazi(x.sonra) }));
+  return bozuk ? [{ no: '', bozuk }, ...satirlar] : satirlar;
 }

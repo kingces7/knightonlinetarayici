@@ -131,15 +131,20 @@ const ekSatisNpc = new Map<number, number>(); // SellNpcType = 1: mağaza sabit 
 export function satisFiyati(e: { no: number; sunucuNo?: number; fiyat: number }): number {
   const no = e.sunucuNo ?? e.no;
   const sabit = ekSatisNpc.get(no); if (sabit) return sabit;
-  return ekTamFiyat.has(no) ? e.fiyat : Math.floor(e.fiyat / 6);
+  const alis = ekFiyat.get(no) ?? e.fiyat;
+  return ekTamFiyat.has(no) ? alis : Math.floor(alis / 6);
 }
+/** Drop Editor'de değiştirilen alış fiyatları (ek.json `fiyat`): client tabloları ve mağaza dosyası eskisini bilir. */
+const ekFiyat = new Map<number, number>();
+/** Drop Editor sayfası açıkken değiştirdiği fiyatı ipucunda hemen göstermek için. */
+export const esyaFiyatiAyarla = (no: number, alis: number): void => { ekFiyat.set(no, alis); };
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
 /** İstemcinin yanlış bildiği eşyaların sunucudaki gerçek [alış fiyatı, azami dayanıklılık] değeri (tamir ücreti bununla hesaplanır). */
 const ekTamir = new Map<number, [number, number]>();
 /** +N eşyada ipucu değerlerini sunucudaki gerçek değerlerle değiştirir (client tablosu yalnız taban eşyayı bilir); verisi yoksa eşya aynen döner. */
 export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savunma?: number; hasar?: number; dayanim?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; gerekSeviye?: number; fiyat?: number }>(e: T): T {
-  const no = e.sunucuNo ?? e.no, d = ekDeger.get(no), t = ekTamir.get(no); if (!d && !t) return e;
-  return { ...e, ...(d ? { savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8], ...(d[9] !== undefined ? { fiyat: d[9] } : {}) } : {}), ...(t ? { fiyat: t[0], dayanim: t[1] } : {}) }; // d[9] = sunucu alış fiyatı (taban fiyat × +N çarpanı)
+  const no = e.sunucuNo ?? e.no, d = ekDeger.get(no), t = ekTamir.get(no), f = ekFiyat.get(no); if (!d && !t && f === undefined) return e;
+  return { ...e, ...(d ? { savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8], ...(d[9] !== undefined ? { fiyat: d[9] } : {}) } : {}), ...(t ? { fiyat: t[0], dayanim: t[1] } : {}), ...(f !== undefined ? { fiyat: f } : {}) }; // d[9] = sunucu alış fiyatı (taban fiyat × +N çarpanı)
 }
 /** Oyuncunun premium'u: girişte karakter bilgisinden (ag/sunucu.ts), sonra WIZ_PREMIUM paketlerinden (sunucuDunyasi.ts). Tamir ücretini değiştirir. */
 export const premiumDurumu = { tur: 0, klan: false };
@@ -153,7 +158,8 @@ export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.N
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]> };
+    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]>; fiyat?: Record<string, number> };
+    for (const [n, f] of Object.entries(j.fiyat ?? {})) ekFiyat.set(Number(n), f);
     for (const [n, t] of Object.entries(j.tamir ?? {})) ekTamir.set(Number(n), t);
     for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
     for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
@@ -244,7 +250,7 @@ export function magazaKonum(grup: number, no: number): { sayfa: number; sira: nu
 export function magazaSayfalari(grup: number): EsyaTanimi[][] | null {
   const g = magazaVeri?.gruplar[String(grup)];
   if (!g || !magazaVeri) return null;
-  return g.map((sayfa) => sayfa.filter(Boolean).map((no) => magazaVeri!.esyalar[String(no)]).filter(Boolean));
+  return g.map((sayfa) => sayfa.filter(Boolean).map((no) => { const e = magazaVeri!.esyalar[String(no)], f = ekFiyat.get(no); return e && f !== undefined ? { ...e, fiyat: f } : e; }).filter(Boolean));
 }
 
 /**

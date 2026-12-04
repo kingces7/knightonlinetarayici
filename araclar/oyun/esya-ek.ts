@@ -59,7 +59,10 @@ function main(): number {
     const d = deger[n], fiyat = d ? d[9] : r.fiyat, azami = d ? d[2] : r.dayanim ?? 0;
     if ((dayanim > 1 || azami > 1) && (fiyat !== alis || azami !== dayanim)) tamir[n] = [alis, dayanim];
   }
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukselt, ek, deger, tamFiyat, satisNpc, tamir }));
+  // Drop Editor'de alış fiyatı değiştirilen eşyalar (ITEM_EDITOR_YEDEK): client tabloları eski fiyatı bilir, gerçek fiyat buradan okunur.
+  const fiyat: Record<string, number> = {};
+  for (const r of sqlSorgu("IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL SELECT i.Num, CAST(i.BuyPrice AS bigint) FROM ITEM i JOIN ITEM_EDITOR_YEDEK y ON y.Num = i.Num")) fiyat[r[0]] = Number(r[1]);
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukselt, ek, deger, tamFiyat, satisNpc, tamir, fiyat }));
   console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer, ${Object.keys(tamir).length} eşyada tamir değeri -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }
