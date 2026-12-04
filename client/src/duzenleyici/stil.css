@@ -37,7 +37,7 @@
 .dz-arama { width: 100%; background: #0b0d10; color: #ffe9a8; border: 1px solid #6b5a32; border-radius: 2px; padding: 5px 8px; font: inherit; user-select: text; }
 .dz-onizleme { height: 120px; flex: none; background: #0b0d10; border: 1px solid #3a3320; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; position: relative; }
 .dz-onizleme img { max-width: 100%; max-height: 96px; object-fit: contain; }
-.dz-onizleme-bos { color: #7d7458; font-size: 12px; text-align: center; padding: 0 10px; }
+.dz-onizleme-bos { color: #b9ab84; font-size: 12px; text-align: center; padding: 0 10px; }
 .dz-onizleme-ad { font-size: 11px; color: #b9ab84; word-break: break-all; padding: 0 6px; text-align: center; }
 .dz-liste { scrollbar-color: #8f6128 #0b0d10; flex: 1; min-height: 0; overflow-y: auto; border: 1px solid #3a3320; background: #0b0d10; }
 .dz-satir { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; cursor: pointer; border-bottom: 1px solid #1a1810; }
@@ -45,18 +45,19 @@
 .dz-satir-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dz-satir-ayrinti { color: #b9ab84; font-size: 11px; flex: none; }
 .dz-ekle { width: 100%; }
-.dz-sayac { color: #b9ab84; font-size: 11px; }
+.dz-sayac { color: #b9ab84; font-size: 12px; }
+.dz-ipucu { color: #f0d48a; font-size: 12px; line-height: 1.35; border-top: 1px solid #8f612866; padding-top: 4px; }
 
 .dz-ozet { display: flex; flex-direction: column; gap: 2px; }
-.dz-tur { color: #b9ab84; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.dz-tur { color: #b9ab84; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
 .dz-ozet-ad { color: #fff; font-size: 15px; word-break: break-all; }
-.dz-grup { margin-top: 6px; } .dz-grup-baslik { color: #b9ab84; font-size: 12px; margin-bottom: 2px; }
+.dz-grup { margin-top: 6px; } .dz-grup-baslik { color: #d8c99a; font-size: 13px; margin-bottom: 3px; }
 .dz-xyz { display: flex; gap: 4px; }
 .dz-eksen { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; }
 .dz-eksen span { color: #f0d48a; width: 10px; }
-.dz-eksen input { width: 100%; min-width: 0; background: #0b0d10; color: #ffe9a8; border: 1px solid #6b5a32; border-radius: 2px; padding: 4px; font: inherit; user-select: text; }
+.dz-eksen input { width: 100%; min-width: 0; background: #0b0d10; color: #fff; border: 1px solid #6b5a32; border-radius: 2px; padding: 5px; font: inherit; font-size: 14px; user-select: text; }
 .dz-eksen input:focus, .dz-arama:focus { outline: 1px solid #ffd34d; }
-.dz-bos { color: #7d7458; font-size: 12px; line-height: 1.4; }
+.dz-bos { color: #b9ab84; font-size: 13px; line-height: 1.4; }
 .dz-duvar-ad { cursor: help; text-decoration: underline dotted #8f6128; width: fit-content; }
 .dz-duvar-sayi { display: flex; align-items: center; gap: 5px; color: #b9ab84; font-size: 12px; margin-top: 3px; }
 .dz-cizgi { width: 16px; border-top: 2px solid #ff3030; }
@@ -68,5 +69,5 @@
 .dz-yardim { display: none; position: absolute; inset: 0; background: #0008; align-items: center; justify-content: center; pointer-events: auto; }
 .dz-yardim.acik { display: flex; }
 .dz-yardim-kutu { padding: 14px 18px; min-width: 420px; max-width: 580px; max-height: calc(100% - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.dz-kisayol { display: flex; gap: 14px; align-items: baseline; } .dz-kisayol kbd { min-width: 150px; font: inherit; color: #fff; }
+.dz-kisayol { display: flex; gap: 14px; align-items: baseline; } .dz-kisayol kbd { min-width: 200px; font: inherit; color: #fff; }
 .dz-yardim-kutu .dz-dugme { align-self: flex-end; margin-top: 6px; }

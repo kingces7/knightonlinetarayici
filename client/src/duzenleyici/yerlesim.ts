@@ -122,7 +122,7 @@ export class YerlesimKatmani {
     for (const liste of [this.npcler, this.bolgeler]) for (const o of liste) {
       if (o.silindi) continue;
       const uzaklik = kamera.position.distanceTo(o.isaret.position), yakin = uzaklik < MODEL_MESAFESI;
-      const en = THREE.MathUtils.clamp(uzaklik * 0.12, 2.5, 9); o.etiket.scale.set(en, en * 0.175, 1); // yakında küçülür: modeli ve sahneyi örtmesin
+      const en = THREE.MathUtils.clamp(uzaklik * 0.15, 3, 16); o.etiket.scale.set(en, en * 0.175, 1); // yakında küçülür: modeli ve sahneyi örtmesin
       this.kure.center.copy(o.isaret.position);
       const goster = yakin && this.gorus.intersectsSphere(this.kure);
       if (!o.varlik) { if (goster && o.modelNo && !o.modelIstendi) void this.modelYukle(o); continue; }

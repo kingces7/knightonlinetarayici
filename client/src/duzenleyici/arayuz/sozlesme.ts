@@ -47,6 +47,8 @@ export interface DuzenleyiciCekirdegi {
   readonly kameraHizi?: number;
   kameraHiziAyarla?(hiz: number): void;
   sec(tur: OgeTuru, id: string): void;
+  /** Kamerayı seçili öğeye götürür. */
+  odakla?(): void;
   aracSec(arac: Arac): void;
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;
   /** Kütüphaneden haritaya yeni nesne ekler; `yer` (x, z) verilmezse kameranın baktığı zemine. */

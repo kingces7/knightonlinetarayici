@@ -63,7 +63,7 @@ export class UcanKamera {
 
   /** Bir kutuyu görecek kadar uzaktan ona bakar (F tuşu). */
   odakla(kutu: THREE.Box3): void {
-    const merkez = kutu.getCenter(new THREE.Vector3()), r = Math.max(kutu.getSize(new THREE.Vector3()).length() / 2, 1);
+    const merkez = kutu.getCenter(new THREE.Vector3()), r = Math.max(kutu.getSize(new THREE.Vector3()).length() / 2, 5); // küçük öğede (NPC) çevresi de görünsün
     const yon = new THREE.Vector3(0, 0, -1).applyEuler(this.kamera.rotation);
     this.kamera.position.copy(merkez).addScaledVector(yon, -r * 2.5);
   }

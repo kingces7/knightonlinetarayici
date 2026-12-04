@@ -11,6 +11,7 @@ const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string }[] = [
 const KISAYOLLAR: [string, string][] = [
   ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
   ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
+  ['F', 'Seçili öğenin yanına git'], ['Haritadakiler: tıkla', 'Öğeyi seç ve yanına git'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
   ['Listeden haritaya sürükle', 'Bırakılan yere ekle (nesne, NPC, canavar bölgesi)'],
   ['Haritadan sol panele sürükle', 'Öğeyi sil / kaldır (Ctrl+Z geri getirir)'],
@@ -72,6 +73,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const bolgeFormu = h('div', 'dz-bolge-formu'); sol.appendChild(bolgeFormu);
   const eylemD = h('button', 'dz-dugme dz-ekle', '', { type: 'button' }); sol.appendChild(eylemD);
   const sayac = h('div', 'dz-sayac'); sol.appendChild(sayac);
+  const ipucu = h('div', 'dz-ipucu'); sol.appendChild(ipucu); // sürükle-bırak keşfedilsin diye sekmeye göre tek satır
 
   type Sekme = 'kutuphane' | 'npc' | 'canavar';
   type Gorunum = 'tur' | 'harita';
@@ -98,7 +100,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     for (const k of hepsi.slice(0, LISTE_SINIRI)) {
       const sat = h('div', 'dz-satir'); sat.dataset.id = k.id;
       sat.append(h('span', 'dz-satir-ad', k.ad), ...(k.ayrinti ? [h('span', 'dz-satir-ayrinti', k.ayrinti)] : []));
-      sat.onclick = () => { if (turMu()) { secilenId = k.id; onizlemeyiCiz(); isaretle(); } else c.sec(sekme as OgeTuru, k.id); };
+      sat.onclick = () => { if (turMu()) { secilenId = k.id; onizlemeyiCiz(); isaretle(); } else { c.sec(sekme as OgeTuru, k.id); c.odakla?.(); } };
       if (sekme === 'kutuphane') sat.ondblclick = () => c.ekle(k.id); else if (sekme === 'npc' && gorunum === 'tur') sat.ondblclick = () => c.npcKoy(Number(k.id));
       if (turMu()) { // yeni koyulacak türler sürüklenebilir (haritadakiler değil)
         sat.draggable = true;
@@ -111,6 +113,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     onizleme.style.display = sekme === 'kutuphane' ? '' : 'none';
     bolgeFormu.style.display = sekme === 'canavar' && gorunum === 'tur' ? '' : 'none';
     eylemD.textContent = eylemYazisi();
+    ipucu.textContent = !turMu() ? 'Tıkla: seçip yanına git. Haritadan bu panele sürüklersen silinir.' : sekme === 'canavar' ? 'Bir türü haritaya sürükle: formdaki boyutta bölge eklenir.' : 'Haritaya sürükle ya da çift tıkla.';
     onizlemeyiCiz(); isaretle();
   }
   function isaretle(): void {
@@ -189,6 +192,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const sag = h('div', 'dz-panel dz-sag'); kapsayici.appendChild(sag);
   sag.appendChild(h('div', 'dz-baslik', 'Özellikler'));
   const ozetAd = h('div', 'dz-ozet'); sag.appendChild(ozetAd);
+  const gitD = h('button', 'dz-dugme', 'Yanına git (F)', { type: 'button', title: 'Kamerayı seçili öğeye götürür' }); gitD.onclick = () => c.odakla?.(); sag.appendChild(gitD);
   const alanlar = h('div', 'dz-alanlar'); sag.appendChild(alanlar);
   type Grup = 'konum' | 'donus' | 'olcek';
   const kutular = new Map<Grup, HTMLInputElement[]>();
@@ -248,7 +252,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   }
   function ozelligiCiz(): void {
     const s = c.secili;
-    alanlar.style.display = s ? '' : 'none'; ozetAd.style.display = s ? '' : 'none'; bos.style.display = s ? 'none' : '';
+    alanlar.style.display = s ? '' : 'none'; ozetAd.style.display = s ? '' : 'none'; gitD.style.display = s && c.odakla ? '' : 'none'; bos.style.display = s ? 'none' : '';
     if (s) {
       ozetAd.replaceChildren(h('span', 'dz-tur', TUR_AD[s.tur]), h('span', 'dz-ozet-ad', s.ad));
       // NPC'de yalnız yön (y dönüşü) anlamlı; canavar bölgesinde konum/dönüş/ölçek yerine bölge alanları var
@@ -311,6 +315,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); }
     else if (ctrl || e.altKey) return;
     else if (e.key === 'Delete') c.sil(); else if (e.key === 'F1') yardim.classList.toggle('acik');
+    else if (e.code === 'KeyF') c.odakla?.();
     else if (e.key === 'Escape') { if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
     else { const a = ARACLAR.find((x) => x.kod === e.code); if (!a) return; c.aracSec(a.arac); }
     e.preventDefault();
