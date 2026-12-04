@@ -36,7 +36,7 @@ import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
 import { pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
-import { KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
+import { KLAN, KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
@@ -177,10 +177,10 @@ async function basla(): Promise<void> {
     const benim = 'id' in p && p.id === benimSoketNo;
     if (p.tur === 'liste') arayuz?.klanListesiGoster(p.liste);
     else if (p.tur === 'davet') arayuz?.klanDaveti(p.klanAdi, (kabul) => sunucuOturumu?.gonder(WIZ.KLAN, klanDavetCevabi(kabul, p.davetci, p.klanNo)));
-    else if (p.tur === 'hata') klanIletisi(klanHataIletisi(p.alt, p.kod));
+    else if (p.tur === 'hata') { if (p.alt !== KLAN.KATIL || p.kod !== 11 || klanim) klanIletisi(klanHataIletisi(p.alt, p.kod)); } // sunucu "declined"ı reddedene de yollar; davet eden klandadır
     else if (p.tur === 'devredildi') klanYenile();
     else if (p.tur === 'dagitildi' || (p.tur === 'ayrildi' && benim)) { klanim = null; arayuz?.klanDegisti(); hud.mesaj('Successfully quitted the clan. ', 'sistem'); }
-    else if (p.tur === 'katildi' && benim) { klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; arayuz?.klanDegisti(); hud.mesaj('Successfully joined the clan. ', 'sistem'); }
+    else if (p.tur === 'katildi' && benim) { if (klanim?.no !== p.klanNo) hud.mesaj('Successfully joined the clan. ', 'sistem'); klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; arayuz?.klanDegisti(); } // sunucu bu paketi iki kez yollar (bölge + doğrudan)
     else if (p.tur === 'katildi' && p.klanNo === klanim?.no) klanYenile(); // klanıma biri katıldı (duyurusunu sunucu klan sohbetine yazar)
     else if (p.tur === 'gorev' && benim) { klanim = p.klanNo === 0 ? null : klanim && { ...klanim, gorev: p.gorev }; arayuz?.klanDegisti(); }
   };
@@ -688,6 +688,18 @@ async function basla(): Promise<void> {
   let eliHazirla: (e: EsyaTanimi, p: number) => boolean = () => true;
   // Orijinal arayüz (oyunun kendi UIF pencereleri); yüklenemezse eski basit arayüz kalır.
   let arayuz: OyunArayuzu | null = null;
+  // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
+  const sehreDon = () => {
+    // Orijinal sunucu kuralı (CUser::Home): ölüyken, canı azami canın yarısının altındayken (kaçış engeli) ya da 1,2 sn'lik bekleme dolmadan town atılamaz.
+    if (oyuncu.olu) return;
+    if (oyuncu.can < oyuncu.enCok / 2) { hud.mesaj('Caution: HP is less than 50%, does not meet the required amount to be moved to town.', 'sistem'); return; }
+    const simdi = performance.now(); if (simdi - sonSehirDonus < 1200) return; sonSehirDonus = simdi;
+    const [x, z] = ayar.sehir ?? ayar.baslangic ?? SEHIR_NOKTASI;
+    kalk(); oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null;
+    // Sunucu modu (orijinal paket WIZ_HOME): noktayı ve kuralı sunucu belirler (bağlanma taşı/başlangıç), ışınlama ISINLA paketiyle gelir
+    if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.SEHRE_DON, new Uint8Array(0)); return; }
+    oyuncu.isinla(x, z, arazi); hud.mesaj('Returning to Town or a designated re-spawn point.', 'sistem');
+  };
   try {
     const a = new OyunArayuzu({
       kok: document.getElementById('arayuz')!, oyuncu, kamera,
@@ -749,18 +761,7 @@ async function basla(): Promise<void> {
       },
       dost: (i) => { if (!sunucuOturumu) return false; sunucuOturumu.gonder(WIZ.DOST, i.tur === 'liste' ? dostListesiIstegi() : i.tur === 'ekle' ? dostEkleIstegi(i.ad) : dostSilIstegi(i.ad)); return true; },
       seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
-      // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
-      sehreDon: () => {
-        // Orijinal sunucu kuralı (CUser::Home): ölüyken, canı azami canın yarısının altındayken (kaçış engeli) ya da 1,2 sn'lik bekleme dolmadan town atılamaz.
-        if (oyuncu.olu) return;
-        if (oyuncu.can < oyuncu.enCok / 2) { hud.mesaj('Caution: HP is less than 50%, does not meet the required amount to be moved to town.', 'sistem'); return; }
-        const simdi = performance.now(); if (simdi - sonSehirDonus < 1200) return; sonSehirDonus = simdi;
-        const [x, z] = ayar.sehir ?? ayar.baslangic ?? SEHIR_NOKTASI;
-        kalk(); oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null;
-        // Sunucu modu (orijinal paket WIZ_HOME): noktayı ve kuralı sunucu belirler (bağlanma taşı/başlangıç), ışınlama ISINLA paketiyle gelir
-        if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.SEHRE_DON, new Uint8Array(0)); return; }
-        oyuncu.isinla(x, z, arazi); hud.mesaj('Returning to Town or a designated re-spawn point.', 'sistem');
-      },
+      sehreDon,
       // Selam/kışkırtma (orijinal): sunucuya gider, herkese (kendimize de) yayılınca oynar; sunucusuz modda doğrudan
       emote: (no) => { if (oyuncu.olu || !oyuncu.model) return; kalk(); oyuncu.yuruHedef = null; if (sunucuOturumu) sunucuOturumu.gonder(WIZ.DURUM_DEGISTI, duyguIstegi(duyguDegeri(no))); else oyuncu.animKilidi = oyuncu.model.numaraOynat(no) || 0; },
       takas: { iste: () => takasIste(), cevap: (kabul) => takasCevap(kabul), ekle: (yuva, adet) => takasEkle(yuva, adet), onayla: () => takasOnayla(), iptal: () => takasIptalEt() },
@@ -838,6 +839,7 @@ async function basla(): Promise<void> {
   /** Sohbet (sunucu modu): mesaj sunucuya gider, herkes (kendimiz dahil) sunucudan geri alır. "/ad mesaj" özel mesajdır (alıcı önce sorgulanır, sunucu göndereni yankılamaz). */
   let ozelBekleyen: { ad: string; mesaj: string } | null = null;
   const sohbetGonder = (mod: string, mesaj: string): boolean => {
+    if (/^\/town\s*$/i.test(mesaj.trim())) { sehreDon(); return true; }
     if (!sunucuOturumu) return false;
     const swap = /^\/swap\s+(\S+)\s*$/i.exec(mesaj.trim()); // "/swap <karakter>": aynı hesabın başka karakterine geçer (çıkış → yeniden otomatik giriş); "/swap admin" yönetici karakteridir
     if (swap) {
