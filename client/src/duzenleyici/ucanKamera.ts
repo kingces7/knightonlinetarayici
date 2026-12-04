@@ -1,31 +1,54 @@
-// Düzenleyici için serbest uçan kamera: SAĞ FARE TUŞU BASILIYKEN fareyi sürükle = bakış, W/S ileri-geri, A/D yan, Q/E aşağı-yukarı, Shift hızlanır; tekerlek = hız.
+// Düzenleyici için serbest uçan kamera: W/S ileri-geri, A/D yan, Q/E aşağı-yukarı, Shift hızlı (HER ZAMAN; yalnız bir kutuya yazılırken değil);
+// SAĞ FARE TUŞU BASILIYKEN sürükle = bakış; tekerlek = imlecin gösterdiği noktaya yaklaş/uzaklaş. Araç kısayollarını (1-4, Delete, Ctrl+…) arayüz dinler.
 import * as THREE from 'three';
+
+/** Klavye bir yazı alanına mı gidiyor (sayı/arama kutusu, liste)? Kaydırıcı ve onay kutusu odaktayken kamera çalışır. */
+const yaziAlani = (h: EventTarget | null): boolean => h instanceof HTMLTextAreaElement || h instanceof HTMLSelectElement || (h instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button'].includes(h.type));
 
 export class UcanKamera {
   /** false iken (ör. araç sürüklenirken) kamera tuşlara ve fareye tepki vermez. */
   etkin = true;
-  /** Temel hız (m/sn); tekerlekle değişir. Shift basılıyken HIZLANMA kat sayısı kadar artar. */
+  /** Temel hız (m/sn); paneldeki kaydırıcıyla değişir. Shift basılıyken HIZLANMA kat sayısı kadar artar. */
   hiz = 25;
   static readonly HIZLANMA = 4;
+  /** Ekran noktasının (-1..1) altındaki yere uzaklık (tekerlek yakınlaştırması için; çekirdek atar); yer yoksa null. */
+  hedefUzakligi?: (ekran: THREE.Vector2) => number | null;
   private yatay = 0; private dikey = 0;
   private tuslar = new Set<string>();
   private bakiyor = false;
   private onceki = { x: 0, y: 0 };
+  private readonly isin = new THREE.Raycaster();
 
   constructor(readonly kamera: THREE.PerspectiveCamera, private dom: HTMLElement) {
     kamera.rotation.order = 'YXZ';
-    addEventListener('keydown', (e) => { if (!(e.target instanceof HTMLInputElement) && !e.ctrlKey && !e.metaKey) this.tuslar.add(e.code); });
+    addEventListener('keydown', (e) => { if (!yaziAlani(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) this.tuslar.add(e.code); });
     addEventListener('keyup', (e) => this.tuslar.delete(e.code));
     addEventListener('blur', () => this.tuslar.clear()); // Alt+Tab'ta takılı tuş kalmasın
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    dom.addEventListener('pointerdown', (e) => { if (e.button === 2 && this.etkin) { this.bakiyor = true; this.onceki = { x: e.clientX, y: e.clientY }; dom.setPointerCapture(e.pointerId); } });
+    dom.addEventListener('pointerdown', (e) => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // sahneye tıklayınca odak kutudan kalkar: W/A/S/D yazıya gitmez
+      if (e.button === 2 && this.etkin) { this.bakiyor = true; this.onceki = { x: e.clientX, y: e.clientY }; dom.setPointerCapture(e.pointerId); }
+    });
     dom.addEventListener('pointerup', (e) => { if (e.button === 2) { this.bakiyor = false; dom.releasePointerCapture(e.pointerId); } });
     dom.addEventListener('pointermove', (e) => {
       if (!this.bakiyor || !this.etkin) return;
       this.yatay -= (e.clientX - this.onceki.x) * 0.003; this.dikey = THREE.MathUtils.clamp(this.dikey - (e.clientY - this.onceki.y) * 0.003, -1.5, 1.5);
       this.onceki = { x: e.clientX, y: e.clientY }; this.donusUygula();
     });
-    dom.addEventListener('wheel', (e) => { e.preventDefault(); this.hiz = THREE.MathUtils.clamp(this.hiz * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 2, 400); }, { passive: false });
+    dom.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (!this.etkin) return;
+      const r = dom.getBoundingClientRect(), ekran = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      this.yakinlas(ekran, -e.deltaY * (e.deltaMode === 1 ? 33 : 1) / 100); // fare tekerleğinde bir çentik = 1
+    }, { passive: false });
+  }
+
+  /** `centik` > 0 yaklaşır, < 0 uzaklaşır: ekran noktasının gösterdiği yöne, oradaki yere uzaklığın ~%15'i kadar (yere yaklaştıkça yavaşlar). */
+  yakinlas(ekran: THREE.Vector2, centik: number): void {
+    this.kamera.updateMatrixWorld();
+    this.isin.setFromCamera(ekran, this.kamera);
+    const uzaklik = THREE.MathUtils.clamp(this.hedefUzakligi?.(ekran) ?? 60, 4, 600);
+    this.kamera.position.addScaledVector(this.isin.ray.direction, uzaklik * (1 - Math.pow(0.85, THREE.MathUtils.clamp(centik, -3, 3))));
   }
 
   private donusUygula(): void { this.kamera.rotation.set(this.dikey, this.yatay, 0); }
@@ -46,7 +69,7 @@ export class UcanKamera {
   }
 
   guncelle(dt: number): void {
-    if (!this.etkin || !this.bakiyor) return; // uçuş yalnız sağ fare tuşu basılıyken; yoksa W/E/R araç kısayoludur (arayüz dinler)
+    if (!this.etkin) return;
     const t = this.tuslar;
     const ileri = (t.has('KeyW') ? 1 : 0) - (t.has('KeyS') ? 1 : 0), yan = (t.has('KeyD') ? 1 : 0) - (t.has('KeyA') ? 1 : 0), yuk = (t.has('KeyE') ? 1 : 0) - (t.has('KeyQ') ? 1 : 0);
     if (!ileri && !yan && !yuk) return;

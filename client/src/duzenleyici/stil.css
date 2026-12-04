@@ -57,8 +57,12 @@
 .dz-duvar-sayi { display: flex; align-items: center; gap: 5px; color: #b9ab84; font-size: 12px; margin-top: 3px; }
 .dz-cizgi { width: 16px; border-top: 2px solid #ff3030; }
 
+.dz-hiz { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #8f612866; color: #b9ab84; font-size: 12px; }
+.dz-hiz input { flex: 1; min-width: 0; accent-color: #8f6128; }
+.dz-hiz span { min-width: 58px; text-align: right; }
+
 .dz-yardim { display: none; position: absolute; inset: 0; background: #0008; align-items: center; justify-content: center; pointer-events: auto; }
 .dz-yardim.acik { display: flex; }
-.dz-yardim-kutu { padding: 14px 18px; min-width: 420px; max-width: 580px; display: flex; flex-direction: column; gap: 6px; }
+.dz-yardim-kutu { padding: 14px 18px; min-width: 420px; max-width: 580px; max-height: calc(100% - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .dz-kisayol { display: flex; gap: 14px; align-items: baseline; } .dz-kisayol kbd { min-width: 150px; font: inherit; color: #fff; }
 .dz-yardim-kutu .dz-dugme { align-self: flex-end; margin-top: 6px; }

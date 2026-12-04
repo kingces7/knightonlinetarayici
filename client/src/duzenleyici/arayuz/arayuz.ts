@@ -4,13 +4,14 @@ import '../stil.css';
 import type { Arac, CanavarBolgesi, DuzenleyiciCekirdegi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi, Vec3 } from './sozlesme';
 
 const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string }[] = [
-  { arac: 'sec', ad: 'Seç', tus: 'Q', kod: 'KeyQ' }, { arac: 'tasi', ad: 'Taşı', tus: 'W', kod: 'KeyW' },
-  { arac: 'dondur', ad: 'Döndür', tus: 'E', kod: 'KeyE' }, { arac: 'olcekle', ad: 'Ölçekle', tus: 'R', kod: 'KeyR' },
+  { arac: 'sec', ad: 'Seç', tus: '1', kod: 'Digit1' }, { arac: 'tasi', ad: 'Taşı', tus: '2', kod: 'Digit2' },
+  { arac: 'dondur', ad: 'Döndür', tus: '3', kod: 'Digit3' }, { arac: 'olcekle', ad: 'Ölçekle', tus: '4', kod: 'Digit4' },
 ];
+// W A S D Q E, Shift, sağ tuş ve tekerlek kameranındır (çekirdek dinler); burada yalnız anlatılır.
 const KISAYOLLAR: [string, string][] = [
-  ['Q / W / E / R', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
-  ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'],
-  ['Sağ tuş basılıyken', 'Kamera uçuşu (W A S D Q E, Shift hızlı); araç kısayolları çalışmaz'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
+  ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
+  ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
+  ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
 ];
 /** Değişikliğin oyuna ne zaman yansıdığı (müdür metni); alt satır ve F1 yardımı aynısını gösterir. Sunucu çarpışmayı kullanmaz: duvar yalnız client dosyasına yazılır. */
 const YANSIMA = [
@@ -185,6 +186,13 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const duvarSayilari = h('div', 'dz-duvar-sayi'); duvarSayilari.append(h('i', 'dz-cizgi'), duvarYuzu); // yalnız client duvarı: sunucu çarpışmayı kullanmıyor
   duvarGrubu.append(duvarAdi, duvarSayilari);
   const bos = h('div', 'dz-bos', 'Hiçbir şey seçili değil. Haritada ya da listede bir öğeye tıkla.'); sag.appendChild(bos);
+  if (c.kameraHiziAyarla && c.kameraHizi !== undefined) {
+    const satir = h('label', 'dz-hiz', 'Kamera hızı');
+    const k = h('input', '', '', { type: 'range', min: '5', max: '200', step: '5', value: String(c.kameraHizi) });
+    const yazi = h('span', '', `${Math.round(c.kameraHizi)} m/sn`);
+    k.oninput = () => { c.kameraHiziAyarla!(k.valueAsNumber); yazi.textContent = `${k.value} m/sn`; };
+    satir.append(k, yazi); sag.appendChild(satir);
+  }
 
   const TUR_AD: Record<OgeTuru, string> = { nesne: 'Nesne', npc: 'NPC', canavar: 'Canavar bölgesi' };
   const yuvarla = (n: number) => String(Math.round(n * 1000) / 1000);
@@ -259,12 +267,9 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   yardim.onclick = (e) => { if (e.target === yardim) yardim.classList.remove('acik'); };
 
   // ---- Klavye ----
-  let sagTus = false; // sağ tuş basılıyken W/A/S/D/Q/E kamerayı uçurur; araç kısayolları çalışmaz
-  const fare = (e: MouseEvent) => { if (e.button === 2) sagTus = e.type === 'mousedown'; };
-  const odakKaybi = () => { sagTus = false; };
   const tus = (e: KeyboardEvent) => {
-    if (sagTus) return;
-    const t = e.target as HTMLElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && e.key !== 'Escape') return;
+    // yazı alanına gidiyorsa karışma; kaydırıcı yazı alanı değildir (kamera da orada açık)
+    const t = e.target as HTMLInputElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range' && e.key !== 'Escape') return;
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); }
     else if (ctrl || e.altKey) return;
@@ -273,12 +278,13 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     else { const a = ARACLAR.find((x) => x.kod === e.code); if (!a) return; c.aracSec(a.arac); }
     e.preventDefault();
   };
-  window.addEventListener('keydown', tus); window.addEventListener('mousedown', fare, true); window.addEventListener('mouseup', fare, true); window.addEventListener('blur', odakKaybi);
+  window.addEventListener('keydown', tus);
 
-  abonelik.push(c.ac('secimDegisti', ozelligiCiz), c.ac('degisti', degisti), c.ac('aracDegisti', durumuCiz), c.ac('kaydedildi', () => { kayitYapildi = true; durumuCiz(); }), c.ac('hata', hataGoster));
+  // seçim değişince araç çubuğu da yenilenmeli (Sil düğmesi seçime bağlı)
+  abonelik.push(c.ac('secimDegisti', () => { ozelligiCiz(); durumuCiz(); }), c.ac('degisti', degisti), c.ac('aracDegisti', durumuCiz), c.ac('kaydedildi', () => { kayitYapildi = true; durumuCiz(); }), c.ac('hata', hataGoster));
   listeyiCiz(); ozelligiCiz(); durumuCiz();
   return () => {
-    window.removeEventListener('keydown', tus); window.removeEventListener('mousedown', fare, true); window.removeEventListener('mouseup', fare, true); window.removeEventListener('blur', odakKaybi);
+    window.removeEventListener('keydown', tus);
     abonelik.forEach((f) => f()); kapsayici.remove();
   };
 }

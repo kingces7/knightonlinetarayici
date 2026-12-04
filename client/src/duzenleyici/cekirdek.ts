@@ -6,11 +6,12 @@
 // Kimlik: nesne = glb kök düğümünün `extras.id` (sayı ya da "ek_0"; yeni eklenenler "e1"…); NPC "n<sıra>"/"nn1"; canavar bölgesi "b<sıra>"/"bn1" (yerlesim.ts). Arayüze hep yazı verilir.
 // Konum: oyun koordinatı (x, y yükseklik, z sunucuyla aynı). Nesne dönmesi: Euler derece (sahne düğümünün 'YXZ' sırası; araç okuyla aynı); NPC dönmesi: donus[1] = yön (derece 0-359).
 // Canavar bölgesi arayüzde dikdörtgen (x1,z1,x2,z2) görünür ama sunucu kuralı gereği KAREDİR: merkez + alan (yarı kenar); uygula({bolge}) büyük kenarı alır, kare olarak geri okunur.
-// Klavye kısayollarını YALNIZ arayüz (ross) dinler; çekirdek yalnız kamera tuşlarını (sağ fare tuşu basılıyken W/A/S/D/Q/E) dinler.
+// Klavye: araç kısayollarını (1-4, Delete, Ctrl+Z/Y/S, F1, Esc) YALNIZ arayüz (ross) dinler; çekirdek yalnız kamera tuşlarını (W/A/S/D/Q/E, Shift) dinler.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Arazi } from '../dunya/arazi';
+import { animBilgisiYukle } from '../dunya/karakter';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { CarpismaGosterimi } from './carpisma';
@@ -100,15 +101,18 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
 
     // NPC ve canavar bölgeleri: haritanın özgün kayıtları + tür listeleri (fast'in npc-turleri.json'u; canavar türleri geri dönüş verisinden)
     const [npcDosyasi, canavarDosyasi, npcTurDosyasi, canavarTurDosyasi, kurallar] = await Promise.all([
-      jsonOku<{ npc: (NpcTemel & { ad: string; model?: number; tur?: number; seviye?: number })[] }>(`/harita/${harita}/npc.json`),
+      jsonOku<{ npc: (NpcTemel & { ad: string; tur?: number; seviye?: number })[] }>(`/harita/${harita}/npc.json`),
       jsonOku<{ yerlesim: BolgeTemel[] }>(`/harita/${harita}/canavar.json`),
       jsonOku<TurBilgisi[]>('/__duzenleyici-veri/npc-turleri.json'),
       jsonOku<TurBilgisi[]>('/__duzenleyici-veri/canavar-turleri.json'),
       jsonOku<{ canavar: TurBilgisi[] }>('/oyun/oyuncu.json'),
+      animBilgisiYukle(), // model animasyon hızları (oyundaki gibi)
     ]);
     const npcler = npcDosyasi?.npc ?? [], bolgeler = canavarDosyasi?.yerlesim ?? [];
-    const npcTurleri = npcTurDosyasi ?? [...new Map(npcler.map((n): [number, TurBilgisi] => [n.sid, { sid: n.sid, ad: n.ad, model: n.model, seviye: n.seviye }])).values()]; // geri dönüş: yalnız bu haritadaki NPC'ler
-    const canavarTurleri = (canavarTurDosyasi ?? kurallar?.canavar ?? []).map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye, model: t.model }));
+    const npcTurleri = npcTurDosyasi ?? [...new Map(npcler.map((n): [number, TurBilgisi] => [n.sid, { sid: n.sid, ad: n.ad ?? '', model: n.model, seviye: n.seviye }])).values()]; // geri dönüş: yalnız bu haritadaki NPC'ler
+    // Canavarın modeli ve boyutu oyunun kullandığı kayıttan (oyuncu.json); orada yoksa tür dosyasındaki (0 = modelsiz: işaret)
+    const kural = new Map((kurallar?.canavar ?? []).map((t) => [t.sid, t]));
+    const canavarTurleri = (canavarTurDosyasi ?? kurallar?.canavar ?? []).map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye, model: kural.get(t.sid)?.model ?? t.model, boyut: kural.get(t.sid)?.boyut ?? t.boyut }));
     const yerlesim = new YerlesimKatmani(arazi, npcTurleri, canavarTurleri);
     yerlesim.yukle(npcler, bolgeler); sahne.add(yerlesim.grup);
     const carpisma = await CarpismaGosterimi.yukle(harita); if (carpisma) sahne.add(carpisma.grup, carpisma.sahipsizGrup);
@@ -121,6 +125,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim; d.carpisma = carpisma;
     d.npcTaban = npcTabani(npcler as unknown as Record<string, unknown>[]); d.canavarTaban = canavarTabani(bolgeler as unknown as Record<string, unknown>[]); d.uygulamaNo = yuklenen.uygulamaNo ?? 0; // editörün gördüğü veri: kayıtta taban olarak yazılır
     d.bekleyen = { npc: yuklenen.npc.length, canavar: yuklenen.canavar.length };
+    ucan.hedefUzakligi = (ekran) => { d.isinlayici.setFromCamera(ekran, kamera); return d.isinlayici.intersectObject(arazi.mesh, true)[0]?.distance ?? null; };
     d.silinenler = new Set(uyumsuz ? [] : yuklenen.nesneler.silindi.filter((id) => indeks.has(id)));
     const uyarilar = [...(uyumsuz ? [`Kayıtlı nesne düzenlemesi uygulanmadı: ${uyumsuz}.`] : []), ...yerlesimUyarilari];
     if (uyumsuz) d.eklenenler.clear();
@@ -386,9 +391,14 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   }
 
   odakla(): void {
-    const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : this.seciliOge?.isaret;
+    const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : undefined;
     if (n) this.ucan.odakla(new THREE.Box3().setFromObject(n));
+    else if (this.seciliOge) this.ucan.odakla(this.yerlesim.kutu(this.seciliOge, new THREE.Box3()));
   }
+
+  /** Kamera uçuş hızı (m/sn; arayüzün kaydırıcısı). */
+  get kameraHizi(): number { return this.ucan.hiz; }
+  kameraHiziAyarla(hiz: number): void { if (Number.isFinite(hiz)) this.ucan.hiz = THREE.MathUtils.clamp(hiz, 5, 200); }
 
   // ---------------------------------------------------------------- listeler
   /** Bu haritadaki farklı nesne modelleri (ad). shortcut: yalnız yüklü haritanın nesneleri; başka haritaların modelleri fast'in kutuphaneler.json'undan eklenebilir. */
@@ -410,10 +420,10 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
 
   // ---------------------------------------------------------------- girdi ve çizim
   private kutuGuncelle(): void {
-    const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : this.seciliOge?.isaret;
-    this.kutu.visible = !!n;
-    if (n) { n.updateWorldMatrix(true, true); this.kutu.box.setFromObject(n); }
-    if (n && this.seciliTur === 'nesne') { n.updateMatrix(); this.carpisma?.guncelle(n.matrix); } // duvar nesneyle birlikte hareket eder
+    const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : undefined;
+    this.kutu.visible = !!(n ?? this.seciliOge);
+    if (n) { n.updateWorldMatrix(true, true); this.kutu.box.setFromObject(n); n.updateMatrix(); this.carpisma?.guncelle(n.matrix); } // duvar nesneyle birlikte hareket eder
+    else if (this.seciliOge) this.yerlesim.kutu(this.seciliOge, this.kutu.box);
   }
 
   /** Işınla tıklanan öğeyi bulur: nesne (örnekli çizim), NPC işareti ya da canavar bölgesi; en yakın isabet kazanır. Silinmişler atlanır. */
@@ -476,7 +486,9 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const saat = new THREE.Clock();
     const kare = () => {
       requestAnimationFrame(kare);
-      this.ucan.guncelle(Math.min(saat.getDelta(), 0.1));
+      const dt = Math.min(saat.getDelta(), 0.1);
+      this.ucan.guncelle(dt);
+      this.yerlesim.kare(dt, this.kamera);
       this.cizici.render(this.sahne, this.kamera);
     };
     kare();

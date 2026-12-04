@@ -1,22 +1,30 @@
 // Düzenleyicide NPC ve canavar bölgesi katmanı (Adım 3): haritadaki kayıtları (harita/<ad>/npc.json, canavar.json = sunucu K_NPCPOS1098 dışa aktarımı) zeminde işaretlerle gösterir,
 // düzenlemeleri tutar ve düzenleme dosyasındaki `npc` / `canavar` kayıtlarına çevirir (biçim: duzenlemeDenetle.ts; fast bu kayıtları veritabanına yazar).
 // Kimlik: mevcut kayıt = dizideki sıra ("n12", "b3"); düzenleyicide eklenenler "nn1", "bn1". Konumlar TAM SAYIDIR (veritabanı LeftX/TopZ int); bölge KAREDİR (x,z merkez, alan yarı kenar).
-// İşaretler: NPC = mavi koni + sarı yön oku + ad etiketi; canavar bölgesi = turuncu kare çizgi (zemini izler) + merkez elması + etiket.
+// Görünüm: oyunun kendi NPC/canavar modeli (bekleme animasyonlu; yükleme, boyut, yön ve zemin oyundaki Npc sınıfından). NPC = model + ince sarı yön oku + ad;
+// canavar bölgesi = kare çizgi (zemini izler) + merkezde bir model + "ad ×adet". Modeli olmayan türde (ve uzakta) eski işaret: mavi koni / turuncu elmas.
 import * as THREE from 'three';
 import type { Arazi } from '../dunya/arazi';
+import { Npc } from '../oyun/varliklar';
 import type { CanavarDuzenlemesi, NpcDuzenlemesi } from './duzenlemeDenetle';
 
-export interface TurBilgisi { sid: number; ad: string; seviye?: number; model?: number }
-export interface NpcTemel { sid: number; ad?: string; x: number; z: number; yon?: number }
+export interface TurBilgisi { sid: number; ad: string; seviye?: number; model?: number; boyut?: number }
+export interface NpcTemel { sid: number; ad?: string; x: number; z: number; yon?: number; model?: number; boyut?: number }
 export interface BolgeTemel { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }
 
 export interface NpcDurumu { x: number; z: number; yon: number; silindi: boolean }
 export interface BolgeDurumu { x: number; z: number; alan: number; adet: number; dogus: number; silindi: boolean }
-export interface NpcOgesi extends NpcDurumu { tur: 'npc'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; yon: number }; isaret: THREE.Group }
-export interface BolgeOgesi extends BolgeDurumu { tur: 'canavar'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; isaret: THREE.Group; cizgi: THREE.Line; etiket: THREE.Sprite }
+/** Görünen kısım: `govde` = model yokken/uzakta işaret; `varlik` = yüklenmiş oyun modeli (`varlik.secimKutusu` tıklama alanı). */
+interface Gorunum { isaret: THREE.Group; govde: THREE.Mesh; etiket: THREE.Sprite; modelNo: number; boyut: number; varlik?: Npc; modelIstendi?: boolean }
+export interface NpcOgesi extends NpcDurumu, Gorunum { tur: 'npc'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; yon: number }; ok: THREE.Mesh }
+export interface BolgeOgesi extends BolgeDurumu, Gorunum { tur: 'canavar'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; cizgi: THREE.Line }
 export type Oge = NpcOgesi | BolgeOgesi;
 
 const RAD = Math.PI / 180;
+/** Bu uzaklıktan yakın ve görüşteki öğenin modeli çizilir; ötesinde ucuz işaret (performans). */
+const MODEL_MESAFESI = 150;
+/** Bekleme animasyonu yalnız bu kadar yakındaki modellerde ilerler. */
+const CANLANDIRMA_MESAFESI = 60;
 /** Düzenleme sınırları (duzenlemeDenetle.ts ile aynı): gerçek veri adet ≤ 7, doğma ≥ 5 sn, alan 0-34. */
 export const SINIR = { alan: [1, 200], adet: [1, 100], dogus: [5, 32767] } as const; // alan 0 yalnız mevcut patron bölgelerinde, değişmeden kalırsa (duzenlemeDenetle.ts)
 export const yuvarla = (v: number): number => Math.round(v);
@@ -49,7 +57,7 @@ export class YerlesimKatmani {
   /** Haritadaki özgün kayıtları işaretleriyle kurar. */
   yukle(npc: NpcTemel[], bolgeler: BolgeTemel[]): void {
     npc.forEach((n, i) => {
-      const o = this.npcOlustur(n.sid, n.ad ?? this.npcTuru(n.sid)?.ad ?? `NPC ${n.sid}`, yuvarla(n.x), yuvarla(n.z), yuvarla(n.yon ?? 0), false, `n${i}`);
+      const o = this.npcOlustur(n.sid, n.ad ?? this.npcTuru(n.sid)?.ad ?? `NPC ${n.sid}`, yuvarla(n.x), yuvarla(n.z), yuvarla(n.yon ?? 0), false, `n${i}`, n);
       o.kayit = i; o.eski = { sid: n.sid, x: o.x, z: o.z, yon: o.yon };
     });
     bolgeler.forEach((b, i) => {
@@ -65,21 +73,70 @@ export class YerlesimKatmani {
   private yuksek(x: number, z: number): number { return this.arazi.yukseklikAl(x, z); }
 
   // ---------------------------------------------------------------- NPC
-  npcOlustur(sid: number, ad: string, x: number, z: number, yon: number, silindi: boolean, id?: string): NpcOgesi {
+  /** `kayit`: haritadaki özgün NPC kaydı (model ve boyut oradan); yeni konan NPC'de tür listesinden. */
+  npcOlustur(sid: number, ad: string, x: number, z: number, yon: number, silindi: boolean, id?: string, kayit?: NpcTemel): NpcOgesi {
     const g = new THREE.Group();
     const govde = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 10).translate(0, 0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }));
-    const ok = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 8).rotateZ(-Math.PI / 2).translate(1.1, 1.2, 0), new THREE.MeshBasicMaterial({ color: 0xffe46b })); // +x yönü = bakış yönü
+    const ok = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 8).rotateZ(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe46b })); // +x yönü = bakış yönü
+    ok.position.set(1.1, 1.2, 0);
     const etiket = etiketUret(ad); etiket.position.y = 3.2;
     g.add(govde, ok, etiket); this.grup.add(g);
-    const o: NpcOgesi = { tur: 'npc', id: id ?? `nn${++this.npcSayac}`, sid, ad, x, z, yon, silindi, isaret: g };
+    const tur = this.npcTuru(sid), ayni = this.npcler.find((n) => n.sid === sid); // aynı türden haritadaki NPC'nin boyutu
+    const o: NpcOgesi = { tur: 'npc', id: id ?? `nn${++this.npcSayac}`, sid, ad, x, z, yon, silindi, isaret: g, govde, ok, etiket, modelNo: kayit?.model ?? tur?.model ?? 0, boyut: kayit?.boyut ?? tur?.boyut ?? ayni?.boyut ?? 100 };
     g.userData.oge = o; this.npcler.push(o); this.npcCiz(o);
     return o;
   }
   private npcCiz(o: NpcOgesi): void {
     o.isaret.visible = !o.silindi;
     o.isaret.position.set(o.x, this.yuksek(o.x, o.z), -o.z);
-    o.isaret.rotation.set(0, o.yon * RAD, 0); // oyun: yön vektörü (cos, sin) = (x, oyun z) → sahnede rotation.y = yon°
+    o.isaret.rotation.set(0, -o.yon * RAD, 0, 'YXZ'); // oyundaki Npc ile aynı bakış: oyun koordinatında (cos yon, −sin yon). 'YXZ': araçla dönünce y tam açı okunur
     o.isaret.scale.set(1, 1, 1);
+    this.modelYerlestir(o);
+  }
+
+  // ---------------------------------------------------------------- oyun modelleri
+  private async modelYukle(o: Oge): Promise<void> {
+    o.modelIstendi = true;
+    const v = new Npc({ sid: o.sid, ad: o.ad, x: o.x, z: o.z, yon: 0, model: o.modelNo, boyut: o.boyut, tur: 0, satis: 0 }); // canavarda da aynı yükleme: model + boyut + bekleme + tıklama alanı
+    try { await v.modelYukle(); } catch { return; } // model dosyası yok: işaret kalır
+    v.model!.guncelle(0); // bekleme pozunun ilk karesi (canlandırılmayan uzak model T pozunda kalmasın)
+    v.model!.kok.traverse((n) => { n.raycast = () => undefined; }); // tıklama oyundaki gibi görünmez isabet silindirine; deri ağını ışınlamak pahalı
+    o.varlik = v; o.isaret.add(v.grup);
+    this.modelYerlestir(o);
+  }
+  /** Modeli öğenin yerine oyunun kuralıyla oturtur (arazi ya da köprü/kat zemini); işaret ve etiket modele göre ayarlanır. */
+  private modelYerlestir(o: Oge): void {
+    const v = o.varlik; if (!v) return;
+    v.konum.set(o.x, o.z); v.yuksek = null; v.sahneyeYerlestir(this.arazi);
+    const dy = v.grup.position.y - this.yuksek(o.x, o.z);
+    v.grup.position.set(0, dy, 0);
+    v.grup.rotation.y = o.tur === 'npc' ? v.yon : Math.PI; // NPC: oyunun yon=0 açısı (grup ayrıca −yon döner); canavar: varsayılan kameraya dönük
+    o.etiket.position.y = dy + Math.max(1.6, v.etiketY) + 0.9;
+    if (o.tur === 'npc') { o.ok.scale.set(1, 0.45, 0.45); o.ok.position.set(v.secimYaricapi + 0.6, dy + 0.2, 0); } // ince ok, ayak hizasında
+  }
+  private readonly gorus = new THREE.Frustum(); private readonly kure = new THREE.Sphere(new THREE.Vector3(), 6); private readonly izdusum = new THREE.Matrix4();
+  /** Her karede: yakındaki ve görüşteki öğelerin modeli yüklenir ve çizilir, yakın olanlar canlanır; diğerlerinde ucuz işaret. */
+  kare(dt: number, kamera: THREE.PerspectiveCamera): void {
+    kamera.updateMatrixWorld();
+    this.gorus.setFromProjectionMatrix(this.izdusum.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
+    for (const liste of [this.npcler, this.bolgeler]) for (const o of liste) {
+      if (o.silindi) continue;
+      const uzaklik = kamera.position.distanceTo(o.isaret.position), yakin = uzaklik < MODEL_MESAFESI;
+      const en = THREE.MathUtils.clamp(uzaklik * 0.12, 2.5, 9); o.etiket.scale.set(en, en * 0.175, 1); // yakında küçülür: modeli ve sahneyi örtmesin
+      this.kure.center.copy(o.isaret.position);
+      const goster = yakin && this.gorus.intersectsSphere(this.kure);
+      if (!o.varlik) { if (goster && o.modelNo && !o.modelIstendi) void this.modelYukle(o); continue; }
+      o.varlik.grup.visible = goster; o.govde.visible = !yakin;
+      if (o.tur === 'canavar') o.varlik.grup.scale.set(1 / o.isaret.scale.x, 1, 1 / o.isaret.scale.z); // bölge boyutlandırılırken model esnemesin
+      if (goster && uzaklik < CANLANDIRMA_MESAFESI) o.varlik.model!.guncelle(dt);
+    }
+  }
+  /** Seçim çerçevesi / odaklama kutusu. Model varsa tıklama alanından (deri ağının kutusunu hesaplamak pahalı), bölgede kare çizgiyle birlikte. */
+  kutu(o: Oge, kutu: THREE.Box3): THREE.Box3 {
+    o.isaret.updateWorldMatrix(true, true);
+    if (!o.varlik) return kutu.setFromObject(o.isaret);
+    kutu.setFromObject(o.varlik.secimKutusu);
+    return o.tur === 'canavar' ? kutu.expandByObject(o.cizgi) : kutu;
   }
 
   // ---------------------------------------------------------------- canavar bölgesi
@@ -91,7 +148,8 @@ export class YerlesimKatmani {
     cizgi.frustumCulled = false;
     const etiket = etiketUret(`${ad} ×${adet}`); etiket.position.y = 3.2;
     g.add(elmas, cizgi, etiket); this.grup.add(g);
-    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, x, z, alan, adet, dogus, silindi, isaret: g, cizgi, etiket };
+    const tur = this.canavarTuru(sid);
+    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, x, z, alan, adet, dogus, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100 };
     g.userData.oge = o; this.bolgeler.push(o); this.bolgeCiz(o);
     return o;
   }
@@ -108,6 +166,7 @@ export class YerlesimKatmani {
     for (let i = 0; i < n; i++) ekle(-a, a - (2 * a * i) / n);
     ekle(-a, -a);
     o.cizgi.geometry.dispose(); o.cizgi.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(nok, 3));
+    this.modelYerlestir(o);
   }
   private etiketiYenile(o: BolgeOgesi): void {
     const eski = o.etiket; const y = eski.position.y;
@@ -127,7 +186,7 @@ export class YerlesimKatmani {
   gruptan(o: Oge, tamsayi: boolean): NpcDurumu | BolgeDurumu {
     const g = o.isaret, r = tamsayi ? yuvarla : (v: number) => v;
     const x = tamsayi ? this.haritaIci(r(g.position.x)) : g.position.x, z = tamsayi ? this.haritaIci(r(-g.position.z)) : -g.position.z; // kalıcı durumda harita kenarına kenetlenir
-    if (o.tur === 'npc') { const yon = (((g.rotation.y / RAD) % 360) + 360) % 360; return { x, z, yon: tamsayi ? yuvarla(yon) % 360 : yon, silindi: o.silindi }; }
+    if (o.tur === 'npc') { const yon = (((-g.rotation.y / RAD) % 360) + 360) % 360; return { x, z, yon: tamsayi ? yuvarla(yon) % 360 : yon, silindi: o.silindi }; }
     const olcek = Math.max(Math.abs(g.scale.x), Math.abs(g.scale.z)), alan = Math.min(SINIR.alan[1], olcek === 1 ? o.alan : Math.max(1, r(o.alan * olcek))); // ölçek yalnız boyut sürüklenirse uygulanır (alan 0 bölge büyütülürse en az 1)
     return { x, z, alan, adet: o.adet, dogus: o.dogus, silindi: o.silindi };
   }

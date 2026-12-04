@@ -43,6 +43,9 @@ export interface DuzenleyiciCekirdegi {
   readonly sahipsizAcik?: boolean;
   readonly sahipsizYuz?: { s: number; o: number };
   sahipsizGoster?(acik: boolean): void;
+  /** Uçan kameranın hızı (m/sn); ikisi de yoksa arayüz "Kamera hızı" kaydırıcısını göstermez. */
+  readonly kameraHizi?: number;
+  kameraHiziAyarla?(hiz: number): void;
   sec(tur: OgeTuru, id: string): void;
   aracSec(arac: Arac): void;
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;

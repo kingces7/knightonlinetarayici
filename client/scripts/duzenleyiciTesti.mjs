@@ -254,6 +254,52 @@ try {
   const [onizleme] = ek.kafesler, fark = Math.max(...onizleme.map((v, i) => Math.abs(v - bin[bin.length - onizleme.length + i])));
   kontrol('Eklenen nesne (döndürülmüş + ölçekli): önizleme = carpismaUret\'in carpisma.bin\'e ekleyeceği yüzler (< 1 cm)', ek.kafesler.length === 1 && fark < 0.01, JSON.stringify(fark));
 
+  // ---- Gezinme: W/A/S/D sağ tuşsuz; yazı kutusunda değil; sahneye tıklayınca odak kutudan kalkar; tekerlek imlecin yönüne yaklaştırır (hızı değiştirmez)
+  const konum = () => s.evaluate(() => window.duzenleyici.kamera.position.toArray());
+  const mesafe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const basTut = async (tus) => { await s.keyboard.down(tus); await s.waitForTimeout(250); await s.keyboard.up(tus); await s.waitForTimeout(100); };
+  await s.evaluate(() => document.activeElement?.blur());
+  const p0 = await konum(); await basTut('KeyW'); const p1 = await konum();
+  const arama = s.locator('.dz-arama'); await arama.focus(); await basTut('KeyW'); const p2 = await konum(), yazilan = await arama.inputValue(); await arama.fill(''); await arama.focus();
+  await s.mouse.click(600, 400); const odak = await s.evaluate(() => document.activeElement?.tagName); await basTut('KeyD'); const p3 = await konum();
+  kontrol('W/D sağ tuş olmadan kamerayı yürütür; arama kutusuna yazarken yürütmez; sahneye tıklayınca odak kutudan kalkar', mesafe(p0, p1) > 1 && mesafe(p1, p2) < 1e-6 && yazilan === 'w' && odak !== 'INPUT' && mesafe(p2, p3) > 1, JSON.stringify({ w: mesafe(p0, p1), yazi: mesafe(p1, p2), yazilan, odak, d: mesafe(p2, p3) }));
+  await s.mouse.move(750, 550); await s.waitForTimeout(200);
+  const teker0 = await s.evaluate(() => { const d = window.duzenleyici, c = d.cizici.domElement.getBoundingClientRect(); d.isinlayici.setFromCamera({ x: ((750 - c.left) / c.width) * 2 - 1, y: -((550 - c.top) / c.height) * 2 + 1 }, d.kamera); return { yon: d.isinlayici.ray.direction.toArray(), konum: d.kamera.position.toArray(), hiz: d.kameraHizi }; });
+  await s.mouse.wheel(0, -100); await s.waitForTimeout(300); const iceri = await konum();
+  await s.mouse.wheel(0, 100); await s.waitForTimeout(300); const disari = await konum();
+  const gidis = iceri.map((v, i) => v - teker0.konum[i]), boy = Math.hypot(...gidis), hizalama = gidis.reduce((t, v, i) => t + v * teker0.yon[i], 0) / (boy || 1);
+  const hizlar = await s.evaluate(() => { const d = window.duzenleyici, ilk = d.kameraHizi; d.kameraHiziAyarla(1000); const a = d.kameraHizi; d.kameraHiziAyarla(1); const b = d.kameraHizi; d.kameraHiziAyarla(ilk); return [ilk, a, b]; });
+  kontrol('Tekerlek: imlecin gösterdiği yöne yaklaşır, geri çevirince uzaklaşır, hız değişmez; kameraHiziAyarla 5-200', boy > 0.5 && hizalama > 0.999 && mesafe(disari, teker0.konum) < boy && hizlar[0] === teker0.hiz && hizlar[1] === 200 && hizlar[2] === 5, JSON.stringify({ boy, hizalama, geri: mesafe(disari, teker0.konum), hizlar }));
+
+  // ---- Oyunun kendi modelleri: yükleme, yön (oyundaki Npc kuralı), araçla döndürme, tıklama, uzakta ve modelsiz türde işaret
+  const modeller = await s.evaluate(async () => {
+    const d = window.duzenleyici, y = d.yerlesim, V = d.kamera.position.constructor;
+    const bak = (o, yukari, geri) => { const h = d.arazi.yukseklikAl(o.x, o.z); d.ucan.bak(new V(o.x, h + yukari, -o.z + geri), new V(o.x, h + 1, -o.z)); };
+    const bekle = async (kosul) => { for (let i = 0; i < 80 && !kosul(); i++) await new Promise((c) => setTimeout(c, 100)); await new Promise((c) => setTimeout(c, 200)); };
+    const yon = (n) => { const on = new V(0, 0, -1).applyQuaternion(n.varlik.grup.getWorldQuaternion(d.kamera.quaternion.clone())), ok = n.ok.getWorldPosition(new V()).sub(n.isaret.getWorldPosition(new V())).setY(0).normalize(), r = (n.yon * Math.PI) / 180; return Math.max(Math.hypot(on.x - Math.cos(r), on.z - Math.sin(r)), Math.hypot(ok.x - Math.cos(r), ok.z - Math.sin(r))); };
+    const orta = () => { const c = d.cizici.domElement.getBoundingClientRect(); return d.tikBul(c.left + c.width / 2, c.top + c.height / 2); };
+    d.secimiKaldir();
+    const n = y.npcler[0]; bak(n, 3, 6); await bekle(() => n.varlik);
+    const npc = { yuklendi: !!n.varlik, isaret: n.govde.visible, yonFarki: n.varlik ? yon(n) : 9, tik: orta() };
+    d.aracSec('dondur'); d.sec('npc', n.id); const eskiYon = n.yon;
+    d.tc.dispatchEvent({ type: 'mouseDown' }); n.isaret.quaternion.setFromAxisAngle(new V(0, 1, 0), (-120 * Math.PI) / 180); d.tc.dispatchEvent({ type: 'objectChange' }); d.tc.dispatchEvent({ type: 'mouseUp' });
+    const dondu = { yon: n.yon, panel: d.secili.donus[1], fark: yon(n), kutuBoy: d.kutu.box.max.y - d.kutu.box.min.y }; d.geriAl(); d.aracSec('tasi'); dondu.geri = n.yon === eskiYon;
+    d.secimiKaldir();
+    const b = y.bolgeler.find((x) => !x.silindi && x.modelNo && x.kayit !== undefined); bak(b, 6, 9); await bekle(() => b.varlik);
+    const bolge = { yuklendi: !!b.varlik, cizgi: b.cizgi.visible, isaret: b.govde.visible, tik: orta(), id: b.id };
+    bak(n, 200, 200); await new Promise((c) => setTimeout(c, 300));
+    const uzak = { model: n.varlik.grup.visible, isaret: n.govde.visible };
+    const m = y.bolgeler.find((x) => !x.silindi && !x.varlik && !x.modelIstendi && Math.hypot(x.x - b.x, x.z - b.z) > 40); const eskiNo = m.modelNo; m.modelNo = 999999; bak(m, 6, 9); await bekle(() => false);
+    const modelsiz = { varlik: !!m.varlik, isaret: m.govde.visible, istendi: m.modelIstendi }; m.modelNo = eskiNo;
+    d.sec('npc', 'n0');
+    return { npc, dondu, bolge, uzak, modelsiz };
+  });
+  kontrol('NPC oyun modeliyle: yüz ve ok oyundaki yöne bakar, işaret gizli, tıklama NPC\'yi seçer', modeller.npc.yuklendi && !modeller.npc.isaret && modeller.npc.yonFarki < 0.01 && modeller.npc.tik?.tur === 'npc', JSON.stringify(modeller.npc));
+  kontrol('NPC araçla döndürülünce (90° üstü) yön doğru okunur, model birlikte döner, seçim kutusu model boyunda, geri alınır', modeller.dondu.yon === 120 && modeller.dondu.panel === 120 && modeller.dondu.fark < 0.01 && modeller.dondu.kutuBoy > 0.7 && modeller.dondu.kutuBoy < 14.5 && modeller.dondu.geri, JSON.stringify(modeller.dondu));
+  kontrol('Canavar bölgesi: merkezde model + kare çizgi; modele tıklama bölgeyi seçer', modeller.bolge.yuklendi && modeller.bolge.cizgi && !modeller.bolge.isaret && modeller.bolge.tik?.tur === 'canavar' && modeller.bolge.tik.id === modeller.bolge.id, JSON.stringify(modeller.bolge));
+  kontrol('Uzakta model gizlenip işaret görünür; model dosyası olmayan türde işaret kalır', !modeller.uzak.model && modeller.uzak.isaret && !modeller.modelsiz.varlik && modeller.modelsiz.isaret && modeller.modelsiz.istendi === true, JSON.stringify({ uzak: modeller.uzak, modelsiz: modeller.modelsiz }));
+  kontrol('NPC seçilir seçilmez araç çubuğunda "Sil" etkin', await s.locator('.dz-cubuk button', { hasText: /^Sil$/ }).isEnabled());
+
   // ---- İki sekme: taze sekme (uygulamaNo 1) NPC kaydetmiş, bayat sekme (No 0) yalnız nesne kaydediyor → NPC bölümü ve uygulamaNo diskte korunur
   const diskte = JSON.parse(fs.readFileSync(dosya, 'utf8'));
   fs.writeFileSync(dosya, JSON.stringify({ ...diskte, uygulamaNo: 1, npc: [{ islem: 'ekle', sid: 13001, x: 20, z: 20, yon: 0 }], npcTaban: tb.npcTaban }));
