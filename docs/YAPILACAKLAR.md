@@ -771,5 +771,5 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 ## Sıradaki liste (kullanıcı, 2026-12-05) — eldeki işlerin TAMAMI bitince başlanacak
 - [x] **Map Editor harita seçici (ross):** o anki haritanın adını gösteren düğme; tıklayınca aşağı açılan, her zaman üstte duran listede diğer haritaların adları; seçilen haritaya geçilir. Kapalı bölgeler (72, 73, 77, 108, 115) listede yok (`arayuz.ts` `KAPALI_BOLGELER`).
 - [x] **Map Editor son harita (ross):** düzenleyici her açılışta en son kalınan haritada açılır (tarayıcıda saklanır).
-- [~] **İksir bekleme süreleri ayrı (bugger):** client ayrıldı (can ve mana ayrı sayılıyor). **Kalan:** `yamalar/iksir-ayri.patch` derlenip sunucu yeniden başlatılmalı; o zamana kadar sunucu 2,4 sn içindeki öbür iksiri sessizce reddeder.
+- [x] **İksir bekleme süreleri ayrı (bugger):** can ve mana iksirleri ayrı sayılıyor (client + `yamalar/iksir-ayri.patch`); gerçek sunucuda doğrulandı (`donusturulmus/test-bugger/iksir-sunucu.mjs`).
 - [ ] **Her editörde "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange Editor; ross: Map Editor):** uygun, hep görünen bir yerde; kaydedilmemiş değişiklik varken belirgin, yokken pasif.

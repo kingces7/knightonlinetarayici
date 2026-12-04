@@ -413,6 +413,21 @@ Paket `u8 alt` ile başlar. **Eşya ekleme 0x68 ile değil** (sunucu `HOOKACTIVE
 - `0x69`: `1, u16 sayı, sayı × (u16 satıcı, u8 durum, u8 premium)` (bölgeye girişte); `2, u16 satıcı, …` (bir yuva tükendi). Client ikisinde de 0x31 ister.
 - Satılan eşyanın satıcıdaki yuvası `0x3D` ile "eşya 0, adet 0" olarak boşaltılır.
 
+## Eşya değişimi, "Traveller" (KnightEmpire'ın kendi paketi, 0xF1)
+
+Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo `DEGISIM_LISTESI` (`araclar/sunucu/degisim-listesi.sql`, `+reloaddrops` yeniden yükler). Kodlayıcı: `kopru/protokol/degisim.ts`.
+
+| Yön | Gövde |
+|---|---|
+| İstek: liste | `u8 1` |
+| Cevap: liste | `u8 1, u16 n, n × (u32 no, u32 istenen, u16 istenenAdet, u32 verilen, u16 verilenAdet)` |
+| İstek: değiştir | `u8 2, u16 npcKimligi, u32 no, u32 istenen, u16 istenenAdet, u32 verilen, u16 verilenAdet` |
+| Cevap: sonuç | `u8 2, u8 sonuc, u32 no` |
+
+- `sonuc`: 0 olmaz (NPC uzakta ya da yanlış, ölü, takasta, pazarda, balık/maden), 1 tamam, 2 eşya yetmiyor, 3 çantada yer ya da ağırlık yok, 4 liste değişti (yeniden istenmeli).
+- Oyuncunun gördüğü satır da gönderilir; sunucudaki farklıysa değişim yapılmaz. Tek istek = tek değişim.
+- NPC: `K_NPC` sSid 31900. Yalnız çantadaki eşya sayılır, takılı olan sayılmaz.
+
 ## Metin kodlaması (2026-12-05, ölçüldü)
 
 Paketlerdeki yazılar **Windows-1254** (`kopru/protokol/ikili.ts`): sunucunun çalıştığı Windows kod sayfası. 1252'den yalnız 8 baytta ayrılır (`Ğ İ Ş ğ ı ş`, 0x8E, 0x9E).
