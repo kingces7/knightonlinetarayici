@@ -13,10 +13,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
+import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI, USKO_DIZINI } from '../ortak/yollar.ts';
 import { gtdOku } from './arazi.ts';
 import { smdOku } from './smd.ts';
-import { SUNUCU_HARITASI, eslesmeGuvenilir, yukseklikEslesmesi, type IzgaraKaynak, type YukseklikEslesmesi } from './eslesme.ts';
+import { SUNUCU_HARITASI, USKO_HARITALARI, eslesmeGuvenilir, yukseklikEslesmesi, type IzgaraKaynak, type YukseklikEslesmesi } from './eslesme.ts';
 
 /** Elle verilmiş kararlar (algoritmanın tek başına seçemeyeceği ya da proje kararı olanlar). */
 const ELLE: Record<number, { ad: string; neden: string }> = {
@@ -36,6 +36,11 @@ const zonesDizin = path.join(OYUN_DIZINI, 'Zones');
 const gtdler = new Map<string, IzgaraKaynak & { dosya: string }>(); // küçük harf ad -> arazi
 for (const f of fs.readdirSync(zonesDizin).filter((x) => x.toLowerCase().endsWith('.gtd'))) {
   try { const a = gtdOku(fs.readFileSync(path.join(zonesDizin, f))); gtdler.set(f.slice(0, -4).toLowerCase(), { boyut: a.boyut, yukseklik: a.yukseklik, dosya: f }); } catch { /* okunamayan atlanır */ }
+}
+
+// Myko'da okunamayan haritaların USKO 1298 karşılıkları (çıktı adıyla)
+for (const [ad, kaynak] of Object.entries(USKO_HARITALARI)) {
+  try { const a = gtdOku(fs.readFileSync(path.join(USKO_DIZINI, 'Zones', `${kaynak}.gtd`))); gtdler.set(ad, { boyut: a.boyut, yukseklik: a.yukseklik, dosya: `${kaynak}.gtd` }); } catch { console.log(`uyarı: USKO ${kaynak}.gtd okunamadı (${ad} atlandı)`); }
 }
 
 // --- sunucu .smd'leri

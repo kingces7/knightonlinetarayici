@@ -3,9 +3,9 @@
 //   npm run harita -- moradon --onizleme -> ayrıca kuşbakışı önizleme resmi (donusturulmus/onizleme/)
 import fs from 'node:fs';
 import path from 'node:path';
-import { CIKTI_DIZINI, SUNUCU_HARITA_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
+import { CIKTI_DIZINI, SUNUCU_HARITA_DIZINI, USKO_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
 import { carpismaBinYaz, smdOku, type SmdKapi } from './smd.ts';
-import { CARPISMA_OPD, SUNUCU_HARITASI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
+import { CARPISMA_OPD, SUNUCU_HARITASI, USKO_HARITALARI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { hipO } from './karo-denetim.ts';
 import { KAPI_ADLARI } from '../../client/src/oyun/kapiAdlari.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
@@ -194,21 +194,24 @@ function main(argv: string[]): number {
   const harita = argv.find((x) => !x.startsWith('--'));
   if (!harita) { console.log('Kullanım: npm run harita -- <harita_adı> [--onizleme | --sadece-sunucu] [--zorla]'); return 1; }
   const zorla = argv.includes('--zorla'); // .smd ile .gtd uyuşmasa da sunucu verisini yaz
+  // Kaynak dosyaların adı ve istemcisi: Myko'da okunamayan haritalar USKO 1298 istemcisinden (eslesme.ts USKO_HARITALARI)
+  const kaynak = USKO_HARITALARI[harita.toLowerCase()] ?? harita;
+  const kaynakIstemci = () => (USKO_HARITALARI[harita.toLowerCase()] ? new OyunDosyalari(USKO_DIZINI) : new OyunDosyalari());
   if (argv.includes('--sadece-sunucu')) { // yalnızca sunucu.json + carpisma.bin yenilenir (arazi/doku yeniden üretilmez)
     const klasor = path.join(CIKTI_DIZINI, 'web', 'harita', harita.toLowerCase());
     oyunDisindaOlmali(klasor);
     if (!fs.existsSync(klasor)) { console.log(`Harita klasörü yok: ${klasor} (önce: npm run harita -- ${harita})`); return 1; }
     let arazi: Arazi | null = null;
-    try { arazi = gtdOku(new OyunDosyalari().oku(`Zones/${harita}.gtd`)); } catch (e) { console.log(`  client haritası okunamadı: ${(e as Error).message}`); }
+    try { arazi = gtdOku(kaynakIstemci().oku(`Zones/${kaynak}.gtd`)); } catch (e) { console.log(`  client haritası okunamadı: ${(e as Error).message}`); }
     sunucuVerisiniYaz(harita, klasor, arazi, zorla);
     return 0;
   }
-  const od = new OyunDosyalari();
-  if (!od.var(`Zones/${harita}.gtd`)) {
-    console.log(`Kaynak yok: Zones/${harita}.gtd client klasöründe bulunamadı, harita dönüştürülemez. (Client Zones tablosunun gösterdiği ama dosyası olmayan haritalar: npm run harita-eslesme -- --eksik)`);
+  const od = kaynakIstemci();
+  if (!od.var(`Zones/${kaynak}.gtd`)) {
+    console.log(`Kaynak yok: Zones/${kaynak}.gtd client klasöründe bulunamadı, harita dönüştürülemez. (Client Zones tablosunun gösterdiği ama dosyası olmayan haritalar: npm run harita-eslesme -- --eksik)`);
     return 1;
   }
-  const a = gtdOku(od.oku(`Zones/${harita}.gtd`));
+  const a = gtdOku(od.oku(`Zones/${kaynak}.gtd`));
   console.log(`${harita}: ${a.boyut}x${a.boyut} ızgara, ${a.karolar.length} karo dokusu`);
   const karolar = karolariYukle(od, a);
   const hedef = path.join(CIKTI_DIZINI, 'web', 'harita', harita.toLowerCase());
@@ -230,7 +233,7 @@ function main(argv: string[]): number {
   fs.writeFileSync(path.join(hedef, 'taban.bin'), tabanRenk(a, karolar));
   let renk: { dosya: string; boyut: number } | null = null;
   try {
-    const r = renkHaritasi(tctOku(od.oku(`Zones/${harita}.tct`)).map((d) => rgbayaCevir(d)));
+    const r = renkHaritasi(tctOku(od.oku(`Zones/${kaynak}.tct`)).map((d) => rgbayaCevir(d)));
     fs.writeFileSync(path.join(hedef, 'renk.bin'), r.rgba);
     renk = { dosya: 'renk.bin', boyut: r.boyut };
     console.log(`  renk haritası: ${r.boyut}×${r.boyut}`);
@@ -245,7 +248,7 @@ function main(argv: string[]): number {
   sunucuVerisiniYaz(harita, hedef, a, zorla);
   // Su (nehir, kanal, deniz): .gtd kuyruğu + dalga dokusu ve 32 kare kostik (Misc/river/caust00..31) → su.json ve su/*.png
   {
-    const gtd = od.oku(`Zones/${harita}.gtd`), arz = gtdOku(gtd);
+    const gtd = od.oku(`Zones/${kaynak}.gtd`), arz = gtdOku(gtd);
     const nehirler = nehirleriOku(gtd.subarray(arz.bitis!));
     if (nehirler.length) {
       const suKlasor = path.join(hedef, 'su'); fs.mkdirSync(suKlasor, { recursive: true });
@@ -266,10 +269,10 @@ function main(argv: string[]): number {
     }
   }
   // Oyunun kendi mini haritası: Zones/<harita>.dxt (arayüzdeki re_minimap penceresinde gösterilir)
-  const mini = od.var(`Zones/${harita}.dxt`) ? dokuPng(od, `Zones/${harita}.dxt`, 4096) : null;
+  const mini = od.var(`Zones/${kaynak}.dxt`) ? dokuPng(od, `Zones/${kaynak}.dxt`, 4096) : null;
   if (mini) { fs.writeFileSync(path.join(hedef, 'minimap.png'), mini.png); console.log('  minimap.png'); }
   if (!argv.includes('--nesnesiz')) {
-    const { glb, rapor, kareler } = nesneleriDisaAktar(od, harita);
+    const { glb, rapor, kareler } = nesneleriDisaAktar(od, kaynak);
     fs.writeFileSync(path.join(hedef, 'nesneler.glb'), glb);
     fs.rmSync(path.join(hedef, 'anim'), { recursive: true, force: true });
     if (kareler.size) fs.mkdirSync(path.join(hedef, 'anim'), { recursive: true });

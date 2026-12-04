@@ -40,3 +40,10 @@ Erişim, sunucu verisinden çıkarıldı: kapı nesneleri (K_OBJECTPOS1098 tür 
 ### 6. Diğer ajanların dikkat etmesi gereken noktalar
 - `duzenleme-uygula.ts` bugger'ın dosyası: ızgara adımına koruma eklendi.
 - Karar bekleyenler: (a) 71 için 1298 istemcisinden dönüştürme, (b) 32'ye çıkış (ör. giriş noktasına Delos'a dönen kapı = sunucu verisi) ya da Delos'taki 32 kapısını kapatmak, (c) 61/69 savaş sistemiyle birlikte.
+
+## Ek: kullanıcı kararlarından sonra (fast, 2026-12-04)
+- **32 Desperation Abyss: çıkış kapısı eklendi.** Zindanda dikili taş (49,5, 50) → Delos (478,912). `araclar/harita/abyss-cikis-kapisi.ts`, `araclar/sunucu/abyss-cikis-kapisi-2026-12-04.sql` (yedek `K_OBJECTPOS1098_YEDEK_20261204`), `client/src/oyun/kapiAdlari.ts`. GameServer yeniden başlatılmalı.
+- **71 Ronark Land: dönüştürüldü** (`ronark` haritası; arazi/doku/nesne USKO 1298 `freezone_b`, çarpışma ve kapılar `1098freezone_b.smd`). Yeniden üretim: `npm run harita -- ronark`, `npm run gokyuzu -- ronark freezone_71_hdr`, npc/canavar dışa aktarımı (bölge 71), `node harita/bolge-tara.ts`.
+  - 3212 nesne, 457 model, 10 NPC, 746 canavar; 4 canavar modeli eklendi (506, 1410, 1606, 9742). Kapılar 71 ↔ 1/2/21 tamam.
+  - Yürüme 59/60 (kalan nokta kapının kendisi, 2 m yakınına varılıyor); sunucu duvar yüzlerinin %95ünün 20 m yakınında nesne var.
+  - Sınır: düzenleyicide Ronark binalarının çarpışması uygulanamaz (Myko .opd yok). PvP bölgesi, sv 35+, NP > 0.

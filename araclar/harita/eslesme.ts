@@ -9,6 +9,7 @@
  * eşleştirilip yükseklik benzerliğiyle ölçüldü (2026-11-19).
  */
 export const SUNUCU_HARITASI: Record<string, string> = {
+  ronark: '1098freezone_b.smd', // bölge 71; USKO 1298 freezone_b ile %89,6 (aşağıdaki USKO_HARITALARI)
   karus2004: '1098karus2004.smd', // %81,9
   elmo2004: '1098elmo2004.smd', // %90,3
   moradon: '1098moradon_0826.smd', // %85,2 (x/z yer değiştirmiş)
@@ -79,3 +80,9 @@ export function eslesmeNedeni(e: YukseklikEslesmesi): string {
   if (!e.boyutAyni) return `ızgara boyu farklı (client ${e.gtdBoyut}, sunucu ${e.smdBoyut})`;
   return `yükseklik benzerliği %${(e.oran * 100).toFixed(1)} (eşik %${ESLESME_ESIGI * 100})`;
 }
+
+/**
+ * Myko istemcisinde okunamayan (.lilith) haritalar: çıktı adı → resmî USKO 1298 istemcisindeki harita adı (yollar.ts USKO_DIZINI).
+ * Arazi, doku ve nesneler oradan; çarpışma ve kapılar sunucu .smd'sinden gelir (kullanıcı kararı, 2026-12-04).
+ */
+export const USKO_HARITALARI: Record<string, string> = { ronark: 'freezone_b' };
