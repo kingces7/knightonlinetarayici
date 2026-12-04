@@ -19,6 +19,11 @@ const smd = smdVar ? new Dunya(H, 'smd') : (null as never);
 
 test('CARPISMA_OPD: eski Moradon client .opd çarpışmasını kullanır', () => { assert.ok(CARPISMA_OPD.has(H)); });
 
+test('CARPISMA_OPD: 1098 Moradon da client .opd çarpışmasını kullanır (32859 yüz)', { skip: !fs.existsSync(path.join(OYUN_DIZINI, 'Zones', 'moradon.opd')) && 'oyun dosyaları yok' }, () => {
+  assert.ok(CARPISMA_OPD.has('moradon'));
+  assert.equal(yuzleriAl('moradon', 'opd').length / 9, 32859);
+});
+
 test('özgün .opd çarpışması 10085 yüz (sunucu .smd 9421 değil)', { skip: !var_ }, () => {
   assert.equal(yuzleriAl(H, 'opd').length / 9, 10085);
 });

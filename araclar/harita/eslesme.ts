@@ -32,8 +32,9 @@ export const SUNUCU_HARITASI: Record<string, string> = {
  * Çarpışma yüzleri sunucu .smd'si yerine client'ın kendi `.opd` dosyasından yazılan haritalar. `old_moradon.smd`, client'ın görünen
  * nesnelerinden farklı (eski) bir yerleşimdir: köprüler farklı yerde/boyda (görünmez duvar), merdivenlerin ve bir binanın çarpışması yok.
  * Ayrıntı: docs/raporlar/2026-11-21-moradon-carpisma-fast.md
+ * `moradon` (1098): .smd yüzlerinin %53'ü hiçbir görünen nesneye ait değil (.opd'de %4); kullanıcı kararı 2026-12-04.
  */
-export const CARPISMA_OPD = new Set<string>(['14th_oldmoradon', 'karus2004', 'eslantzone', 'freezone_b', 'newfreezone_b', 'dungeon_a', 'freezone_a_event2012', 'warfreezone_a_event2012', 'freezone_a', 'battlezone_b', 'battlezone_d', 'battlezone_e', 'battlezone_e_fl', 'in_dungeon01', 'in_dungeon02', 'in_dungeon03', 'dungeon_b1th']);
+export const CARPISMA_OPD = new Set<string>(['14th_oldmoradon', 'moradon','karus2004', 'eslantzone', 'freezone_b', 'newfreezone_b', 'dungeon_a', 'freezone_a_event2012', 'warfreezone_a_event2012', 'freezone_a', 'battlezone_b', 'battlezone_d', 'battlezone_e', 'battlezone_e_fl', 'in_dungeon01', 'in_dungeon02', 'in_dungeon03', 'dungeon_b1th']);
 
 export interface IzgaraKaynak { boyut: number; yukseklik: Float32Array }
 
