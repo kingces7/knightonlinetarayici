@@ -27,16 +27,18 @@ export function esyaAlmaIstegi(torbaNo: number, no: number, yuva: number): Uint8
 
 export interface AlmaCevabi {
   kod: number;
-  /** Başarıda (kod 1/2/5): kutu, çantadaki yuva (0–27; altında −1), eşya, adet, toplam altın, kutudaki yuva. */
-  torbaNo?: number; cantaYuvasi?: number; no?: number; adet?: number; altin?: number; kutuYuvasi?: number;
+  /** Başarıda (kod 1/2/5): kutu, çantadaki yuva (0–27; altında −1), eşya, adet, toplam altın, kutudaki yuva. Kod 3: kutu, eşya, alanın adı, kutudaki yuva. */
+  torbaNo?: number; cantaYuvasi?: number; no?: number; adet?: number; altin?: number; kutuYuvasi?: number; alan?: string;
 }
 /**
  * Alma cevabı (sunucu → client). Kod 1 (tek) ve 5 (partiden bana): `u8 kod, u32 torba, i8 çanta yuvası, u32 eşya, u16 adet, u32 altın, u16 kutu yuvası`.
- * Kod 2 (parti altın paylaşımı): `…, u32 eşya, u32 altın, u16 yuva` (adet yok). Kod 0/6: yalnız kod.
+ * Kod 2 (parti altın paylaşımı): `…, u32 eşya, u32 altın, u16 yuva` (adet yok). Kod 3 (partide biri kutudan eşya aldı, bütün üyelere): `u32 torba, u32 eşya, metin alan, u16 yuva`.
+ * Kod 0/4/6: yalnız kod. Sunucu "kutu kalktı" paketi YOLLAMAZ: kutunun boşaldığı bu cevaplardan anlaşılır.
  */
 export function almaCevabi(govde: Uint8Array): AlmaCevabi {
   const o = new PaketOkuyucu(govde), kod = o.u8();
   if (kod === GANIMET_KODU.TEK || kod === GANIMET_KODU.PARTI_BANA) return { kod, torbaNo: o.u32(), cantaYuvasi: o.i8(), no: o.u32(), adet: o.u16(), altin: o.u32(), kutuYuvasi: o.u16() };
   if (kod === GANIMET_KODU.PARTI_ALTIN) return { kod, torbaNo: o.u32(), cantaYuvasi: o.i8(), no: o.u32(), altin: o.u32(), kutuYuvasi: o.u16() };
+  if (kod === GANIMET_KODU.PARTI_BILDIRIM) return { kod, torbaNo: o.u32(), no: o.u32(), alan: o.yazi(), kutuYuvasi: o.u16() };
   return { kod };
 }

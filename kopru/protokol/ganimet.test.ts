@@ -23,6 +23,11 @@ test('gerçek sunucu: altın ve eşya alma cevabı (0x26)', () => {
   assert.deepEqual(almaCevabi(bayt('06')), { kod: 6 });
 });
 
+test('parti bildirimi (kod 3, BundleSystem.cpp ItemGet): kutu, eşya, alan, kutu yuvası', () => {
+  assert.deepEqual(almaCevabi(bayt('0310000000c99e8e0f0300416c690100')), { kod: 3, torbaNo: 16, no: 261005001, alan: 'Ali', kutuYuvasi: 1 });
+  assert.deepEqual(almaCevabi(bayt('04')), { kod: 4 });
+});
+
 test('istekler: kutu açma 4 bayt, alma 10 bayt', () => {
   assert.deepEqual([...kutuAcmaIstegi(16)], [16, 0, 0, 0]);
   assert.deepEqual([...esyaAlmaIstegi(16, ALTIN_NO, 0)], [16, 0, 0, 0, 0x00, 0xe9, 0xa4, 0x35, 0, 0]);

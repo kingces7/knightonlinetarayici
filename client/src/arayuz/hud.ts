@@ -56,6 +56,7 @@ export class Hud {
   private acikKutu: GanimetKutusu | null = null;
   /** Açık ganimet kutusu var mı? (yürümeye başlayınca ya da hedef değişince kapatılır) */
   get kutuAcik(): boolean { return this.acikKutu !== null; }
+  get acikGanimet(): GanimetKutusu | null { return this.acikKutu; }
 
   constructor() {
     this.etiketler.className = 'etiketler';

@@ -44,7 +44,7 @@ import { gorevSecimiIstegi, type GorevPaketi } from '../../kopru/protokol/gorev.
 import { diyalogVerisi, uygunGorevler } from './oyun/diyalogVeri';
 import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/protokol/diyalog.ts';
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
-import { ALTIN_NO, GANIMET_HATALARI, esyaAlmaIstegi, kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
+import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
 import { BECERI_HATALARI, BECERI_KOMUTU, beceriIstegi, type BeceriPaketi } from '../../kopru/protokol/beceri.ts';
 import { beceriAnimFazi, beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
 import { hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
@@ -883,18 +883,24 @@ async function basla(): Promise<void> {
     if (!ic.dolu || k.bos) k.omur = 0;
   };
   const almaCevabiSunucudan = (a: AlmaCevabi) => {
-    if (a.torbaNo === undefined) { const m = GANIMET_HATALARI[a.kod]; if (m) hud.mesaj(m, 'sistem'); return; } // 3/4: parti bildirimleri (parti sonraki adım)
+    if (a.torbaNo === undefined) { const m = GANIMET_HATALARI[a.kod]; if (m) hud.mesaj(m, 'sistem'); return; } // 4: eşya partide başkasına gitti (kutudan 3 ile düşülür)
     const k = kutuBul(a.torbaNo);
+    const bana = a.kod !== GANIMET_KODU.PARTI_BILDIRIM; // 3: partide biri kutudan eşya aldı; bize bir şey gelmez, yalnız kutudan düşülür
     if (a.altin !== undefined) oyuncu.altin = a.altin;
     if (a.no === ALTIN_NO) { hud.mesaj(`You obtained ${a.adet ?? ''} Coin.`.replace('  ', ' '), 'odul'); if (k) k.altin = 0; }
     else if (a.no !== undefined) {
-      const t = esyaBulSunucu(a.no);
-      if (a.cantaYuvasi !== undefined && a.cantaYuvasi >= 0) oyuncu.envanter[a.cantaYuvasi] = t.sayilabilir ? { ...t, adet: a.adet } : { ...t }; // sunucunun yuvası ve (yığınlıysa) toplam adedi
-      hud.mesaj(`You obtained ${t.ad}.`, 'odul');
+      if (bana) {
+        const t = esyaBulSunucu(a.no);
+        if (a.cantaYuvasi !== undefined && a.cantaYuvasi >= 0) oyuncu.envanter[a.cantaYuvasi] = t.sayilabilir ? { ...t, adet: a.adet } : { ...t }; // sunucunun yuvası ve (yığınlıysa) toplam adedi
+        hud.mesaj(`You obtained ${t.ad}.`, 'odul');
+      }
       if (k) { const i = k.agYuvalar.findIndex((y) => y.yuva === a.kutuYuvasi); if (i >= 0) { k.esyalar.splice(i, 1); k.agYuvalar.splice(i, 1); k.yerler.splice(i, 1); } }
     }
     envanterYenile();
-    if (k) { if (k.bos) { k.omur = 0; hud.ganimetAc(null); } else hud.ganimetAc(k); }
+    if (!k) return;
+    if (!k.icerikGeldi) { sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(k.agTorba)); return; } // içeriği henüz bilinmeyen kutu boş sanılıp silinmesin
+    const acik = hud.acikGanimet === k; // partide başkasının alması kapalı pencereyi açmasın, başka kutunun penceresini kapatmasın
+    if (k.bos) { k.omur = 0; if (acik) hud.ganimetAc(null); } else if (acik) hud.ganimetAc(k); // omur 0: model bir sonraki karede sahneden kalkar
   };
   hud.ganimetAl = (k, secim) => {
     if (k.agTorba) { sunucuGanimetAl(k, secim); return; } // sunucu modu: alma sunucuda yapılır, sonuç 0x26 ile gelir
