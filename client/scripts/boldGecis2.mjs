@@ -16,7 +16,7 @@ let gezinme = 0; s.on('framenavigated', (f) => { if (f === s.mainFrame()) gezinm
 await s.goto('http://localhost:5173/?unut=1&giris=1'); await s.evaluate(() => { try { sessionStorage.clear(); localStorage.clear(); } catch { /* yok */ } });
 await s.goto('http://localhost:5173/?giris=1&sessiz&harita=14th_oldmoradon');
 await s.waitForSelector('input[type=password]', { timeout: 120000 });
-await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await bekle(1500); await s.keyboard.press('Enter');
+await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await bekle(1500); await s.dblclick('[data-sunucu]');
 await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 90000 }); await bekle(2500);
 if (!(await tahttaSec(s, /KoBoldA/))) throw new Error('KoBoldA tahtta bulunamadı');
 const hazir = (ad) => s.evaluate((ad) => !document.body.dataset.girisAcik && window.ke?.oyuncu?.ad === ad && !!window.ke?.benimBilgi && !document.getElementById('yukleniyor'), ad).catch(() => false);

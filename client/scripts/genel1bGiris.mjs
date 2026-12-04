@@ -3,7 +3,7 @@ import { sonuc, hesap, tarayici, sayfa, baglan, sohbet, temizle, sql, bekle } fr
 const [b, ctx] = await tarayici();
 const durumMetni = (s) => s.evaluate(() => [...document.querySelectorAll('div')].filter((d) => d.children.length === 0 && getComputedStyle(d).color === 'rgb(255, 228, 107)').map((d) => d.textContent.trim()).join(' | '));
 const girisSayfasi = async (ad) => { const s = await sayfa(ctx, ad); await s.goto('http://localhost:5173/?unut=1&giris=1'); await s.evaluate(() => { try { sessionStorage.clear(); localStorage.clear(); } catch {} }); await s.goto('http://localhost:5173/?giris=1&sessiz&harita=14th_oldmoradon'); await s.waitForSelector('input[type=password]', { timeout: 120000 }); await s.waitForTimeout(800); return s; };
-const uiGiris = async (s, h, p) => { await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.keyboard.press('Enter');
+const uiGiris = async (s, h, p) => { await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.dblclick('[data-sunucu]');
   await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 60000 }); await s.waitForTimeout(1500); await s.keyboard.press('Enter'); await s.waitForFunction(() => /^KoGen/.test(window.ke?.oyuncu?.ad ?? '') && !document.querySelector('input[type=password]'), null, { timeout: 180000 }); return s.evaluate(() => window.ke.oyuncu.ad); };
 // 1e /swap
 { const [h, p] = hesap('kotestg1'); const s = await girisSayfasi('swap'); const a0 = await uiGiris(s, h, p); await s.waitForTimeout(3000);

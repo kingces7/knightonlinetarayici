@@ -8,7 +8,7 @@ s.on('response', (r) => { if (r.status() >= 400) kayit.push(`HTTP ${r.status()}:
 s.on('requestfailed', (r) => kayit.push(`istek başarısız: ${r.url().replace('http://localhost:5173', '')} (${r.failure()?.errorText})`));
 await s.goto('http://localhost:5173/?unut=1&giris=1'); await s.evaluate(() => { try { sessionStorage.clear(); localStorage.clear(); } catch { /* yok */ } });
 await s.goto('http://localhost:5173/?giris=1&sessiz&harita=14th_oldmoradon'); await s.waitForSelector('input[type=password]'); await s.waitForTimeout(1500);
-await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.keyboard.press('Enter');
+await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.dblclick('[data-sunucu]');
 await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 60000 }); await s.waitForTimeout(3000); await s.keyboard.press('Enter');
 await s.waitForFunction(() => /^KoGen/.test(window.ke?.oyuncu?.ad ?? '') && !document.querySelector('input[type=password]'), null, { timeout: 180000 }); await s.waitForTimeout(3000);
 for (const t of ['KeyI', 'KeyK', 'KeyC', 'KeyM', 'Escape', 'Escape', 'Escape', 'Escape']) { await s.keyboard.press(t); await s.waitForTimeout(700); }

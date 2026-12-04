@@ -6,7 +6,7 @@ const log = []; s.on('pageerror', (e) => log.push('HATA ' + e.message)); s.on('c
 await s.goto('http://localhost:5173/?unut=1&giris=1'); await s.evaluate(() => { try { sessionStorage.clear(); localStorage.removeItem('ke_giris_sifre'); } catch {} });
 await s.goto('http://localhost:5173/?giris=1&harita=14th_oldmoradon&sessiz');
 await s.waitForSelector('input[type=password]', { timeout: 120000 }); await s.waitForTimeout(800);
-await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1200); await s.keyboard.press('Enter');
+await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1200); await s.dblclick('[data-sunucu]');
 await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 40000 });
 await s.waitForFunction(() => globalThis.keSahne && globalThis.keSahne.durum().klipler.some((k) => k), null, { timeout: 40000 }).catch(() => log.push('model yüklenmedi'));
 await s.waitForTimeout(2500);

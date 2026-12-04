@@ -9,7 +9,7 @@ await s.goto('http://localhost:5173/?unut=1&giris=1'); await s.evaluate(() => { 
 await s.goto('http://localhost:5173/?giris=1&harita=14th_oldmoradon');
 await s.waitForSelector('input[type=password]', { timeout: 120000 }); await s.waitForTimeout(800);
 await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1200);
-await s.keyboard.press('Enter'); await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 40000 }); await s.waitForTimeout(3000); // sunucu seçimi → karakter seçimi
+await s.dblclick('[data-sunucu]'); await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 40000 }); await s.waitForTimeout(3000); // sunucu seçimi → karakter seçimi
 await s.screenshot({ path: `${klasor}/taht_1.png` });
 const bilgi = () => s.evaluate(() => [...document.querySelectorAll('.ui-yazi')].map((e) => e.textContent.trim()).filter((x) => /^Ko/.test(x)).join(','));
 console.log('ilk bilgi:', await bilgi());

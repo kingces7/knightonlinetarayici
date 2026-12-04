@@ -10,7 +10,7 @@ const gorunur = (metin) => s.evaluate((m) => { const e = [...document.querySelec
 const tikla = async (metin) => { const k = await gorunur(metin); if (k) await s.mouse.click(k.x, k.y); return !!k; };
 const yaz = () => s.evaluate(() => [...document.querySelectorAll('.ui-yazi')].map((e) => e.textContent.trim()).filter(Boolean).join('|'));
 const durum = () => s.evaluate(() => globalThis.keSahne?.durum());
-const girisYap = async () => { await s.waitForSelector('input[type=password]', { timeout: 60000 }); await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.keyboard.press('Enter'); await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 60000 }); await s.waitForFunction(() => globalThis.keSahne?.durum().klipler.slice(0, 2).every((k) => k), null, { timeout: 60000 }); await s.waitForTimeout(2500); };
+const girisYap = async () => { await s.waitForSelector('input[type=password]', { timeout: 60000 }); await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.dblclick('[data-sunucu]'); await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 60000 }); await s.waitForFunction(() => globalThis.keSahne?.durum().klipler.slice(0, 2).every((k) => k), null, { timeout: 60000 }); await s.waitForTimeout(2500); };
 await girisYap();
 let d = await durum();
 sonuc('3a üç tahta: karakterler tahtlara dolar', d.irkler.join(',') === '12,13,0' ? 'GEÇTİ' : 'KALDI', `tahtlar [orta,sol,sağ] ırk=${d.irkler.join(',')} (beklenen 12,13,0: 2 karakter + boş tahta); klipler=${d.klipler.join(',')}`);

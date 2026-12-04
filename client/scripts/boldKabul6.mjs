@@ -12,7 +12,7 @@ const bekleHazir = async (sn = 120) => { for (let i = 0; i < sn * 10; i++) { if 
 await s.goto('http://localhost:5173/?unut=1&giris=1&sessiz'); await s.evaluate(() => { try { sessionStorage.clear(); localStorage.clear(); } catch { /* yok */ } });
 await s.goto('http://localhost:5173/?giris=1&sessiz');
 await s.waitForSelector('input[type=password]', { timeout: 120000 });
-await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await bekle(1500); await s.keyboard.press('Enter');
+await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await bekle(1500); await s.dblclick('[data-sunucu]');
 await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 90000 }); await bekle(2500);
 if (!(await tahttaSec(s, new RegExp(karakter)))) throw new Error('karakter yok');
 await s.keyboard.press('Enter'); console.log('giriş', await bekleHazir());

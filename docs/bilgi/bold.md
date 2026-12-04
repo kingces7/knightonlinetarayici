@@ -92,7 +92,7 @@ Kırılan bir şey yok. Düzeltme gerektiren tek kalem sahibine: git güvenli kl
 - Edge: `msedge.exe --headless=new --remote-debugging-port=0 --use-angle=d3d11 --mute-audio` (her açılışta boş port; süreç nasıl biterse Edge kapanır, zorla öldürme hariç), **GPU açık** (`--disable-gpu` WebGL'i ~10 FPS yapar). Ortak yardımcı `client/scripts/_bold.mjs` (`edgeAc`, `haritaAc`, `sunucuyaBaglan`, `tahttaSec`); Vite HMR'yi kapatır.
 - Headless ekran tavanı ~240 FPS: mutlak FPS "tavana yakın" okunur; **önce/sonra oranı** ve "kare başı CPU ms" (CDP `TaskDuration`) raporla. Yeni Edge'in ilk sekmesi bazen arka planda kısılır (1 FPS'lik tek tur): `--tekrar 3`, anormal turu at.
 - Sık araçlar: `boldFps.mjs <yerel|sunucu> <harita> [--ab] [--profil] [--tekrar 3]`, `boldSizinti.mjs 240` (GPU sızıntı; net artış ~0 olmalı), `boldGorunurlukTesti.mjs`, `boldYukleme.mjs`, `boldKabul*.mjs` (22 kabul betiği), `araclar/performans/{kopru-gecikme,paket-kapsami,botlar-perf,botlar-telemetri}.ts`.
-- Adres bayrakları: `?giris=0` (giriş ekranı yok, `ke.sunucuyaBaglan(hesap, şifre)`), `?giris=1`, `?harita=<ad>`, `?sessiz`, `?cevrimdisi=1`. `window.ke` = sahne, kamera, `cizici` (`info`: çizim/üçgen/doku), oyuncu, canavarlar, npcler…
+- Adres bayrakları: `?giris=0` (giriş ekranı yok, `ke.sunucuyaBaglan(hesap, şifre)`), `?giris=1` (sunucu listesi: `[data-sunucu]` çift tık ya da tık + Enter), `?harita=<ad>`, `?sessiz`. `window.ke` = sahne, kamera, `cizici` (`info`: çizim/üçgen/doku), oyuncu, canavarlar, npcler…
 
 ### 4.3 Tuzaklar
 - **Yeni hesap:** `TB_USER` yetmez, `CHECK_ACCOUNT` satırı da gerekir ("Account not found"); bkz. `araclar/performans/hesap-check-account-ekle.sql`.

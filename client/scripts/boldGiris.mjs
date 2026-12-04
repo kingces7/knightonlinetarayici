@@ -21,7 +21,7 @@ const olc = (sure) => s.evaluate(async (sure) => {
   return { fps: +(1000 * n / top).toFixed(1), p99: +kk[Math.floor(n * 0.99)].toFixed(1), enUzun: +kk[n - 1].toFixed(1), gizliOyunCizimi: oyunCizim, girisSahnesi: sInfo ? { cagri: sInfo.render.calls, ucgen: sInfo.render.triangles, doku: sInfo.memory.textures } : null, oyunSahnesi: oyunInfo ? { cagri: oyunInfo.render.calls, ucgen: oyunInfo.render.triangles } : null };
 }, sure);
 yaz('giris_ekrani_8sn', await olc(8));
-await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); t0 = Date.now(); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.keyboard.press('Enter');
+await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); t0 = Date.now(); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.dblclick('[data-sunucu]');
 await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 90000 });
 await s.waitForFunction(() => globalThis.keSahne?.durum().klipler.slice(0, 2).every((k) => k) || globalThis.keSahne?.durum().irkler.some((r) => r), null, { timeout: 90000 }).catch(() => {});
 yaz('taht_salonu_acilis_sn', +((Date.now() - t0) / 1000).toFixed(2)); await bekle(2500);
