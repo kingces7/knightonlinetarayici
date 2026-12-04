@@ -183,7 +183,8 @@ test('veritabanı: fiyat değiştir, yedekle, geri al; bozuk geçmiş değeri SQ
     }
     geriAl(r2.kayit!.no); geriAl(r.kayit!.no);
     assert.equal(oku(), eski);
-    assert.equal(gecmisOzet()[0].tur, 'fiyat');
+    const ilk = gecmisOzet()[0];
+    assert.equal('tur' in ilk && ilk.tur, 'fiyat');
   } finally {
     sqlSorgu(`UPDATE ITEM SET BuyPrice = ${eski} WHERE Num = ${no}`);
     if (!yedekVardi) sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL DELETE FROM ITEM_EDITOR_YEDEK WHERE Num = ${no}`);
