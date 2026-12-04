@@ -26,6 +26,7 @@ import { IsinlanmaPenceresi, type KapiSatiri } from './isinlanmaPenceresi';
 /** Hazır metinli NPC seçeneği (sunucu Lua betiği olmayan NPC'ler). `pasif` seçenek gri görünür ve tıklanmaz. */
 export interface DuzSecenek { yazi: string; sec: () => void; pasif?: boolean }
 import { diyalogVerisi } from '../oyun/diyalogVeri';
+import { PartiPanosu, type PanoIstekleri, type PanoListesi } from './partiPanosu';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
@@ -82,6 +83,8 @@ export interface ArayuzBaglami {
   emote: (animNo: number) => void;
   /** Seçili oyuncuya parti daveti gönder (görev çubuğundaki Party düğmesi). */
   partiDavet: (ad?: string) => void;
+  /** "Seeking party" panosu istekleri (WIZ_PARTY_BBS); verilmezse menü "henüz hazır değil" der. */
+  partiPanosu?: PanoIstekleri;
   /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
   dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
@@ -414,6 +417,7 @@ export class OyunArayuzu {
     if (kod === 'Escape' && this.tamirModu) { this.tamirModuDegistir(false); this.ac('envanter', false); return true; } // tamir modundan çık: imleç normale döner
     if (kod === 'Escape' && this.isinlanma?.acik) { this.isinlanma.kapat(); return true; }
     if (kod === 'Escape' && this.diyalog?.acik) { this.diyalog.kapat(); return true; }
+    if (kod === 'Escape' && this.pano?.acik) { this.pano.esc(); return true; }
     if (kod === 'Escape' && this.genel.enUsttekiniKapat()) return true;
     if (kod === 'Escape' && this.acik.size) {
       const son = [...this.acik].sort((a, c) => Number(this.pencereler[a].el.style.zIndex) - Number(this.pencereler[c].el.style.zIndex)).pop()!;
@@ -862,6 +866,22 @@ export class OyunArayuzu {
     p.el.style.height = `${uyeler.length ? 68 + 44 * (uyeler.length - 1) : 25}px`; p.el.style.width = menu ? '257px' : '157px';
   }
 
+  // ---------------------------------------------------------------- "Seeking party" panosu (partiPanosu.ts)
+  private pano: PartiPanosu | null = null; private panoYukleme: Promise<PartiPanosu> | null = null;
+  private panoKur(): Promise<PartiPanosu> {
+    return (this.panoYukleme ??= PartiPanosu.olustur({
+      istek: this.b.partiPanosu!, benimAd: () => this.b.oyuncu.ad,
+      lider: () => { const pt = this.b.parti?.(); return !!pt && pt.uyeler.length >= 2 && pt.uyeler[0]?.id === pt.benimId; },
+      sinifAdi, ozelYaz: (ad) => this.sohbetKomutu(`/${ad} `), davet: (ad) => this.b.partiDavet(ad), olcek: () => arayuzOlcegi(), yok: () => this.yok(),
+    }, this.b.kok).then((p) => (this.pano = p)));
+  }
+  private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
+  /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */
+  partiPanosuGoster(liste: PanoListesi): void {
+    if (!this.b.partiPanosu) return;
+    void this.panoKur().then((p) => { if (!p.acik) p.goster(); p.veri(liste); });
+  }
+
   // ---------------------------------------------------------------- görev sayfası (re_el_page_quest)
   private gorevSayfa = 0; private gorevSecili = -1;
   private static readonly GOREV_SATIRI = 15;
@@ -931,6 +951,7 @@ export class OyunArayuzu {
     if (this.magazaYeni?.acik) this.magazaYeni.kapat();
     if (this.diyalog?.acik) this.diyalog.kapat();
     this.isinlanma?.kapat();
+    if (this.pano?.acik) this.pano.kapat();
     this.genel.hepsiniKapat();
   }
   npcPencereleriniKapat(): void {
@@ -1611,7 +1632,7 @@ export class OyunArayuzu {
     if (ust === 'Party') return [
       ['Party', () => b.partiDavet()],
       ['Quit party', () => { const pt = b.parti?.(); if (!pt || pt.uyeler.length < 2) { b.mesaj('Bir partide değilsin.'); return; } b.partiAyril?.(pt.benimId); }],
-      ['Seeking party', () => this.yok()], // içeriği ces ile konuşulacak (YAPILACAKLAR)
+      ['Seeking party', () => void this.panoAc()],
       ['Block party', () => { this.partiEngelli = true; b.mesaj('Has blocked party requests.'); }],
       ['Allow party', () => { this.partiEngelli = false; b.mesaj('Allow all Party Requests.'); }],
     ];
