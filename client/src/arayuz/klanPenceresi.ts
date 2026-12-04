@@ -96,7 +96,7 @@ export class KlanPenceresi {
   }
 
   /** "Ban" düğmesi ve Command > Clan > "Ban from clan": listede seçili üye atılır (yalnız lider). */
-  at(): void { this.uyeIslemi((i, ad) => this.b.onayla(`${ad} klandan atılsın mı?`, () => i.at(ad))); }
+  at(): void { this.uyeIslemi((i, ad) => this.b.onayla(`Do you want to ban ${ad} from clan?`, () => i.at(ad))); }
 
   private uyeIslemi(is: (i: KlanIstekleri, ad: string) => void): void {
     const i = this.b.istek();
@@ -131,7 +131,7 @@ export class KlanPenceresi {
     p.tikla.set('btn_clan_admit', () => this.davet());
     p.tikla.set('btn_clan_remove', () => this.at());
     p.tikla.set('btn_clan_appoint', () => this.uyeIslemi((i, ad) => this.b.onayla(`${ad} yardımcı lider yapılsın mı?`, () => i.yardimci(ad))));
-    p.tikla.set('btn_clan_transfer', () => this.uyeIslemi((i, ad) => this.b.onayla(`Liderlik ${ad} adlı üyeye devredilsin mi?`, () => i.devret(ad))));
+    p.tikla.set('btn_clan_transfer', () => this.uyeIslemi((i, ad) => this.b.onayla(`Would you like to pass leadership to ${ad}?`, () => i.devret(ad))));
     for (const id of ['btn_bank', 'btn_clan_save', 'btn_clan_ladder_point', 'btn_clan_point', 'btn_clan_union', 'btn_force']) p.tikla.set(id, () => this.b.yok());
     // dar yerler: görev sütunu 42 px, bağlı sayısı sağdaki düğmelerin altına giriyor
     for (const id of ['text_duty', 'text_current_member_count']) for (const e of p.bul(id)) Object.assign(e.style, { fontSize: '9px', letterSpacing: '-0.2px' });
@@ -181,7 +181,7 @@ export class KlanPenceresi {
       yaz('text_duty', u.gorev === KLAN_GOREVI.YARDIMCI ? 'Assist.' : u.gorev === 4 ? 'Officer' : u.gorev === 5 ? 'Trainee' : gorevAdi(u.gorev)); // sütun 42 px: kısa yazım
       yaz('text_character', u.ad);
       yaz('text_level', String(u.seviye));
-      yaz('text_last_access', u.cevrimici || u.saat < 24 ? 'Today' : `${Math.floor(u.saat / 24)} gün`);
+      yaz('text_last_access', u.cevrimici || u.saat < 24 ? 'Today' : `${Math.floor(u.saat / 24)} Day`); // Texts_us 12400 "%d Day"
       const no = sinifSimgesi(u.sinif);
       for (let n = 0; n < 10; n++) { const r = bul(`img_class_${n}`); if (r) { r.style.display = n === no ? '' : 'none'; r.style.opacity = u.cevrimici ? '' : '0.55'; } }
     }
