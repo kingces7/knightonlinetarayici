@@ -1159,9 +1159,29 @@ async function basla(): Promise<void> {
     if (!c.basarili) { hud.mesaj('The bank transaction failed.', 'sistem'); bankaBekleyen.length = 0; return; }
     uygula?.(); envanterYenile();
   };
+  /** [Captain] Kunabarl (sid 18004; kullanıcı kararı): görev vermez, yalnız orijinal Captain hizmetleri (UINPCChangeEvent): skill sıfırlama, skill açtırma (class change), stat sıfırlama. */
+  const KUNABARL_SID = 18004, TERFI_UCRETI = 3000;
+  const kunabarlMenusu = (n: Npc) => {
+    const skillAc = () => {
+      if (oyuncu.seviye < 10) { hud.mesaj('Skill açtırmak için en az 10. seviye olmalısın.', 'sistem'); return; }
+      if (oyuncu.sinif % 100 > 4) { hud.mesaj('Skill’lerin zaten açık.', 'sistem'); return; }
+      if (oyuncu.altin < TERFI_UCRETI) { hud.mesaj(`Skill açtırmak ${TERFI_UCRETI.toLocaleString('en-US')} Coin ister.`, 'sistem'); return; }
+      const id = npcSunucuKimligi(n); if (!id) return;
+      aktifDiyalog = { npc: n, lua: '' }; sunucuOturumu!.gonder(WIZ.NPC_OLAYI, npcOlayiIstegi(id)); // sunucu betiği (araclar/sunucu/lua) terfi onayını yollar
+    };
+    arayuz!.diyalogDuz(n.ad, 'Yeteneklerini yeniden düzenleyebilirim. Ne istersin?', [
+      { yazi: 'Skill puanlarımı sıfırla.', sec: () => sifirlamaPenceresi.sor(2) },
+      { yazi: 'Skill açtırmak istiyorum.', sec: skillAc },
+      { yazi: 'Stat puanlarımı sıfırla.', sec: () => sifirlamaPenceresi.sor(1) },
+      { yazi: 'Vazgeç.', sec: () => undefined }]);
+  };
   const npcEtkilesim = (n: Npc) => {
     if (takas.asama === 'acik') return; // orijinal: takas sürerken NPC penceresi açılmaz
     if (arayuz?.npcPencereAcik()) return; // açık bir NPC penceresi varken yenisi açılmaz
+    if (n.tanim.sid === KUNABARL_SID && sunucuOturumu && arayuz) {
+      if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far from the NPC.', 'sistem'); return; }
+      kunabarlMenusu(n); return;
+    }
     const sayfalar = n.tanim.satis > 0 ? magazaSayfalari(n.tanim.satis) : null;
     if (sayfalar) magazaSimgeleriniOnYukle(n.tanim.satis); // henüz inmediyse hemen (konuşma menüsü okunurken inerler)
     if (sayfalar && arayuz) { // mağazası olan her NPC (Inn Hostess hariç: o ayrı menü): önce orijinal konuşma menüsü (alışveriş / tamir / takas / ayrıl)

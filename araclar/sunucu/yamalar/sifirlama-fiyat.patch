@@ -1,0 +1,46 @@
+sifirlama-fiyat: stat/skill sifirlama penceresindeki fiyat, gercekte alinan fiyattir (CUser::getskillpointreqmoney).
+SERVER_SETTINGS.FreeSkillandStat = 1 iken 0 gelir ve client "Ucretsiz" yazar; ucret ileride yalniz bu ayarla acilir.
+Eskiden fiyat sorgusu kendi formuluyle hesapliyordu: ucretsizken de dolu fiyat, skill icin alinandan 1,5 kat yuksek.
+Uygulama (LILITH_Game-Server kokunde): patch --binary -p0 < sifirlama-fiyat.patch
+
+--- GameServer/NPCHandler.cpp.orig
++++ GameServer/NPCHandler.cpp
+@@ -261,16 +261,8 @@
+ 			}
+ 			else
+ 			{
+-				int money;
+-
+-				money = (int)pow((GetLevel() * 2.0f), 3.4f);
+-
+-				if (GetLevel() < 30)
+-					money = (int)(money * 0.4f);
+-				else if (GetLevel() >= 60)
+-					money = (int)(money * 1.5f);
+-
+-				result << uint8(CHANGE_MONEY_REQ) << money;
++				// KnightEmpire: gosterilen fiyat = alinan fiyat; SERVER_SETTINGS.FreeSkillandStat = 1 ise 0 (client "Ucretsiz" yazar)
++				result << uint8(CHANGE_MONEY_REQ) << int(getskillpointreqmoney());
+ 				Send(&result);
+ 				return;
+ 			}
+@@ -284,17 +276,8 @@
+ 			}
+ 			else
+ 			{
+-				int money;
+-
+-				money = (int)pow((GetLevel() * 2.0f), 3.4f);
+-
+-				if (GetLevel() < 30)
+-					money = (int)(money * 0.4f);
+-				else if (GetLevel() >= 60)
+-					money = (int)(money * 1.5f);
+-
+-				money = (int)(money * 1.5f);
+-				result << uint8(CHANGE_MONEY_REQ) << money;
++				// KnightEmpire: gosterilen fiyat = alinan fiyat; SERVER_SETTINGS.FreeSkillandStat = 1 ise 0 (client "Ucretsiz" yazar)
++				result << uint8(CHANGE_MONEY_REQ) << int(getskillpointreqmoney());
+ 				Send(&result);
+ 				return;
+ 			}

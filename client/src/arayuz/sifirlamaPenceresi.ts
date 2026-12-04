@@ -30,20 +30,27 @@ export class SifirlamaPenceresi {
     this.el = p.el; this.ust.appendChild(p.el);
   }
 
-  /** Seçim penceresi. */
+  /** Sunucuya fiyatı sorar; cevap gelince onay penceresi açılır. Stat sıfırlama yalnız üzerinde eşya yokken. */
+  sor(tur: SifirlamaTuru): void {
+    if (tur === 1 && this.k.giyiliVar()) { this.kapat(); this.k.mesaj('Stat sıfırlamak için üzerindeki bütün eşyaları çıkarmalısın.'); return; }
+    this.tur = tur; this.k.fiyatSor(tur);
+  }
+
+  /** Seçim penceresi (sunucu açtırır). */
   ac(): void {
     void this.goster('co_change_us', (p) => {
-      p.tikla.set('Btn_repoint0', () => { if (this.k.giyiliVar()) { this.kapat(); this.k.mesaj('Stat sıfırlamak için üzerindeki bütün eşyaları çıkarmalısın.'); return; } this.tur = 1; this.k.fiyatSor(1); });
-      p.tikla.set('Btn_repoint1', () => { this.tur = 2; this.k.fiyatSor(2); });
+      p.tikla.set('Btn_repoint0', () => this.sor(1));
+      p.tikla.set('Btn_repoint1', () => this.sor(2));
       p.tikla.set('btn_close', () => this.kapat());
     });
   }
 
-  /** Sunucunun bildirdiği fiyatla onay penceresi. */
+  /** Sunucunun bildirdiği fiyatla onay penceresi; 0 = ücretsiz (SERVER_SETTINGS.FreeSkillandStat; sunucu yaması sifirlama-fiyat.patch). */
   fiyat(coin: number): void {
     const tur = this.tur;
     void this.goster('co_change_bill_us', (p) => {
-      p.metin('string_gold', coin.toLocaleString('en-US'));
+      p.metin('string_gold', coin ? coin.toLocaleString('en-US') : 'Ücretsiz');
+      if (!coin) p.metin('String_info', 'Sıfırlama ücretsiz. Onaylıyor musun?');
       for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi span')) if (y.textContent?.trim() === 'O K') y.textContent = ''; // Myko'nun düğme resminde "Confirm" gömülü: üstüne ikinci yazı binmesin
       p.tikla.set('btn_ok', () => { this.kapat(); this.k.onayla(tur); });
       p.tikla.set('btn_cancel', () => this.kapat());

@@ -347,9 +347,9 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 
 **NPC diyalogları ve 10. seviye sonrası (2026-11-17, kullanıcı isteği)**
 - [x] **NPC diyalog sistemi (temel):** NPC'ye sağ tıkla `WIZ_NPC_EVENT 0x20` → sunucu Lua (`Quests/<sid>_*.lua`) `SelectMsg` ile `WIZ_SELECT_MSG 0x55` yollar (başlık/düğme metin numaraları + olay numaraları); düğmeye basınca olay numarası geri gider. Metinler client'ta `NpcMenu_us`/quest metin tablolarından çözülmeli. Sunucu: `oyun-dosyalari/kaynak/.../NPCHandler.cpp` (`CUser::SelectMsg`, satır 570), `lua_bindings.cpp`.
-- [~] **Grand Merchant (Kaishan, sid 18004, tür 46):** terfi çalışıyor (seviye ≥ 10, 3000 Noah, sınıf 205); kalan: ırk/millet değişimi, geri satın alma. Betik: `Quests/18004_Kaisan.lua`. Stat/skill sıfırlama penceresi ve cevapları client'ta tamam (bugger, 4 Ara).
-- [ ] **Kaishan "Redistribution" seçeneği oyunda hiç görünmüyor (karar):** `QUEST_HELPER` 4069 satırı görev 72'nin durumu 4 olmasını istiyor, ama hiçbir betik/sunucu kodu bu durumu vermiyor. Seçenek: Kaishan Lua'sında terfi sonrasına `SaveEvent(UID, 4069)` eklemek (sunucu betiği değişikliği).
-- [ ] **Sıfırlama fiyatı gösteriliyor ama alınmıyor (karar):** `FreeSkillandStat = 1`; pencere yine seviye fiyatını yazıyor (ör. 40. seviye stat 2.954.650).
+- [x] **[Captain] Kunabarl (sid 18004, eski Kaishan):** görevsiz; skill/stat sıfırlama + skill açtırma (ilk terfi, 3.000 Coin). Ad: araclar/sunucu/kunabarl.sql; betik: araclar/sunucu/lua/18004_Kaisan.lua (bugger, 4 Ara).
+- [ ] **Eski Kaishan görevleri artık sunulmuyor (karar):** 74 [Sentinel] Melverick, 76 Shaimer, 77 Clark (sv 1), 1208 Slave of Marsil (sv 4), 661 Key Locker (sv 67), 609 Crimson Wing, 610 Gargoyle (sv 69), 1388: yalnız bu NPC'deydiler; veritabanı satırları duruyor. İstenirse başka bir NPC'ye taşınır. Kaishan'ın ırk/millet değişimi ve geri satın alma hizmetleri de kalktı.
+- [x] **Sıfırlama ücreti:** şimdilik ücretsiz (kullanıcı); tek ayar SERVER_SETTINGS.FreeSkillandStat (docs/protokol.md).
 - [ ] **10. seviye üstü skill'ler:** terfi sonrası (Novice/Master) skill tabloları, iş sınıfına göre skill penceresi ve kullanım.
 - [x] Diğer Moradon NPC'leri (Priest Iris, Blacksmith Heppa, Operator Moira, Coliseum Artes, Hepa Pupil Shozin, Manager Vilbore, Peddler Hemes, Sanctuary): hepsi aynı diyalog sistemine bağlanacak. **Veriden denetlendi (fast, 2026-12-04):** hepsinin sunucu betiği var ve client bağlı; yalnız Sanctuary ile [Manager] Vilbore sunucuda sessiz. Ayrıntı: `docs/raporlar/2026-12-04-fast-npc-tiklama-denetimi.md`. Oyunda tek tek denenmedi.
 
