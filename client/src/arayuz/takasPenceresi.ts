@@ -43,7 +43,9 @@ export class TakasPenceresi {
 
   private kur(p: UiPencere): void {
     if (this.kapandi) return;
-    this.p = p; p.el.style.zIndex = '9'; p.el.dataset.takas = '1';
+    // Parti listesinin (genelPencereler SABIT_Z 7000; boş satırları da tıklamayı yutar) üstünde, mesaj kutularının (8500) altında:
+    // altta kalınca karşı oyuncunun adı yerine partinin mavi adları görünüyor, Coin düğmesine tıklanamıyordu.
+    this.p = p; p.el.style.zIndex = '7500'; p.el.dataset.takas = '1';
     p.el.querySelectorAll<HTMLElement>('.ui-yazi').forEach((y) => { if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none'; });
     // Yuva kimlikleri üç bölümde de 0'dan başlar: konumla ayrılır
     for (let i = 0; i < 28; i++) for (const el of p.bul(String(i))) {
@@ -52,7 +54,8 @@ export class TakasPenceresi {
       if (y >= 300) this.canta[i] = el; else if (x < 200) this.benimYuva[i] = el; else this.karsiYuva[i] = el;
     }
     p.tikla.set('btn_close', () => this.k.iptal());
-    p.tikla.set('btn_gold', () => this.coinSor());
+    p.tikla.set('btn_gold', () => this.coinSor()); // envanterimin Coin simgesi (orijinal)
+    p.tikla.set('btn_gold2', () => this.coinSor()); // "benim teklifim" satırındaki Coin simgesi
     p.tikla.set('btn_trade_my', () => this.onaylaBas());
     this.canta.forEach((el, i) => { el.oncontextmenu = (ev) => { ev.preventDefault(); this.k.ipucuGizle(); this.teklifEt(i); }; });
     yuvaSurukle<Yuva>(p.el, {
