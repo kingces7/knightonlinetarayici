@@ -18,12 +18,12 @@ const ILK_GRUP_Y = 177, GRUP_YUKSEKLIK = 40, ALT_YUKSEKLIK = 56;
 
 export class DiyalogPenceresi {
   private acikMi = false;
-  private konusma: Record<string, string> = {}; private dugmeYazilari: Record<string, string> = {};
+  private konusma: Record<string, string> = {}; private dugmeYazilari: Record<string, string> = {}; private rehber: Record<string, string> = {};
   get acik(): boolean { return this.acikMi; }
 
   static async olustur(k: DiyalogKancalari, ust: HTMLElement): Promise<DiyalogPenceresi> {
     const [p, tablo] = await Promise.all([UiPencere.yukle('re_Quest_Npc_Menu'), diyalogVerisi()]);
-    const d = new DiyalogPenceresi(p, k, ust); d.konusma = tablo.talk; d.dugmeYazilari = tablo.menu; return d;
+    const d = new DiyalogPenceresi(p, k, ust); d.konusma = tablo.talk; d.dugmeYazilari = tablo.menu; d.rehber = tablo.rehber; return d;
   }
 
   private constructor(private p: UiPencere, private k: DiyalogKancalari, ust: HTMLElement) {
@@ -51,6 +51,8 @@ export class DiyalogPenceresi {
   /** Konuşma numarasının (Quest_Talk) ve düğme numarasının (Quest_Menu, yoksa Quest_Talk) metni. */
   konusmaMetni(no: number): string { return this.metin(no, this.konusma); }
   dugmeMetni(no: number): string { return this.metin(no, this.dugmeYazilari) || this.metin(no, this.konusma); }
+  /** NPC'nin görev listesindeki düğme: numara Quest_Guide numarasıdır, görevin adı yazılır. */
+  gorevAdi(rehberNo: number): string { return this.metin(rehberNo, this.rehber) || '...'; }
 
   /** Menüyü gösterir (varsa önceki menü değişir). `dugmeler`: Quest_Menu metin numaraları (−1 = boş). */
   goster(npcAdi: string, konusmaNo: number, dugmeler: number[]): void {

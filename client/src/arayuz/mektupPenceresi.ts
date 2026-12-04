@@ -74,6 +74,7 @@ export class MektupPenceresi {
   esyaSonucu(sonuc: number): void {
     if (sonuc !== 1) { this.b.mesaj(sonuc === -5 ? "Couldn't receive the item because of exceeded weight. " : "Couldn't receive the item. "); return; }
     if (this.okunan) { this.okunan.m.esya = null; this.okumaCiz(); this.ciz(); }
+    this.b.istek()?.liste(false); // eki alınan mektup "New letter"dan hemen düşsün (zarf simgesi de)
   }
   silindi(nolar: number[] | null): void {
     if (!nolar) { this.b.mesaj('Mektup silinemedi.'); return; }

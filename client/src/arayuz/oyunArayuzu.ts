@@ -142,7 +142,7 @@ export const BECERI_EN_YUKSEK = 70;
 const SISTEM_SARI = '#e8e84a';
 const ESYA_SIMGE = '142.22% 142.22%';
 /** Görev ayrıntısı (av hedefi, ödül): fast'in ürettiği /oyun/gorev-ayrinti.json; anahtar görev numarası. Dosya yoksa ayrıntı paneli hiç açılmaz. */
-interface GorevAyrinti { hedefler?: { adlar: string[]; adet: number }[]; oduller?: { ad: string; adet: number; simge?: string }[]; exp?: number; coin?: number }
+interface GorevAyrinti { hedefler?: { grup: number; adlar: string[]; adet: number }[]; oduller?: { ad: string; adet: number; simge?: string }[]; exp?: number; coin?: number; np?: number }
 let gorevAyrintiIstegi: Promise<Record<string, GorevAyrinti>> | null = null;
 const gorevAyrintilari = (): Promise<Record<string, GorevAyrinti>> => (gorevAyrintiIstegi ??= fetch('/oyun/gorev-ayrinti.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, GorevAyrinti>>) : {})).catch(() => ({})));
 
@@ -804,10 +804,10 @@ export class OyunArayuzu {
     }
     this.diyalog.goster(npcAdi, konusmaNo, dugmeler);
   }
-  /** Hazır metinle diyalog (görev NPC konuşması): düğmelerin her biri kendi işlevini çalıştırır. `konusmaNo` Quest_Talk numarası. */
+  /** Hazır metinle diyalog (görev NPC konuşması): düğmelerin her biri kendi işlevini çalıştırır. `konusmaNo` Quest_Talk, `metinNo` Quest_Guide (görev adı) numarası. */
   diyalogMetinle(npcAdi: string, konusmaNo: number, dugmeler: { metinNo: number; sec: () => void }[]): void {
     this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
-    const ac = (d: DiyalogPenceresi) => d.gosterMetin(npcAdi, d.konusmaMetni(konusmaNo), dugmeler.map((x) => ({ yazi: d.dugmeMetni(x.metinNo), sec: x.sec })));
+    const ac = (d: DiyalogPenceresi) => d.gosterMetin(npcAdi, d.konusmaMetni(konusmaNo), dugmeler.map((x) => ({ yazi: d.gorevAdi(x.metinNo), sec: x.sec })));
     if (this.diyalog) { ac(this.diyalog); return; }
     void DiyalogPenceresi.olustur({ sec: (i) => this.b.diyalogSec?.(i), kapandi: () => this.b.diyalogKapandi?.(), olcek: () => arayuzOlcegi(), oyuncuAdi: () => this.b.oyuncu.ad }, this.b.kok).then((d) => { this.diyalog = d; ac(d); });
   }
@@ -955,7 +955,7 @@ export class OyunArayuzu {
   private gorevSayfa = 0; private gorevSecili = -1;
   private static readonly GOREV_SATIRI = 15;
   private static readonly GOREV_DURUMU: Record<number, string> = { 1: 'In progress', 2: 'Completed', 3: 'Complete it', 4: 'Finished' };
-  /** Sayfa tekerleği ve satır seçimi: pencere açıldıkça Quest_Npc_Desc adlarıyla gerçek görev durumları listelenir. */
+  /** Sayfa tekerleği ve satır seçimi: pencere açıldıkça Quest_Guide adlarıyla (oyuncunun ulusuna göre) gerçek görev durumları listelenir. */
   private gorevSayfasiKur(p: UiPencere): void {
     // `quest_rewards` (seçili görev ayrıntısı, "Reward of Winner") orijinal Quest sekmesinde görünmez; kök de daraltılır ki boş alan haritaya tıklamayı yutmasın
     this.gorevPenceresi = p; this.gorevTamGenislik = p.el.style.width; this.gorevAyrintiGoster(p, false);
@@ -965,20 +965,21 @@ export class OyunArayuzu {
     p.tikla.set('btn_left', () => { this.gorevSayfa = Math.max(0, this.gorevSayfa - 1); void this.gorevSayfasiDoldur(p); });
   }
   private async gorevSayfasiDoldur(p: UiPencere): Promise<void> {
-    const v = await diyalogVerisi(), liste = (this.b.gorevler?.() ?? []).filter(([no, d]) => d !== 0 && v.gorev[String(no)]).sort((a, c) => (a[1] === 2 ? 1 : 0) - (c[1] === 2 ? 1 : 0) || a[0] - c[0]);
+    const v = await diyalogVerisi(), ulus = Math.floor(this.b.oyuncu.sinif / 100), adi = (no: number) => v.rehber[v.gorev[`${ulus}:${no}`]] ?? '';
+    const liste = (this.b.gorevler?.() ?? []).filter(([no, d]) => d !== 0 && adi(no)).sort((a, c) => (a[1] === 2 ? 1 : 0) - (c[1] === 2 ? 1 : 0) || a[0] - c[0]);
     const N = OyunArayuzu.GOREV_SATIRI, sayfaSayisi = Math.max(1, Math.ceil(liste.length / N));
     this.gorevSayfa = Math.min(this.gorevSayfa, sayfaSayisi - 1);
     for (let i = 0; i < N; i++) {
       const g = p.bul(`group_quest_${String(i).padStart(2, '0')}`)[0]; if (!g) continue;
       const s = liste[this.gorevSayfa * N + i];
       const yaz = (id: string, t: string) => { const e = g.querySelector<HTMLElement>(`[data-id="${id}"] span`); if (e) e.textContent = t; };
-      yaz('txt_quest_title', s ? v.gorev[String(s[0])][0] : ''); yaz('txt_quest_status', s ? OyunArayuzu.GOREV_DURUMU[s[1]] ?? String(s[1]) : ''); yaz('txt_quest_time', ''); yaz('txt_quest_type', ''); yaz('txt_quest_zone', '');
+      yaz('txt_quest_title', s ? adi(s[0]) : ''); yaz('txt_quest_status', s ? OyunArayuzu.GOREV_DURUMU[s[1]] ?? String(s[1]) : ''); yaz('txt_quest_time', ''); yaz('txt_quest_type', ''); yaz('txt_quest_zone', '');
       g.style.outline = s && i === this.gorevSecili ? '1px solid #f0d48a' : '';
     }
     p.metin('text_page', this.gorevSayfa + 1);
     const secili = this.gorevSecili >= 0 ? liste[this.gorevSayfa * N + this.gorevSecili] : undefined;
     this.gorevSeciliNo = secili ? secili[0] : null;
-    await this.gorevAyrintiCiz(p, secili ? v.gorev[String(secili[0])][0] : '');
+    await this.gorevAyrintiCiz(p, secili ? adi(secili[0]) : '');
   }
 
   private gorevPenceresi: UiPencere | null = null; private gorevTamGenislik = ''; private gorevSeciliNo: number | null = null;
@@ -997,14 +998,14 @@ export class OyunArayuzu {
   private async gorevAyrintiCiz(p: UiPencere, ad: string): Promise<void> {
     const no = this.gorevSeciliNo, a = no === null ? undefined : (await gorevAyrintilari())[String(no)];
     if (no !== this.gorevSeciliNo) return; // bu arada başka satır seçildi
-    const oduller = [...(a?.oduller ?? []), ...(a?.exp ? [{ ad: 'Experience Points', adet: a.exp }] : []), ...(a?.coin ? [{ ad: 'Coin', adet: a.coin, simge: '/esya/noah.png' }] : [])];
+    const oduller = [...(a?.oduller ?? []), ...(a?.exp ? [{ ad: 'Experience Points', adet: a.exp }] : []), ...(a?.np ? [{ ad: 'National Point', adet: a.np }] : []), ...(a?.coin ? [{ ad: 'Coin', adet: a.coin, simge: '/esya/noah.png' }] : [])];
     const hedefler = a?.hedefler ?? [];
     this.gorevAyrintiGoster(p, hedefler.length > 0 || oduller.length > 0);
     p.metin('text_quest_name', ad); p.metin('text_zone', '');
     const sayac = this.gorevSayaclari.get(no ?? -1) ?? [];
     p.goster('Hunt', hedefler.length > 0);
     p.metin('text_hunt_name', hedefler.map((h) => h.adlar[0] ?? '').join(', '));
-    p.metin('text_hunt_count', hedefler.map((h, i) => `${Math.min(sayac[i] ?? 0, h.adet)} / ${h.adet}`).join(' · '));
+    p.metin('text_hunt_count', hedefler.map((h) => `${Math.min(sayac[h.grup - 1] ?? 0, h.adet)} / ${h.adet}`).join(' · '));
     for (let i = 0; i < 4; i++) { // pencerede dört ödül satırı var
       const satir = p.bul(`Reward${i + 1}`)[0]; if (!satir) continue;
       const o = oduller[i]; satir.style.display = o ? '' : 'none'; if (!o) continue;
