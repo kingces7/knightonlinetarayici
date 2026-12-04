@@ -11,6 +11,7 @@ const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string }[] = [
 const KISAYOLLAR: [string, string][] = [
   ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
   ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
+  ['Ctrl+C / Ctrl+V', 'Seçili öğeyi kopyala / imlecin olduğu yere yapıştır'],
   ['F', 'Seçili öğenin yanına git'], ['Haritadakiler: tıkla', 'Öğeyi seç ve yanına git'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
   ['Listeden haritaya sürükle', 'Bırakılan yere ekle (nesne, NPC, canavar bölgesi)'],
@@ -90,7 +91,21 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     : (gorunum === 'tur' ? c.canavarTurleri().map(turSatiri) : c.canavarlar());
   const eylemYazisi = () => sekme === 'kutuphane' ? 'Haritaya ekle' : turMu() ? (sekme === 'npc' ? 'Haritaya koy' : 'Bölge ekle') : 'Seçiliyi kaldır';
 
+  // Nesne küçük resimleri: yalnız görünen satırlar, kare başına bir tane çizilir (liste açılırken takılma olmaz)
+  const resimKuyrugu: HTMLImageElement[] = [];
+  let resimKare = 0;
+  const resimCiz = () => {
+    resimKare = 0;
+    const img = resimKuyrugu.shift(); if (img?.isConnected) { const url = c.onizlemeUrl?.(img.dataset.ornek!); if (url) img.src = url; }
+    if (resimKuyrugu.length) resimKare = requestAnimationFrame(resimCiz);
+  };
+  const gozcu = new IntersectionObserver((girdiler) => {
+    for (const g of girdiler) if (g.isIntersecting) { gozcu.unobserve(g.target); resimKuyrugu.push(g.target as HTMLImageElement); }
+    if (resimKuyrugu.length && !resimKare) resimKare = requestAnimationFrame(resimCiz);
+  }, { root: liste });
+
   function listeyiCiz(): void {
+    gozcu.disconnect(); resimKuyrugu.length = 0;
     sekmeD.forEach(({ s, d }) => d.classList.toggle('secili', s === sekme));
     altD.forEach(({ g, d }) => d.classList.toggle('secili', g === gorunum));
     altSekmeler.style.display = sekme === 'kutuphane' ? 'none' : '';
@@ -99,6 +114,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     liste.replaceChildren();
     for (const k of hepsi.slice(0, LISTE_SINIRI)) {
       const sat = h('div', 'dz-satir'); sat.dataset.id = k.id;
+      if (sekme === 'kutuphane' && c.onizlemeUrl) { const img = h('img', 'dz-kucuk', '', { alt: '', draggable: false }); img.dataset.ornek = k.id; sat.appendChild(img); gozcu.observe(img); }
       sat.append(h('span', 'dz-satir-ad', k.ad), ...(k.ayrinti ? [h('span', 'dz-satir-ayrinti', k.ayrinti)] : []));
       sat.onclick = () => { if (turMu()) { secilenId = k.id; onizlemeyiCiz(); isaretle(); } else { c.sec(sekme as OgeTuru, k.id); c.odakla?.(); } };
       if (sekme === 'kutuphane') sat.ondblclick = () => c.ekle(k.id); else if (sekme === 'npc' && gorunum === 'tur') sat.ondblclick = () => c.npcKoy(Number(k.id));
@@ -284,13 +300,14 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     sahipsizD.classList.toggle('secili', !!c.sahipsizAcik); sahipsizD.setAttribute('aria-pressed', String(!!c.sahipsizAcik));
     durum.textContent = kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı';
     const b = c.bekleyen;
-    bilgi.textContent = hataMetni || [
+    bilgi.textContent = hataMetni || geciciMetin || [
       kayitYapildi && !kirli ? `Kaydedildi. ${YANSIMA.join(' ')}` : '',
       b && b.npc + b.canavar > 0 ? `Sunucuya uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi.` : '',
     ].filter(Boolean).join('\n');
     bilgi.hidden = !bilgi.textContent; bilgi.classList.toggle('hata', hataMetni !== '');
   }
-  let hataMetni = '', hataZamani = 0;
+  let hataMetni = '', hataZamani = 0, geciciMetin = '', geciciZaman = 0;
+  const bildir = (m: string) => { geciciMetin = m; durumuCiz(); window.clearTimeout(geciciZaman); geciciZaman = window.setTimeout(() => { geciciMetin = ''; durumuCiz(); }, 3000); };
   // uzun iletiler (ör. "NPC/canavar yazılmadı, sayfayı yenileyin") okunacak kadar kalır
   const hataGoster = () => { hataMetni = c.sonHata ?? 'Bir hata oluştu'; kayitYapildi = false; durumuCiz(); window.clearTimeout(hataZamani); hataZamani = window.setTimeout(() => { hataMetni = ''; durumuCiz(); }, Math.max(6000, hataMetni.length * 60)); };
   /** Kayıt başarısızsa çekirdek hem 'hata' yayınlar hem istisna fırlatır; mesaj zaten gösterildi. */
@@ -307,12 +324,20 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const kapat = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); kapat.onclick = () => yardim.classList.remove('acik'); kutu.appendChild(kapat);
   yardim.onclick = (e) => { if (e.target === yardim) yardim.classList.remove('acik'); };
 
+  // ---- Kopyala / yapıştır ----
+  /** İmleç haritanın üstündeyse ekran noktası (panellerin üstündeyse yapıştırma kameranın baktığı yere gider). */
+  let imlec: [number, number] | null = null;
+  const imlecIzle = (e: PointerEvent) => { imlec = kapsayici.contains(e.target as Node) ? null : [e.clientX, e.clientY]; };
+  document.addEventListener('pointermove', imlecIzle);
+  const kopyala = () => { const ad = c.kopyala?.(); bildir(ad ? `Kopyalandı: ${ad}. Ctrl+V ile imlecin olduğu yere yapıştır.` : 'Kopyalamak için önce bir öğe seç.'); };
+  const yapistir = () => { if (!c.yapistir?.((imlec && c.zeminNoktasi(imlec[0], imlec[1])) ?? undefined)) bildir('Önce bir öğe seçip Ctrl+C ile kopyala.'); };
+
   // ---- Klavye ----
   const tus = (e: KeyboardEvent) => {
     // yazı alanına gidiyorsa karışma; kaydırıcı yazı alanı değildir (kamera da orada açık)
     const t = e.target as HTMLInputElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range' && e.key !== 'Escape') return;
     const ctrl = e.ctrlKey || e.metaKey;
-    if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); }
+    if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); } else if (ctrl && e.code === 'KeyC') { kopyala(); } else if (ctrl && e.code === 'KeyV') { yapistir(); }
     else if (ctrl || e.altKey) return;
     else if (e.key === 'Delete') c.sil(); else if (e.key === 'F1') yardim.classList.toggle('acik');
     else if (e.code === 'KeyF') c.odakla?.();
@@ -327,8 +352,8 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   listeyiCiz(); ozelligiCiz(); durumuCiz();
   return () => {
     window.removeEventListener('keydown', tus);
-    document.removeEventListener('dragover', ustunde); document.removeEventListener('drop', birak);
+    document.removeEventListener('dragover', ustunde); document.removeEventListener('drop', birak); document.removeEventListener('pointermove', imlecIzle);
     c.silmeAlani = null;
-    abonelik.forEach((f) => f()); kapsayici.remove();
+    gozcu.disconnect(); cancelAnimationFrame(resimKare); abonelik.forEach((f) => f()); kapsayici.remove();
   };
 }

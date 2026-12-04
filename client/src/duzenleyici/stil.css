@@ -35,12 +35,15 @@
 .dz-bolge-izgara .dz-eksen { justify-content: space-between; }
 .dz-bolge-izgara .dz-eksen input { width: 62px; flex: none; }
 .dz-arama { width: 100%; background: #0b0d10; color: #ffe9a8; border: 1px solid #6b5a32; border-radius: 2px; padding: 5px 8px; font: inherit; user-select: text; }
-.dz-onizleme { height: 120px; flex: none; background: #0b0d10; border: 1px solid #3a3320; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; position: relative; }
-.dz-onizleme img { max-width: 100%; max-height: 96px; object-fit: contain; }
+.dz-onizleme { height: 170px; flex: none; background: #0b0d10; border: 1px solid #3a3320; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; position: relative; }
+.dz-onizleme img { max-width: 100%; max-height: 146px; object-fit: contain; }
 .dz-onizleme-bos { color: #b9ab84; font-size: 12px; text-align: center; padding: 0 10px; }
 .dz-onizleme-ad { font-size: 11px; color: #b9ab84; word-break: break-all; padding: 0 6px; text-align: center; }
 .dz-liste { scrollbar-color: #8f6128 #0b0d10; flex: 1; min-height: 0; overflow-y: auto; border: 1px solid #3a3320; background: #0b0d10; }
-.dz-satir { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; cursor: pointer; border-bottom: 1px solid #1a1810; }
+.dz-satir { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; cursor: pointer; border-bottom: 1px solid #1a1810; }
+.dz-kucuk { width: 40px; height: 40px; flex: none; background: #6d7686; border: 1px solid #3a3320; }
+.dz-kucuk:not([src]) { visibility: hidden; }
+.dz-kucuk + .dz-satir-ad { flex: 1; }
 .dz-satir:hover { background: #2a2314; } .dz-satir.secili { background: #5c3d14; color: #fff; }
 .dz-satir-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dz-satir-ayrinti { color: #b9ab84; font-size: 11px; flex: none; }

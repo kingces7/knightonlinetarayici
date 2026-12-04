@@ -49,6 +49,10 @@ export interface DuzenleyiciCekirdegi {
   sec(tur: OgeTuru, id: string): void;
   /** Kamerayı seçili öğeye götürür. */
   odakla?(): void;
+  /** Seçili öğeyi panoya alır; adını döndürür (seçim yoksa null). */
+  kopyala?(): string | null;
+  /** Panodakinin kopyasını zemin noktasına koyar; pano boşsa false. */
+  yapistir?(yer?: [number, number]): boolean;
   aracSec(arac: Arac): void;
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;
   /** Kütüphaneden haritaya yeni nesne ekler; `yer` (x, z) verilmezse kameranın baktığı zemine. */

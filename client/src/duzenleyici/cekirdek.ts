@@ -337,15 +337,38 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
   }
 
-  /** Kütüphaneden yeni nesne: verilen noktaya (yoksa kamera ortasında baktığı zemin noktasına), aynı adlı bir nesnenin kopyası olarak konur ve seçilir. */
-  ekle(ornek: string, yer?: [number, number]): void {
+  // ---------------------------------------------------------------- kopyala / yapıştır (ross): yapıştırma mevcut ekle yollarından geçer, geri al/yinele aynen çalışır
+  private pano: { tur: 'nesne'; ad: string; donus: NesneDonusumu['donus']; olcek: NesneDonusumu['olcek'] } | { tur: 'npc'; ad: string; sid: number; yon: number } | { tur: 'canavar'; ad: string; sid: number; alan: number; adet: number; dogus: number } | null = null;
+  /** Seçili öğeyi panoya alır; adını döndürür (seçim yoksa null). */
+  kopyala(): string | null {
+    if (this.seciliTur === 'nesne' && this.seciliId !== null) {
+      const n = this.indeks.get(this.seciliId); if (!n) return null;
+      const d = donusumuOku(n); this.pano = { tur: 'nesne', ad: ornekAdi(n), donus: [...d.donus] as NesneDonusumu['donus'], olcek: [...d.olcek] as NesneDonusumu['olcek'] };
+    } else {
+      const o = this.seciliOge; if (!o) return null;
+      this.pano = o.tur === 'npc' ? { tur: 'npc', ad: o.ad, sid: o.sid, yon: o.yon } : { tur: 'canavar', ad: o.ad, sid: o.sid, alan: o.alan, adet: o.adet, dogus: o.dogus };
+    }
+    return this.pano.ad;
+  }
+  /** Panodakinin yeni kopyasını verilen zemin noktasına (yoksa kameranın baktığı yere) koyar: aynı dönüş/ölçek (NPC yönü, bölge boyutu). Pano boşsa false. */
+  yapistir(yer?: [number, number]): boolean {
+    const p = this.pano; if (!p) return false;
+    const [x, z] = yer ?? this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
+    if (p.tur === 'nesne') this.ekle(p.ad, [x, z], p);
+    else if (p.tur === 'npc') this.npcKoy(p.sid, [x, z], p.yon);
+    else { const a = p.alan || 10; this.canavarBolgeEkle(p.sid, { x1: x - a, z1: z - a, x2: x + a, z2: z + a, adet: p.adet, dogma: p.dogus }); }
+    return true;
+  }
+
+  /** Kütüphaneden yeni nesne: verilen noktaya (yoksa kamera ortasında baktığı zemin noktasına), aynı adlı bir nesnenin kopyası olarak konur ve seçilir. `bicim`: yapıştırmada kopyalanan dönüş ve ölçek. */
+  ekle(ornek: string, yer?: [number, number], bicim?: Pick<NesneDonusumu, 'donus' | 'olcek'>): void {
     const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek && n.children.length);
     if (!sablon) { this.hata(`Bu haritada "${ornek}" örneği yok.`); return; }
     const id = `e${++this.ekSayac}`;
     const k = sablon.clone(true); k.userData = { ...sablon.userData, id };
     k.traverse((o) => { o.matrixAutoUpdate = false; });
     const nokta = yer ?? this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
-    donusumuYaz(k, { konum: [nokta[0], this.arazi.yukseklikAl(nokta[0], nokta[1]), nokta[1]], donus: [0, 0, 0, 1], olcek: [sablon.scale.x, sablon.scale.y, sablon.scale.z] });
+    donusumuYaz(k, { konum: [nokta[0], this.arazi.yukseklikAl(nokta[0], nokta[1]), nokta[1]], donus: bicim?.donus ?? [0, 0, 0, 1], olcek: bicim?.olcek ?? [sablon.scale.x, sablon.scale.y, sablon.scale.z] });
     k.visible = false; this.kok.add(k); this.ornekler.ekle(); this.indeks.set(id, k); this.kimlikler.set(id, id); this.eklenenler.add(id); this.silinenler.add(id);
     const once = this.durumOku(id);
     this.durumYaz(id, { donusum: once.donusum, silindi: false });
@@ -354,11 +377,11 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   }
 
   /** NPC türünü verilen noktaya, yoksa kamera ortasında baktığı zemin noktasına (tam sayı koordinat) koyar ve seçer. */
-  npcKoy(sid: number, yer?: [number, number]): void {
+  npcKoy(sid: number, yer?: [number, number], yon = 0): void {
     const tur = this.yerlesim.npcTuru(sid);
     if (!tur) { this.hata(`Bilinmeyen NPC türü: ${sid}`); return; }
     const nokta = yer ?? this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
-    const o = this.yerlesim.npcOlustur(sid, tur.ad, this.yerlesim.haritaIci(yuvarla(nokta[0])), this.yerlesim.haritaIci(yuvarla(nokta[1])), 0, true);
+    const o = this.yerlesim.npcOlustur(sid, tur.ad, this.yerlesim.haritaIci(yuvarla(nokta[0])), this.yerlesim.haritaIci(yuvarla(nokta[1])), yon, true);
     const once = this.yerlesim.durumOku(o), sonra = { ...once, silindi: false };
     this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
     this.sec('npc', o.id);
@@ -405,6 +428,36 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   /** Kamera uçuş hızı (m/sn; arayüzün kaydırıcısı). */
   get kameraHizi(): number { return this.ucan.hiz; }
   kameraHiziAyarla(hiz: number): void { if (Number.isFinite(hiz)) this.ucan.hiz = THREE.MathUtils.clamp(hiz, 5, 200); }
+
+  // ---------------------------------------------------------------- küçük resimler (ross): her model bir kez, ayrı küçük bir çizicide; sonuç bellekte kalır
+  private resimler = new Map<string, string>(); // örnek adı → data URL ('' = çizilemedi)
+  private resimCizici: { cizici: THREE.WebGLRenderer; sahne: THREE.Scene; kamera: THREE.PerspectiveCamera } | null = null;
+  onizlemeUrl(ornek: string): string | undefined {
+    let url = this.resimler.get(ornek);
+    if (url === undefined) { url = this.resimCiz(ornek); this.resimler.set(ornek, url); }
+    return url || undefined;
+  }
+  private resimCiz(ornek: string): string {
+    const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek && n.children.length); if (!sablon) return '';
+    if (!this.resimCizici) {
+      const cizici = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); cizici.setSize(160, 160); cizici.setClearColor(0x6d7686);
+      const sahne = new THREE.Scene(), gunes = new THREE.DirectionalLight(0xfff2dd, 1.6); gunes.position.set(1, 2, 1.5);
+      sahne.add(new THREE.HemisphereLight(0xdfe8ff, 0x6b5a45, 2.2), gunes);
+      this.resimCizici = { cizici, sahne, kamera: new THREE.PerspectiveCamera(35, 1, 0.05, 5000) };
+    }
+    const { cizici, sahne, kamera } = this.resimCizici;
+    const k = sablon.clone(true); k.position.set(0, 0, 0); k.quaternion.identity(); k.visible = true;
+    k.traverse((o) => { o.matrixAutoUpdate = true; }); sahne.add(k); k.updateMatrixWorld(true);
+    const kutu = new THREE.Box3().setFromObject(k);
+    let url = '';
+    if (!kutu.isEmpty()) {
+      const merkez = kutu.getCenter(new THREE.Vector3()), r = Math.max(kutu.getSize(new THREE.Vector3()).length() / 2, 0.1);
+      kamera.position.copy(merkez).addScaledVector(new THREE.Vector3(1, 0.6, 1).normalize(), (r / Math.sin((kamera.fov * RAD) / 2)) * 0.92);
+      kamera.lookAt(merkez); cizici.render(sahne, kamera); url = cizici.domElement.toDataURL('image/png');
+    }
+    sahne.remove(k); // geometri ve malzemeler haritayla ortak: atılmaz
+    return url;
+  }
 
   // ---------------------------------------------------------------- listeler
   /** Bu haritadaki farklı nesne modelleri (ad). shortcut: yalnız yüklü haritanın nesneleri; başka haritaların modelleri fast'in kutuphaneler.json'undan eklenebilir. */

@@ -192,6 +192,16 @@ export class OyunArayuzu {
   }
   private fps = 60; private fpsSayac = 0;
   private sonEnvanterImza = '';
+  private sonFare: MouseEvent | null = null;
+  /**
+   * Eşya karesine bilgi kutusunu bağlar (envanter ve depo). İmleç kare üstünde dururken içeriği değişirse (sağ tıkla takas/çıkarma, sürükle-bırak)
+   * tarayıcı "üzerine geldi" olayını yeniden göndermez ve yeni eşyanın bilgisi açılmaz: bu yüzden kare çizilirken burada da gösterilir/kapatılır.
+   */
+  private yuvaIpucu(el: HTMLElement, e: EsyaTanimi | null, tamir = 0): void {
+    const goster = e ? (ev: MouseEvent) => this.b.ipucuGoster(e, ev, false, tamir) : null;
+    el.onmouseenter = goster; el.onmouseleave = () => this.b.ipucuGizle();
+    if (this.sonFare && el.matches(':hover')) { if (goster) goster(this.sonFare); else this.b.ipucuGizle(); }
+  }
 
   constructor(b: ArayuzBaglami) { this.b = b; }
 
@@ -208,6 +218,7 @@ export class OyunArayuzu {
     this.beceriler = this.tumBeceriler.filter((b) => b.sayfa === 2010); // sunucusuz kipte temel Warrior skill'leri; sunucuda sinifAyarla değiştirir
     this.pencereler = { durum, beceri, envanter: env, magaza, depo };
     this.b.kok.classList.add('orijinal-arayuz');
+    for (const olay of ['pointermove', 'pointerup'] as const) addEventListener(olay, (ev) => { this.sonFare = ev; }, true); // yuvaIpucu için imlecin son yeri
 
     this.hpbarKur(); this.gorevKur(); this.durumKur(); this.beceriKur(); this.envanterKur(); this.sohbetKur(); this.bilgiKur(); this.cubukKur(); this.magazaKur(); this.depoKur(); this.hedefKur(); this.ganimetKur();
     this.b.kok.append(this.hpbar.el, this.sohbet.el, this.bilgi.el, this.cubuk.el, this.hedefCubugu.el, this.ganimetPencere.el, this.gorev.el, durum.el, beceri.el, env.el, magaza.el, depo.el);
@@ -701,7 +712,7 @@ export class OyunArayuzu {
     this.depoImza = imza;
     const yuvaCiz = (el: HTMLElement, e: EsyaTanimi | null) => { el.draggable = false;
       el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = ESYA_SIMGE; el.style.backgroundPosition = '0 0'; el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
-      el.onmouseenter = e ? (ev) => this.b.ipucuGoster(e, ev) : null; el.onmouseleave = () => this.b.ipucuGizle();
+      this.yuvaIpucu(el, e);
     };
     this.depoUst().forEach((el, i) => yuvaCiz(el, o.depo[this.depoSayfa * 24 + i] ?? null));
     this.depoAlt().forEach((el, i) => yuvaCiz(el, o.envanter[i] ?? null));
@@ -1997,8 +2008,7 @@ export class OyunArayuzu {
       el.style.backgroundImage = e ? `url(${e.simge})` : ''; el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
       el.style.backgroundSize = ESYA_SIMGE; el.style.backgroundPosition = '0 0';
       const tamirUcreti = e && this.tamirModu ? esyaTamirUcreti(e) : 0;
-      el.onmouseenter = e ? (ev) => this.b.ipucuGoster(e, ev, false, tamirUcreti) : null;
-      el.onmouseleave = () => this.b.ipucuGizle();
+      this.yuvaIpucu(el, e, tamirUcreti);
       el.onclick = this.tamirModu && e ? () => this.b.tamirEt?.(konum) : null;
       // SAĞ tık: giy / çıkar (mağaza açıkken çanta eşyası satılır). SOL tuşla sürükle-bırak: yuvalar arası taşı / yer değiştir.
       el.oncontextmenu = (ev) => { ev.preventDefault(); if (this.tamirModu) { if (e) this.b.tamirEt?.(konum); return; } if (sagTik) { this.b.ipucuGizle(); sagTik(); } }; // tamir modunda sağ tık: tamir (giyme/çıkarma değil)
