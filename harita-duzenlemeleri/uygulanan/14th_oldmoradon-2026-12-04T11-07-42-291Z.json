@@ -1,0 +1,81 @@
+{
+  "harita": "14th_oldmoradon",
+  "bolge": 21,
+  "yedekTablo": "K_NPCPOS1098_YEDEK_20261204110742",
+  "uygulamaNo": 1,
+  "uygulanan": {
+    "npc": [
+      {
+        "islem": "sil",
+        "sid": 19069,
+        "x": 431,
+        "z": 331,
+        "yon": 180,
+        "kayit": 15,
+        "eski": {
+          "sid": 19069,
+          "x": 431,
+          "z": 331,
+          "yon": 180
+        }
+      },
+      {
+        "islem": "sil",
+        "sid": 19069,
+        "x": 435,
+        "z": 331,
+        "yon": 180,
+        "kayit": 16,
+        "eski": {
+          "sid": 19069,
+          "x": 435,
+          "z": 331,
+          "yon": 180
+        }
+      },
+      {
+        "islem": "sil",
+        "sid": 19069,
+        "x": 439,
+        "z": 331,
+        "yon": 180,
+        "kayit": 17,
+        "eski": {
+          "sid": 19069,
+          "x": 439,
+          "z": 331,
+          "yon": 180
+        }
+      }
+    ],
+    "canavar": [
+      {
+        "islem": "degistir",
+        "sid": 152,
+        "x": 328,
+        "z": 117,
+        "alan": 3,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 4,
+        "eski": {
+          "sid": 152,
+          "x": 339,
+          "z": 103,
+          "alan": 3,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "ekle",
+        "sid": 451,
+        "x": 372,
+        "z": 303,
+        "alan": 10,
+        "adet": 1,
+        "dogus": 30
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "surum": 1,
+  "harita": "14th_oldmoradon",
+  "npcTaban": {
+    "sayi": 27,
+    "ozet": "5747930d"
+  },
+  "canavarTaban": {
+    "sayi": 78,
+    "ozet": "bdc747b7"
+  },
+  "uygulamaNo": 1,
+  "bolge": 21,
+  "kokSayisi": 2842,
+  "kokOzeti": "a060f9bb",
+  "nesneler": {
+    "degisti": [],
+    "silindi": [],
+    "eklendi": []
+  },
+  "npc": [],
+  "canavar": []
+}
