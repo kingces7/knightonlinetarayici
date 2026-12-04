@@ -8,6 +8,8 @@ export interface AraziBilgisi {
   atlas: { dosya: string; kolon: number; satir: number; karoPx: number };
   /** Gerçek renk haritası (.tct) varsa: ham RGBA, boyut×boyut, satır = z, sütun = x. */
   renk?: { dosya: string; boyut: number } | null;
+  /** Kış görünümü (araclar/harita/kis.ts): susler.glb ve kar yağışı. */
+  kis?: boolean;
 }
 
 export class Arazi {

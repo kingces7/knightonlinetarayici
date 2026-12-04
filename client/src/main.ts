@@ -3,6 +3,7 @@ import { davetGoster, tamamKutusu } from './arayuz/davetPenceresi';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
+import { Kar } from './dunya/kar';
 import { duzenlemeYukle } from './duzenleyici/duzenleme';
 import { TakipKamerasi } from './dunya/kamera';
 import { animBilgisiYukle, pelerinBilgisiYukle, silahBilgisiYukle } from './dunya/karakter';
@@ -128,6 +129,12 @@ async function basla(): Promise<void> {
   let dokuAnimlari: DokuAnimasyonu[] = [];
   let nesneKutulari: THREE.Box3[] = [];
   try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  // Kış görünümü: karlı sürümün süsleri (düzenlenmez, çarpışmasız) ve kar yağışı
+  let kar: Kar | null = null;
+  if (arazi.bilgi.kis) {
+    try { const s = await nesneleriYukle(`/harita/${HARITA}/susler.glb`); dokuAnimlari = [...dokuAnimlari, ...(s.animlar ?? [])]; sahne.add(s); } catch (e) { console.warn('Süsler yüklenemedi', e); }
+    kar = new Kar(`/harita/${HARITA}/kar.png`); sahne.add(kar.nokta);
+  }
   // Performans: arazi, su ve harita nesneleri hiç hareket etmez; matrisleri bir kez hesaplanır, kare başı sahne matris dolaşımına girmez
   for (const o of sahne.children) if (['arazi', 'su', 'nesneler'].includes(o.name)) { o.updateMatrixWorld(true); o.traverse((c) => { c.matrixAutoUpdate = false; }); o.matrixWorldAutoUpdate = false; }
   durum('Loading characters…');
@@ -1712,6 +1719,7 @@ async function basla(): Promise<void> {
     gokyuzu?.guncelle(kamera.kamera.position);
     nesneAnimasyonunuIlerlet(dokuAnimlari, performance.now() / 1000);
     su?.guncelle(performance.now() / 1000);
+    kar?.guncelle(dt, kamera.kamera.position);
     efektDeneme?.guncelle(efektTanecikleri, dt, sahne);
     efektler.guncelle(dt);
     for (let i = ucanEfektler.length - 1; i >= 0; i--) { const u = ucanEfektler[i]; u.t += dt; u.nesne.position.lerpVectors(u.bas, u.bit, Math.min(1, u.t / u.sure)); if (u.t > u.sure + 0.6) { sahne.remove(u.nesne); ucanEfektler.splice(i, 1); } }

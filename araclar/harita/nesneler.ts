@@ -1,7 +1,8 @@
 // Harita nesnelerini (.opd) tek bir .glb dosyasına çevirir.
 // Her nesne bir düğüm (konum/dönüş/ölçek), parçaları alt düğüm (konum = parça pivotu).
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
-import { opdOku, pmeshOku } from '../model/n3.ts';
+import { opdOku, pmeshOku, type Shape } from '../model/n3.ts';
+import { kisPlani } from './kis.ts';
 import { GlbYazici } from '../model/gltf.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 
@@ -35,21 +36,27 @@ export function nesneKutuphanesiniCikart(od: OyunDosyalari, harita: string): Nes
   }));
 }
 
-/** Animasyonlu dokular (ateş, duman, ışınlanma işareti…): parçada birden çok doku ve fps varsa kareler `anim/<ad>.png` olarak ayrıca yazılır, düğüme `extras.anim` eklenir. */
-export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Buffer; rapor: NesneRaporu; kareler: Map<string, Buffer> } {
+/**
+ * Animasyonlu dokular (ateş, duman, ışınlanma işareti…): parçada birden çok doku ve fps varsa kareler `anim/<ad>.png` olarak ayrıca yazılır, düğüme `extras.anim` eklenir.
+ * `kis`: karlı sürümün istemcisi ve harita adı (kis.ts). Düğüm sayısı, adları ve kimlikleri DEĞİŞMEZ (düzenleyici kayıtları geçerli kalır); yalnız çizilen model değişir.
+ * Karlı sürüme özgü süsler `susler` olarak ayrı .glb döner.
+ */
+export function nesneleriDisaAktar(od: OyunDosyalari, harita: string, kis?: { od: OyunDosyalari; ad: string }): { glb: Buffer; rapor: NesneRaporu; kareler: Map<string, Buffer>; susler?: { glb: Buffer; adet: number; degisen: number; gizlenen: number } } {
   const kareler = new Map<string, Buffer>();
   let animli = 0;
   const opd = opdOku(od.oku(`Zones/${harita}.opd`));
-  const g = new GlbYazici();
-  const malzemeler = new Map<string, number>();
-  const meshler = new Map<string, number | null>();
+  let g = new GlbYazici();
+  let malzemeler = new Map<string, number>();
+  let meshler = new Map<string, number | null>();
   let eksikModel = 0, sifreliDoku = 0;
+  // Modelin okunacağı istemci: aynı yol iki istemcide farklı içerik olabilir, önbellek anahtarı ayrılır
+  let kaynak = od, onek = '';
 
   const malzemeAl = (doku: string, ayri = false): number => {
-    const k = doku.toLowerCase() + (ayri ? '|anim' : '');
+    const k = onek + doku.toLowerCase() + (ayri ? '|anim' : '');
     let m = malzemeler.get(k);
     if (m === undefined) {
-      const d = dokuPng(od, doku);
+      const d = dokuPng(kaynak, doku);
       if (d?.sifreli) sifreliDoku++;
       m = g.malzeme(doku, d?.png ?? null, d?.alfa ?? 'OPAQUE', d ? d.alfa !== 'OPAQUE' : false);
       malzemeler.set(k, m);
@@ -58,11 +65,11 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
   };
 
   const meshAl = (yol: string, doku: string, ayri = false): number | null => {
-    const k = `${yol.toLowerCase()}|${doku.toLowerCase()}${ayri ? '|anim' : ''}`;
+    const k = `${onek}${yol.toLowerCase()}|${doku.toLowerCase()}${ayri ? '|anim' : ''}`;
     if (meshler.has(k)) return meshler.get(k)!;
     let sonuc: number | null = null;
     try {
-      const m = pmeshOku(od.oku(yol));
+      const m = pmeshOku(kaynak.oku(yol));
       if (m.indeks.length) sonuc = g.mesh(yol, [{ konum: m.konum, normal: m.normal, uv: m.uv, indeks: m.indeks, malzeme: malzemeAl(doku, ayri) }]);
     } catch { eksikModel++; }
     meshler.set(k, sonuc);
@@ -75,8 +82,8 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
     if (!kaynak) continue;
     opd.nesneler.push({ ...structuredClone(kaynak), konum: ek.konum, donus: ek.donus, olcek: ek.olcek });
   }
-  for (let nisne = 0; nisne < opd.nesneler.length; nisne++) {
-    const n = opd.nesneler[nisne];
+  /** Nesnenin parçalarını (etkin `kaynak` istemciden) ekler, alt düğümleri döndürür. */
+  const parcalar = (n: Shape): number[] => {
     const cocuklar: number[] = [];
     for (const p of n.parcalar) {
       // Gerçek animasyon: birden çok FARKLI doku + fps. Aynı dosya tekrarlanıyorsa (ör. köprü gövdesi obj_mora_bri_bd: iki kez obj_mora_bri_wint.dxt)
@@ -89,26 +96,52 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string): { glb: Bu
         const adlar: string[] = [];
         for (const dk of p.dokular) {
           const ad = dk.toLowerCase().split(/[\\/]/).pop()!.replace(/\.[^.]+$/, '');
-          if (!kareler.has(ad)) { const png = dokuPng(od, dk); if (png) kareler.set(ad, png.png); }
+          if (!kareler.has(ad)) { const png = dokuPng(kaynak, dk); if (png) kareler.set(ad, png.png); }
           if (kareler.has(ad)) adlar.push(ad);
         }
         if (adlar.length > 1) { ekstra = { anim: { fps: p.fps, kareler: adlar } }; animli++; }
       }
       cocuklar.push(g.dugum({ mesh: mi, konum: p.pivot, ekstra }));
     }
-    if (cocuklar.length) {
+    return cocuklar;
+  };
+  /** Nesnenin çizilebilir parçası var mı (kış karşılığı gizlense de düğüm sayısı özgün haritadakiyle aynı kalsın). */
+  const cizilebilir = (n: Shape): boolean => n.parcalar.some((p) => { try { return pmeshOku(od.oku(p.mesh)).indeks.length > 0; } catch { return false; } });
+
+  const plan = kis ? kisPlani(opd.nesneler, opdOku(kis.od.oku(`Zones/${kis.ad}.opd`)).nesneler, ekNesneBaslangic) : null;
+  for (let nisne = 0; nisne < opd.nesneler.length; nisne++) {
+    const n = opd.nesneler[nisne], yerine = plan?.degisen.get(nisne);
+    const cizilen = yerine ?? n;
+    kaynak = yerine ? kis!.od : od; onek = yerine ? 'kis|' : '';
+    let cocuklar = yerine === null ? [] : parcalar(cizilen);
+    if (yerine && !cocuklar.length) { kaynak = od; onek = ''; cocuklar = parcalar(n); } // kış modeli okunamadı: asıl kalır
+    kaynak = od; onek = '';
+    if (cocuklar.length || (yerine !== undefined && cizilebilir(n))) {
       const kimlik = nisne < ekNesneBaslangic ? nisne : `ek_${nisne - ekNesneBaslangic}`;
-      g.dugum({ ad: n.ad, konum: n.konum, donus: n.donus, olcek: n.olcek, cocuklar, ekstra: { id: kimlik } }, true);
+      const t = yerine ?? n;
+      g.dugum({ ad: n.ad, konum: t.konum, donus: t.donus, olcek: t.olcek, cocuklar, ekstra: { id: kimlik } }, true);
     }
   }
   const glb = g.glb();
+  const rapor0 = { model: [...meshler.values()].filter((x) => x !== null).length, doku: malzemeler.size };
+  let susler: { glb: Buffer; adet: number; degisen: number; gizlenen: number } | undefined;
+  if (plan) {
+    g = new GlbYazici(); malzemeler = new Map(); meshler = new Map(); kaynak = kis!.od; onek = 'kis|';
+    let adet = 0;
+    for (const [i, n] of plan.susler.entries()) {
+      const cocuklar = parcalar(n);
+      if (cocuklar.length) { g.dugum({ ad: n.ad, konum: n.konum, donus: n.donus, olcek: n.olcek, cocuklar, ekstra: { id: `sus_${i}` } }, true); adet++; }
+    }
+    susler = { glb: g.glb(), adet, degisen: [...plan.degisen.values()].filter(Boolean).length, gizlenen: [...plan.degisen.values()].filter((x) => x === null).length };
+  }
   return {
     glb,
+    susler,
     kareler,
     rapor: {
       animli,
-      nesne: opd.nesneler.length, atlanan: opd.atlanan, model: [...meshler.values()].filter((x) => x !== null).length,
-      eksikModel, doku: malzemeler.size, sifreliDoku, boyut: glb.length,
+      nesne: opd.nesneler.length, atlanan: opd.atlanan, model: rapor0.model,
+      eksikModel, doku: rapor0.doku, sifreliDoku, boyut: glb.length,
     },
   };
 }

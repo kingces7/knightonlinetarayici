@@ -93,6 +93,9 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const gltf = await new GLTFLoader().loadAsync(`/harita/${harita}/nesneler.glb`);
     const kok = gltf.scene; ornekAdlariniYaz(gltf);
     Duzenleyici.malzemeleriCevir(kok, `/harita/${harita}`);
+    if (arazi.bilgi.kis) { // kış süsleri oyunda göründüğü gibi çizilir; seçilemez, kaydedilmez
+      try { const sus = (await new GLTFLoader().loadAsync(`/harita/${harita}/susler.glb`)).scene; Duzenleyici.malzemeleriCevir(sus, `/harita/${harita}`); sahne.add(sus); } catch (e) { console.warn('Süsler yüklenemedi', e); }
+    }
     const orijinal = new Map<NesneKimligi, NesneDonusumu>();
     for (const [id, n] of nesneleriIndeksle(kok)) orijinal.set(id, donusumuOku(n)); // dosya uygulanmadan önceki (özgün) dönüşümler
     const yuklenen = (await duzenlemeYukle(harita)) ?? bosDuzenleme(harita);
@@ -336,7 +339,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
 
   /** Kütüphaneden yeni nesne: verilen noktaya (yoksa kamera ortasında baktığı zemin noktasına), aynı adlı bir nesnenin kopyası olarak konur ve seçilir. */
   ekle(ornek: string, yer?: [number, number]): void {
-    const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek);
+    const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek && n.children.length);
     if (!sablon) { this.hata(`Bu haritada "${ornek}" örneği yok.`); return; }
     const id = `e${++this.ekSayac}`;
     const k = sablon.clone(true); k.userData = { ...sablon.userData, id };
@@ -405,7 +408,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
 
   // ---------------------------------------------------------------- listeler
   /** Bu haritadaki farklı nesne modelleri (ad). shortcut: yalnız yüklü haritanın nesneleri; başka haritaların modelleri fast'in kutuphaneler.json'undan eklenebilir. */
-  kutuphane(): KutuphaneOgesi[] { return [...new Set([...this.indeks.values()].map(ornekAdi))].sort().map((ornek) => ({ ornek })); }
+  kutuphane(): KutuphaneOgesi[] { return [...new Set([...this.indeks.values()].filter((n) => n.children.length).map(ornekAdi))].sort().map((ornek) => ({ ornek })); }
   npcTurleri(): TurOgesi[] { return this.yerlesim.npcTurleri.map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye })); }
   canavarTurleri(): TurOgesi[] { return this.yerlesim.canavarTurleri.map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye })); }
   npcler(): ListeOgesi[] { return this.yerlesim.npcler.filter((o) => !o.silindi).map((o) => ({ id: o.id, ad: o.ad, ayrinti: `sid ${o.sid}` })); }
@@ -435,7 +438,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     if (k && k.name !== ornek) { k.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); }); this.sahne.remove(k); k = this.onizlemeKopya = null; }
     if (!ornek) return;
     if (!k) {
-      const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek); if (!sablon) return;
+      const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek && n.children.length); if (!sablon) return;
       k = this.onizlemeKopya = sablon.clone(true); k.name = ornek;
       k.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const y = (m.material as THREE.Material).clone(); y.transparent = true; y.opacity = 0.55; y.depthWrite = false; y.side = THREE.DoubleSide; m.material = y; });
       this.sahne.add(k);

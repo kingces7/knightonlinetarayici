@@ -67,7 +67,7 @@ export function duzenlemeUygula(kok: THREE.Object3D, d: HaritaDuzenlemesi, gizle
   for (const c of d.nesneler.degisti) { const n = indeks.get(c.id); if (n) donusumuYaz(n, c); }
   if (d.nesneler.eklendi.length) {
     const sablonlar = new Map<string, THREE.Object3D>();
-    for (const n of indeks.values()) if (!sablonlar.has(ornekAdi(n))) sablonlar.set(ornekAdi(n), n);
+    for (const n of indeks.values()) if (n.children.length && !sablonlar.has(ornekAdi(n))) sablonlar.set(ornekAdi(n), n); // boş düğüm (kış görünümünde gizlenen bitki) şablon olmaz
     for (const e of d.nesneler.eklendi) {
       const sablon = sablonlar.get(e.ornek); if (!sablon) continue;
       const k = sablon.clone(true); k.userData = { ...sablon.userData, id: e.yeniId };

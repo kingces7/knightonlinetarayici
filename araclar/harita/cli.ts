@@ -15,6 +15,7 @@ import { pngKodla } from '../ortak/png.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 import { gtdOku, dokuKonumu, type Arazi } from './arazi.ts';
 import { nesneleriDisaAktar } from './nesneler.ts';
+import { KIS_HARITALARI } from './kis.ts';
 import { nehirleriOku, nehirUcgenleri, asiliSuUcgenleriniAyikla } from './nehir.ts';
 
 const KARO_PX = 128;
@@ -212,8 +213,17 @@ function main(argv: string[]): number {
     return 1;
   }
   const a = gtdOku(od.oku(`Zones/${kaynak}.gtd`));
+  // Kış görünümü (kis.ts): yükseklik, çarpışma ve nesne numaraları haritanın kendisinden; zemin kaplaması, renk haritası, mini harita ve bitkiler karlı sürümden
+  const kisAdi = argv.includes('--yazlik') ? undefined : KIS_HARITALARI[harita.toLowerCase()];
+  const kis = kisAdi ? { od: new OyunDosyalari(USKO_DIZINI), ad: kisAdi } : undefined;
+  if (kis) {
+    const k = gtdOku(kis.od.oku(`Zones/${kis.ad}.gtd`));
+    if (k.boyut !== a.boyut) throw new Error(`Kış sürümünün ızgarası farklı: ${k.boyut} ≠ ${a.boyut}`);
+    Object.assign(a, { karolar: k.karolar, doku1: k.doku1, doku2: k.doku2, yon1: k.yon1, yon2: k.yon2 });
+    console.log(`  kış görünümü: ${kis.ad} (USKO)`);
+  }
   console.log(`${harita}: ${a.boyut}x${a.boyut} ızgara, ${a.karolar.length} karo dokusu`);
-  const karolar = karolariYukle(od, a);
+  const karolar = karolariYukle(kis?.od ?? od, a);
   const hedef = path.join(CIKTI_DIZINI, 'web', 'harita', harita.toLowerCase());
   oyunDisindaOlmali(hedef);
   fs.mkdirSync(hedef, { recursive: true });
@@ -233,19 +243,19 @@ function main(argv: string[]): number {
   fs.writeFileSync(path.join(hedef, 'taban.bin'), tabanRenk(a, karolar));
   let renk: { dosya: string; boyut: number } | null = null;
   try {
-    const r = renkHaritasi(tctOku(od.oku(`Zones/${kaynak}.tct`)).map((d) => rgbayaCevir(d)));
+    const r = renkHaritasi(tctOku((kis?.od ?? od).oku(`Zones/${kis?.ad ?? kaynak}.tct`)).map((d) => rgbayaCevir(d)));
     fs.writeFileSync(path.join(hedef, 'renk.bin'), r.rgba);
     renk = { dosya: 'renk.bin', boyut: r.boyut };
     console.log(`  renk haritası: ${r.boyut}×${r.boyut}`);
   } catch (e) { console.log(`  renk haritası (.tct) okunamadı, yaklaşık taban kullanılacak: ${(e as Error).message}`); }
   fs.writeFileSync(path.join(hedef, 'arazi.json'), JSON.stringify({
-    ad: a.ad, boyut: a.boyut, birim: a.birim, karoSayisi: a.karolar.length,
+    ad: a.ad, boyut: a.boyut, birim: a.birim, karoSayisi: a.karolar.length, ...(kis ? { kis: true } : {}),
     atlas: { dosya: 'karolar.png', kolon: ATLAS_KOLON, satir, karoPx: KARO_PX },
     renk,
     ikili: { dosya: 'arazi.bin', duzen: 'float32 yukseklik[N*N], uint16 doku1[N*N], uint16 doku2[N*N], uint8 yon1[N*N], uint8 yon2[N*N]; sira x*N+z' },
   }, null, 2));
   console.log(`  -> ${hedef}`);
-  sunucuVerisiniYaz(harita, hedef, a, zorla);
+  if (!argv.includes('--gorsel')) sunucuVerisiniYaz(harita, hedef, a, zorla); // --gorsel: carpisma.bin ve sunucu.json'a dokunulmaz
   // Su (nehir, kanal, deniz): .gtd kuyruğu + dalga dokusu ve 32 kare kostik (Misc/river/caust00..31) → su.json ve su/*.png
   {
     const gtd = od.oku(`Zones/${kaynak}.gtd`), arz = gtdOku(gtd);
@@ -269,11 +279,16 @@ function main(argv: string[]): number {
     }
   }
   // Oyunun kendi mini haritası: Zones/<harita>.dxt (arayüzdeki re_minimap penceresinde gösterilir)
-  const mini = od.var(`Zones/${kaynak}.dxt`) ? dokuPng(od, `Zones/${kaynak}.dxt`, 4096) : null;
+  const kar = kis ? dokuPng(kis.od, 'Misc/snow.DXT') : null; // kar tanesi dokusu (client/src/dunya/kar.ts)
+  if (kar) fs.writeFileSync(path.join(hedef, 'kar.png'), kar.png); else fs.rmSync(path.join(hedef, 'kar.png'), { force: true });
+  const miniOd = kis?.od ?? od, miniAd = kis?.ad ?? kaynak;
+  const mini = miniOd.var(`Zones/${miniAd}.dxt`) ? dokuPng(miniOd, `Zones/${miniAd}.dxt`, 4096) : null;
   if (mini) { fs.writeFileSync(path.join(hedef, 'minimap.png'), mini.png); console.log('  minimap.png'); }
   if (!argv.includes('--nesnesiz')) {
-    const { glb, rapor, kareler } = nesneleriDisaAktar(od, kaynak);
+    const { glb, rapor, kareler, susler } = nesneleriDisaAktar(od, kaynak, kis);
     fs.writeFileSync(path.join(hedef, 'nesneler.glb'), glb);
+    if (susler) { fs.writeFileSync(path.join(hedef, 'susler.glb'), susler.glb); console.log(`  kış: ${susler.degisen} nesne kışlık modelle, ${susler.gizlenen} gizlendi, ${susler.adet} süs eklendi (susler.glb)`); }
+    else fs.rmSync(path.join(hedef, 'susler.glb'), { force: true });
     fs.rmSync(path.join(hedef, 'anim'), { recursive: true, force: true });
     if (kareler.size) fs.mkdirSync(path.join(hedef, 'anim'), { recursive: true });
     for (const [ad, png] of kareler) fs.writeFileSync(path.join(hedef, 'anim', `${ad}.png`), png);
