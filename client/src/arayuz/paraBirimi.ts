@@ -6,10 +6,12 @@ const duzelt = (t: string): string => t.replace(KALIP, (_m, s: string | undefine
 function dugumDuzelt(d: Node): void {
   if (d.nodeType === Node.TEXT_NODE) {
     const t = d.nodeValue ?? '';
-    if (t.includes('Noah')) d.nodeValue = duzelt(t);
+    // Yalnız değişince yaz: aynı değeri yazmak da yeni bir değişiklik sayılır ve gözlemci sonsuz döngüye girer ("Noahlar" gibi kalıba uymayan metinde sayfa donuyordu)
+    const y = duzelt(t);
+    if (y !== t) d.nodeValue = y;
     return;
   }
-  if (d instanceof HTMLElement && d.title.includes('Noah')) d.title = duzelt(d.title);
+  if (d instanceof HTMLElement) { const y = duzelt(d.title); if (y !== d.title) d.title = y; }
   for (let c = d.firstChild; c; c = c.nextSibling) dugumDuzelt(c);
 }
 

@@ -9,10 +9,11 @@ foreach ($d in 'KO_MAIN', 'KO_GAME', 'KO_LOG') {
 function Baslat([string]$exe, [string]$log) {
   if (Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue) { "zaten çalışıyor: $exe"; return }
   # Konsol girdisi: hiçbir şey yazmayan uzun ömürlü bir boru (EOF gelmesin diye)
-  $psi = New-Object Diagnostics.ProcessStartInfo 'cmd.exe'
-  $psi.Arguments = "/c powershell -NoProfile -Command Start-Sleep 86400 | `"$run\$exe`" > `"$run\$log`" 2>&1"
-  $psi.WorkingDirectory = $run; $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
-  [void][Diagnostics.Process]::Start($psi)
+  # WMI ile başlatılır: süreç bu betiği çalıştıran pencereye/oturuma bağlı kalmaz (pencere kapanınca sunucu da kapanıyordu, 2026-12-04)
+  $bilgi = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+  $komut = "cmd.exe /c powershell -NoProfile -Command Start-Sleep 86400 | `"$run\$exe`" > `"$run\$log`" 2>&1"
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $komut; CurrentDirectory = $run; ProcessStartupInformation = $bilgi }
+  if ($r.ReturnValue -ne 0) { throw "$exe başlatılamadı (Win32_Process.Create kodu $($r.ReturnValue))" }
 }
 Baslat 'LogInServer.exe' 'login.log'; Start-Sleep 4
 Baslat 'GameServer.exe' 'game.log'
