@@ -151,3 +151,6 @@ Kaynakta olup client'ta görmediklerim (bakmadığım yerler olabilir; yalnız `
 - `Terrain_Base.bmp` gerçek boyutu (yalnız dosya uzunluğundan tahmin).
 - `.glo` içindeki ışıkların türü/parametreleri (`m_Data` alanları okunmadı).
 - 1298 ile V1299 arasındaki olası farklar (yalnız karus2004 dosyalarıyla örtüştüğünü gördüm).
+
+## 7. Düzeltme (2026-12-04): `.tlt` dokusu 4 m değil 16 m
+Bölüm 2'deki "yama içi karo 0–7" okuması veriye uymuyor: `tx, tz` yalnız 0 ve 1. Her 32×32 doku **16×16 m** (yamanın çeyreği) kaplar, kenarında 1 px pay var. Ölçü: komşu dokuların kenar farkı 2,8 (rastgele çift 27,6), yama içinde ve sınırında aynı. Dönüştürücü: `araclar/harita/golge.ts` (şimdilik yalnız `14th_oldmoradon`; `?golge=0` kapatır).

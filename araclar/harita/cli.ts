@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI, SUNUCU_HARITA_DIZINI, USKO_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
 import { carpismaBinYaz, smdOku, type SmdKapi } from './smd.ts';
+import { GOLGE_HARITALARI, golgeYaz } from './golge.ts';
 import { CARPISMA_OPD, SUNUCU_HARITASI, USKO_HARITALARI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { hipO } from './karo-denetim.ts';
 import { KAPI_ADLARI } from '../../client/src/oyun/kapiAdlari.ts';
@@ -254,6 +255,7 @@ function main(argv: string[]): number {
     renk,
     ikili: { dosya: 'arazi.bin', duzen: 'float32 yukseklik[N*N], uint16 doku1[N*N], uint16 doku2[N*N], uint8 yon1[N*N], uint8 yon2[N*N]; sira x*N+z' },
   }, null, 2));
+  if (GOLGE_HARITALARI.includes(harita.toLowerCase())) console.log(`  gölge katmanı: ${golgeYaz(od, kaynak, hedef)} karo`); // haritanın kendi .tlt'si (kış görünümünde de)
   console.log(`  -> ${hedef}`);
   if (!argv.includes('--gorsel')) sunucuVerisiniYaz(harita, hedef, a, zorla); // --gorsel: carpisma.bin ve sunucu.json'a dokunulmaz
   // Su (nehir, kanal, deniz): .gtd kuyruğu + dalga dokusu ve 32 kare kostik (Misc/river/caust00..31) → su.json ve su/*.png

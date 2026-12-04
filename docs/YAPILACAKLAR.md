@@ -425,6 +425,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 ## Arazi dokusu ve diğerleri (2026-11-18, üçüncü)
 - [x] Arazi dokusu: orijinal client kaynağından (N3Terrain.cpp m_fTileDirU/V, N3TerrainPatch.cpp Render) alındı: 8 yön için köşe UV tablosu (eskiden 5 yön yanlıştı) ve iki katman D3DTOP_ADD (doku1+doku2). Yamaç gölgesi azaltıldı (orijinalde arazi normali sabit). **Görsel doğrulama yetersiz:** yol kenarları net, ama yamaçlarda koyu şeritler duruyor; `git revert` ile eski hale dönülebilir. Eski sürüm: `E:/tmp/arazi.ts.bak`.
 - [ ] .tlt / .glo (lightmap?) dosyaları ve karo "tam_karo" biti client'ta kullanılmıyor (orijinalde lightmap katmanı ve renk haritası×Terrain_Base.bmp var). Fast'in Görev B belgesine göre yapılacak.
+  - 2026-12-04: `.tlt` gölge katmanı yalnız 14th_oldmoradon'da deneme olarak eklendi (`araclar/harita/golge.ts`); kullanıcı beğenirse diğer haritalar. `tam_karo=0` karesi oynanan haritalarda yok. `.glo` ışıkları ve uzakta renk haritası açık.
 - [x] Town komutu yalnız Moradon'da çalışır (başka bölgede sunucu bölgesiyle uyuşmuyordu: admin karakter "boyuta" takıldı). Admin karakter (kingces) Moradon town'a (305,342, bölge 21) alındı.
 - [x] Mağazası olan her NPC'ye konuşma menüsü (trade/repair/exchange/walk away); Skeleton orijinal değerler; Luferson'a 5 orijinal canavar eklendi (sunucu yeniden başlatınca).
 
