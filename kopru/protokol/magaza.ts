@@ -1,8 +1,8 @@
 // NPC mağazası alım/satım (WIZ_ITEM_TRADE 0x21). Kaynak: GameServer/NPCHandler.cpp (ItemTrade). Gerçek Myko sunucusuyla doğrulandı (ornekler/myko-magaza.json).
 import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
-/** Sunucu NPC'ye en çok bu kadar yakınken (m) alım/satım kabul eder (MAX_NPC_RANGE = 11 m). */
-export const MAGAZA_MENZILI = 11;
+/** Sunucu NPC'ye en çok bu kadar yakınken (m) alım/satım kabul eder (MAX_NPC_RANGE; orijinal 11 m, kullanıcı kararıyla ×1,7 — yama npc-menzil-17.patch). */
+export const MAGAZA_MENZILI = 18.7;
 export const MAGAZA_HATALARI: Record<number, string> = { 1: 'The transaction failed.', 2: 'The transaction is not valid.', 3: 'You do not have enough Noah.', 4: 'You cannot carry that much weight.' };
 
 /**
