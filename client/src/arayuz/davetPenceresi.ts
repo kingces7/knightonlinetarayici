@@ -103,7 +103,8 @@ export function olumKutusuAc(ust: HTMLElement, tamam: () => void): Promise<() =>
 
 /** Yalnız "O K" düğmeli orijinal mesaj kutusu (ölüm, bağlantı kopması). OK bir kez çalışır; kutu dönen işlevle kapatılana kadar açık kalır. */
 export async function tamamKutusu(ust: HTMLElement, baslik: string, mesaj: string, tamam: () => void): Promise<() => void> {
-  const p = await UiPencere.yukle('usko_el_messagebox_us');
+  // Orijinal pencere üretilmemişse (USKO istemcisi yok / dışa aktarılmadı) Myko'nun mesaj kutusuna düşülür: oyuncu OK'sız ölü kalmasın
+  const p = await UiPencere.yukle('usko_el_messagebox_us').catch(() => UiPencere.yukle('MessageBox'));
   let gonderildi = false;
   for (const id of ['btn_yes', 'btn_no', 'btn_cancel', 'Edit_Common']) p.gizle(id);
   p.metin('Text_title', baslik); p.metin('Text_Message', mesaj);

@@ -169,7 +169,11 @@ export class GirisSahnesi {
     for (const [k, q0] of t.taban) k.quaternion.copy(q0).multiply(ek[k.name] ?? new THREE.Quaternion());
   }
 
+  /** Ekran gizlenince çizim döngüsü durur (gizli sahne GPU harcamasın); `baslat` yeniden sürdürür. */
+  durdur(): void { cancelAnimationFrame(this.kare); this.kare = 0; }
+
   baslat(): void {
+    if (this.kare) return;
     let son = performance.now();
     const dongu = () => {
       const simdi = performance.now(), dt = Math.min(0.1, (simdi - son) / 1000); son = simdi; this.t += dt;
@@ -206,7 +210,7 @@ export class GirisSahnesi {
     this.kare = requestAnimationFrame(dongu);
   }
 
-  kapat(): void { cancelAnimationFrame(this.kare); this.cizici.dispose(); this.tuval.remove(); }
+  kapat(): void { this.durdur(); this.cizici.dispose(); this.tuval.remove(); }
   /** Sınama kancası: sahnenin son durumu. */
   durum(): { secili: number; aci: number; kalkis: boolean; bakis: number[]; irkler: number[]; klipler: string[]; cozuldu: boolean } {
     return { secili: this.secili, aci: this.aci, kalkis: !!this.kalkis, bakis: this.tahtlar.map((t) => t.bakis), irkler: this.tahtlar.map((t) => t.irk), klipler: this.tahtlar.map((t) => t.model?.aktifAd ?? ''), cozuldu: this.cozuldu };

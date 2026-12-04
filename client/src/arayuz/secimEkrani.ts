@@ -104,15 +104,16 @@ export class SecimEkrani {
     this.el.style.display = ''; addEventListener('resize', this.yenidenBoyutla); addEventListener('keydown', this.tus, true);
     if (this.uiUlus !== ulus || !this.ui) { this.uiUlus = ulus; void this.arayuzuKur(ulus); }
     if (!this.gs || this.ulus !== ulus) {
-      this.gs?.kapat(); this.ulus = ulus;
+      this.gs?.kapat(); this.ulus = ulus; this.gsHazir = false;
       const gs = this.gs = new GirisSahnesi(ulus);
       Object.assign(gs.tuval.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '1' });
       this.el.insertBefore(gs.tuval, this.el.firstChild);
-      void gs.yukle().then(() => { gs.boyutla(innerWidth, innerHeight); gs.baslat(); });
-    }
+      void gs.yukle().then(() => { if (this.gs !== gs) return; this.gsHazir = true; gs.boyutla(innerWidth, innerHeight); if (this.el.style.display !== 'none') gs.baslat(); }); // yüklenirken gizlendiyse çizim başlamaz
+    } else if (this.gsHazir) this.gs.baslat();
     this.yerlestir();
   }
-  gizle(): void { this.el.style.display = 'none'; removeEventListener('resize', this.yenidenBoyutla); removeEventListener('keydown', this.tus, true); }
+  private gsHazir = false;
+  gizle(): void { this.el.style.display = 'none'; this.gs?.durdur(); removeEventListener('resize', this.yenidenBoyutla); removeEventListener('keydown', this.tus, true); }
   kapat(): void { this.gizle(); this.gs?.kapat(); this.gs = null; this.el.remove(); }
 
   bilgi(ad: string, seviye: number | string, sinif: string): void {
