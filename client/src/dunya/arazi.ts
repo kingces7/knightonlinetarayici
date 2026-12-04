@@ -227,7 +227,8 @@ async function karoDizisi(url: string, bilgi: AraziBilgisi): Promise<THREE.DataA
   const t = new THREE.DataArrayTexture(veri, p, p, bilgi.karoSayisi);
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // Kenara sabitle: Repeat'te karo kenarı karşı kenarla karışır; geçiş karolarında (bir kenar siyah, öbürü dolu) karo sınırında ince çizgi çıkar.
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true; t.anisotropy = 8;
   t.needsUpdate = true;

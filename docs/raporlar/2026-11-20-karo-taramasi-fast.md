@@ -96,5 +96,6 @@ Komut: `node araclar/harita/karo-tara.ts` (tek harita: `... karus2004`). Her har
 ## 6. Yapılmayanlar / doğrulanmayanlar
 - **Fotoğraftaki kırmızı işaretli yerler** bana ulaşmadı. Harita adı ve yaklaşık koordinat gelirse aynı noktayı yeni shader'la yeniden fotoğraflayıp bakarım. Düzeltmeden sonra yine bozukluk görülürse yön dışı bir sebep (aşağıdakiler) olabilir.
 - **Karo kenar çizgileri (RepeatWrapping):** bilineer filtrede karo kenarındaki texeller karşı kenarla karışır. Orijinal D3D motoru da varsayılan sarmayı (WRAP) kullanıyor; ekran görüntülerinde ızgara çizgisi görmedim, dokunmadım.
+  - **Güncelleme 2026-12-04:** karlı Moradon'da geçiş karolarının sınırında çizgi olarak görüldü (bir kenar siyah, karşısı beyaz). `arazi.ts` artık kenara sabitliyor (ClampToEdge). Önce/sonra: `donusturulmus/rapor/karo-cizgisi-20261204/`. Kardaki hafif kare tonu ise 1298 kar dokusunun kendisinde (kenar parlaklığı ~245, orta ~233).
 - **Orijinalde olup client'ta olmayanlar** (`luferson/arazi-doku-notlari.md` bölüm 5): `.tlt` gölge katmanı, uzakta renk haritasına geçiş, `Terrain_Base.bmp` çarpımı. Zeminin orijinalden farklı görünmesine yol açabilir, yön hatasıyla ilgisi yok.
 - Sunucu yeniden başlatma gerekmez; yalnız client shader'ı değişti (Vite açıksa sayfa yenilenince geçerli).
