@@ -56,6 +56,10 @@ export interface GirdiSecenek {
   mesaj: string;
   /** En çok karakter (varsayılan 20). */
   maks?: number;
+  /** Başka bir orijinal pencere ve yazı alanı (varsayılan MessageBox / Edit_Common). */
+  pencere?: string; alan?: string;
+  /** Boş metinle onay hiçbir şey yapmaz (kutu açık kalır). */
+  bosOlmaz?: boolean;
   /** Onay: girilen metin (boşlukları kırpılmış); iptal: null. */
   sonuc: (metin: string | null) => void;
 }
@@ -63,14 +67,14 @@ export interface GirdiSecenek {
 /** Metin sorma kutusu (tarayıcı prompt() yerine): aynı MessageBox penceresi, ortadaki Edit_Common alanına gerçek bir <input> konur.
  *  Confirm (btn_yes) / Enter onaylar, Cancel (btn_no) / Esc iptal eder; süre sınırı yoktur. */
 export async function girdiSor(ust: HTMLElement, s: GirdiSecenek): Promise<() => void> {
-  const p = await UiPencere.yukle('MessageBox');
+  const p = await UiPencere.yukle(s.pencere ?? 'MessageBox');
   let bitti = false;
   const girdi = document.createElement('input');
   const kapat = (metin: string | null, bildir = true) => {
     if (bitti) return; bitti = true; removeEventListener('keydown', tus, true); p.el.remove();
     if (bildir) s.sonuc(metin);
   };
-  const onayla = () => kapat(girdi.value.trim());
+  const onayla = () => { const m = girdi.value.trim(); if (m || !s.bosOlmaz) kapat(m); };
   const tus = (e: KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); onayla(); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(null); }
@@ -82,7 +86,7 @@ export async function girdiSor(ust: HTMLElement, s: GirdiSecenek): Promise<() =>
   Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
   const mesaj = p.alan('Text_Message'); if (mesaj) Object.assign(mesaj.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center' });
-  const alan = p.alan('Edit_Common');
+  const alan = p.alan(s.alan ?? 'Edit_Common');
   if (alan) {
     alan.replaceChildren(); alan.style.pointerEvents = 'auto';
     girdi.type = 'text'; girdi.maxLength = s.maks ?? 20; girdi.spellcheck = false; girdi.autocomplete = 'off';

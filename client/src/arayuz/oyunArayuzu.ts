@@ -1,4 +1,4 @@
-import { davetGoster, girdiSor } from './davetPenceresi';
+import { davetGoster, girdiSor, onayKutusu } from './davetPenceresi';
 import { TakasPenceresi } from './takasPenceresi';
 import { sinifAdi } from './girisEkrani';
 const IRK_ADLARI: Record<number, string> = { 1: 'Arch Tuarek', 2: 'Tuarek', 3: 'Wrinkle Tuarek', 4: 'Puri Tuarek', 11: 'Barbarian', 12: 'Human', 13: 'Human' };
@@ -85,6 +85,8 @@ export interface ArayuzBaglami {
   partiDavet: (ad?: string) => void;
   /** "Seeking party" panosu istekleri (WIZ_PARTY_BBS); verilmezse menü "henüz hazır değil" der. */
   partiPanosu?: PanoIstekleri;
+  /** Klan kurma isteği (WIZ_KNIGHTS_PROCESS); verilmezse "kurulamıyor" iletisi yazılır. Seviye/Coin şartını sunucu denetler. */
+  klanKur?: (ad: string) => void;
   /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
   dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
@@ -304,6 +306,15 @@ export class OyunArayuzu {
       if (k.left + cl * co < sol + (sr - sl) * ol && cubukSag > sol && k.top + ct * co < ust + (sb - st) * ol && k.top + cb * co > ust) sol = cubukSag + 4;
       const [x, y] = p.ekranIcinde(sol - sl * ol, ust - st * ol);
       p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
+    });
+    // Power Up Store: yalnız pencere (kullanıcı kararı: içerik ve para birimi sonra); orijinalin örnek satırları ve onay kutuları gizlenir, satış yok
+    this.genel.davranis.set('re_powerupstore', (p) => {
+      p.gizleDesen(/^(items[0-9]|purchase_list[0-9]|Basket_confirm|shopping_confirm|base_refund)$/);
+      p.metin('txt_page', '1 / 1'); p.metin('txt_tl_balance', 0); p.metin('txt_cash', 0);
+      for (const id of ['btn_reseller', 'btn_refund', 'btn_useesn', 'btn_buyall', 'btn_clearall', 'btn_search']) p.tikla.set(id, () => this.yok());
+      const bos = document.createElement('div'); bos.textContent = 'Henüz satışta eşya yok.';
+      Object.assign(bos.style, { position: 'absolute', left: '31px', top: '420px', width: '660px', textAlign: 'center', font: '700 16px Verdana, Arial, sans-serif', color: '#f2e7c9', pointerEvents: 'none' });
+      p.el.appendChild(bos);
     });
     this.genel.davranis.set('usko_co_help_us', (p) => this.yardimKur(p));
     this.genel.acildi.set('usko_co_help_us', (p) => { const [l, t, r, b] = p.sinir(), o = p.olcek; p.el.style.left = `${(innerWidth - (r - l) * o) / 2 - l * o}px`; p.el.style.top = `${(innerHeight - (b - t) * o) / 2 - t * o}px`; }); // orijinal: ekranın ortası
@@ -874,6 +885,16 @@ export class OyunArayuzu {
       lider: () => { const pt = this.b.parti?.(); return !!pt && pt.uyeler.length >= 2 && pt.uyeler[0]?.id === pt.benimId; },
       sinifAdi, ozelYaz: (ad) => this.sohbetKomutu(`/${ad} `), davet: (ad) => this.b.partiDavet(ad), olcek: () => arayuzOlcegi(), yok: () => this.yok(),
     }, this.b.kok).then((p) => (this.pano = p)));
+  }
+  /** Klan adı sorulur, ücret onaylanır, istek gider (orijinal UICreateClanName). Ad kullanılıyorsa Texts 6508 metniyle yeniden çağrılır. */
+  klanAdiSor(mesaj = 'Oh~ho~.. Welcome my brave friend.. Tell me, what would you like to name your clan? '): void {
+    void girdiSor(document.body, { pencere: 're_creat_clan', alan: 'Edit_Clan', baslik: '', mesaj, maks: 20, bosOlmaz: true, sonuc: (ad) => {
+      if (!ad) return;
+      void onayKutusu(document.body, 'You need 500000 Coins to create a clan. ', 'Yes', 'No', (evet) => {
+        if (!evet) return;
+        if (this.b.klanKur) this.b.klanKur(ad); else this.b.mesaj("Hm.. You can't create a can right now.  Please come back later. ");
+      });
+    } });
   }
   private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
   /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */

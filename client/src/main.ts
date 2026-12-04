@@ -1215,8 +1215,8 @@ async function basla(): Promise<void> {
     if (n.tanim.tur === 31 && n.tanim.sid !== 19999 && arayuz) { // Inn Hostess: orijinal konuşma menüsü (Clan Bank ayrı, henüz yok)
       arayuz.diyalogDuz(n.ad, 'Hanımızda heyecan verici pek çok şey oluyor. Ne için geldin?', [
         { yazi: 'Access Storage.', sec: () => { arayuz.diyalogKapat(); if (sunucuOturumu) bankaAcSunucu(n); else arayuz.depoAc(); } },
-        { yazi: 'Create a Clan', sec: () => { arayuz.diyalogKapat(); hud.mesaj('Hm.. You can\'t create a can right now. Please come back later.', 'sistem'); } },
-        { yazi: 'Power Up Store', sec: () => { arayuz.diyalogKapat(); hud.mesaj('Power Up Store henüz açık değil.', 'sistem'); } }]);
+        { yazi: 'Create a Clan', sec: () => { arayuz.diyalogKapat(); arayuz.klanAdiSor(); } },
+        { yazi: 'Power Up Store', sec: () => { arayuz.diyalogKapat(); void arayuz.genel.ac('re_powerupstore'); } }]);
       return;
     }
     if (sunucuOturumu) { // diğer NPC'ler: sunucu Lua betiği konuşma menüsünü yollar (WIZ_SELECT_MSG)
