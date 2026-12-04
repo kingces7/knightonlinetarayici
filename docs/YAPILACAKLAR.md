@@ -694,7 +694,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 
 
 ## Müdür notları (2026-11-23, bold raporlarından)
-- [ ] **(fast)** Luferson'a (karus2004) geçen karakter için Moradon'a geri dönen kapı bulunamadı (bold 7 kapıyı taradı). Orijinal dönüş yolu (kapı / town / NPC) kontrol edilmeli.
+- [x] **(fast)** Luferson'a (karus2004) geçen karakter için Moradon'a geri dönen kapı bulunamadı (bold 7 kapıyı taradı). Orijinal dönüş yolu (kapı / town / NPC) kontrol edilmeli. **KAPANDI (fast, 2026-12-04): kapı var.** Luferson şehir kapısı (447,1617) listesinde "Moradon" (warp 111 → bölge 21, 263,300; ücret 1.000 Noah; yalnız Karus). bold 2026-11-28'de canlı doğrulamıştı (yukarıda); bugün sunucu verisi aynı, düzeltme gerekmedi.
   - **fast (2026-11-28) veri/kod incelemesi:** Luferson şehir kapısı `K_OBJECTPOS1098` ZoneID 1, ControlNpcID 11 (karus2004 `.smd` nesne 4006, (447,1616)); kapı grubu = `sWarpID / 10` = 11 → hedef warp 111 "Moradon" (bölge 21, (263,300), r=5, ulus 1). Sunucu listesi (`GetWarpList`) bu hedefi eklemeli: Moradon Status=1, Karus ulusu, izin kontrolü yok. `sehir-erisim` ile kapı ulaşılabilir (sorun yok). **Veriye göre kapı VAR; bold'un "bulunamadı" tespiti doğrulanmadı.** Canlı test gerekli: Karus hesabıyla Luferson kapısı (447,1616) sağ tık → listede "Moradon" var mı? Yoksa GameServer günlüğü ve paket (WIZ_WARP_LIST) incelenir. Test hesabı şifresi müdürden istenecek.
   - Not: warp 111 duyurusu "no transport fee" diyor ama ücret alanı 1000 (kapı ücreti yalnız hedef bölgede kullanılır; bilgi notu).
 - [ ] **(bugger)** Harita geçişinde `main.ts` içindeki sabit ~3,9 sn bekleme kısaltılabilir (eski oturumun kapanma riski incelenerek); geçiş toplamı tahmini 10-13 sn.
