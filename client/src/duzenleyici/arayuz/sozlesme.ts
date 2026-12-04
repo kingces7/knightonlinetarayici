@@ -49,10 +49,14 @@ export interface DuzenleyiciCekirdegi {
   sec(tur: OgeTuru, id: string): void;
   aracSec(arac: Arac): void;
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;
-  /** Kütüphaneden haritaya yeni nesne ekler. */
-  ekle(ornek: string): void;
+  /** Kütüphaneden haritaya yeni nesne ekler; `yer` (x, z) verilmezse kameranın baktığı zemine. */
+  ekle(ornek: string, yer?: [number, number]): void;
   /** NPC türünü haritaya koyar: çekirdek bakılan noktaya koyar ya da "tıkla" yerleştirme kipine geçer (karar çekirdeğin). Yeni NPC seçili olur. */
-  npcKoy(sid: number): void;
+  npcKoy(sid: number, yer?: [number, number]): void;
+  /** Ekran noktasının altındaki zemin (x, z); yoksa null. Listeden sürükle-bırak için. */
+  zeminNoktasi(ex: number, ey: number): [number, number] | null;
+  /** Sürüklerken imlecin altında yarı saydam nesne; `yer` null: gizli, `ornek` null: kaldır. */
+  onizle(ornek: string | null, yer?: [number, number] | null): void;
   /** Yeni canavar bölgesi ekler; yeni bölge seçili olur. */
   canavarBolgeEkle(sid: number, bolge: CanavarBolgesi): void;
   /** Kamera ortasında baktığı zemin noktası (x, z); yoksa null. Bölge formunu doldurmak için. */

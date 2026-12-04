@@ -63,6 +63,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private readonly kimlikler = new Map<string, NesneKimligi>(); // arayüzün yazı kimliği → gerçek kimlik
   private readonly isinlayici = new THREE.Raycaster();
   private readonly kutu = new THREE.Box3Helper(new THREE.Box3(), 0xffe46b);
+  private onizlemeKopya: THREE.Object3D | null = null; // sürükle-bırak: imlecin altındaki yarı saydam nesne (name = örnek adı)
 
   private constructor(
     readonly harita: string, private kap: HTMLElement, private cizici: THREE.WebGLRenderer, private sahne: THREE.Scene, private kamera: THREE.PerspectiveCamera,
@@ -331,14 +332,14 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
   }
 
-  /** Kütüphaneden yeni nesne: kamera ortasında baktığı zemin noktasına, aynı adlı bir nesnenin kopyası olarak konur ve seçilir. */
-  ekle(ornek: string): void {
+  /** Kütüphaneden yeni nesne: verilen noktaya (yoksa kamera ortasında baktığı zemin noktasına), aynı adlı bir nesnenin kopyası olarak konur ve seçilir. */
+  ekle(ornek: string, yer?: [number, number]): void {
     const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek);
     if (!sablon) { this.hata(`Bu haritada "${ornek}" örneği yok.`); return; }
     const id = `e${++this.ekSayac}`;
     const k = sablon.clone(true); k.userData = { ...sablon.userData, id };
     k.traverse((o) => { o.matrixAutoUpdate = false; });
-    const nokta = this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
+    const nokta = yer ?? this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
     donusumuYaz(k, { konum: [nokta[0], this.arazi.yukseklikAl(nokta[0], nokta[1]), nokta[1]], donus: [0, 0, 0, 1], olcek: [sablon.scale.x, sablon.scale.y, sablon.scale.z] });
     k.visible = false; this.kok.add(k); this.ornekler.ekle(); this.indeks.set(id, k); this.kimlikler.set(id, id); this.eklenenler.add(id); this.silinenler.add(id);
     const once = this.durumOku(id);
@@ -347,11 +348,11 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     this.sec('nesne', id);
   }
 
-  /** NPC türünü kamera ortasında baktığı zemin noktasına (tam sayı koordinat) koyar ve seçer. */
-  npcKoy(sid: number): void {
+  /** NPC türünü verilen noktaya, yoksa kamera ortasında baktığı zemin noktasına (tam sayı koordinat) koyar ve seçer. */
+  npcKoy(sid: number, yer?: [number, number]): void {
     const tur = this.yerlesim.npcTuru(sid);
     if (!tur) { this.hata(`Bilinmeyen NPC türü: ${sid}`); return; }
-    const nokta = this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
+    const nokta = yer ?? this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
     const o = this.yerlesim.npcOlustur(sid, tur.ad, this.yerlesim.haritaIci(yuvarla(nokta[0])), this.yerlesim.haritaIci(yuvarla(nokta[1])), 0, true);
     const once = this.yerlesim.durumOku(o), sonra = { ...once, silindi: false };
     this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
@@ -412,10 +413,33 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   cizimIstatistigi(): { cagri: number; ucgen: number } { return { cagri: this.cizici.info.render.calls, ucgen: this.cizici.info.render.triangles }; }
 
   /** Kamera ortasındaki zemin noktası (oyun x, z); zemine bakmıyorsa null. */
-  bakilanNokta(): [number, number] | null {
-    this.isinlayici.setFromCamera(new THREE.Vector2(0, 0), this.kamera);
+  bakilanNokta(): [number, number] | null { return this.zeminIsini(new THREE.Vector2(0, 0)); }
+
+  /** Ekran noktasının (clientX, clientY) altındaki zemin (oyun x, z); zemine denk gelmiyorsa null. */
+  zeminNoktasi(ex: number, ey: number): [number, number] | null {
+    const r = this.cizici.domElement.getBoundingClientRect();
+    return this.zeminIsini(new THREE.Vector2(((ex - r.left) / r.width) * 2 - 1, -((ey - r.top) / r.height) * 2 + 1));
+  }
+
+  private zeminIsini(ekran: THREE.Vector2): [number, number] | null {
+    this.isinlayici.setFromCamera(ekran, this.kamera);
     const h = this.isinlayici.intersectObject(this.arazi.mesh, true)[0];
     return h ? [h.point.x, -h.point.z] : null;
+  }
+
+  /** Sürükle-bırak önizlemesi: nesnenin yarı saydam kopyası zemin noktasında durur. `yer` null: gizli; `ornek` null: kaldırılır. Düzenlemeye/geçmişe girmez. */
+  onizle(ornek: string | null, yer: [number, number] | null = null): void {
+    let k = this.onizlemeKopya;
+    if (k && k.name !== ornek) { k.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); }); this.sahne.remove(k); k = this.onizlemeKopya = null; }
+    if (!ornek) return;
+    if (!k) {
+      const sablon = [...this.indeks.values()].find((n) => ornekAdi(n) === ornek); if (!sablon) return;
+      k = this.onizlemeKopya = sablon.clone(true); k.name = ornek;
+      k.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const y = (m.material as THREE.Material).clone(); y.transparent = true; y.opacity = 0.55; y.depthWrite = false; y.side = THREE.DoubleSide; m.material = y; });
+      this.sahne.add(k);
+    }
+    k.visible = !!yer;
+    if (yer) donusumuYaz(k, { konum: [yer[0], this.arazi.yukseklikAl(yer[0], yer[1]), yer[1]], donus: [0, 0, 0, 1], olcek: [k.scale.x, k.scale.y, k.scale.z] });
   }
 
   // ---------------------------------------------------------------- girdi ve çizim

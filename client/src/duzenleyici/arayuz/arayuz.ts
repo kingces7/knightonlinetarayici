@@ -12,6 +12,7 @@ const KISAYOLLAR: [string, string][] = [
   ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
   ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
+  ['Listeden haritaya sürükle', 'Bırakılan yere ekle (nesne, NPC, canavar bölgesi)'],
 ];
 /** Değişikliğin oyuna ne zaman yansıdığı (müdür metni); alt satır ve F1 yardımı aynısını gösterir. Sunucu çarpışmayı kullanmaz: duvar yalnız client dosyasına yazılır. */
 const YANSIMA = [
@@ -98,6 +99,11 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
       sat.append(h('span', 'dz-satir-ad', k.ad), ...(k.ayrinti ? [h('span', 'dz-satir-ayrinti', k.ayrinti)] : []));
       sat.onclick = () => { if (turMu()) { secilenId = k.id; onizlemeyiCiz(); isaretle(); } else c.sec(sekme as OgeTuru, k.id); };
       if (sekme === 'kutuphane') sat.ondblclick = () => c.ekle(k.id); else if (sekme === 'npc' && gorunum === 'tur') sat.ondblclick = () => c.npcKoy(Number(k.id));
+      if (turMu()) { // yeni koyulacak türler sürüklenebilir (haritadakiler değil)
+        sat.draggable = true;
+        sat.ondragstart = (e) => { suruklenen = { sekme, id: k.id }; e.dataTransfer!.setData('text/plain', k.ad); e.dataTransfer!.effectAllowed = 'copy'; };
+        sat.ondragend = () => { suruklenen = null; c.onizle(null); };
+      }
       liste.appendChild(sat);
     }
     sayac.textContent = hepsi.length === 0 ? 'Sonuç yok' : hepsi.length > LISTE_SINIRI ? `İlk ${LISTE_SINIRI} / ${hepsi.length} sonuç gösteriliyor; aramayı daralt` : `${hepsi.length} sonuç`;
@@ -147,6 +153,29 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     else if (turMu()) { if (!secilenId) return; if (sekme === 'npc') c.npcKoy(Number(secilenId)); else { const b = bolgeFormundanOku(); if (b) c.canavarBolgeEkle(Number(secilenId), b); } }
     else c.sil();
   };
+
+  // ---- Listeden haritaya sürükle-bırak ----
+  let suruklenen: { sekme: Sekme; id: string } | null = null;
+  /** Bırakılacak zemin noktası: imleç panellerin dışında ve zemin üstündeyse. */
+  const birakmaYeri = (e: DragEvent) => suruklenen && !kapsayici.contains(e.target as Node) ? c.zeminNoktasi(e.clientX, e.clientY) : null;
+  const ustunde = (e: DragEvent) => {
+    if (!suruklenen) return;
+    const yer = birakmaYeri(e);
+    if (suruklenen.sekme === 'kutuphane') c.onizle(suruklenen.id, yer);
+    if (yer) { e.preventDefault(); e.dataTransfer!.dropEffect = 'copy'; } // preventDefault = "buraya bırakılabilir"
+  };
+  const birak = (e: DragEvent) => {
+    const s = suruklenen, yer = birakmaYeri(e); if (!s || !yer) return;
+    e.preventDefault(); suruklenen = null; c.onizle(null);
+    if (s.sekme === 'kutuphane') c.ekle(s.id, yer);
+    else if (s.sekme === 'npc') c.npcKoy(Number(s.id), yer);
+    else {
+      const b = bolgeFormundanOku(); if (!b) { sayac.textContent = 'Bölge formundaki sayıları düzelt'; return; }
+      const yari = Math.max(Math.abs(b.x2 - b.x1), Math.abs(b.z2 - b.z1)) / 2 || 10; // formdaki boyut, bırakılan noktaya ortalanır
+      c.canavarBolgeEkle(Number(s.id), { ...b, x1: yer[0] - yari, z1: yer[1] - yari, x2: yer[0] + yari, z2: yer[1] + yari });
+    }
+  };
+  document.addEventListener('dragover', ustunde); document.addEventListener('drop', birak);
 
   // ---- Sağ panel: özellikler ----
   const sag = h('div', 'dz-panel dz-sag'); kapsayici.appendChild(sag);
@@ -285,6 +314,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   listeyiCiz(); ozelligiCiz(); durumuCiz();
   return () => {
     window.removeEventListener('keydown', tus);
+    document.removeEventListener('dragover', ustunde); document.removeEventListener('drop', birak);
     abonelik.forEach((f) => f()); kapsayici.remove();
   };
 }

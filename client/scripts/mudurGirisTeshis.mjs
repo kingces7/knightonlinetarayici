@@ -25,7 +25,7 @@ try {
   const ok = await s.waitForFunction(() => !document.body.dataset.girisAcik && window.ke?.oyuncu?.ad, null, { timeout: 90000 }).then(() => true).catch(() => false);
   console.log(z(), ok ? 'OYUNA GİRİLDİ' : 'OYUNA GİRİLEMEDİ');
   console.log(z(), 'durum:', JSON.stringify(await s.evaluate(() => ({ girisAcik: document.body.dataset.girisAcik, oyuncu: window.ke?.oyuncu?.ad, yazi: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) }))));
-  await s.screenshot({ path: 'mudur-teshis.png' });
+  await s.screenshot({ path: process.env.KO_GORSEL ?? 'mudur-teshis.png' });
   await s.evaluate(() => window.ke?.sunucudanAyril?.()).catch(() => {});
   await bekle(1500);
 } finally { await e.kapat(); }
