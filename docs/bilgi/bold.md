@@ -38,6 +38,7 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 | `web/harita/bolgeler.json`, `bolgeler-eksik.json` | küçük | `node harita/bolge-tara.ts` | Zones.csv + bolge-sunucu.json | hayır |
 | `web/karakter/` (113 dosya `.glb` + `karakterler.json`) | 178 MB | `npm run karakter -- <no…>`, `npm run irk` | `Chr`/`Object` paketi, `NPC_Looks`, `MON`, `UPC_DefaultLooks.tbl` | hayır |
 | `web/giyim/`, `web/giris/` (taht salonu irk modelleri), `web/pelerin/`, `web/silah/` | 61 / 19 / 0,4 / 92 MB | `npm run giyim`, `node model/giris.ts`, `npm run pelerin`, `npm run silahlar` | `Item`/`Object` paketi, `Item_Org_us.tbl` | hayır |
+| `web/giris/intro/` (giriş sahnesi: ay, baltalı canavar, 2 müzik) | 9 MB | `node model/intro.ts` | **resmî USKO 1298 client** (`../Knight All in one/Original USKO Client v1298/Client v1298`, başka yerdeyse `KE_USKO_DIZINI`) `Intro/` + `KnightEmpire/Snd` | hayır |
 | `web/esya/` (ikonlar, `esyalar.json`, `tum.json`, `ek.json`, `itembox.glb`) | 18 MB | `npm run esyalar`, `tum-esyalar`, `esya-ek`, `itembox` | `Item_Org_us.tbl`, `Item` paketi dokuları; `tum-esyalar` sunucuya özel eşyaları DB'den alır | `tum-esyalar` **evet** |
 | `web/magaza/` | 0,8 MB | `sunucu/magaza-disa-aktar.ps1` → `npm run magaza` | DB `ITEM_SELLTABLE`; fiyat/eşya için `tum-esyalar` çıktısı | **evet** |
 | `web/oyun/` (`ganimet*.json`, `diyalog.json`, `iksir.json`, `kamera.json`, `oyuncu.json`) | 2,4 MB | `npm run ganimet` (içinde ps1), `diyalog` (önce `tbl-coz`), `iksirler`, `kamera`, `sunucu/oyuncu-disa-aktar.ps1` | DB `K_MONSTER_ITEM`, `MAKE_ITEM_GROUP*`; `Quest_Helper_us`, `SkillMagicTable_us` | ganimet/oyuncu/iksirler **evet** |
@@ -49,11 +50,11 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 | `onizleme/` (kuşbakışı PNG) | 33 MB | `npm run harita -- <ad> --onizleme` | | hayır |
 
 **Sıfırdan yeniden üretme sırası** (komut başlıklarından ve bağımlılıklardan çıkarıldı; **uçtan uca koşturulmadı**, 2 GB üretim canlı veriyi bozacağı için denenmedi; süre ölçülmedi):
-1. Önkoşullar: `../kurulum.md` (Node, SQL + `LILITH_MYKO`/`LILITH_LOG` + 3 ODBC, sqlcmd, Edge) + `KnightEmpire/` + `Myko_Source.rar`'ın `oyun-dosyalari/kaynak/` altına açılmış hali (`.smd` için). `client`, `kopru`, `araclar` içinde `npm install`.
+1. Önkoşullar: `../kurulum.md` (Node, SQL + `LILITH_MYKO`/`LILITH_LOG` + 3 ODBC, sqlcmd, Edge) + `KnightEmpire/` + `Myko_Source.rar`'ın `oyun-dosyalari/kaynak/` altına açılmış hali (`.smd` için) + giriş sahnesi için resmî USKO 1298 client (`KE_USKO_DIZINI`). `client`, `kopru`, `araclar` içinde `npm install`.
 2. `npm run tbl-coz` (CSV tablolar; diyalog, harita-klasoru, bolge-tara, eslesme-tara bunları okur).
 3. SQL dışa aktarımlar: `yerlesim-disa-aktar.ps1`, `bolge-disa-aktar.ps1` → `node harita/bolge-tara.ts`.
 4. Her harita için `npm run harita -- <ad>` (ad listesi: `donusturulmus/web/harita/` klasörleri ya da `Zones.csv`); sonra `npm run gokyuzu`; sonra her harita için `canavar-disa-aktar.ps1` + `npc-disa-aktar.ps1`.
-5. Modeller: `karakter -- <no…>` (ör. `11610 100 200 300 500 700 800`), `irk`, `giyim`, `node model/giris.ts`, `pelerin`, `silahlar`.
+5. Modeller: `karakter -- <no…>` (ör. `11610 100 200 300 500 700 800`), `irk`, `giyim`, `node model/giris.ts`, `node model/intro.ts` (USKO 1298 client gerekir), `pelerin`, `silahlar`.
 6. Veri: `esyalar`, `tum-esyalar` (**magaza'dan önce**), `esya-ek`, `itembox`, `magaza-disa-aktar.ps1` → `magaza`, `ganimet`, `beceriler`, `efekt`, `iksirler`, `kamera`, `oyuncu-disa-aktar.ps1`, `diyalog`, `ses`, `yazitipi`.
 7. `arayuz`, `node arayuz/giris-orijinal.ts`, `giris-orijinal-uif.ts`.
 8. `harita-botlar`; botlar için `node botlar/hesap-uret.ts` (+ `karakter-olustur.ts`, sunucu açıkken).
@@ -88,7 +89,7 @@ Kırılan bir şey yok. Düzeltme gerektiren tek kalem sahibine: git güvenli kl
 - Raporlar `docs/raporlar/<tarih>-bold-<konu>.md`, görseller `docs/raporlar/bold/`; her görev sonunda `docs/ajanlar/RAPOR-SABLONU.md` biçimi.
 
 ### 4.2 Ölçüm ortamı
-- Edge: `msedge.exe --headless=new --remote-debugging-port=9555 --use-angle=d3d11 --mute-audio`, **GPU açık** (`--disable-gpu` WebGL'i ~10 FPS yapar). Ortak yardımcı `client/scripts/_bold.mjs` (`edgeAc`, `haritaAc`, `sunucuyaBaglan`, `tahttaSec`); Vite HMR'yi kapatır.
+- Edge: `msedge.exe --headless=new --remote-debugging-port=0 --use-angle=d3d11 --mute-audio` (her açılışta boş port; süreç nasıl biterse Edge kapanır, zorla öldürme hariç), **GPU açık** (`--disable-gpu` WebGL'i ~10 FPS yapar). Ortak yardımcı `client/scripts/_bold.mjs` (`edgeAc`, `haritaAc`, `sunucuyaBaglan`, `tahttaSec`); Vite HMR'yi kapatır.
 - Headless ekran tavanı ~240 FPS: mutlak FPS "tavana yakın" okunur; **önce/sonra oranı** ve "kare başı CPU ms" (CDP `TaskDuration`) raporla. Yeni Edge'in ilk sekmesi bazen arka planda kısılır (1 FPS'lik tek tur): `--tekrar 3`, anormal turu at.
 - Sık araçlar: `boldFps.mjs <yerel|sunucu> <harita> [--ab] [--profil] [--tekrar 3]`, `boldSizinti.mjs 240` (GPU sızıntı; net artış ~0 olmalı), `boldGorunurlukTesti.mjs`, `boldYukleme.mjs`, `boldKabul*.mjs` (22 kabul betiği), `araclar/performans/{kopru-gecikme,paket-kapsami,botlar-perf,botlar-telemetri}.ts`.
 - Adres bayrakları: `?giris=0` (giriş ekranı yok, `ke.sunucuyaBaglan(hesap, şifre)`), `?giris=1`, `?harita=<ad>`, `?sessiz`, `?cevrimdisi=1`. `window.ke` = sahne, kamera, `cizici` (`info`: çizim/üçgen/doku), oyuncu, canavarlar, npcler…
