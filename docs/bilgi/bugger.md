@@ -241,6 +241,7 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `premium-tamir` (4 Ara) | NPCHandler.cpp | Premium/klan premium tamir yüzdesi indirim sayılır: ücret × (100 − yüzde) / 100 (etkisi Bronze ve Silver; %50 türlerde sonuç aynı); client `premiumTamirUcreti` aynı | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
 | `sifirlama-fiyat` (4 Ara) | NPCHandler.cpp | Sıfırlama fiyat sorgusu = alınan ücret (`getskillpointreqmoney`; `FreeSkillandStat` = 1 iken 0) | Henüz derlenmedi |
 | `herkes-sprint` (4 Ara) | MagicInstance.cpp | Warrior Sprint'i (101002/201002) bütün sınıflar kullanabilir (yalnız iki sınıf denetimi atlanır; veritabanı değişmez) | Uygulandı; gerçek sunucuda büyücü ve rahiple doğrulandı (4 Ara) |
+| `zar-coklu` (4 Ara) | GameDefine.h, GameServerDlg.h, LoadServerData.cpp, Npc.cpp, BundleSystem.cpp | Canavar başına en çok 8 zar (`ZAR_DUSUSU` anahtarı `sSid, sSira`); sayaç satır başına; tutan her zar kutuda ayrı yer. ÖNCE `zar-coklu-2026-12-04.sql` | Henüz derlenmedi (yalnız sözdizimi denetimi) |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 
