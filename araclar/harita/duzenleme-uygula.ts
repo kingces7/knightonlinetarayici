@@ -22,7 +22,7 @@ import { KOK, sqlCalistir } from '../../botlar/ortak.ts';
 import { canavarTabani, npcTabani, tabanEsit } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
 import { carpismaDurumu, carpismaHazirla, carpismaYaz, isaretYaz, uygulananlariCikar, type CarpismaPlani } from './carpisma-uygula.ts';
 import { carpismaKaynagi, carpismaUret, glbUyumsuzlugu, sunucuSmdAdi } from './carpisma-uret.ts';
-import { izgaraDisiAyni, karoGuncelle, karoYaz, yedekleYaz } from './karo-guncelle.ts';
+import { izgaraDisiAyni, izgaraGuncellenebilir, karoGuncelle, karoYaz, yedekleYaz } from './karo-guncelle.ts';
 import { smdOku } from './smd.ts';
 
 const VT = process.env.KE_VERITABANI ?? 'LILITH_MYKO';
@@ -81,7 +81,10 @@ let karoPlani: { bayt: Buffer; degisecek: boolean } | null = null;
 if (carpismaIsi !== 'yok') {
   try {
     const k = carpismaKaynagi(harita), r = carpismaUret(harita, duzenleme!.nesneler);
-    const g = karoGuncelle(k.s.karoOlay, k.s.boyut, k.s.birim, smdOku(r.smd).yuzler, r.parcalar ?? []);
+    const yerler = sqlCal(`SET NOCOUNT ON; SELECT p.LeftX, p.TopZ FROM K_NPCPOS1098 p JOIN ZONE_INFO1098 z ON z.ZoneNo = p.ZoneID WHERE LOWER(z.strZoneSmdName) = LOWER('${kaynak}') AND z.Status = 1;`).map((x) => x.split('|').map(Number) as [number, number]);
+    const guncellenir = izgaraGuncellenebilir(k.s.karoOlay, k.s.boyut, k.s.birim, yerler);
+    if (!guncellenir) console.log(`Sunucu yürünebilirlik ızgarası (${kaynak}): bu haritanın ızgara düzeni farklı; dokunulmayacak.`);
+    const g = karoGuncelle(k.s.karoOlay, k.s.boyut, k.s.birim, smdOku(r.smd).yuzler, guncellenir ? (r.parcalar ?? []) : []);
     const canli = fs.readFileSync(calisanSmd);
     if (!izgaraDisiAyni(k.smdBayt, canli)) throw new Error(`${calisanSmd} özgün dosyadan yürünebilirlik ızgarası dışında da farklı; üzerine yazılmadı`);
     const bayt = karoYaz(k.smdBayt, g.karo), canliKaro = smdOku(canli).karoOlay;
@@ -91,7 +94,6 @@ if (carpismaIsi !== 'yok') {
     console.log(`Sunucu yürünebilirlik ızgarası (${kaynak}): özgüne göre ${g.acilan.length} karo açık, ${g.kapanan.length} karo kapalı hâle gelir; çalışan dosyaya göre ${acilacak} açılacak, ${kapanacak} kapanacak${karoPlani.degisecek ? '' : ' (zaten güncel)'}.`);
     if (g.kapanan.length) {
       const kapali = new Set(g.kapanan);
-      const yerler = sqlCal(`SET NOCOUNT ON; SELECT p.LeftX, p.TopZ FROM K_NPCPOS1098 p JOIN ZONE_INFO1098 z ON z.ZoneNo = p.ZoneID WHERE LOWER(z.strZoneSmdName) = LOWER('${kaynak}') AND z.Status = 1;`).map((x) => x.split('|').map(Number));
       const icinde = yerler.filter(([x, z]) => kapali.has(Math.floor(x / k.s.birim) * k.s.boyut + Math.floor(z / k.s.birim)));
       if (icinde.length) console.log(`  uyarı: ${icinde.length} NPC/canavar yeri yeni kapanan karoda (${icinde.slice(0, 5).map(([x, z]) => `${x},${z}`).join(' · ')}); oradaki canavar düz yürüyemez, yerini düzenleyicide kaydırın.`);
     }

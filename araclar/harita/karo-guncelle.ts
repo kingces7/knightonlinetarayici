@@ -62,6 +62,16 @@ export function karoGuncelle(orijinal: Int16Array, boyut: number, birim: number,
   return { karo, acilan, kapanan };
 }
 
+/**
+ * Bazı haritalarda ızgara "1 = açık" düzeninde değildir (1098moradon: tamamı 0; dungeon_b1th: sahadaki canavarlar 0 karoda, sunucu orada A* ile 0'larda yürür).
+ * Orada karo açıp kapatmak canavar yolunu bozar: sahadaki yerlerin çoğu 0 karodaysa güncellenmez.
+ */
+export function izgaraGuncellenebilir(karo: Int16Array, boyut: number, birim: number, yerler: [x: number, z: number][]): boolean {
+  if (!karo.includes(1)) return false;
+  const kapali = yerler.filter(([x, z]) => karo[Math.floor(x / birim) * boyut + Math.floor(z / birim)] === 0).length;
+  return yerler.length < 10 || kapali * 2 < yerler.length;
+}
+
 /** .smd içinde ızgaranın başladığı bayt. */
 export function karoOfseti(smdBayt: Buffer): number {
   const s = smdOku(smdBayt);

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
-import { ayakIzi, dokunulanKarolar, izgaraDisiAyni, karoGuncelle, karoOfseti, karoYaz, ucgenler, yedekleYaz } from './karo-guncelle.ts';
+import { ayakIzi, dokunulanKarolar, izgaraDisiAyni, karoGuncelle, izgaraGuncellenebilir, karoOfseti, karoYaz, ucgenler, yedekleYaz } from './karo-guncelle.ts';
 import { smdOku } from './smd.ts';
 import { carpismaKaynagi, carpismaUret } from './carpisma-uret.ts';
 
@@ -93,4 +93,12 @@ test('eslantzone: sunucu duvarı olmayan nesnede client duvarı ızgarayı günc
   const g = karoGuncelle(k.s.karoOlay, k.s.boyut, k.s.birim, smdOku(r.smd).yuzler, r.parcalar!);
   assert.ok(g.kapanan.length > 0);
   assert.ok([...k.s.karoOlay].every((v, i) => v < 2 || g.karo[i] === v), 'çıkış karoları korunur');
+});
+
+test('izgaraGuncellenebilir: tamamı 0 ya da sahası 0 karoda olan haritaya dokunulmaz', () => {
+  const yerler = (z: number) => Array.from({ length: 12 }, (_, i) => [i * 4, z] as [number, number]);
+  const g = new Int16Array(N * N).fill(1); for (let x = 0; x < N; x++) g[karo(x, 0)] = 0;
+  assert.equal(izgaraGuncellenebilir(new Int16Array(N * N), N, B, yerler(4)), false);
+  assert.equal(izgaraGuncellenebilir(g, N, B, yerler(4)), true);
+  assert.equal(izgaraGuncellenebilir(g, N, B, yerler(0)), false);
 });
