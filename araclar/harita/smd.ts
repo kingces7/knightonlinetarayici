@@ -27,7 +27,7 @@ export interface Smd {
   dogus: SmdDogus[];
   kapilar: SmdKapi[];
   genislik: number; uzunluk: number;
-  /** Hücrenin ham `var` değeri (0-3 gözlendi, mantıksal değil) ve `uint16` şekil listesi; kayıpsız yazmak için saklanır. Anahtar: `hucreler` ile aynı. */
+  /** Hücrenin ham `var` değeri = bExist (sunucu N3ShapeMgr::LoadCollisionData: 0 ise hücre yok, sıfır olmayan her değer var; 0-3 gözlendi) ve `uint16` şekil listesi; kayıpsız yazmak için saklanır. Anahtar: `hucreler` ile aynı. */
   hucreHam: Map<number, { var: number; sekil: Uint16Array }>;
   /** Dosyanın ilk baytları: boyut, birim, yükseklik, genişlik, uzunluk (yüz sayısından önce). `smdYaz` aynen yazar. */
   bas: Buffer;

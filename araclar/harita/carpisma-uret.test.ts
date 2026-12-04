@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { carpismaKaynagi, carpismaUret, sunucuSmdAdi } from './carpisma-uret.ts';
+import { smdOku } from './smd.ts';
+import { CIKTI_DIZINI, OYUN_DIZINI, SUNUCU_HARITA_DIZINI } from '../ortak/yollar.ts';
+
+const H = '14th_oldmoradon';
+const binYolu = path.join(CIKTI_DIZINI, 'web', 'harita', H, 'carpisma.bin');
+const atla = (!fs.existsSync(binYolu) || !fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`)) || !fs.existsSync(path.join(SUNUCU_HARITA_DIZINI, sunucuSmdAdi(H)))) && 'oyun/sunucu dosyaları yok';
+
+const bos = () => ({ degisti: [], silindi: [], eklendi: [] });
+const dilimler = (b: Buffer) => Array.from({ length: b.length / 36 }, (_, t) => b.toString('base64', t * 36, t * 36 + 36));
+const smdYuzleri = (b: Buffer) => { const f = smdOku(b).yuzler; return dilimler(Buffer.from(f.buffer, f.byteOffset, f.byteLength)); };
+/** Hem S hem O yüzü olan, kesin sahipli ilk nesne */
+const ornekNesne = () => {
+  const k = carpismaKaynagi(H);
+  const [id, x] = Object.entries(k.sahiplik.nesneler).find(([, n]) => n.kesinlik === 'vmesh' && n.s.length && n.o.length)!;
+  return { k, id: +id, x, n: k.nesneler[+id] };
+};
+
+test('carpismaUret: düzenleme yokken .smd ve carpisma.bin orijinalle bayt bayt aynı', { skip: atla }, () => {
+  const r = carpismaUret(H, bos());
+  assert.ok(Buffer.compare(r.smd, fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, sunucuSmdAdi(H)))) === 0, '.smd');
+  assert.ok(Buffer.compare(r.bin, fs.readFileSync(binYolu)) === 0, 'carpisma.bin');
+  assert.deepEqual(r.uyarilar, []);
+});
+
+test('carpismaUret: taşınan nesnenin yüz sayısı korunur, yalnız onun yüzleri 5 m kayar', { skip: atla }, () => {
+  const { k, id, x, n } = ornekNesne();
+  const r = carpismaUret(H, { ...bos(), degisti: [{ id, konum: [n.konum[0] + 5, n.konum[1], n.konum[2]], donus: n.donus, olcek: n.olcek }] });
+  assert.deepEqual(r.yuz.sunucu, [k.s.yuzler.length / 9, k.s.yuzler.length / 9]);
+  assert.deepEqual(r.yuz.istemci, [k.o.length / 9, k.o.length / 9]);
+  const s = smdOku(r.smd).yuzler, o = new Float32Array(r.bin.buffer.slice(r.bin.byteOffset, r.bin.byteOffset + r.bin.length));
+  for (const [eski, yeni, sahip] of [[k.s.yuzler, s, new Set(x.s)], [k.o, o, new Set(x.o)]] as const) {
+    for (let i = 0; i < eski.length; i++) {
+      const fark = sahip.has(Math.floor(i / 9)) && i % 3 === 0 ? 5 : 0;
+      if (fark) assert.ok(Math.abs(yeni[i] - eski[i] - fark) < 2e-3, `taşınan yüz ${Math.floor(i / 9)}`);
+      else if (sahip.has(Math.floor(i / 9))) assert.ok(Math.abs(yeni[i] - eski[i]) < 2e-3);
+      else assert.ok(Object.is(yeni[i], eski[i]), `dokunulmaması gereken yüz ${Math.floor(i / 9)}`);
+    }
+  }
+});
+
+test('carpismaUret: silinen nesnenin yüzleri çıkar, kalanlar sırasıyla aynı', { skip: atla }, () => {
+  const { k, id, x } = ornekNesne();
+  const r = carpismaUret(H, { ...bos(), silindi: [id] });
+  const bekle = (tum: string[], sil: number[]) => { const c = new Set(sil); return tum.filter((_, t) => !c.has(t)); };
+  assert.deepEqual(smdYuzleri(r.smd), bekle(smdYuzleri(k.smdBayt), x.s));
+  assert.deepEqual(dilimler(r.bin), bekle(dilimler(fs.readFileSync(binYolu)), x.o));
+  assert.deepEqual(r.yuz.istemci, [k.o.length / 9, k.o.length / 9 - x.o.length]);
+});
+
+test('carpismaUret: eklenen nesne tür şablonu kadar yüz getirir', { skip: atla }, () => {
+  const k = carpismaKaynagi(H);
+  const [ad, sab] = Object.entries(k.sahiplik.sablonlar).find(([, v]) => v.s.length && v.o.length)!;
+  const r = carpismaUret(H, { ...bos(), eklendi: [{ yeniId: 'e1', ornek: ad, konum: [300, 10, 300], donus: [0, 0, 0, 1], olcek: [1, 1, 1] }] });
+  assert.equal(r.yuz.sunucu[1] - r.yuz.sunucu[0], sab.s.length);
+  assert.equal(r.yuz.istemci[1] - r.yuz.istemci[0], sab.o.length);
+  assert.equal(smdOku(r.smd).yuzler.length / 9, r.yuz.sunucu[1]);
+  assert.deepEqual(smdYuzleri(r.smd).slice(0, r.yuz.sunucu[0]), smdYuzleri(k.smdBayt));
+});
+
+test('carpismaUret: bilinmeyen kimlik/örnek ve geçersiz harita Türkçe hata verir; iki çağrı aynı baytlar', { skip: atla }, () => {
+  assert.throws(() => carpismaUret(H, { ...bos(), silindi: [999999] }), /Bilinmeyen nesne kimliği/);
+  assert.throws(() => carpismaUret(H, { ...bos(), eklendi: [{ yeniId: 'e1', ornek: 'yok_boyle', konum: [1, 1, 1], donus: [0, 0, 0, 1], olcek: [1, 1, 1] }] }), /Bilinmeyen örnek/);
+  assert.throws(() => carpismaUret('../x', bos()), /Geçersiz harita adı/);
+  const { id } = ornekNesne();
+  assert.ok(Buffer.compare(carpismaUret(H, { ...bos(), silindi: [id] }).smd, carpismaUret(H, { ...bos(), silindi: [id] }).smd) === 0);
+});

@@ -79,8 +79,17 @@ export interface SahiplikSonucu {
   adlar: string[]; // opd nesne sırasıyla ad (JSON'a yazılmaz)
 }
 
+export interface Matris { konum: V; donus: Q; ters: Q; olcek: V }
+
+/** Nesne dönüşümü (konum + birim dörtey + ölçek; sıfıra yakın ölçek bölme için kaydırılır). */
+export function matris(konum: V, donus: Q, olcek: V): Matris {
+  const u = Math.hypot(...donus) || 1;
+  const d = donus.map((x) => x / u) as Q;
+  return { konum, donus: d, ters: [-d[0], -d[1], -d[2], d[3]], olcek: olcek.map((x) => (Math.abs(x) < 1e-6 ? 1e-6 : x)) as V };
+}
+
 /** Nesnenin yerel uzayında üçgen (9 sayı): ters dönüş, sonra ölçeğe bölme. */
-function yerelYuz(k: Kutu, f: Float32Array, t: number): number[] {
+export function yerelYuz(k: Matris, f: ArrayLike<number>, t: number): number[] {
   const r: number[] = [];
   for (let i = 0; i < 3; i++) {
     const o = t * 9 + i * 3;
@@ -90,7 +99,7 @@ function yerelYuz(k: Kutu, f: Float32Array, t: number): number[] {
   return r;
 }
 
-function dunyaYuz(k: Kutu, y: number[]): number[] {
+export function dunyaYuz(k: Matris, y: ArrayLike<number>): number[] {
   const r: number[] = [];
   for (let i = 0; i < 3; i++) {
     const w = don(k.donus, [y[i * 3] * k.olcek[0], y[i * 3 + 1] * k.olcek[1], y[i * 3 + 2] * k.olcek[2]]);
@@ -123,6 +132,16 @@ function sablonKur(grup: Kutu[], f: Float32Array, ad: Kaynak): { sablon: number[
   return { sablon: girdiler.filter((g) => g.destek.length >= esik).map((g) => g.v), esik };
 }
 
+/** .n3shape dizini (küçük harfli ad -> shape; çarpışma ağı adı olan öncelikli). */
+export function shapeDizini(od: OyunDosyalari): Map<string, Shape> {
+  const sh = new Map<string, Shape>();
+  for (const y of od.listele('.n3shape')) {
+    const s = shapeOku(od.oku(y));
+    if (s.carpismaAdi || !sh.has(s.ad.toLowerCase())) sh.set(s.ad.toLowerCase(), s);
+  }
+  return sh;
+}
+
 /** pay: şablon aşamasının aday kutu payı (m); yaklasikPay: tek örnekli türlerin kutu payı (büyük payda komşu nesne yüzleri karışır, belirsiz artar). */
 export function sahiplikBul(od: OyunDosyalari, harita: string, pay: number, yaklasikPay = Math.min(pay, 0.2)): SahiplikSonucu {
   const enBuyukPay = Math.max(pay, yaklasikPay);
@@ -132,12 +151,7 @@ export function sahiplikBul(od: OyunDosyalari, harita: string, pay: number, yakl
   const yuzler = { s: S, o: O };
   const nS = S.length / 9, nO = O.length / 9;
 
-  // .n3shape dizini (ad -> shape; çarpışma adı olan öncelikli)
-  const sh = new Map<string, Shape>();
-  for (const y of od.listele('.n3shape')) {
-    const s = shapeOku(od.oku(y));
-    if (s.carpismaAdi || !sh.has(s.ad.toLowerCase())) sh.set(s.ad.toLowerCase(), s);
-  }
+  const sh = shapeDizini(od);
 
   // Yüz sınıfı: 0 = sahiplik adayı, 1 = bariyer, 2 = bozuk (yalnız S)
   const sinif = { s: new Uint8Array(nS), o: new Uint8Array(nO) };
