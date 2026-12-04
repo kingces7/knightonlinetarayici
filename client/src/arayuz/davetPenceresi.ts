@@ -111,7 +111,7 @@ export async function tamamKutusu(ust: HTMLElement, baslik: string, mesaj: strin
   p.tikla.set('btn_ok', () => { if (gonderildi) return; gonderildi = true; tamam(); });
   Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' }); // zoom: scale dokuz parçalı çerçevede ince dikiş çizgisi bırakıyordu; tam ortada: pencere boyutu/ölçek değişse de kayma yok (CSS ile ortalanır, sürüklenmez)
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
-  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', font: '16.5px/18.5px Arial, sans-serif' });
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', font: '16.5px/18.5px Arial, sans-serif' }); // uzun iletiler (giriş hataları) satıra sığar
   for (const sp of p.el.querySelectorAll<HTMLElement>('[data-id="btn_ok"] span')) Object.assign(sp.style, { whiteSpace: 'pre' }), Object.assign(sp.parentElement!.style, { color: '#f0f0f0', fontSize: '15px' }); // orijinal görüntüde "O  K" beyaz
   ust.appendChild(p.el);
   return () => p.el.remove();

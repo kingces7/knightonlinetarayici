@@ -5,6 +5,7 @@ import { KarakterOlustur } from './karakterOlustur';
 import type { OlusturmaAraclari } from '../ag/sunucu';
 import { kurallar, IRK_MODELLERI, esyaKaynagi, tumEsyalariYukle } from '../oyun/veri';
 import { SecimEkrani } from './secimEkrani';
+import { tamamKutusu } from './davetPenceresi';
 import { sinifGrubu } from './girisSahnesi';
 import { girisMuzigiBaslat, girisMuzigiDurdur } from '../oyun/girisMuzigi';
 import { GirisCanavari } from './girisCanavari';
@@ -35,6 +36,16 @@ const SINIF_ADI: Record<number, string> = {
   201: 'Warrior', 202: 'Rogue', 203: 'Mage', 204: 'Priest', 205: 'Blade', 206: 'Protector', 207: 'Ranger', 208: 'Assassin', 209: 'Mage', 210: 'Enchanter', 211: 'Cleric', 212: 'Druid',
 };
 export const sinifAdi = (no: number): string => SINIF_ADI[no] ?? `Class ${no}`;
+
+/** Sunucu/ağ hata iletilerinin Türkçesi (ag/sunucu.ts iletileri İngilizce). Zaten Türkçe olan ileti aynen geçer. */
+const GIRIS_HATALARI: [RegExp, string][] = [
+  [/account not found/i, 'Hesap bulunamadı.'], [/wrong password/i, 'Şifre yanlış.'], [/banned/i, 'Bu hesap yasaklanmış.'],
+  [/already in the game/i, 'Bu hesap şu anda oyunda. Biraz sonra yeniden dene.'], [/cannot reach the bridge|bad bridge address/i, 'Sunucuya ulaşılamıyor.'],
+  [/no answer from the server/i, 'Sunucu cevap vermiyor.'], [/refused the login|login refused|login error/i, 'Sunucu girişi reddetti.'],
+  [/no game servers/i, 'Açık oyun sunucusu yok.'], [/not found on this account/i, 'Karakter bu hesapta bulunamadı.'], [/no characters/i, 'Bu hesapta karakter yok.'],
+  [/character selection failed/i, 'Karakter seçilemedi.'],
+];
+const girisHatasi = (m: string): string => GIRIS_HATALARI.find(([k]) => k.test(m))?.[1] ?? (/[çğışöüİ]/.test(m) ? m : 'Bağlantı kurulamadı.');
 
 const SAHNE_GENISLIK = 1024, SAHNE_YUKSEKLIK = 768;
 const KAYIT_HESAP = 'ke_giris_hesap';
@@ -103,7 +114,7 @@ export class GirisEkrani {
     addEventListener('resize', this.yenidenBoyutla);
     this.yerlestir();
     this.idKutusu.focus();
-    if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); sessionStorage.removeItem(SEKME_GIRIS); } catch { /* depolama kapalı */ } this.durum('Saved login was removed.'); }
+    if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); sessionStorage.removeItem(SEKME_GIRIS); } catch { /* depolama kapalı */ } }
     else {
       let cikildi = false; try { cikildi = !!sessionStorage.getItem(CIKIS_ANAHTARI); sessionStorage.removeItem(CIKIS_ANAHTARI); } catch { /* depolama kapalı */ }
       const sekme = sekmeYenilendi && !cikildi ? sekmeGirisi() : null;
@@ -130,6 +141,7 @@ export class GirisEkrani {
   }
 
   kapat(): void {
+    this.uyariKapat?.();
     girisMuzigiDurdur();
     void this.canavar?.then((c) => c?.kapat());
     this.secimTemizle();
@@ -158,9 +170,9 @@ export class GirisEkrani {
     try { this.idKutusu.value = localStorage.getItem(KAYIT_HESAP) ?? ''; } catch { /* depolama kapalı */ }
     const gonder = () => void this.girisYap();
     p.tikla.set('Btn_Login', gonder);
-    p.tikla.set('Btn_Cancel', () => { this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.durum(''); this.idKutusu.focus(); }); // orijinalde oyundan çıkar; tarayıcıda alanları temizler
-    p.tikla.set('Btn_Option', () => this.durum('Ayarlar henüz yok.'));
-    p.tikla.set('Btn_Join', () => this.durum('Kayıt olma henüz yok.'));
+    p.tikla.set('Btn_Cancel', () => { this.uyariKapat?.(); this.sifreKutusu.value = ''; this.idKutusu.value = ''; this.idKutusu.focus(); }); // orijinalde oyundan çıkar; tarayıcıda alanları temizler
+    p.tikla.set('Btn_Option', () => this.uyar('Ayarlar henüz yok.'));
+    p.tikla.set('Btn_Join', () => this.uyar('Kayıt olma henüz yok.'));
     for (const k of [this.idKutusu, this.sifreKutusu]) k.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); else if (e.key === 'Tab') { e.preventDefault(); (k === this.idKutusu ? this.sifreKutusu : this.idKutusu).focus(); } }); // Tab: ID ↔ Password (orijinal FocusCircular)
   }
 
@@ -198,11 +210,11 @@ export class GirisEkrani {
   private sunucuSec(): Promise<boolean> {
     const p = this.giris!;
     this.sunucuAcilis = performance.now();
-    p.gizle('Group_LogIn'); p.goster('Group_ServerList'); this.durum('');
+    p.gizle('Group_LogIn'); p.goster('Group_ServerList'); this.yukleniyor(false);
     // Orijinal OpenServerList/Tick: liste yukarıdan hızla inip yavaşlayarak durur (~0,44 sn)
     for (const e of p.bul('Group_ServerList')) e.animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.33,1,.68,1)' });
     return new Promise<boolean>((coz) => {
-      this.sunucuKarari = (t) => { p.goster('Group_LogIn'); this.durum(''); coz(t); };
+      this.sunucuKarari = (t) => { p.goster('Group_LogIn'); coz(t); };
     });
   }
 
@@ -218,12 +230,30 @@ export class GirisEkrani {
   private durumKur(): void {
     Object.assign(this.durumYazisi.style, { position: 'absolute', left: '312px', bottom: '60px', width: '400px', textAlign: 'center', color: '#ffe46b', font: 'bold 12px Verdana, Arial, sans-serif', textShadow: '0 1px 3px #000, 0 0 6px #000', pointerEvents: 'none', minHeight: '18px' });
   }
-  private durum(m: string): void { this.durumYazisi.textContent = m; this.secimUi?.durum(m); if (m && this.ortaYazi.isConnected) this.ortaYazi.textContent = m; }
+  /** Karakter seçim ekranının (ve otomatik girişteki orta yazının) iletisi. */
+  private durum(m: string): void { this.secimUi?.durum(m); if (m && this.ortaYazi.isConnected) this.ortaYazi.textContent = m; }
+  /** Giriş çubuğunun üstünde yalnız bekleme yazısı görünür (kullanıcı isteği); iletiler mesaj kutusundadır (`uyar`). */
+  private yukleniyor(v: boolean): void { this.durumYazisi.textContent = v ? 'Loading...' : ''; if (v && this.ortaYazi.isConnected) this.ortaYazi.textContent = 'Loading...'; }
+
+  private uyariKapat: (() => void) | null = null;
+  /** Giriş ekranı iletisi: orijinal mesaj kutusu; OK, Enter ya da Esc kapatır. */
+  private uyar(m: string): void {
+    this.yukleniyor(false); this.uyariKapat?.();
+    let kutuKaldir: () => void = () => {}, kapandi = false;
+    const tus = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(); } };
+    const kapat = () => {
+      if (kapandi) return; kapandi = true; removeEventListener('keydown', tus, true); kutuKaldir(); this.uyariKapat = null;
+      if (this.katman.isConnected) (this.idKutusu.value ? this.sifreKutusu : this.idKutusu).focus();
+    };
+    this.uyariKapat = kapat; addEventListener('keydown', tus, true);
+    void tamamKutusu(this.katman, '', m, kapat).then((k) => { if (kapandi) k(); else kutuKaldir = k; });
+  }
 
   private async girisYap(): Promise<void> {
     if (this.mesgul) { if (this.bekliyor) this.sonraGiris = true; return; }
+    this.uyariKapat?.();
     const hesap = this.idKutusu.value.trim(), sifre = this.sifreKutusu.value;
-    if (!hesap || !sifre) { this.durum('Enter your ID and password.'); (hesap ? this.sifreKutusu : this.idKutusu).focus(); return; }
+    if (!hesap || !sifre) { this.uyar('Kullanıcı adını ve şifreni yaz.'); (hesap ? this.sifreKutusu : this.idKutusu).focus(); return; }
     // Sunucu seçimi (orijinal Group_ServerList_01): otomatik giriş (F5) ve /swap ile karakter değişimi bu ekranı atlar
     if (!this.otomatik && !this.swapVarMi()) {
       this.mesgul = true;
@@ -231,7 +261,7 @@ export class GirisEkrani {
       this.mesgul = false;
       if (!tamam) { this.idKutusu.focus(); return; }
     }
-    this.mesgul = true; this.idKutusu.disabled = this.sifreKutusu.disabled = true; this.durum('Connecting…');
+    this.mesgul = true; this.idKutusu.disabled = this.sifreKutusu.disabled = true; this.yukleniyor(true);
     // Otomatik giriş "zaten oyunda" diye beklerken kullanıcı bir şey yaparsa (yazma, tıklama, Esc) yeniden deneme hemen bırakılır
     let birakti = false;
     const kullanici = (e: Event) => { if (!(e instanceof KeyboardEvent) || !(e.ctrlKey || e.metaKey || /^(F\d+|Shift|Control|Alt|Meta)$/.test(e.key))) birakti = true; };
@@ -244,7 +274,7 @@ export class GirisEkrani {
           if (birakti || deneme >= OTOMATIK_DENEME || !/already in the game/i.test((e as Error).message ?? '') || !(this.otomatik || this.swapVarMi())) throw e;
           if (deneme >= 2) { this.sahneAc(); this.girisGoster(); this.idKutusu.disabled = this.sifreKutusu.disabled = false; } // uzadı: alanlar görünür, başka hesap yazılabilir
           this.bekliyor = true;
-          this.durum('Waiting for the previous session to close…'); await new Promise((r) => setTimeout(r, 600)); // harita geçişinde sabit bekleme yok: kısa aralıkla yeniden denenir
+          this.yukleniyor(true); await new Promise((r) => setTimeout(r, 600)); // önceki oturum kapanıyor; harita geçişinde sabit bekleme yok: kısa aralıkla yeniden denenir
           if (birakti) throw new GirisIptal();
         }
       }
@@ -255,10 +285,10 @@ export class GirisEkrani {
       this.kapat();
     } catch (e) {
       this.sahneAc(); this.girisGoster(); this.otomatik = false;
-      if (!(e instanceof GirisIptal)) this.durum((e as Error).message || 'Connection failed.');
-      else this.durum('');
+      this.yukleniyor(false);
       this.idKutusu.disabled = this.sifreKutusu.disabled = false; // kapalı kutuya odak verilemez
       if (!birakti) { this.sifreKutusu.value = ''; this.sifreKutusu.focus(); } // kullanıcı yazmaya başladıysa alanlarına dokunulmaz
+      if (!(e instanceof GirisIptal)) this.uyar(girisHatasi((e as Error).message ?? ''));
     } finally {
       removeEventListener('keydown', kullanici, true); removeEventListener('pointerdown', kullanici, true);
       this.mesgul = this.bekliyor = false; this.idKutusu.disabled = this.sifreKutusu.disabled = false;
