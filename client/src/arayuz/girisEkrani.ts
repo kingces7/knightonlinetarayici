@@ -38,9 +38,22 @@ export const sinifAdi = (no: number): string => SINIF_ADI[no] ?? `Class ${no}`;
 
 const SAHNE_GENISLIK = 1024, SAHNE_YUKSEKLIK = 768;
 const KAYIT_HESAP = 'ke_giris_hesap';
-/** Kayıtlı şifre (yalnızca bu tarayıcının localStorage'ı; "Remember" açıkken): F5 ile otomatik giriş için. Silmek için adrese ?unut=1 eklenir. */
+/** Kayıtlı şifre (yalnızca bu tarayıcının localStorage'ı; "Remember" açıkken): alanları doldurmak için. Silmek için adrese ?unut=1 eklenir. */
 const KAYIT_SIFRE = 'ke_giris_sifre';
 const oku = (k: string): string => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
+/**
+ * Otomatik giriş yalnız AYNI sekmenin yenilemesinde (F5, portal, /swap) ve o sekmenin kendi hesabıyla yapılır (sessionStorage).
+ * localStorage bütün sekmelerde ortaktır: eskiden yeni sekme, başka sekmede oyunda olan hesapla girmeye çalışıp kilitleniyordu.
+ * Sekme çoğaltmak sessionStorage'ı da kopyalar; ama yenileme işareti yalnız sayfa kapanırken (pagehide) yazılır, çalışan sekmede yoktur.
+ */
+const SEKME_GIRIS = 'ke_sekme_giris', SEKME_YENILEME = 'ke_sekme_yenileme';
+const sekmeYenilendi = (() => { try { const v = sessionStorage.getItem(SEKME_YENILEME) === '1'; sessionStorage.removeItem(SEKME_YENILEME); return v; } catch { return false; } })();
+globalThis.addEventListener?.('pagehide', () => { try { sessionStorage.setItem(SEKME_YENILEME, '1'); } catch { /* depolama kapalı */ } });
+const sekmeGirisi = (): { hesap: string; sifre: string } | null => {
+  try { const k = JSON.parse(sessionStorage.getItem(SEKME_GIRIS) ?? 'null') as { hesap: string; sifre: string } | null; return k ? { hesap: k.hesap, sifre: atob(k.sifre) } : null; } catch { return null; }
+};
+/** "Zaten oyunda" yanıtında otomatik yeniden deneme sayısı (0,6 sn arayla): eski oturumun sunucuda kapanması 1-2 sn sürer. */
+const OTOMATIK_DENEME = 8;
 
 export class GirisEkrani {
   private katman = document.createElement('div');
@@ -65,6 +78,8 @@ export class GirisEkrani {
   private mesgul = false;
   /** Kayıtlı hesapla otomatik girişte karakter seçimi de atlanır (tek karakter varsa doğrudan oyuna girilir). */
   private otomatik = false;
+  /** Otomatik giriş "zaten oyunda" diye beklerken Login'e basıldı: bekleme bitince alanlardaki hesapla girilir. */
+  private bekliyor = false; private sonraGiris = false;
   private yenidenBoyutla = () => this.yerlestir();
 
   constructor(private b: GirisBaglami) {}
@@ -88,11 +103,17 @@ export class GirisEkrani {
     addEventListener('resize', this.yenidenBoyutla);
     this.yerlestir();
     this.idKutusu.focus();
-    if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); } catch { /* depolama kapalı */ } this.durum('Saved login was removed.'); }
-    else if (this.idKutusu.value && oku(KAYIT_SIFRE)) { // kayıtlı hesap ve şifre varsa F5 yeterli: otomatik giriş (Exit'ten hemen sonra hariç)
-      this.sifreKutusu.value = atob(oku(KAYIT_SIFRE));
+    if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); sessionStorage.removeItem(SEKME_GIRIS); } catch { /* depolama kapalı */ } this.durum('Saved login was removed.'); }
+    else {
       let cikildi = false; try { cikildi = !!sessionStorage.getItem(CIKIS_ANAHTARI); sessionStorage.removeItem(CIKIS_ANAHTARI); } catch { /* depolama kapalı */ }
-      if (!cikildi) { this.otomatik = true; this.sahneGizle(); setTimeout(() => void this.girisYap(), 150); }
+      const sekme = sekmeYenilendi && !cikildi ? sekmeGirisi() : null;
+      if (sekme) { // bu sekme yenilendi: kendi hesabıyla otomatik giriş (Exit'ten hemen sonra hariç)
+        this.idKutusu.value = sekme.hesap; this.sifreKutusu.value = sekme.sifre;
+        this.otomatik = true; this.sahneGizle(); setTimeout(() => void this.girisYap(), 150);
+      } else {
+        try { sessionStorage.removeItem(SWAP_ANAHTARI); } catch { /* depolama kapalı */ }
+        if (this.idKutusu.value && oku(KAYIT_SIFRE)) try { this.sifreKutusu.value = atob(oku(KAYIT_SIFRE)); } catch { /* bozuk kayıt */ } // yalnız doldurulur: Enter yeter
+      }
     }
     if (!this.otomatik) void this.sahneyeGec('giris'); // otomatik girişte sahne hiç gösterilmez, yüklenmez
     return true;
@@ -160,7 +181,9 @@ export class GirisEkrani {
     Object.assign(satir.style, { font: 'bold 12px Verdana, Arial, sans-serif', lineHeight: '18px', padding: '0 4px', cursor: 'pointer' });
     p.alan('List_Server')?.appendChild(satir);
     let secili = false;
-    const sec = (v: boolean) => { secili = v; satir.style.color = v ? '#3f3' : '#fff'; satir.style.background = v ? 'rgba(0,255,0,.15)' : ''; };
+    // Orijinal CN3UIList::Render: seçili satırın çevresine yalnız yeşil çizgi (0xff00ff00); yazı rengi değişmez
+    satir.style.color = '#fff';
+    const sec = (v: boolean) => { secili = v; satir.style.outline = v ? '1px solid #00ff00' : ''; satir.style.outlineOffset = '-1px'; };
     sec(false);
     const bitir = (tamam: boolean) => { const k = this.sunucuKarari; this.sunucuKarari = null; sec(false); p.gizle('Group_ServerList'); if (k) k(tamam); };
     const baglan = () => { if (secili) bitir(true); };
@@ -198,7 +221,7 @@ export class GirisEkrani {
   private durum(m: string): void { this.durumYazisi.textContent = m; this.secimUi?.durum(m); if (m && this.ortaYazi.isConnected) this.ortaYazi.textContent = m; }
 
   private async girisYap(): Promise<void> {
-    if (this.mesgul) return;
+    if (this.mesgul) { if (this.bekliyor) this.sonraGiris = true; return; }
     const hesap = this.idKutusu.value.trim(), sifre = this.sifreKutusu.value;
     if (!hesap || !sifre) { this.durum('Enter your ID and password.'); (hesap ? this.sifreKutusu : this.idKutusu).focus(); return; }
     // Sunucu seçimi (orijinal Group_ServerList_01): otomatik giriş (F5) ve /swap ile karakter değişimi bu ekranı atlar
@@ -209,25 +232,37 @@ export class GirisEkrani {
       if (!tamam) { this.idKutusu.focus(); return; }
     }
     this.mesgul = true; this.idKutusu.disabled = this.sifreKutusu.disabled = true; this.durum('Connecting…');
+    // Otomatik giriş "zaten oyunda" diye beklerken kullanıcı bir şey yaparsa (yazma, tıklama, Esc) yeniden deneme hemen bırakılır
+    let birakti = false;
+    const kullanici = (e: Event) => { if (!(e instanceof KeyboardEvent) || !(e.ctrlKey || e.metaKey || /^(F\d+|Shift|Control|Alt|Meta)$/.test(e.key))) birakti = true; };
+    addEventListener('keydown', kullanici, true); addEventListener('pointerdown', kullanici, true);
     try {
-      // /swap ve portal: sayfa yenilenirken eski oturum sunucuda hemen kapanmaz ("already in the game"); kapanana kadar otomatik yeniden denenir
+      // /swap ve portal: sayfa yenilenirken eski oturum sunucuda hemen kapanmaz ("already in the game"); kapanana kadar sınırlı sayıda yeniden denenir
       for (let deneme = 0; ; deneme++) {
         try { await this.b.baglan(hesap, sifre, (k, a) => this.karakterSec(k, a)); break; }
         catch (e) {
-          if (deneme >= 50 || !/already in the game/i.test((e as Error).message ?? '') || !(this.otomatik || this.swapVarMi())) throw e; // ~30 sn
+          if (birakti || deneme >= OTOMATIK_DENEME || !/already in the game/i.test((e as Error).message ?? '') || !(this.otomatik || this.swapVarMi())) throw e;
+          if (deneme >= 2) { this.sahneAc(); this.girisGoster(); this.idKutusu.disabled = this.sifreKutusu.disabled = false; } // uzadı: alanlar görünür, başka hesap yazılabilir
+          this.bekliyor = true;
           this.durum('Waiting for the previous session to close…'); await new Promise((r) => setTimeout(r, 600)); // harita geçişinde sabit bekleme yok: kısa aralıkla yeniden denenir
+          if (birakti) throw new GirisIptal();
         }
       }
-      try { if (this.hatirla) { localStorage.setItem(KAYIT_HESAP, hesap); localStorage.setItem(KAYIT_SIFRE, btoa(sifre)); } else { localStorage.removeItem(KAYIT_HESAP); localStorage.removeItem(KAYIT_SIFRE); } } catch { /* depolama kapalı */ }
+      try {
+        if (this.hatirla) { localStorage.setItem(KAYIT_HESAP, hesap); localStorage.setItem(KAYIT_SIFRE, btoa(sifre)); sessionStorage.setItem(SEKME_GIRIS, JSON.stringify({ hesap, sifre: btoa(sifre) })); }
+        else { localStorage.removeItem(KAYIT_HESAP); localStorage.removeItem(KAYIT_SIFRE); sessionStorage.removeItem(SEKME_GIRIS); }
+      } catch { /* depolama kapalı */ }
       this.kapat();
     } catch (e) {
       this.sahneAc(); this.girisGoster(); this.otomatik = false;
       if (!(e instanceof GirisIptal)) this.durum((e as Error).message || 'Connection failed.');
       else this.durum('');
       this.idKutusu.disabled = this.sifreKutusu.disabled = false; // kapalı kutuya odak verilemez
-      this.sifreKutusu.value = ''; this.sifreKutusu.focus();
+      if (!birakti) { this.sifreKutusu.value = ''; this.sifreKutusu.focus(); } // kullanıcı yazmaya başladıysa alanlarına dokunulmaz
     } finally {
-      this.mesgul = false; this.idKutusu.disabled = this.sifreKutusu.disabled = false;
+      removeEventListener('keydown', kullanici, true); removeEventListener('pointerdown', kullanici, true);
+      this.mesgul = this.bekliyor = false; this.idKutusu.disabled = this.sifreKutusu.disabled = false;
+      if (this.sonraGiris) { this.sonraGiris = false; void this.girisYap(); }
     }
   }
 
