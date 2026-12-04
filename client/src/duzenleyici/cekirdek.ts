@@ -40,6 +40,7 @@ async function jsonOku<T>(url: string): Promise<T | null> {
 export class Duzenleyici implements DuzenleyiciCekirdegi {
   arac: Arac = 'tasi';
   sonHata = '';
+  bekleyen = { npc: 0, canavar: 0 }; // kayıtlı dosyada sunucuya uygulanmayı bekleyen işlem sayıları
   private dinleyiciler = new Map<CekirdekOlayi, Set<() => void>>();
   private gecmis: Komut[] = []; private ileri: Komut[] = [];
   private seciliTur: OgeTuru | null = null;
@@ -119,6 +120,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const d = new Duzenleyici(harita, kap, cizici, sahne, kamera, arazi, ucan, tc, kok, indeks, orijinal, new Set(yuklenen.nesneler.eklendi.map((e) => e.yeniId)), yuklenen);
     d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim; d.carpisma = carpisma;
     d.npcTaban = npcTabani(npcler as unknown as Record<string, unknown>[]); d.canavarTaban = canavarTabani(bolgeler as unknown as Record<string, unknown>[]); d.uygulamaNo = yuklenen.uygulamaNo ?? 0; // editörün gördüğü veri: kayıtta taban olarak yazılır
+    d.bekleyen = { npc: yuklenen.npc.length, canavar: yuklenen.canavar.length };
     d.silinenler = new Set(uyumsuz ? [] : yuklenen.nesneler.silindi.filter((id) => indeks.has(id)));
     const uyarilar = [...(uyumsuz ? [`Kayıtlı nesne düzenlemesi uygulanmadı: ${uyumsuz}.`] : []), ...yerlesimUyarilari];
     if (uyumsuz) d.eklenenler.clear();
@@ -247,6 +249,8 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   /** Seçili nesnenin çarpışma duvarını (varsa) gösterir; nesne seçili değilse temizler. */
   private carpismaSec(): void {
     if (!this.carpisma) return;
+    const id = this.seciliTur === 'nesne' ? this.seciliId : null;
+    if (typeof id === 'string' && this.eklenenler.has(id)) { this.carpisma.secSablon(ornekAdi(this.indeks.get(id)!)); return; }
     const ozgun = this.seciliTur === 'nesne' && this.seciliId !== null ? this.orijinal.get(this.seciliId) : undefined;
     if (!ozgun) { this.carpisma.sec(null); return; }
     const t = new THREE.Object3D(); donusumuYaz(t, ozgun); // özgün dönüşüm → sahne matrisi
@@ -376,6 +380,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       const m = `Kaydedilemedi: ${(e as Error).message}`; this.hata(m); throw new Error(m); // kayitliImza değişmez: "kaydedilmemiş" durumu sürer
     }
     this.kayitliImza = JSON.stringify(d);
+    if (!bayat) this.bekleyen = { npc: d.npc.length, canavar: d.canavar.length }; // bayat: NPC/canavar bölümü yazılmadı
     this.yay('kaydedildi');
     if (bayat) this.hata('Nesneler kaydedildi, ancak NPC/canavar kayıtları başka bir sekmede ya da araçla değişmiş: dosyadaki NPC/canavar bölümü korundu, sizin NPC/canavar değişiklikleriniz yazılmadı. Sayfayı yenileyin.');
   }

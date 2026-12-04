@@ -1,4 +1,7 @@
-// Harita düzenleyicisinin NPC/canavar kayıtlarını (harita-duzenlemeleri/<harita>.json: npc[], canavar[]) sunucu veritabanına (K_NPCPOS1098) uygular.
+// Harita düzenleyicisinin NPC/canavar kayıtlarını (harita-duzenlemeleri/<harita>.json: npc[], canavar[]) sunucu veritabanına (K_NPCPOS1098), nesne düzenlemelerinin
+// çarpışmasını (nesneler: değişen/silinen/eklenen) YALNIZ client carpisma.bin'ine uygular (carpisma-uygula.ts; üretim fast'in carpisma-uret.ts'i). Sunucu .smd'si
+// değişmez (sunucu çarpışma üçgenlerini kullanmaz). Çarpışma: --dene/--sina yalnız üretir, doğrular ve yüz farkını gösterir; --uygula .bak alıp yazar ve dosyaya
+// `carpisma` işareti koyar (aynı nesne düzenlemesi ikinci kez uygulanmaz; nesne düzenlemeleri görüntü için dosyada kalır; nesneler.glb değişmez).
 // Kullanım (PowerShell'den; sqlcmd gerekir):  node araclar/harita/duzenleme-uygula.ts <harita> [--dene | --sina | --uygula] [--bolge <no>] [--dosya <yol>]
 //   ÖNEMLİ: --uygula'dan ÖNCE her zaman --sina çalıştırın. --dene ön kontrolü özgün veritabanına göre yapar; işlemler sırayla uygulandığı için birbirine bağlı işlemleri (A'yı B'nin yerine taşıyıp B'yi işlemek gibi) yalnız --sina yakalar.
 //   --dene     (varsayılan) HİÇBİR ŞEY YAZMAZ: şemayı denetler, bölgeyi bulur, sid'leri ve her işlemin eşleşen satır sayısını (tam 1 olmalı) / şablon satırını raporlar, SQL'i dosyaya yazar.
@@ -17,6 +20,8 @@ import { spawnSync } from 'node:child_process';
 import { duzenlemeDenetle, haritaGenisligi, type CanavarDuzenlemesi, type NpcDuzenlemesi } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
 import { KOK, sqlCalistir } from '../../botlar/ortak.ts';
 import { canavarTabani, npcTabani, tabanEsit } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
+import { carpismaDurumu, carpismaHazirla, carpismaYaz, isaretYaz, uygulananlariCikar, type CarpismaPlani } from './carpisma-uygula.ts';
+import { carpismaUret, glbUyumsuzlugu, sunucuSmdAdi } from './carpisma-uret.ts';
 
 const VT = process.env.KE_VERITABANI ?? 'LILITH_MYKO';
 const sqlCal = (sql: string) => sqlCalistir(sql, VT);
@@ -41,7 +46,45 @@ const genislik = haritaGenisligi(oku(path.join(haritaKlasoru, 'arazi.json')) as 
 let duzenleme;
 try { duzenleme = duzenlemeDenetle(oku(dosyaAdi), harita, genislik); } catch (e) { dur(`Düzenleme dosyası geçersiz: ${(e as Error).message}`); }
 const npcler = duzenleme!.npc, canavarlar = duzenleme!.canavar;
-if (!npcler.length && !canavarlar.length) { console.log('Uygulanacak NPC/canavar işlemi yok.'); process.exit(0); }
+const kaynak = (oku(path.join(haritaKlasoru, 'sunucu.json')) as { kaynak?: string }).kaynak ?? '';
+if (!/^[A-Za-z0-9_.]+$/.test(kaynak)) dur(`sunucu.json kaynak (.smd adı) okunamadı: "${kaynak}"`);
+
+// ---------------------------------------------------------------- nesne çarpışması: önce üret ve doğrula (yazma, veritabanı işi başarılı olduktan sonra)
+const carpismaBin = path.join(haritaKlasoru, 'carpisma.bin');
+let carpismaPlani: CarpismaPlani | null = null;
+const carpismaIsi = carpismaDurumu(duzenleme!, carpismaBin);
+if (carpismaIsi === 'uygulanmis') console.log(`Çarpışma: bu nesne düzenlemesi zaten uygulanmış (uygulama no ${duzenleme!.carpisma!.uygulamaNo}); carpisma.bin'e dokunulmayacak.`);
+if (carpismaIsi === 'gerekli') {
+  const n = duzenleme!.nesneler;
+  if (sunucuSmdAdi(harita).toLowerCase() !== kaynak.toLowerCase()) dur(`Üreticinin sunucu dosyası (${sunucuSmdAdi(harita)}) ile sunucu.json'daki (${kaynak}) farklı`);
+  if (n.degisti.length + n.silindi.length + n.eklendi.length) { // kimlikler kaymışsa yanlış nesnenin duvarı taşınır: glb bağı ZORUNLU
+    const neden = duzenleme!.kokOzeti === undefined || duzenleme!.kokSayisi === undefined ? 'dosyada kokSayisi/kokOzeti yok' : glbUyumsuzlugu(harita, duzenleme!);
+    if (neden) dur(`Veri değişti: ${neden}. Düzenleyicide yeniden kaydedin.`);
+  }
+  console.log('Çarpışma hesaplanıyor (ilk hesap ~20 sn)…');
+  try { carpismaPlani = carpismaHazirla(duzenleme!, carpismaUret, carpismaBin); }
+  catch (e) { dur(`Çarpışma üretilemedi, hiçbir şey yazılmadı: ${(e as Error).message}`, 1); }
+  const [once, sonra] = carpismaPlani!.yuz;
+  console.log(`Çarpışma: ${n.degisti.length} değişen, ${n.silindi.length} silinen, ${n.eklendi.length} eklenen nesne; client yüz ${once} → ${sonra} (${sonra >= once ? '+' : ''}${sonra - once})`);
+  console.log(`  ${mod === 'uygula' ? 'Yazılacak' : `--${mod}: yazılmayacak, değişecek olan`} dosya: ${carpismaPlani!.degisecek ? carpismaBin : 'yok (içerik aynı)'}`);
+  console.log('  sunucu .smd: değişmez (sunucu çarpışma üçgenlerini kullanmıyor)');
+  for (const u of carpismaPlani!.uyarilar) console.log(`  uyarı: ${u}`);
+}
+/** Yedekle, yaz, işaretle. Hata olursa false; --uygula'yı yeniden çalıştırmak güvenlidir (üretim özgün dosyalardan). */
+function carpismaUygula(): boolean {
+  if (!carpismaPlani) return true;
+  try {
+    const isaret = carpismaYaz(carpismaPlani, carpismaBin, duzenleme!.carpisma);
+    isaretYaz(dosyaAdi, isaret);
+    console.log(`Çarpışma uygulandı (no ${isaret.uygulamaNo}; yedek: carpisma.bin.bak). Açık oyun sayfasında F5 ile görünür.`);
+    return true;
+  } catch (e) {
+    console.error(`HATA: çarpışma yazılamadı: ${(e as Error).message}. --uygula'yı yeniden çalıştırmak güvenlidir.`);
+    return false;
+  }
+}
+
+if (!npcler.length && !canavarlar.length) { console.log('Uygulanacak NPC/canavar işlemi yok.'); process.exit(mod === 'uygula' && !carpismaUygula() ? 1 : 0); }
 for (const [ad, liste] of [['npc', npcler], ['canavar', canavarlar]] as const) {
   const k = liste.filter((x) => x.kayit !== undefined).map((x) => x.kayit); if (new Set(k).size !== k.length) dur(`${ad}: aynı kayıt (sıra numarası) birden çok işlemde geçiyor`);
 }
@@ -52,8 +95,6 @@ const enYuksekArsivNo = fs.existsSync(arsivKlasoru) ? Math.max(0, ...fs.readdirS
 if ((duzenleme!.uygulamaNo ?? 0) < enYuksekArsivNo) dur(`Dosyanın uygulamaNo'su (${duzenleme!.uygulamaNo ?? 0}), bu harita için arşivlenmiş uygulamaNo'dan (${enYuksekArsivNo}) eski: bu düzenleme zaten uygulanmış olabilir. Düzenleyiciyi yenileyip yeniden düzenleyin.`);
 
 // ---------------------------------------------------------------- bölge numarası (ZoneID)
-const kaynak = (oku(path.join(haritaKlasoru, 'sunucu.json')) as { kaynak?: string }).kaynak ?? '';
-if (!/^[A-Za-z0-9_.]+$/.test(kaynak)) dur(`sunucu.json kaynak (.smd adı) okunamadı: "${kaynak}"`);
 const adaylar = sqlCal(`SET NOCOUNT ON; SELECT ZoneNo FROM ZONE_INFO1098 WHERE LOWER(strZoneSmdName) = LOWER('${kaynak}') AND Status = 1;`).map(Number);
 const istenen = [bolgeArg, duzenleme!.bolge].filter((v): v is number => v !== undefined);
 if (new Set(istenen).size > 1) dur(`--bolge (${bolgeArg}) ile dosyadaki bolge (${duzenleme!.bolge}) farklı`);
@@ -182,6 +223,10 @@ if (sorun) { console.error(`\n${sorun} işlemde sorun var; hiçbir şey yazılma
 if (mod === 'dene') { console.log('\nKuru çalıştırma tamam: hiçbir şey yazılmadı. Sunucuda denemek için --sina, kalıcı uygulamak için --uygula.'); process.exit(0); }
 
 // ---------------------------------------------------------------- 3) çalıştırma (--sina: ROLLBACK, --uygula: COMMIT)
+if (mod === 'uygula') { // COMMIT'ten hemen önce: ilk okumadan beri (çarpışma hesabı ~20 sn) NPC/canavar kayıtları değiştiyse uygulama
+  const g = duzenlemeDenetle(oku(dosyaAdi), harita, genislik);
+  if (JSON.stringify([g.npc, g.canavar, g.uygulamaNo]) !== JSON.stringify([npcler, canavarlar, duzenleme!.uygulamaNo])) dur('Düzenleme dosyasının NPC/canavar bölümü araç çalışırken değişti; hiçbir şey yazılmadı, yeniden çalıştırın.', 1);
+}
 let cikti: string[];
 try { cikti = sqlCal(fs.readFileSync(sqlYolu, 'utf8')); } catch (e) { dur(`SQL çalışmadı, işlem geri alındı: ${(e as Error).message}`, 1); }
 const sayi = (t: string) => cikti!.map((s) => s.split('|')).find((s) => s[0] === t)?.[1];
@@ -200,14 +245,16 @@ try {
   fs.mkdirSync(arsivKlasoru, { recursive: true });
   fs.writeFileSync(path.join(arsivKlasoru, `${harita}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`), JSON.stringify({ harita, bolge: Z, yedekTablo: yedek, uygulamaNo: yeniNo, uygulanan: { npc: npcler, canavar: canavarlar } }, null, 2), 'utf8');
   fs.copyFileSync(dosyaAdi, `${dosyaAdi}.bak`);
-  fs.writeFileSync(dosyaAdi, JSON.stringify({ ...duzenleme!, npc: [], canavar: [], uygulamaNo: yeniNo }, null, 2), 'utf8'); // uygulamaNo: açık eski editör sekmeleri artık NPC/canavar kaydedemez (uç nokta 409)
+  uygulananlariCikar(dosyaAdi, harita, genislik, { npc: npcler, canavar: canavarlar }, yeniNo); // uygulamaNo: açık eski editör sekmeleri artık NPC/canavar kaydedemez (uç nokta 409)
 } catch (e) {
   console.error(`
 VERİTABANI DEĞİŞTİ (COMMIT yapıldı, yedek: ${yedek}) ama kayıtlar dosyadan çıkarılamadı: ${(e as Error).message}
 TEKRAR --uygula ÇALIŞTIRMAYIN (kayıtları ikinci kez ekler). Elle: ${dosyaAdi} içindeki "npc" ve "canavar" dizilerini boşaltın ve "uygulamaNo" değerini ${yeniNo} yapın; sonra dışa aktarımı çalıştırın.`);
   process.exit(1);
 }
-console.log(`Düzenleme dosyasındaki npc/canavar kayıtları temizlendi (arşiv: ${arsivKlasoru}); uygulamaNo ${yeniNo}. Dışa aktarım yenileniyor…`);
+console.log(`Düzenleme dosyasındaki npc/canavar kayıtları temizlendi (arşiv: ${arsivKlasoru}); uygulamaNo ${yeniNo}.`);
+const carpismaTamam = carpismaUygula(); // isaretYaz dosyayı yeniden okur: yukarıda yazılan npc/canavar korunur
+console.log('Dışa aktarım yenileniyor…');
 let aktarimTamam = true;
 for (const betik of ['npc-disa-aktar.ps1', 'canavar-disa-aktar.ps1']) {
   const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(KOK, 'araclar', 'sunucu', betik), '-Bolge', String(Z), '-Harita', harita, '-Veritabani', VT], { encoding: 'utf8', windowsHide: true });
@@ -221,3 +268,4 @@ if (!aktarimTamam) {
   process.exit(1);
 }
 console.log('Tamam. Açık düzenleyici sayfalarını yenileyin. GameServer yeniden başlatılınca yeni yerleşim yüklenir (müdür yapar).');
+if (!carpismaTamam) process.exit(1);

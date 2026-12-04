@@ -56,8 +56,6 @@
 .dz-duvar-ad { cursor: help; text-decoration: underline dotted #8f6128; width: fit-content; }
 .dz-duvar-sayi { display: flex; align-items: center; gap: 5px; color: #b9ab84; font-size: 12px; margin-top: 3px; }
 .dz-cizgi { width: 16px; border-top: 2px solid #ff3030; }
-.dz-cizgi.kesikli { border-top: 2px dashed #ff9f1a; }
-.dz-duvar-sayi span + .dz-cizgi { margin-left: 8px; }
 
 .dz-yardim { display: none; position: absolute; inset: 0; background: #0008; align-items: center; justify-content: center; pointer-events: auto; }
 .dz-yardim.acik { display: flex; }

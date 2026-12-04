@@ -12,10 +12,11 @@ const KISAYOLLAR: [string, string][] = [
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'],
   ['Sağ tuş basılıyken', 'Kamera uçuşu (W A S D Q E, Shift hızlı); araç kısayolları çalışmaz'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
 ];
-const YANSIMA_YARDIMI = [
-  'Önce Ctrl+S ile kaydet; kaydedilmeyen değişiklik oyuna gitmez.',
-  'Nesneler: oyun sayfasını yenileyince (F5) görünür.',
-  'NPC, canavar ve duvarlar: müdür sunucuya uygulayıp oyun sunucusunu yeniden başlatınca görünür.',
+/** Değişikliğin oyuna ne zaman yansıdığı (müdür metni); alt satır ve F1 yardımı aynısını gösterir. Sunucu çarpışmayı kullanmaz: duvar yalnız client dosyasına yazılır. */
+const YANSIMA = [
+  'Nesneler: oyun sayfası yenilenince.',
+  'Duvarlar: müdür uygulayınca, oyun sayfası yenilenince.',
+  'NPC/canavar: müdür uygulayıp oyun sunucusunu yeniden başlatınca.',
 ];
 const LISTE_SINIRI = 200;
 const BOLGE_ALANLARI: [keyof CanavarBolgesi, string][] = [['x1', 'X1'], ['z1', 'Z1'], ['x2', 'X2'], ['z2', 'Z2'], ['adet', 'Adet'], ['dogma', 'Doğma (sn)']];
@@ -180,8 +181,8 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   alanlar.appendChild(bolgeGrubu);
   // Seçili nesnenin duvarı (çarpışma); secili.duvar yalnız çarpışma verisi yüklüyse dolu
   const duvarGrubu = h('div', 'dz-grup'); alanlar.appendChild(duvarGrubu);
-  const duvarAdi = h('div', 'dz-duvar-ad'); const duvarSunucu = h('span'); const duvarClient = h('span');
-  const duvarSayilari = h('div', 'dz-duvar-sayi'); duvarSayilari.append(h('i', 'dz-cizgi kesikli'), duvarSunucu, h('i', 'dz-cizgi'), duvarClient);
+  const duvarAdi = h('div', 'dz-duvar-ad'); const duvarYuzu = h('span');
+  const duvarSayilari = h('div', 'dz-duvar-sayi'); duvarSayilari.append(h('i', 'dz-cizgi'), duvarYuzu); // yalnız client duvarı: sunucu çarpışmayı kullanmıyor
   duvarGrubu.append(duvarAdi, duvarSayilari);
   const bos = h('div', 'dz-bos', 'Hiçbir şey seçili değil. Haritada ya da listede bir öğeye tıkla.'); sag.appendChild(bos);
 
@@ -194,9 +195,10 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     duvarGrubu.style.display = s.duvar ? '' : 'none';
     if (s.duvar) {
       const [ad, aciklama] = DUVAR_AD[s.duvar];
-      duvarAdi.textContent = `Duvar: ${ad}`; duvarGrubu.title = aciklama;
+      // yeni eklenen nesnenin kimliği "e1", "e2"…; "ek_0" haritanın kendi ek nesnesidir
+      duvarAdi.textContent = `Duvar: ${ad}${s.duvar === 'sablon' && /^e\d+$/.test(s.id) ? ' (yeni)' : ''}`; duvarGrubu.title = aciklama;
       duvarSayilari.style.display = s.duvarYuz ? '' : 'none';
-      duvarSunucu.textContent = `Sunucu ${s.duvarYuz?.s ?? 0} yüz`; duvarClient.textContent = `Client ${s.duvarYuz?.o ?? 0} yüz`;
+      duvarYuzu.textContent = `${s.duvarYuz?.o ?? 0} yüz`;
     }
   }
   function ozelligiCiz(): void {
@@ -225,16 +227,16 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     kaydetD.classList.toggle('kirli', kirli);
     // sahipsizGoster çekirdekte veri olmasa da tanımlı; düğme yalnız gösterilecek duvar varsa görünür
     const y = c.sahipsizGoster ? c.sahipsizYuz : undefined;
-    sahipsizD.hidden = sahipsizAyrac.hidden = !y || y.s + y.o === 0;
+    sahipsizD.hidden = sahipsizAyrac.hidden = !y?.o;
     if (y) {
-      sahipsizD.textContent = `Sahipsiz duvarlar (${y.s} / ${y.o})`;
-      sahipsizD.title = `Hiçbir nesneye ait olmayan duvarları gri göster: sunucu ${y.s} yüz, client ${y.o} yüz`;
+      sahipsizD.textContent = `Sahipsiz duvarlar (${y.o})`;
+      sahipsizD.title = `Hiçbir nesneye ait olmayan duvarları gri göster (${y.o} yüz)`;
     }
     sahipsizD.classList.toggle('secili', !!c.sahipsizAcik); sahipsizD.setAttribute('aria-pressed', String(!!c.sahipsizAcik));
     durum.textContent = kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı';
     const b = c.bekleyen;
     bilgi.textContent = hataMetni || [
-      kayitYapildi && !kirli ? 'Kaydedildi. Nesneler oyunda sayfa yenilenince görünür; NPC/canavar ve duvarlar müdür sunucuya uygulayınca.' : '',
+      kayitYapildi && !kirli ? `Kaydedildi. ${YANSIMA.join(' ')}` : '',
       b && b.npc + b.canavar > 0 ? `Sunucuya uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi.` : '',
     ].filter(Boolean).join('\n');
     bilgi.hidden = !bilgi.textContent; bilgi.classList.toggle('hata', hataMetni !== '');
@@ -252,7 +254,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const kutu = h('div', 'dz-yardim-kutu'); yardim.appendChild(kutu);
   kutu.appendChild(h('div', 'dz-baslik', 'Kısayollar'));
   for (const [tus, ac] of KISAYOLLAR) { const s = h('div', 'dz-kisayol'); s.append(h('kbd', '', tus), h('span', '', ac)); kutu.appendChild(s); }
-  kutu.append(h('div', 'dz-baslik', 'Değişiklikler oyuna nasıl yansır'), ...YANSIMA_YARDIMI.map((m) => h('div', '', m)));
+  kutu.append(h('div', 'dz-baslik', 'Değişiklikler oyuna nasıl yansır'), ...['Önce Ctrl+S ile kaydet; kaydedilmeyen değişiklik oyuna gitmez.', ...YANSIMA].map((m) => h('div', '', m)));
   const kapat = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); kapat.onclick = () => yardim.classList.remove('acik'); kutu.appendChild(kapat);
   yardim.onclick = (e) => { if (e.target === yardim) yardim.classList.remove('acik'); };
 

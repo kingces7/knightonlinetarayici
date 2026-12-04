@@ -21,7 +21,7 @@ export interface SeciliOge {
   bolge?: CanavarBolgesi;
   /** Yalnız `tur === 'nesne'` ve çarpışma verisi yüklüyse: nesnenin duvarının ne kadar kesin bilindiği ("Duvar: kesin / şablon / yaklaşık / yok"). */
   duvar?: 'kesin' | 'sablon' | 'yaklasik' | 'yok';
-  /** Gösterilen duvarın yüz sayıları: s = sunucu (turuncu), o = client (kırmızı). */
+  /** Duvarın yüz sayıları: o = client (kırmızı; ekranda ve panelde yalnız bu). s = sunucu: çizilmez ve panelde yazılmaz (sunucu çarpışmayı kullanmıyor). `duvar` client duvarına göredir. */
   duvarYuz?: { s: number; o: number };
 }
 export interface KutuphaneOgesi { ornek: string; ad?: string }
@@ -39,7 +39,7 @@ export interface DuzenleyiciCekirdegi {
   readonly sonHata?: string;
   /** Kayıtlı düzenleme dosyasında sunucuya henüz uygulanmamış NPC / canavar işlem sayıları (dosyanın `npc` ve `canavar` dizi uzunlukları; yükleme ve kayıttan sonra güncel). */
   readonly bekleyen?: { npc: number; canavar: number };
-  /** Çarpışma gösterimi (veri yüklüyse): hiçbir nesneye ait olmayan duvarlar gri gösteriliyor mu; açıp kapatmak için `sahipsizGoster`. `sahipsizYuz` = o duvarların yüz sayıları (s sunucu, o client). */
+  /** Çarpışma gösterimi (veri yüklüyse): hiçbir nesneye ait olmayan duvarlar gri gösteriliyor mu; açıp kapatmak için `sahipsizGoster`. `sahipsizYuz` = o duvarların yüz sayıları (o client: yalnız bu çizilir ve yazılır; s sunucu: gizli). */
   readonly sahipsizAcik?: boolean;
   readonly sahipsizYuz?: { s: number; o: number };
   sahipsizGoster?(acik: boolean): void;

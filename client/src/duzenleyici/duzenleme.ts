@@ -5,7 +5,7 @@
 // Dönme dört-bileşenlidir ve aynı yansımayla çevrilir: sahne (qx, qy, qz, qw) ↔ dosya (−qx, −qy, qz, qw). Ölçek değişmez. (fast: .opd/.smd'ye yazarken bu çeviriyi kullan.)
 import * as THREE from 'three';
 
-import { HARITA_ADI, duzenlemeDenetle, haritaGenisligi, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenlemeDenetle';
+import { HARITA_ADI, duzenlemeDenetle, haritaGenisligi, kokOzetiHesapla, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenlemeDenetle';
 export { HARITA_ADI, duzenlemeDenetle } from './duzenlemeDenetle';
 export type { HaritaDuzenlemesi, NesneDonusumu, NesneKimligi } from './duzenlemeDenetle';
 
@@ -47,12 +47,8 @@ export function nesneleriIndeksle(kok: THREE.Object3D): Map<NesneKimligi, THREE.
   return m;
 }
 
-/** FNV-1a (32 bit) ile kök düğümlerin kimlik+özgün ad özeti. Düzenleme dosyasına yazılır, yüklemede glb ile karşılaştırılır. */
-export function kokOzeti(kok: THREE.Object3D): string {
-  let h = 0x811c9dc5;
-  kok.children.forEach((c, i) => { for (const ch of `${nesneKimligi(c, i)}|${ornekAdi(c)};`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193); } });
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
+/** Kök düğümlerin kimlik+özgün ad özeti. Düzenleme dosyasına yazılır; yüklemede (ve çarpışma uygulanırken) glb ile karşılaştırılır. */
+export const kokOzeti = (kok: THREE.Object3D): string => kokOzetiHesapla(kok.children.map((c, i) => [nesneKimligi(c, i), ornekAdi(c)]));
 /** Dosya bu glb için yazılmış mı? Uyuşmazsa nedeni (yoksa null). Eski dosyalarda (alan yok) denetlenmez. */
 export function duzenlemeUyumsuzlugu(kok: THREE.Object3D, d: HaritaDuzenlemesi): string | null {
   if (d.kokSayisi !== undefined && d.kokSayisi !== kok.children.length) return `glb ${kok.children.length} kök nesneli, dosya ${d.kokSayisi} nesneli glb için yazılmış`;

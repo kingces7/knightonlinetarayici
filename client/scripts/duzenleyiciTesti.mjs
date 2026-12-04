@@ -151,13 +151,17 @@ try {
   const basarisiz = await s.evaluate(async () => { try { await window.duzenleyici.kaydet(); return 'kaydedildi?'; } catch (e) { return e.message; } });
   await s.unroute('**/__duzenleme/**');
   kontrol('Kayıt başarısız (500): hata olayı geldi, istisna fırladı, kirli sürüyor', hataOlayi >= 1 && basarisiz.includes('500') && (await s.evaluate(() => window.duzenleyici.kirli)) === true, basarisiz);
-  await s.evaluate(() => window.duzenleyici.kaydet());
+  const bekleyen0 = await s.evaluate(() => window.duzenleyici.bekleyen);
+  const olayda = await s.evaluate(async () => { const d = window.duzenleyici; let o; const iptal = d.ac('kaydedildi', () => { o = { ...d.bekleyen }; }); await d.kaydet(); iptal(); return o; });
   const kayit3 = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+  kontrol("bekleyen: başarısız kayıtta 0/0 kalır; 'kaydedildi' olayında dosyadaki NPC/canavar işlem sayıları", bekleyen0.npc === 0 && bekleyen0.canavar === 0 && olayda?.npc === kayit3.npc.length && olayda?.canavar === kayit3.canavar.length && olayda.npc > 0, JSON.stringify({ bekleyen0, olayda }));
   const tasi = kayit3.npc.find((k) => k.islem === 'tasi'), sil = kayit3.npc.find((k) => k.islem === 'sil'), ekleN = kayit3.npc.find((k) => k.islem === 'ekle'), degis = kayit3.canavar.find((k) => k.islem === 'degistir'), ekleC = kayit3.canavar.find((k) => k.islem === 'ekle');
   kontrol('Kayıt: npc tasi/sil/ekle + canavar degistir/ekle, kayit sırası ve eski değerlerle', !!tasi && tasi.kayit === 0 && tasi.eski?.sid && !!sil && sil.kayit === 1 && !!ekleN && ekleN.kayit === undefined && !!degis && degis.kayit === 0 && degis.adet === 7 && !!ekleC && ekleC.alan === 10 && ekleC.adet === 3 && ekleC.dogus === 45, JSON.stringify({ npc: kayit3.npc.length, canavar: kayit3.canavar.length }));
   await s.reload(); await s.waitForFunction(() => window.duzenleyici, null, { timeout: 120000 }); await s.waitForTimeout(1500);
   const geri = await s.evaluate(() => { const x = window.duzenleyici; x.sec('npc', 'n0'); const a = x.secili; x.sec('canavar', 'b0'); return { n0: a, b0: x.secili, npc: x.npcler().length, canavar: x.canavarlar().length, kirli: x.kirli, hata: x.sonHata }; });
-  kontrol('Yeniden açılışta NPC/canavar düzenlemeleri geri yüklendi (temiz)', geri.n0.konum[0] === n0.konum[0] + 5 && geri.b0.bolge.adet === 7 && geri.npc === y0.npc && geri.canavar === y0.canavar + 1 && !geri.kirli && !geri.hata, JSON.stringify({ npc: geri.npc, canavar: geri.canavar, hata: geri.hata }));
+  const bekleyen1 = await s.evaluate(() => window.duzenleyici.bekleyen);
+  kontrol('Yeniden açılışta bekleyen sayıları dosyadan gelir', bekleyen1.npc === kayit3.npc.length && bekleyen1.canavar === kayit3.canavar.length, JSON.stringify(bekleyen1));
+  kontrol('Yeniden açılışta NPC/canavar düzenlemeleri geri yüklendi (temiz)',geri.n0.konum[0] === n0.konum[0] + 5 && geri.b0.bolge.adet === 7 && geri.npc === y0.npc && geri.canavar === y0.canavar + 1 && !geri.kirli && !geri.hata, JSON.stringify({ npc: geri.npc, canavar: geri.canavar, hata: geri.hata }));
   for (const [ad, govde] of [['npc eski eksik', { ...gecerli, npc: [{ islem: 'tasi', kayit: 0, sid: 1, x: 1, z: 1, yon: 0 }] }], ['npc yön 400', { ...gecerli, npc: [{ islem: 'ekle', sid: 1, x: 1, z: 1, yon: 400 }] }], ['canavar adet 0', { ...gecerli, canavar: [{ islem: 'ekle', sid: 1, x: 1, z: 1, alan: 5, adet: 0, dogus: 30 }] }], ['canavar bilinmeyen işlem', { ...gecerli, canavar: [{ islem: 'yoket', sid: 1, x: 1, z: 1, alan: 5, adet: 1, dogus: 30 }] }]]) kontrol(`Geçersiz npc/canavar POST reddedilir: ${ad}`, (await gonder(govde)).status === 400);
 
   // ---- Sınırlar (müdür kararları): harita içi koordinat, alan/adet/doğma/yön aralıkları, sid eşitliği, Host denetimi
@@ -195,11 +199,18 @@ try {
   kontrol('Nesne-yalnız kayıt tabandan etkilenmez (npc/canavar boş, taban yok → 200)', (await gonder({ ...gecerli })).status === 200);
   kontrol('Kayıt tamsayı dışı konumu reddeder (x 10.5 → 400)', (await gonder({ ...gecerli, npc: [{ ...OP, x: 10.5 }], npcTaban: tb.npcTaban, uygulamaNo: 0 })).status === 400);
 
+  // ---- Çarpışma işareti: yalnız araç yazar; editör/istemci kaydı diskteki hâlini korur
+  const isaret = { uygulamaNo: 2, ozet: 'a'.repeat(64), istemci: 'c'.repeat(64) };
+  fs.writeFileSync(dosya, JSON.stringify({ ...JSON.parse(fs.readFileSync(dosya, 'utf8')), carpisma: isaret }));
+  const y1 = await gonder({ ...gecerli, carpisma: { ...isaret, uygulamaNo: 99 } }), k1 = JSON.parse(fs.readFileSync(dosya, 'utf8')).carpisma;
+  kontrol('Çarpışma işareti: istemci kaydı diskteki işareti korur (gönderdiği yazılmaz)', y1.status === 200 && JSON.stringify(k1) === JSON.stringify(isaret), JSON.stringify(k1?.uygulamaNo));
+  kontrol('Bozuk çarpışma işareti 400', (await gonder({ ...gecerli, carpisma: { uygulamaNo: 1, ozet: 'x' } })).status === 400);
+
   // ---- Çarpışma (duvar) gösterimi
   const CU = `${TABAN}/__duzenleyici-veri/carpisma/14th_oldmoradon`;
   const ikiliYanit = await fetch(`${CU}-s.bin`);
   kontrol('Çarpışma veri yolu: .json ve .bin sunulur (octet-stream, 36 baytın katı)', (await fetch(`${CU}.json`)).status === 200 && ikiliYanit.status === 200 && ikiliYanit.headers.get('content-type') === 'application/octet-stream' && (await ikiliYanit.arrayBuffer()).byteLength % 36 === 0);
-  kontrol('Çarpışma veri yolu: beyaz liste dışı yol 404 (.., başka dosya), yabancı Host 403', (await fetch(`${TABAN}/__duzenleyici-veri/carpisma/..%2Fkutuphaneler.json`)).status === 404 && (await fetch(`${TABAN}/__duzenleyici-veri/kutuphaneler.json`)).status === 404 && (await fetch(`${CU.replace('14th_oldmoradon', 'yok_harita')}.json`)).status === 204);
+  kontrol("Çarpışma veri yolu: '..' içeren adres 403, beyaz liste dışı dosya 404, verisi olmayan harita 204", (await fetch(`${TABAN}/__duzenleyici-veri/carpisma/..%2Fkutuphaneler.json`)).status === 403 &&(await fetch(`${TABAN}/__duzenleyici-veri/kutuphaneler.json`)).status === 404 && (await fetch(`${CU.replace('14th_oldmoradon', 'yok_harita')}.json`)).status === 204);
   const sahip = await (await fetch(`${CU}.json`)).json();
   const sablonId = Object.entries(sahip.nesneler).find(([id, e]) => e.kesinlik === 'sablon' && !['1', '2'].includes(id))?.[0];
   let yokId = 3; while (sahip.nesneler[String(yokId)]) yokId++;
@@ -212,11 +223,36 @@ try {
     d.sec('nesne', a); d.carpisma.sec(null); const temiz = g.children.length; d.carpisma.sec(a, new d.carpisma.grup.matrix.constructor()); d.sec('nesne', b);
     return { sonuc, once, sonra, geri, yok, temiz };
   }, [sablonId, String(yokId)]);
-  kontrol(`Duvar: seçili şablonlu nesne (${sablonId}) etiketi 'sablon', client+sunucu duvarı iki çizgi kafesi, nokta sayısı = yüz×6`, dv.sonuc.duvar === 'sablon' && dv.sonuc.yuz.s > 0 && dv.sonuc.yuz.o > 0 && dv.sonuc.cocuk === 2 && dv.sonuc.noktalar.includes(dv.sonuc.yuz.o * 6) && dv.sonuc.noktalar.includes(dv.sonuc.yuz.s * 6), JSON.stringify(dv.sonuc));
+  kontrol(`Duvar: seçili şablonlu nesne (${sablonId}) etiketi 'sablon', yalnız client duvarı çizilir (sunucu gizli), nokta sayısı = yüz×6`, dv.sonuc.duvar === 'sablon' && dv.sonuc.yuz.o > 0 && dv.sonuc.cocuk === 1 && dv.sonuc.noktalar[0] === dv.sonuc.yuz.o * 6, JSON.stringify(dv.sonuc));
   kontrol('Duvar nesneyle birlikte hareket eder: +5 x → fark matrisi x ≈ 5, geri alınca ≈ 0', Math.abs(dv.sonra[0] - dv.once[0] - 5) < 1e-3 && Math.abs(dv.geri[0] - dv.once[0]) < 1e-3, JSON.stringify({ once: dv.once, sonra: dv.sonra, geri: dv.geri }));
   kontrol(`Duvarı olmayan nesne (${yokId}): etiket 'yok', kafes yok`, dv.yok.duvar === 'yok' && dv.yok.cocuk === 0, JSON.stringify(dv.yok));
   const sp = await s.evaluate(() => { const d = window.duzenleyici; const once = d.sahipsizAcik; d.sahipsizGoster(true); const ac = { acik: d.sahipsizAcik, cocuk: d.carpisma.sahipsizGrup.children.length, yuz: d.sahipsizYuz }; d.sahipsizGoster(false); return { once, ac, kapali: d.sahipsizAcik }; });
   kontrol('Sahipsiz duvarlar: kapalı başlar, açılınca gri kafesler görünür, kapanır', sp.once === false && sp.ac.acik === true && sp.ac.cocuk >= 1 && sp.ac.yuz.s + sp.ac.yuz.o > 0 && sp.kapali === false, JSON.stringify(sp));
+
+  // ---- Eklenen nesnenin duvarı: türün şablonu, nesnenin matrisiyle; önizleme carpisma.bin'e yazılacak duvarla AYNI olmalı
+  const sablonlar = await (await fetch(`${CU}-sablon.json`)).json();
+  const adlar = await s.evaluate(() => window.duzenleyici.kutuphane().map((k) => k.ornek));
+  const sablonlu = adlar.find((a) => sablonlar[a]?.s.length && sablonlar[a]?.o.length), sablonsuz = adlar.find((a) => !sablonlar[a]);
+  const ek = await s.evaluate(([a, b]) => {
+    const d = window.duzenleyici, g = d.carpisma.grup;
+    d.sec('nesne', 'e1'); const dosyadan = { ornek: d.secili.ad, duvar: d.secili.duvar };
+    d.ekle(a); const ilk = d.secili, k = ilk.konum;
+    d.uygula({ konum: [k[0] + 3, k[1] + 1, k[2] - 2], donus: [10, 70, 0], olcek: [1.5, 1, 0.8] });
+    const x = d.secili, m = g.matrix.elements;
+    const kafesler = g.children.map((c) => { const p = c.geometry.attributes.position, r = []; for (let i = 0; i < p.count; i += 6) for (const j of [i, i + 1, i + 3]) { const [px, py, pz] = [p.getX(j), p.getY(j), p.getZ(j)]; r.push(m[0] * px + m[4] * py + m[8] * pz + m[12], m[1] * px + m[5] * py + m[9] * pz + m[13], -(m[2] * px + m[6] * py + m[10] * pz + m[14])); } return r; }); // oyun koordinatı; [client]
+    const kayit = d.duzenlemeUret().nesneler.eklendi.find((e) => e.yeniId === x.id);
+    d.sil(); const silinince = g.children.length; d.geriAl(); d.sec('nesne', x.id); const geriGelince = d.secili.duvar;
+    d.ekle(b); const yok = { duvar: d.secili.duvar, cocuk: g.children.length };
+    d.geriAl(); d.geriAl(); d.geriAl(); // eklenenleri geri al: sonraki testlerin durumu değişmesin
+    return { dosyadan, duvar: ilk.duvar, yuz: x.duvarYuz, kafesler, kayit, silinince, geriGelince, yok };
+  }, [sablonlu, sablonsuz]);
+  kontrol(`Eklenen nesne (${sablonlu}): duvar 'sablon', silinince kafes yok, geri gelince yine var; dosyadan açılan e1 de şablonuna göre`, ek.duvar === 'sablon' && ek.yuz.s === sablonlar[sablonlu].s.length / 9 && ek.yuz.o === sablonlar[sablonlu].o.length / 9 && ek.silinince === 0 && ek.geriGelince === 'sablon' && ek.dosyadan.duvar === (sablonlar[ek.dosyadan.ornek]?.o.length ? 'sablon' : 'yok'), JSON.stringify({ duvar: ek.duvar, yuz: ek.yuz, dosyadan: ek.dosyadan }));
+  kontrol(`Eklenen şablonsuz tür (${sablonsuz}): 'yok', kafes yok`, ek.yok.duvar === 'yok' && ek.yok.cocuk === 0, JSON.stringify(ek.yok));
+  const { carpismaUret } = await import('../../araclar/harita/carpisma-uret.ts');
+  const uretilen = carpismaUret('14th_oldmoradon', { degisti: [], silindi: [], eklendi: [ek.kayit] });
+  const bin = new Float32Array(uretilen.bin.buffer.slice(uretilen.bin.byteOffset, uretilen.bin.byteOffset + uretilen.bin.length));
+  const [onizleme] = ek.kafesler, fark = Math.max(...onizleme.map((v, i) => Math.abs(v - bin[bin.length - onizleme.length + i])));
+  kontrol('Eklenen nesne (döndürülmüş + ölçekli): önizleme = carpismaUret\'in carpisma.bin\'e ekleyeceği yüzler (< 1 cm)', ek.kafesler.length === 1 && fark < 0.01, JSON.stringify(fark));
 
   // ---- İki sekme: taze sekme (uygulamaNo 1) NPC kaydetmiş, bayat sekme (No 0) yalnız nesne kaydediyor → NPC bölümü ve uygulamaNo diskte korunur
   const diskte = JSON.parse(fs.readFileSync(dosya, 'utf8'));

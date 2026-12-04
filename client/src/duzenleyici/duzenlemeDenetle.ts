@@ -31,17 +31,24 @@ export interface HaritaDuzenlemesi {
   uygulamaNo?: number;
   /** Sunucu bölge numarası (ZONE_INFO1098.ZoneNo); çok bölgeli haritalarda hangi bölgeye uygulanacağı. Araç .smd'sinin bu haritayla aynı olduğunu doğrular. */
   bolge?: number;
+  /** Nesne çarpışmasının son uygulanışı (yalnız duzenleme-uygula.ts yazar; uç nokta diskteki hâlini korur, editör göndermez). */
+  carpisma?: CarpismaIsareti;
 }
+/** `ozet` = uygulanan `nesneler` bölümünün, `istemci` = yazılan carpisma.bin'in SHA-256'sı (sunucuya çarpışma yazılmaz). */
+export interface CarpismaIsareti { uygulamaNo: number; ozet: string; istemci: string }
 export interface Taban { sayi: number; ozet: string }
 
 export const HARITA_ADI = /^[a-z0-9_]+$/;
 
-/** FNV-1a (32 bit) ile bir kayıt listesinin seçili alanlarından özet. Tarayıcı, uç nokta ve araç aynı işlevi kullanır. */
-function tabanHesapla(liste: Record<string, unknown>[], alanlar: string[]): Taban {
+/** FNV-1a (32 bit), 8 onaltılık hane. Tarayıcı, uç nokta ve araç aynı işlevi kullanır. */
+function fnv(metin: string): string {
   let h = 0x811c9dc5;
-  for (const k of liste) for (const ch of `${alanlar.map((a) => String(k[a])).join(',')};`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193); }
-  return { sayi: liste.length, ozet: (h >>> 0).toString(16).padStart(8, '0') };
+  for (const ch of metin) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
 }
+const tabanHesapla = (liste: Record<string, unknown>[], alanlar: string[]): Taban => ({ sayi: liste.length, ozet: fnv(liste.map((k) => `${alanlar.map((a) => String(k[a])).join(',')};`).join('')) });
+/** glb kök düğümlerinin (sırayla) kimlik + özgün ad özeti: düzenleme dosyasının `kokOzeti` alanı. */
+export const kokOzetiHesapla = (ciftler: [NesneKimligi, string][]): string => fnv(ciftler.map(([id, ad]) => `${id}|${ad};`).join(''));
 /** harita/<ad>/npc.json içindeki npc[] dizisinin tabanı. */
 export const npcTabani = (npc: Record<string, unknown>[]): Taban => tabanHesapla(npc, ['sid', 'x', 'z', 'yon']);
 /** harita/<ad>/canavar.json içindeki yerlesim[] dizisinin tabanı. */
@@ -120,8 +127,11 @@ export function duzenlemeDenetle(x: unknown, harita: string, genislik = 4096): H
   const npcTaban = taban(x.npcTaban, 'npcTaban'), canavarTaban = taban(x.canavarTaban, 'canavarTaban');
   if (x.uygulamaNo !== undefined && !sayi(x.uygulamaNo, 0, 1e9, true)) throw new Error('uygulamaNo geçersiz');
   if (x.bolge !== undefined && !sayi(x.bolge, 0, 65535, true)) throw new Error('bolge geçersiz (sunucu bölge numarası)');
+  const c = x.carpisma, sha = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
+  if (c !== undefined && !(nesneMi(c) && sayi(c.uygulamaNo, 1, 1e9, true) && sha(c.ozet) && sha(c.istemci))) throw new Error('carpisma işareti geçersiz');
+  const carpisma = c as CarpismaIsareti | undefined;
   return {
-    surum: 1, harita,
+    surum: 1, harita, ...(carpisma ? { carpisma: { uygulamaNo: carpisma.uygulamaNo, ozet: carpisma.ozet, istemci: carpisma.istemci } } : {}),
     ...(npcTaban ? { npcTaban } : {}), ...(canavarTaban ? { canavarTaban } : {}), ...(x.uygulamaNo !== undefined ? { uygulamaNo: x.uygulamaNo as number } : {}), ...(x.bolge !== undefined ? { bolge: x.bolge as number } : {}), ...(x.kokSayisi !== undefined ? { kokSayisi: x.kokSayisi as number } : {}), ...(x.kokOzeti !== undefined ? { kokOzeti: x.kokOzeti as string } : {}),
     nesneler: { degisti, silindi, eklendi }, npc, canavar,
   };
