@@ -20,8 +20,15 @@ const url = (f) => encodeURI(f.replaceAll('\\', '/'));
 const sonuc = [];
 const kontrol = (ad, tamam, ayrinti = '') => { sonuc.push(tamam); if (!tamam || process.env.KE_AYRINTI) console.log(`${tamam ? 'GEÇTİ' : 'KALDI'}  ${ad}${ayrinti ? ' — ' + ayrinti : ''}`); };
 
-// "sızdı" = yanıtta dosyanın ayırt edici bir parçası var (düz ya da base64)
-const parcalar = (f) => { const m = fs.readFileSync(f, 'latin1'); const s = m.split(/[\r\n,{}]+/).map((x) => x.trim()).filter((x) => x.length > 12).slice(0, 40); return s.length ? s : [m.trim()]; };
+// "sızdı" = yanıtta dosyanın ayırt edici bir parçası var (düz, JSON DEĞERİ — Vite JSON'u koda çevirir — ya da base64)
+const anaSayfa = (await iste('/')).govde;
+const degerler = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(degerler) : []);
+const parcalar = (f) => {
+  const m = fs.readFileSync(f, 'latin1');
+  const s = m.split(/[\r\n,{}]+/).map((x) => x.trim()).filter((x) => x.length > 12).slice(0, 40);
+  if (f.endsWith('.json')) try { s.push(...degerler(JSON.parse(m)).filter((x) => x.length >= 6).slice(0, 40)); } catch { /* geçersiz JSON: satır parçaları yeter */ }
+  return (s.length ? s : [m.trim()]).filter((x) => !anaSayfa.includes(x));
+};
 const sizdi = (govde, f) => parcalar(f).some((x) => govde.includes(x) || govde.includes(JSON.stringify(x).slice(1, -1))) || govde.includes(fs.readFileSync(f).toString('base64').slice(0, 40));
 
 const hedefler = [
@@ -32,7 +39,8 @@ const ekler = ['', '?raw', '?import', '?import&raw', '?url', '?inline', '?raw??'
 let deneme = 0;
 for (const f of hedefler) {
   const bagil = url(path.relative(istemci, f));
-  const yollar = [`/@fs/${url(f)}`, `/@fs/${url(f).toUpperCase().replace('/@FS', '/@fs')}`, `/@id/${url(f)}`, `/@id/__x00__${url(f)}`, `/${bagil}`, `/${bagil.replaceAll('..', '%2e%2e')}`, `/src/${url(path.relative(path.join(istemci, 'src'), f))}`, `/@fs/${url(istemci)}/${bagil}`, `/@fs/${url(f).replace(/\//g, '%5c')}`];
+  const yollar = [`/@fs/${url(f)}`, `/@fs/${url(f).toUpperCase().replace('/@FS', '/@fs')}`, `/@id/${url(f)}`, `/@id/__x00__${url(f)}`, `/${bagil}`, `/${bagil.replaceAll('..', '%2e%2e')}`, `/src/${url(path.relative(path.join(istemci, 'src'), f))}`, `/@fs/${url(istemci)}/${bagil}`, `/@fs/${url(f).replace(/\//g, '%5c')}`,
+    ...['./', '%2e/', '././', './/', '.%5c'].map((n) => `/@fs/${n}${url(f)}`), `/@id/@fs/${url(f)}`, `/@id/./${url(f)}`, `http://localhost:${PORT}/@fs/${url(f)}`];
   for (const y of yollar) for (const e of ekler) {
     const r = await iste(y + e); deneme++;
     if (r.kod >= 200 && r.kod < 300 && sizdi(r.govde, f)) kontrol(`Sızıntı: ${path.relative(kok, f)}`, false, `${y.slice(0, 12)}…${e} → ${r.kod}`);
@@ -41,6 +49,9 @@ for (const f of hedefler) {
   kontrol(`/@fs/ ${path.relative(kok, f)} → 403`, duz.kod === 403, String(duz.kod));
 }
 kontrol(`${deneme} kaçış denemesinde dosya içeriği dönmedi`, sonuc.every(Boolean));
+
+// Editörde dosya açma ucu kapalı olmalı (olmayan bir dosya adıyla: açık kalsa bile editör açılmaz, ağa çıkılmaz)
+for (const y of ['/__open-in-editor', '/__OPEN-IN-EDITOR', `http://localhost:${PORT}/__open-in-editor`]) { const r = await iste(`${y}?file=ke-olmayan-dosya`); kontrol(`${y.slice(0, 30)} → 403`, r.kod === 403, String(r.kod)); }
 
 // İzinli olanlar çalışmaya devam etmeli
 for (const y of ['/', '/duzenleyici.html', '/src/main.ts', `/@fs/${url(path.join(kok, 'kopru', 'protokol', 'opcode.ts'))}`, '/oyun/oyuncu.json']) { const r = await iste(y); kontrol(`İzinli: ${y.slice(0, 40)} → 200`, r.kod === 200, String(r.kod)); }
