@@ -656,7 +656,7 @@ async function basla(): Promise<void> {
         hud.mesaj('Oyundan çıkılıyor…', 'sistem');
         sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
         girisEkraninaDon(GECIS_BEKLEME_MS);
-      },otur: () => oturDegistir(), yuruKos: () => yuruKosDegistir(), esyaCikar: (p) => esyaCikar(p), beceriKullan: (no) => beceriKullan(no), magazaSatinAl: (e) => magazaSatinAl(e), magazaSat: (i, adet) => magazaSat(i, adet), ganimetAl: (k, s) => hud.ganimetAl(k, s), haritaBilgi: () => ({ ad: HARITA, genislik: arazi.genislik }), npcler: () => npcler.map((n) => ({ ad: n.ad, x: n.konum.x, y: n.konum.y })),
+      },otur: () => oturDegistir(), yuruKos: () => yuruKosDegistir(), esyaCikar: (p) => esyaCikar(p), beceriKullan: (no) => beceriKullan(no), magazaSatinAl: (e) => magazaSatinAl(e), magazaSat: (i, adet) => magazaSat(i, adet), ganimetAl: (k, s) => hud.ganimetAl(k, s), haritaBilgi: () => ({ ad: HARITA, genislik: arazi.genislik }), npcler: () => npcler.map((n) => ({ ad: n.ad, x: n.konum.x, y: n.konum.y })), kapilar: () => kapilar.map((k) => ({ x: k.konum.x, y: k.konum.y })),
       skillPuaniVer: (agac) => {
         const o = oyuncu.skillPuanlari;
         if (!sunucuOturumu) { hud.mesaj('Skill puanı için sunucu bağlantısı gerekiyor.', 'sistem'); return; }

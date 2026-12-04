@@ -59,6 +59,8 @@ export interface ArayuzBaglami {
   haritaBilgi: () => { ad: string; genislik: number };
   /** Haritadaki dost NPC'ler (mini harita işaretleri ve NPC listesi). */
   npcler: () => { ad: string; x: number; y: number }[];
+  /** Bu haritadaki ışınlanma kapıları (mini harita işaretleri). */
+  kapilar?: () => { x: number; y: number }[];
   /** Statü puanı harcandığında oyun kuralları (en çok can/mana vb.) güncellensin. */
   statDegisti: () => void;
   /** Sunucu modunda stat harcama/sıfırlama sunucuda yapılır (true = ele alındı). `ad`: str | sta | dex | int | reset. */
@@ -260,6 +262,8 @@ export class OyunArayuzu {
       // NPC işaretleri (camgöbeği) ve NPC listesi (btn_NpcListopen ile açılır): ad listesi haritadaki NPC'lerden, tekrarsız
       const npcler = this.b.npcler();
       const npcNoktalari = npcler.map(() => { const e = document.createElement('div'); Object.assign(e.style, { position: 'absolute', width: '5px', height: '5px', marginLeft: '-3px', marginTop: '-3px', borderRadius: '50%', background: '#4fe3ff', border: '1px solid #000', zIndex: '1' }); kutu.appendChild(e); return e; });
+      // Işınlanma kapıları: mor eşkenar dörtgen (konumlar oyunun kapı listesinden)
+      const kapiNoktalari = (this.b.kapilar?.() ?? []).map((k) => { const e = document.createElement('div'); e.title = 'Warp Gate'; e.dataset.kapi = ''; Object.assign(e.style, { position: 'absolute', width: '8px', height: '8px', marginLeft: '-5px', marginTop: '-5px', transform: 'rotate(45deg)', background: '#ff6ae0', border: '1px solid #000', boxShadow: '0 0 4px #ff6ae0', zIndex: '1' }); kutu.appendChild(e); return { x: k.x, y: k.y, e }; });
       kutu.appendChild(nokta);
       const adlar = [...new Set(npcler.map((n) => n.ad))];
       for (let i = 0; i < 12; i++) p.metin(`str_NpcName_${i}`, adlar[i] ?? '');
@@ -275,8 +279,8 @@ export class OyunArayuzu {
         Object.assign(harita.style, { width: `${w * yakin}px`, height: `${h * yakin}px`, left: `${ox}px`, top: `${oy}px` });
         nokta.style.left = `${ox + px * w * yakin}px`; nokta.style.top = `${oy + py * h * yakin}px`;
         const ix = w * MINIHARITA_IC_PAYI, iy = h * MINIHARITA_IC_PAYI;
-        npcler.forEach((n, i) => {
-          const e = npcNoktalari[i], sx = ox + (n.x / hb.genislik) * w * yakin, sy = oy + (1 - n.y / hb.genislik) * h * yakin;
+        [...npcler.map((n, i) => ({ x: n.x, y: n.y, e: npcNoktalari[i] })), ...kapiNoktalari].forEach(({ x, y, e }) => {
+          const sx = ox + (x / hb.genislik) * w * yakin, sy = oy + (1 - y / hb.genislik) * h * yakin;
           e.style.left = `${sx}px`; e.style.top = `${sy}px`;
           e.style.display = sx < ix || sx > w - ix || sy < iy || sy > h - iy ? 'none' : ''; // görünür harita alanının dışındakiler gizli
         });
