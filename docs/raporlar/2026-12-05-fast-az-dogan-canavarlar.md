@@ -85,3 +85,17 @@
 - Bir doğuş noktasında 1-4 canavar olup aynı bölgede toplamı 5 ve üzeri olanlar bu listede **yok** (bölgede kalabalık sayıldı).
 - Etkinlik/çağırma tablolarıyla çıkan canavarlar (haritada sabit yeri olmayanlar) bu listenin konusu değil.
 - Bakılmadı: kaldırılacak canavarın düşürdüğü bir eşyanın başka kaynağı olup olmadığı. Seçiminiz netleşince silmeden önce kontrol edilir.
+
+## Uygulandı (2026-12-05)
+Kullanıcı kararı: dört tablonun **hepsi** kaldırılsın; Border Defence War ve Juraid Mountain da çıkarılsın.
+- Silinen: bu listedeki 96 doğuş satırı (112 canavar) ve iki etkinlik bölgesinin 2.520 satırı (canavar ve NPC). Sahadaki canavar 7.758 → 6.086.
+- Border Defence War ve Juraid Mountain'ın otomatik açılışı kapatıldı. Bölge tanımları (ZONE_INFO) duruyor: yalnız haritanın kaydıdır, sunucu kodu bu bölge numaralarını kullanır, silmenin kazancı yok.
+- Betik ve geri alma: `araclar/sunucu/az-dogan-ve-etkinlik-kaldir-2026-12-05.sql` (yedek tablolar `*_20261205`).
+
+**Başka kaynağı kalmayan eşyalar** (bakılan: sahada doğan canavarların düşüşleri, NPC dükkânları, takaslar, görev ödülleri; yükseltmeyle elde etme bakılmadı):
+
+| Eşya | Yalnız kimden düşüyordu |
+|---|---|
+| Blessed Item Upgrade Scroll | Dragon tooth Mentor |
+| Dark Fragment of Envy | Envy |
+| Brain of Centaur | Caitharos |
