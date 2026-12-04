@@ -24,7 +24,7 @@ import { ozelHedefCevabi, sohbetPaketi, type SohbetPaketi } from '../../../kopru
 import { isinlanmaPaketi, warpKonumu, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
 import { saldiriYorumu } from '../../../kopru/protokol/digerSavas.ts';
 import { skillPuaniReddi } from '../../../kopru/protokol/skillPuani.ts';
-import { altinDegisti, sinifDegisti } from '../../../kopru/protokol/sinif.ts';
+import { altinDegisti, sinifDegisti, ulusPuaniDegisti } from '../../../kopru/protokol/sinif.ts';
 import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol/oldurme.ts';
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
@@ -150,6 +150,7 @@ export class SunucuDunyasi {
       case WIZ.ESYA_TASI: this.kancalar.tasimaCevabi?.(esyaTasimaCevabi(p.govde)); break;
       case WIZ.BANKA: this.kancalar.banka?.(bankaCevabi(p.govde)); break;
       case WIZ.SINIF_DEGISTI: { const s = sinifDegisti(p.govde); if (s.alt === 6 && s.id === this.benimSoketNo && s.sinif !== undefined && this.oyuncu) { this.oyuncu.sinif = s.sinif; this.kancalar.sinifDegisti?.(s.sinif); } break; }
+      case WIZ.ULUS_PUANI: { const u = ulusPuaniDegisti(p.govde); if (u && this.oyuncu) this.oyuncu.ulusPuani = u.puan; break; }
       case WIZ.ALTIN_DEGISTI: { const a = altinDegisti(p.govde); if (this.oyuncu) this.oyuncu.altin = a.toplam; break; }
       case WIZ.SKILL_PUANI: { const r = skillPuaniReddi(p.govde); this.kancalar.skillPuaniReddedildi?.(r.agac, r.puan); break; }
       case WIZ.OLDURME: this.kancalar.oldurme?.(oldurmeBildirimi(p.govde)); break;

@@ -76,6 +76,8 @@ export const WIZ = {
   HEDEF_CAN: 0x22,
   ESYA_DUSTU: 0x23,
   ALTIN_DEGISTI: 0x4a,
+  /** National Point değişimi (WIZ_LOYALTY_CHANGE). */
+  ULUS_PUANI: 0x2a,
   AGIRLIK_DEGISTI: 0x54,
   KULLANICI_LISTESI: 0x16,
   NPC_LISTESI: 0x1d,

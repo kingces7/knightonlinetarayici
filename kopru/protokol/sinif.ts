@@ -12,3 +12,9 @@ export function sinifDegisti(govde: Uint8Array): SinifDegisti {
 export function altinDegisti(govde: Uint8Array): { tur: number; degisim: number; toplam: number } {
   const o = new PaketOkuyucu(govde); return { tur: o.u8(), degisim: o.u32(), toplam: o.u32() };
 }
+
+/** WIZ_LOYALTY_CHANGE (0x2A): `u8 alt (1 = National Point), u32 puan, u32 aylık, u32, u32`. Alt 1 dışı (2 = Manner) null. Kaynak: UserLoyaltySystem.cpp SendLoyaltyChange, OpenKO MsgRecv_MyInfo_RealmPoint. */
+export function ulusPuaniDegisti(govde: Uint8Array): { puan: number; aylik: number } | null {
+  const o = new PaketOkuyucu(govde);
+  return o.u8() === 1 ? { puan: o.u32(), aylik: o.u32() } : null;
+}

@@ -22,15 +22,21 @@ class Baglanti {
   #bekleyen: { opcode: number; coz: (p: Paket) => void; hata: (e: Error) => void; zaman: ReturnType<typeof setTimeout> } | null = null;
   #kapali: Error | null = null;
   #akis: ((p: Paket) => void) | null = null;
+  #bizKapattik = false;
+  #koptu = false;
+  #kopunca: (() => void) | null = null;
 
   private constructor(ws: WebSocket) {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     ws.addEventListener('message', (o) => {
       try { for (const p of this.kanal.al(new Uint8Array(o.data as ArrayBuffer))) this.#paketGeldi(p); }
-      catch (e) { this.#hata(e as Error); }
+      catch (e) { this.#hata(e as Error); ws.close(); } // bozuk akış: bağlantı kullanılamaz, kopma sayılır
     });
-    ws.addEventListener('close', () => this.#hata(new SunucuHatasi('Connection closed by the server.')));
+    ws.addEventListener('close', () => {
+      this.#hata(new SunucuHatasi('Sunucuyla bağlantı kesildi.'));
+      if (!this.#bizKapattik) { this.#koptu = true; this.#kopunca?.(); this.#kopunca = null; }
+    });
   }
 
   static ac(adres: string): Promise<Baglanti> {
@@ -59,8 +65,9 @@ class Baglanti {
     if (this.#bekleyen) { const b = this.#bekleyen; this.#bekleyen = null; clearTimeout(b.zaman); b.hata(e); }
   }
 
+  /** Kapalı bağlantıya gönderim sessizce düşer (oyun döngüsü ve zamanlayıcılar hata fırlatmasın); cevap bekleyen `bekle` hata verir, kopma `kopunca` ile bildirilir. */
   gonder(opcode: number, govde?: Uint8Array): void {
-    if (this.#kapali) throw this.#kapali;
+    if (this.#kapali) return;
     this.ws.send(this.kanal.paketYap(opcode, govde));
   }
 
@@ -81,7 +88,10 @@ class Baglanti {
     for (const p of this.#kuyruk.splice(0)) fn(p);
   }
 
-  kapat(): void { this.ws.close(); }
+  /** Biz kapatmadan bağlantı koparsa bir kez çağrılır (çoktan koptuysa hemen). */
+  kopunca(fn: () => void): void { if (this.#koptu) fn(); else this.#kopunca = fn; }
+
+  kapat(): void { this.#bizKapattik = true; this.ws.close(); }
 }
 
 export interface SunucuOturumu {
@@ -143,7 +153,7 @@ export interface OlusturmaAraclari {
   yenile: () => Promise<KarakterOzeti[]>;
 }
 
-export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSAYILAN_KOPRU, karakterAdi?: string, secici?: (yuvalar: KarakterOzeti[], araclar: OlusturmaAraclari) => Promise<string>): Promise<SunucuOturumu> {
+export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSAYILAN_KOPRU, karakterAdi?: string, secici?: (yuvalar: KarakterOzeti[], araclar: OlusturmaAraclari) => Promise<string>, koptu?: () => void): Promise<SunucuOturumu> {
   const sunucuAdi = await girisSunucusu(kopru, hesap, sifre);
 
   const b = await Baglanti.ac(`${kopru}/oyun`);
@@ -166,6 +176,7 @@ export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSA
       },
       yenile: async () => { b.gonder(WIZ.TUM_KARAKTER_BILGISI, new PaketYazici().u8(1).baytlar()); yuvalar = karakterListesi((await b.bekle(WIZ.TUM_KARAKTER_BILGISI)).govde).yuvalar; return yuvalar; },
     };
+    if (koptu) b.kopunca(koptu); // buradan sonra (seçim ekranı, oyun) kopma oyuncuya bildirilir; öncesi giriş hatası olarak görünür
     if (!karakterAdi && secici) karakterAdi = await secici(yuvalar, araclar); // seçici hata fırlatırsa (geri düğmesi vb.) bağlantı kapanır
     const karakter = yuvalar.find((y) => y.ad && (!karakterAdi || y.ad.toLowerCase() === karakterAdi.toLowerCase()));
     if (!karakter) throw new SunucuHatasi(karakterAdi ? `Character "${karakterAdi}" not found on this account.` : 'This account has no characters.');

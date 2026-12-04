@@ -170,6 +170,10 @@ Komutlar: 1 hazırlama, 2 uçuş, 3 etki (client'ın gönderdiği ve başarıda 
 - 0x18: `i16 enCokMana, i16 mana`.
 Canlı test (kotest): Stroke (201001) MP 19→17, 10 hasar; Sprint (201002) MP 24→19, buff aktif. Test betiği: `client/scripts/beceriSunucuTesti.mjs`.
 
+## National Point değişimi (0x2A)
+
+- Sunucu → client: `u8 alt, …`; alt `1` = National Point: `u32 puan, u32 aylık puan, u32, u32` (alt `2` = Manner, işlenmiyor). Kaynak: `UserLoyaltySystem.cpp` `SendLoyaltyChange`. GM `+np <ad> <miktar>` ile denenir.
+
 ## Ganimet (0x23 düşme, 0x24 kutu açma, 0x26 alma)
 
 - Canavar ölünce sunucu `0x23` yollar: `u16 canavar kimliği, u32 torba no, u8 12`. Client kutuyu canavarın yerine koyar ve hemen `0x24` ile içeriği ister. Son bayt `13` = **zarlı kutu** (sunucu yamaları `werewolf-zar.patch` + `zar-genel.patch`): client içeriği İSTEMEZ, ancak oyuncu kutuyu açınca ister (zar o anda atılır). Son baytı başka kullanan yer yok; parti üyeleri aynı paketi alır.

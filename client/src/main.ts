@@ -1,5 +1,5 @@
 // KnightEmpire — tarayıcı istemcisi giriş noktası (tek oyunculu mod).
-import { davetGoster } from './arayuz/davetPenceresi';
+import { davetGoster, tamamKutusu } from './arayuz/davetPenceresi';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
@@ -615,10 +615,9 @@ async function basla(): Promise<void> {
       },
       // Exit: bağlantı kapanır (sunucu karakteri kaydedip çıkarır), sayfa yeniden açılır; giriş ekranı bu kez kendiliğinden giriş yapmaz
       oyundanCik: () => {
-        try { sessionStorage.removeItem(SWAP_ANAHTARI); sessionStorage.setItem(CIKIS_ANAHTARI, '1'); } catch { /* depolama kapalı */ }
         hud.mesaj('Oyundan çıkılıyor…', 'sistem');
         sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
-        setTimeout(() => location.reload(), GECIS_BEKLEME_MS);
+        girisEkraninaDon(GECIS_BEKLEME_MS);
       },otur: () => oturDegistir(), yuruKos: () => yuruKosDegistir(), esyaCikar: (p) => esyaCikar(p), beceriKullan: (no) => beceriKullan(no), magazaSatinAl: (e) => magazaSatinAl(e), magazaSat: (i, adet) => magazaSat(i, adet), ganimetAl: (k, s) => hud.ganimetAl(k, s), haritaBilgi: () => ({ ad: HARITA, genislik: arazi.genislik }), npcler: () => npcler.map((n) => ({ ad: n.ad, x: n.konum.x, y: n.konum.y })),
       skillPuaniVer: (agac) => {
         const o = oyuncu.skillPuanlari;
@@ -1276,6 +1275,20 @@ async function basla(): Promise<void> {
   /** Harita/karakter geçişinde sayfa yenilenmeden önceki bekleme: yalnız kapanış paketinin gitmesi için. Eski oturum sunucuda hâlâ açıksa
    *  girisEkrani.ts "already in the game" yanıtında 0,6 sn aralıkla yeniden dener (eskiden burada sabit 3,5 sn + 0,4 sn beklenirdi). */
   const GECIS_BEKLEME_MS = 500;
+  /** Sayfayı yeniler; giriş ekranı bu kez kendiliğinden giriş yapmaz (alanlar dolu gelir). */
+  const girisEkraninaDon = (gecikmeMs: number) => {
+    try { sessionStorage.removeItem(SWAP_ANAHTARI); sessionStorage.setItem(CIKIS_ANAHTARI, '1'); } catch { /* depolama kapalı */ }
+    setTimeout(() => location.reload(), gecikmeMs);
+  };
+  /** Sunucu bağlantısı biz kapatmadan koptu (sunucu yeniden başladı, köprü kapandı…): oyunun mesaj kutusu, OK ile giriş ekranı. */
+  let kopmaBildirildi = false;
+  const baglantiKoptu = () => {
+    if (kopmaBildirildi) return; kopmaBildirildi = true;
+    const ust = document.body.appendChild(document.createElement('div')); // giriş ve karakter oluşturma katmanlarının (9000-9100) üstünde; arkası tıklanamaz
+    Object.assign(ust.style, { position: 'fixed', inset: '0', zIndex: '9500', background: 'rgba(0,0,0,.55)', pointerEvents: 'auto' });
+    void tamamKutusu(ust, 'Bağlantı Koptu', 'Sunucuyla bağlantı kesildi.\nGiriş ekranına dönülecek.', () => girisEkraninaDon(0))
+      .catch(() => girisEkraninaDon(0));
+  };
   /** `karakter` verilirse (girişte karakter başka bölgedeyse) yeni sayfa o karakterle girer; verilmezse `/swap` hedefi korunur, yoksa mevcut karakter. */
   const haritayaGec = (harita: string, gecikmeMs: number, karakter?: string) => {
     const q = new URLSearchParams(location.search); q.set('harita', harita);
@@ -1738,7 +1751,7 @@ async function basla(): Promise<void> {
     sunucuyaBaglan: async (hesap: string, sifre: string, kopru?: string, karakter?: string, secici?: Parameters<typeof sunucuyaBaglan>[4]) => {
       await tumEsyalariYukle(); // sunucu her eşyayı verebilir: tüm eşya tablosu
       sunucuDunyasi?.tumunuKaldir(); sunucuOturumu?.kapat(); hareketGonderici = null; parti.temizle(); // yeni oturum: eski parti bilgisi geçersiz
-      const s = await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici);
+      const s = await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici, baglantiKoptu);
       sunucuOturumu = s; ulusKaydet(s.ulus); // yükleme ekranı ulusa göre (Karus/El Morad)
       const hedefHarita = BOLGE_HARITASI[s.bolge]; // karakter başka bir bölgedeyse (ör. Luferson) o haritaya geçilir; kayıtlı giriş yeniden girer
       if (hedefHarita && hedefHarita !== HARITA.toLowerCase() && (!navigator.webdriver || parametre.has('bolgeYonlendir'))) {

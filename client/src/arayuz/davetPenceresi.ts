@@ -97,11 +97,16 @@ export async function girdiSor(ust: HTMLElement, s: GirdiSecenek): Promise<() =>
 /** Ölüm kutusu: orijinal client ölünce (iki ırkta da) El Morad mesaj kutusunu yalnız "O K" ile açar, metin IDS_REGENERATION; OK → WIZ_REGENE (GameProcMain.cpp:3187, 3214; UIMessageBoxManager.cpp, UIMessageBox.cpp:139).
  *  Yazı orijinaldeki gibi sola ve üste yaslıdır (CN3UIString ortalamayı yalnız tek satırda uygular). Görünüm kullanıcının verdiği orijinal ekran görüntüsüne göredir.
  *  OK'a basılınca kutu açık kalır (tekrar gönderilmez, m_iSendRegeneration = 2); sunucu cevabı gelince (yeniden doğunca) dönen işlevle kapatılır. */
-export async function olumKutusuAc(ust: HTMLElement, tamam: () => void): Promise<() => void> {
+export function olumKutusuAc(ust: HTMLElement, tamam: () => void): Promise<() => void> {
+  return tamamKutusu(ust, '', 'Press OK to teleport back to the\nre-spawn point.', tamam); // satır kırılması orijinaldeki yerde
+}
+
+/** Yalnız "O K" düğmeli orijinal mesaj kutusu (ölüm, bağlantı kopması). OK bir kez çalışır; kutu dönen işlevle kapatılana kadar açık kalır. */
+export async function tamamKutusu(ust: HTMLElement, baslik: string, mesaj: string, tamam: () => void): Promise<() => void> {
   const p = await UiPencere.yukle('usko_el_messagebox_us');
   let gonderildi = false;
   for (const id of ['btn_yes', 'btn_no', 'btn_cancel', 'Edit_Common']) p.gizle(id);
-  p.metin('Text_title', ''); p.metin('Text_Message', 'Press OK to teleport back to the\nre-spawn point.'); // satır kırılması orijinaldeki yerde
+  p.metin('Text_title', baslik); p.metin('Text_Message', mesaj);
   p.tikla.set('btn_ok', () => { if (gonderildi) return; gonderildi = true; tamam(); });
   Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' }); // zoom: scale dokuz parçalı çerçevede ince dikiş çizgisi bırakıyordu; tam ortada: pencere boyutu/ölçek değişse de kayma yok (CSS ile ortalanır, sürüklenmez)
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
