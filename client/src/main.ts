@@ -815,8 +815,6 @@ async function basla(): Promise<void> {
     for (const ad of (parametre.get('ui') ?? '').split(',').filter(Boolean)) void a.genel.ac(ad); // ?ui=re_minimap,re_el_party: pencere önizleme/hata ayıklama
     hud.mesajKancasi = (m, t) => a.bilgiMesaji(m, t);
   } catch (e) { console.warn('Orijinal arayüz yüklenemedi, basit arayüz kullanılacak', e); }
-  hud.mesaj("KnightEmpire'a hoş geldin!", 'sistem');
-  hud.mesaj(ayar.canavar || yonetici ? 'Canavar avla, bıraktıkları sandıkları aç ve seviye atla.' : 'Güvenli bir kasabadasın. WASD ile ya da yere tıklayarak gez.', 'sistem');
 
   // ---------------- Olaylar ----------------
   const envanterYenile = () => hud.envanterCiz(oyuncu);
@@ -2000,9 +1998,6 @@ async function basla(): Promise<void> {
       arayuz?.sinifAyarla(oyuncu.sinif); // sınıfa göre skill listesi ve çubuğu
       await oyuncu.modelDegistir(irkModeli(s.benim.irk)).catch((e) => console.warn('Irk modeli yüklenemedi', s.benim.irk, e)); // kadın/barbar/Karus görünümü
       void oyuncu.model?.pelerinTak(s.benim.irk, s.benim.pelerinNo); // sunucu kral pelerini (ör. 99 = beyaz kral pelerini, admin) gönderdiyse giydirilir
-      // Sunucunun kendi adı (DiabloKO) değil, sunucu listesinde gösterdiğimiz ad (CLAUDE.md: client'ta oyunun adı KnightEmpire)
-      hud.mesaj(`ATAKUM sunucusuna ${s.benim.ad} olarak bağlandın (Lv ${s.benim.seviye}).`, 'sistem');
-      if (s.karsilama) hud.mesaj(s.karsilama, 'sistem');
       // Canlı dünya: yerel (tek oyunculu) canavarlar kaldırılır; canavarlar artık sunucudan gelir.
       yonetici = null;
       for (const c of canavarlar) { sahne.remove(c.grup); c.bellekSalla(); hud.etiketKaldir(c); }
