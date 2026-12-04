@@ -31,7 +31,7 @@ const DONUS_HIZI = 1.2; // rad/sn (orijinal RotateLeft/Right)
 const KALKIS_KARISIM = 0.6; // sn (orijinal AniCurSet(SELECTED, …, 0.6f))
 const KARARMA = 45 / 255; // 1 sn'de kararma payı (orijinal FadeOutProcess: saniyede 45 alfa)
 const ISIK_ARTISI = 1.2; // spot ışığının Theta'sı rad/sn büyür (kare başına 0,02 @ 60 kare)
-const SPOT_GUCU = 10; // seçili tahtın ışığı (D3D: 1 / 0,1 zayıflatma; yüzü yakmayacak güç, gözle)
+const SPOT_GUCU = 3.5; // seçili tahtın ışığı: D3D köşe ışığını 1'de kırpar (doku en çok kendi parlaklığında); three kırpmaz, 10 dokuyu ağartıp "puslu" yapıyordu (gözle)
 
 /** Tahttaki karakter: ırk (model) ve giydiği eşyaların görünüm kaynakları (yuva → kaynak; 0 = çıplak). */
 export interface TahtaKarakteri { irk: number; grup: string; kaynaklar: Record<string, number> }
@@ -182,7 +182,7 @@ export class GirisSahnesi {
         t.kok.visible = i === this.secili || i === this.onceki; // yalnız seçili tahttaki karakter görünür (geçişte önceki, kamera dönerken)
         const uzerinde = !this.kalkis && this.fareTahta === i;
         t.bakis = THREE.MathUtils.clamp(t.bakis + ((uzerinde || this.kalkis?.slot === i ? 1 : -1) * ISIK_ARTISI * dt) / this.ayar.ic, 0, 1);
-        if (t.model && !this.kalkis && t.hazirlaniyor !== uzerinde) { t.hazirlaniyor = uzerinde; t.model.oynat(uzerinde ? 'sec_bekle' : 'sec_bos', uzerinde, 0.3); }
+        if (t.model && !this.kalkis && t.hazirlaniyor !== uzerinde) { t.hazirlaniyor = uzerinde; t.model.oynat(uzerinde ? 'sec_bekle' : 'sec_bos', false, 0.3); } // orijinal: ikisi de BİR KEZ oynar, son karede donar (AniCurSet bOnceAndFreeze)
         if (t.kok.visible) t.model?.guncelle(dt);
       });
       // seçili tahtın spot ışığı: fare üstündeyken (ve kalkarken) Theta büyüdükçe belirir
