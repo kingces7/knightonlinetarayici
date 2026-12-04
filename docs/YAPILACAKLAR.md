@@ -93,8 +93,8 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] Görev adları yanlıştı (ross, 2026-12-05): görev sayfası ve NPC'deki görev düğmeleri artık `Quest_guide_us` adını gösterir (yardımcı tablosunun 18. sütunu = rehber no; `araclar/oyun/diyalog.ts`, sonra `npm run diyalog`).
 - [ ] 1395–1456 numaralı görevlerin adı orijinal tabloda bozuk ("???? ??"); bu NPC'ler (25178–25239) kullanıma girerse ad verilmeli.
 - [x] Mektuba eşya/Coin ekleyip göndermek: **kapalı kalacak** (kullanıcı kararı, 2026-12-05; sunucu `ReqLetterSend` tür 2 → ret). Eşya yuvasına tıklayınca "You cannot send this item." yazar. Not: sunucu yalnız Coin ekli (eşyasız) mektubun parasını aldırmıyor.
-- [~] Satıcı pazarı kurma (ross, 2026-12-05): Command > Merchant → "Merchant Menu" → "Selling Merchant"; orijinal `re_tradeinventory` (12 satış yuvası, çanta, pazar mesajı, Confirm/Cancel) + fiyat `re_tradeprice` (`client/src/arayuz/pazarPenceresi.ts`). Sahte veriyle denendi. **Kalan (bugger):** protokol (WIZ_MERCHANT) ve `ArayuzBaglami.pazar`; `pazarMesgul()` iken yürüme/saldırı kapalı. Bağlanana kadar "henüz hazır değil".
-- [ ] Pazarın yapılmayan kısımları: başkasının pazarından alışveriş, alıcı pazarı (Buying Merchant), karakterlerin üstündeki pazar tabelası (`re_tradeitemdisplay`), Knight Cash ile satış.
+- [~] Satıcı pazarı (ross arayüz + bugger protokol, 2026-12-05): kurma, başkasının pazarından alma, karakter üstü tabela client'a bağlandı. **Kalan:** `yamalar/pazar.patch` derlenip sunucu yeniden başlatılınca `donusturulmus/test-bugger/pazar-paket.mjs` ile doğrulama; gerçek arayüzle uçtan uca deneme.
+- [ ] Pazarın yapılmayan kısımları: alıcı pazarı (Buying Merchant; açılırsa sunucudaki `BuyingMerchantBuy` fiyat × adet çarpımı da taşma için denetlenmeli), Knight Cash ile satış, pet / mühür yüzüğü satan pazarın listelenmesi.
 - [ ] Kullanılmayan eski NPC mağazası kodu (`oyunArayuzu.ts`: `pencereler.magaza`, `magazaKur`, `magazaCiz`, `magazaYerlestir`; gerçek mağaza `magazaPenceresi.ts`) silinebilir.
 - [x] Türkçe harfler (bugger, 2026-12-05): client Windows-1254; sohbet, pano ve mektup canlıda birebir doğrulandı (`yamalar/mektup-turkce.patch` + `mektup-turkce.sql`, test `donusturulmus/test-bugger/turkce.mjs`).
 - [x] "Seeking party" panosu (kullanıcı kararı 2026-12-04: orijinaldeki gibi): pencere, protokol (kopru/protokol/partiPanosu.ts) ve ad üstündeki "Seeking Party : Level a ~ b" yazısı yapıldı; gerçek sunucuda doğrulandı (2026-12-04).
@@ -767,3 +767,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **Werewolf +8 zarı (kullanıcı isteği, 2026-12-04):** `werewolf-zar.patch` + genellemesi `zar-genel.patch` (tür başına `ZAR_DUSUSU` tablosu, `araclar/sunucu/zar-dususu.sql`) hazır, +8 eşya kayıtları eklendi; tablo SQL'i, derleme, yeniden başlatma ve gerçek sunucuda deneme bekliyor.
 - [x] **Harita düzenleyicisi, büyük işler (ross, 2026-12-04):** nesne küçük resimleri (görünen satırlar, bellekte önbellek) ve Ctrl+C / Ctrl+V ile kopyala/yapıştır (nesne, NPC, canavar bölgesi; geri al çalışır) yapıldı.
 - [ ] Klan penceresinde "Ban" onay kutusu bir kez (pencere o oyunda ilk açıldığında) çıkmadı; yeniden üretilemedi, tekrar görülürse ross/bugger bakacak (bugger, 2026-12-05). ross 3 denemede üretemedi; tekrar olursa bilgi penceresinde “Önce klan penceresindeki listeden bir üye seç.” yazıyor mu bakılsın (seçim kaybolmuş demektir).
+
+## Sıradaki liste (kullanıcı, 2026-12-05) — eldeki işlerin TAMAMI bitince başlanacak
+- [ ] **Map Editor harita seçici (ross):** o anki haritanın adını gösteren düğme; tıklayınca aşağı açılan, her zaman üstte duran listede diğer haritaların adları; seçilen haritaya geçilir.
+- [ ] **Map Editor son harita (ross):** düzenleyici her açılışta en son kalınan haritada açılır.
+- [ ] **İksir bekleme süreleri ayrı (bugger):** can iksiri kullanınca mana iksirinin bekleme süresi de başlıyor; olmamalı (can ve mana iksirleri ayrı sayılır).
