@@ -120,7 +120,7 @@ export function shapeOkuR(r: Okuyucu, kuyruk = true): Shape {
 export function shapeOku(b: Buffer): Shape { return shapeOkuR(new Okuyucu(b)); }
 
 // ---------------- .opd ----------------
-export interface Opd { ad: string; genislik: number; uzunluk: number; nesneler: Shape[]; atlanan: number }
+export interface Opd { ad: string; genislik: number; uzunluk: number; nesneler: Shape[]; atlanan: number; /** dosyanın nesne listesi başında yazan nesne sayısı */ bildirilen: number }
 
 const KAYIT_ISARETI = new Set([1051, 5147]);
 
@@ -132,7 +132,7 @@ export function opdOku(b: Buffer): Opd {
   const genislik = r.f32(), uzunluk = r.f32();
   // Nesne listesinin başı: "sayı, işaret(1051|5147), nesne" — ilk geçerli kaydı ara.
   const ilk = b.indexOf('object\\');
-  if (ilk < 0) return { ad, genislik, uzunluk, nesneler: [], atlanan: 0 };
+  if (ilk < 0) return { ad, genislik, uzunluk, nesneler: [], atlanan: 0, bildirilen: 0 };
   let bas = -1, sayi = 0;
   for (let o = Math.max(0, ilk - 2000); o < ilk && bas < 0; o++) {
     const n = b.readInt32LE(o);
@@ -145,6 +145,9 @@ export function opdOku(b: Buffer): Opd {
   r.o = bas;
   while (nesneler.length + atlanan < sayi && r.o < b.length - 8) {
     const bu = r.o;
+    // Kayıtların arasında nesne olmayan bir `int32 uzunluk, bayt[uzunluk]` bloğu var (içeriği çözülmedi); nesne sayısına dahil değil.
+    const blok = b.readInt32LE(bu);
+    if (blok > 0 && blok <= 256 && bu + 8 + blok <= b.length && KAYIT_ISARETI.has(b.readInt32LE(bu + 4 + blok))) { r.o = bu + 4 + blok; continue; }
     try {
       if (!KAYIT_ISARETI.has(r.i32())) throw new Error('işaret yok');
       nesneler.push(shapeOkuR(r));
@@ -160,7 +163,7 @@ export function opdOku(b: Buffer): Opd {
       r.o = o;
     }
   }
-  return { ad, genislik, uzunluk, nesneler, atlanan };
+  return { ad, genislik, uzunluk, nesneler, atlanan, bildirilen: sayi };
 }
 
 /**

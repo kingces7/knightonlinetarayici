@@ -36,8 +36,8 @@ function kesisir(p: number[][], x0: number, z0: number, x1: number, z1: number):
 }
 
 /**
- * Bir yüzün yazılacağı alt hücreler (16 m hücre, 4×4 alt hücre). Kural sunucu dosyalarından ölçüldü: orijinal kayıtların hiçbiri bu kümenin dışında değil;
- * old_moradon'da 9421 yüzün 9320'si birebir, 13'ünde kural 19 fazla hücre verir (fazlalık zararsız).
+ * Bir yüzün yazılacağı alt hücreler (16 m hücre, 4×4 alt hücre). Kural sunucu dosyalarından ölçüldü: old_moradon'da 9421 yüzün 9320'si birebir, 13'ünde kural 19 fazla hücre verir.
+ * Her dosyada tam üst küme DEĞİL: 61 .smd'nin 10'unda 1598 yüzün bazı orijinal kayıtları kuralın dışında (ör. In_dungeon04 1104/3522, elmo2004 121). Yalnız değişen/eklenen yüzler bu kuralla yazılır.
  */
 export function altHucreler(f: ArrayLike<number>, genislik: number, uzunluk: number): { hucre: number; alt: number }[] {
   const p = [[f[0], f[2]], [f[3], f[5]], [f[6], f[8]]];

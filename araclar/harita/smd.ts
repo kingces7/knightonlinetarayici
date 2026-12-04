@@ -154,6 +154,9 @@ export function smdYaz(s: Smd): Buffer {
     let x = 0;
     for (let fx = 0; fx < s.genislik; fx += CELL, x++) hucreSirasi.push(s.hucreHam.has(x + z * hx) ? x + z * hx : -1);
   }
+  const hucreSayisi = hucreSirasi.filter((k) => k >= 0).length;
+  if (hucreSayisi !== s.hucreler.size || hucreSayisi !== s.hucreHam.size) throw new Error(`Hücre ızgarası tutarsız: yazılacak ${hucreSayisi}, hucreler ${s.hucreler.size}, hucreHam ${s.hucreHam.size}`);
+  const koseSayisi = s.yuzler.length / 3;
   let boy = s.bas.length + 4 + s.yuzler.byteLength + s.kuyruk.length;
   for (const k of hucreSirasi) {
     boy += 4;
@@ -178,7 +181,7 @@ export function smdYaz(s: Smd): Buffer {
       const ind = alt[xx * 4 + zz];
       if (ind.length % 3) throw new Error(`Hücre ${k}: indeks sayısı 3'ün katı değil`);
       c.writeInt32LE(ind.length / 3, o); o += 4;
-      for (const v of ind) { c.writeUInt32LE(v, o); o += 4; }
+      for (const v of ind) { if (v >= koseSayisi) throw new Error(`Hücre ${k}: yüz indeksi aralık dışı (${v})`); c.writeUInt32LE(v, o); o += 4; }
     }
   }
   o += s.kuyruk.copy(c, o);

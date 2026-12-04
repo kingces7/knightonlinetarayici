@@ -11,7 +11,8 @@ import { CARPISMA_OPD, SUNUCU_HARITASI } from './eslesme.ts';
 const smdVar = fs.existsSync(SUNUCU_HARITA_DIZINI);
 const smdler = smdVar ? fs.readdirSync(SUNUCU_HARITA_DIZINI).filter((f) => f.toLowerCase().endsWith('.smd')).sort() : [];
 
-test('smdYaz: sunucudaki bütün .smd dosyaları okunup yazılınca bayt bayt aynı (hücre ızgarası, kapılar, olaylar dahil)', { skip: !smdler.length && 'sunucu .smd dosyaları yok' }, () => {
+// Başlık ve hücrelerden sonrası (olaylar, kapılar) ham kopyalanır; bu test yalnız yüz ve hücre ızgarası yazımını sınar.
+test('smdYaz: sunucudaki bütün .smd dosyaları okunup yazılınca bayt bayt aynı (yüzler ve hücre ızgarası yeniden yazılır)', { skip: !smdler.length && 'sunucu .smd dosyaları yok' }, () => {
   for (const f of smdler) {
     const b = fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, f));
     const y = smdYaz(smdOku(b));
@@ -65,7 +66,15 @@ test('carpismaBinYaz: 14th_oldmoradon carpisma.bin = .opd yüzleri, bayt bayt ay
   } finally { od.kapat(); }
 });
 
-test('carpismaBinYaz: sunucu .smd kaynaklı carpisma.bin dosyaları bayt bayt aynı', { skip: !binler.length && 'carpisma.bin yok' }, () => {
+test('smdYaz: hucreHam kaydı olmayan hücre ve aralık dışı yüz indeksi hata verir', { skip: !smdler.includes('old_moradon.smd') && 'old_moradon.smd yok' }, () => {
+  const s = smdOku(fs.readFileSync(path.join(SUNUCU_HARITA_DIZINI, 'old_moradon.smd')));
+  const [anahtar, alt] = [...s.hucreler][0];
+  assert.throws(() => smdYaz({ ...s, hucreHam: new Map([...s.hucreHam].filter(([k]) => k !== anahtar)) }), /tutarsız/);
+  const bozuk = alt.map((a, i) => (i ? a : Uint32Array.of(s.yuzler.length / 3, 0, 0)));
+  assert.throws(() => smdYaz({ ...s, hucreler: new Map(s.hucreler).set(anahtar, bozuk) }), /aralık dışı/);
+});
+
+test('carpismaBinYaz: sunucu .smd kaynaklı carpisma.bin dosyaları bayt bayt aynı', { skip: (!binler.length || !smdler.length) && 'carpisma.bin ya da .smd yok' }, () => {
   let sinanan = 0;
   for (const h of binler) {
     if (CARPISMA_OPD.has(h)) continue; // .opd kaynaklılar yukarıda / oyun dosyası gerekir
@@ -77,5 +86,5 @@ test('carpismaBinYaz: sunucu .smd kaynaklı carpisma.bin dosyaları bayt bayt ay
     assert.ok(var_.length === bin.length && Buffer.compare(var_, bin) === 0, `${h} (${dosya}): carpisma.bin yazıcıyla aynı değil`);
     sinanan++;
   }
-  assert.ok(sinanan >= 0);
+  assert.ok(sinanan > 0, 'hiçbir carpisma.bin karşılaştırılmadı');
 });
