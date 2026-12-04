@@ -563,6 +563,7 @@ async function basla(): Promise<void> {
     const yuva = oyuncu.envanter.findIndex((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
     if (yuva < 0) return; // orijinal CheckValidCondition: çantada yoksa sessizce kullanılmaz
     const hazir = iksirHazir[ik.tur] = simdiSn() + Math.max(ik.tabloBekleme, ik.sunucuBekleme);
+    hud.mesaj(`Using ${ik.ad}`, 'beceri');
     for (const [no, d] of iksirBeceri) if (d.tur === ik.tur) oyuncu.beceriBekleme.set(no, hazir); // çubukta yalnız aynı türdeki iksirler beklemede görünür
     if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik), nokta: govdeNoktasi(oyuncu) });
     const yolla = () => {
@@ -669,6 +670,7 @@ async function basla(): Promise<void> {
     } else { hud.mesaj(`${v.ad} henüz kullanılamıyor.`, 'sistem'); return; }
     kalk();
     if (sunucuOturumu && alanDusman && !alanBasildi) { alanHedeflemeBasla(no, v); return; } // alan skill'i: yer seçilir (halka imleci izler), sol tıkla atılır
+    hud.mesaj(`Using ${buyuAdi(v, no)}`, 'beceri'); // orijinal IDS_SKILL_USE (sarı)
     if (sunucuOturumu) { sunucuBecerisi(no, v, hedef, dost, alanBasildi ? alanNoktasi : undefined); return; } // sunucu modu: kuralları sunucu uygular (MP, hasar, buff, bekleme)
     // Efekt istisnaları: Sprint'te altın toplanma (Ability_cast) yok, yalnız mavi rüzgâr izi (kullanıcı kararı); Defense tabloya uygun altın efektini kullanır.
     const efektId = { ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null }, ...(sprintMi(no) ? { kendi: null } : {}) };
@@ -1173,9 +1175,9 @@ async function basla(): Promise<void> {
     }
     if (e.code === 'KeyS') oyuncu.saldiriyor = false; // S: temel saldırıyı durdurur (hedef seçili kalır)
     if (!e.repeat && e.code === 'KeyR' && !oyuncu.hedef && sunucuOturumu && secilenOyuncu && digerOyuncular.includes(secilenOyuncu)) { // PvP: R seçili oyuncuya sürekli saldırıyı aç/kapa
-      pvpSaldiriyor = skillOynuyor || !pvpSaldiriyor; saldiriAniminiKes(); hud.mesaj(pvpSaldiriyor ? `Beginning attack on ${secilenOyuncu.ad}` : 'Stop Attack', 'sistem'); return;
+      pvpSaldiriyor = skillOynuyor || !pvpSaldiriyor; saldiriAniminiKes(); return;
     }
-    if (!e.repeat && e.code === 'KeyR' && oyuncu.saldiriyor && !skillOynuyor) { oyuncu.saldiriyor = false; saldiriAniminiKes(); hud.mesaj('Stop Attack', 'sistem'); } // R: sürekli saldırıyı aç/kapa (orijinal CommandToggleAttackContinous)
+    if (!e.repeat && e.code === 'KeyR' && oyuncu.saldiriyor && !skillOynuyor) { oyuncu.saldiriyor = false; saldiriAniminiKes(); } // R: sürekli saldırıyı aç/kapa (orijinal CommandToggleAttackContinous)
     else if (!e.repeat && e.code === 'KeyR') {
       if (!oyuncu.hedef || oyuncu.hedef.olu) { if (skillOynuyor && !buyuHazirlik) saldiriAniminiKes(); else hud.mesaj('No target selected.', 'sistem'); return; } // hedefi oyuncu seçer: R kendiliğinden en yakın canavara agro almaz
       if (oyuncu.hedef && !oyuncu.hedef.olu) { oyuncu.saldiriyor = true; saldiriAniminiKes(); } // orijinalde yürürken de R ile saldırı açılır; yürüme sürer
@@ -1594,6 +1596,7 @@ async function basla(): Promise<void> {
     }
   };
 
+  let saldiriBildirildi = false;
   const vurusZamanlayici: { kalan: number; hedef: Canavar; beceri?: BeceriKurali; hedefEfekt?: number | null }[] = [];
   const oyuncuGuncelle = (dt: number) => {
     oyuncu.model?.guncelle(dt);
@@ -1608,6 +1611,9 @@ async function basla(): Promise<void> {
     if (oyuncu.model) oyuncu.model.savasDurusu = !!oyuncu.hedef && !oyuncu.hedef.olu;
     void oyuncu.model?.plugTak('sag', oyuncu.ekipman[6]?.no ?? 0);
     void oyuncu.model?.plugTak('sol', oyuncu.ekipman[8]?.no ?? 0);
+    // Orijinal CommandEnableAttackContinous: sürekli saldırı hangi yoldan açılır ya da kapanırsa kapansın tek ileti (R, hedef değişimi/ölümü, ölüm…)
+    const saldirida = !oyuncu.olu && (pvpSaldiriyor || (oyuncu.saldiriyor && !!oyuncu.hedef && !oyuncu.hedef.olu));
+    if (saldirida !== saldiriBildirildi) { saldiriBildirildi = saldirida; hud.mesaj(saldirida ? `Beginning attack on ${pvpSaldiriyor ? secilenOyuncu?.ad : oyuncu.hedef?.tur.ad}` : 'Stop Attack', 'saldiri'); }
     if (oyuncu.olu) return;
     const oncekiKonum = oyuncu.konum.clone();
     for (const b of oyuncu.buflar.filter((x) => x.bitis <= simdiSn())) hud.mesaj(`${b.ad} etkisi bitti.`, 'sistem');

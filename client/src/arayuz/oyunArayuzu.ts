@@ -1,6 +1,7 @@
 import { davetGoster, girdiSor, onayKutusu } from './davetPenceresi';
 import { TakasPenceresi } from './takasPenceresi';
 import { sinifAdi } from './girisEkrani';
+import type { MesajTuru } from './hud';
 const IRK_ADLARI: Record<number, string> = { 1: 'Arch Tuarek', 2: 'Tuarek', 3: 'Wrinkle Tuarek', 4: 'Puri Tuarek', 11: 'Barbarian', 12: 'Human', 13: 'Human' };
 import * as THREE from 'three';
 // Orijinal oyun arayüzünün (re_el_* pencereleri) oyun verisine bağlanması.
@@ -1645,8 +1646,8 @@ export class OyunArayuzu {
   /** Sohbet penceresine satır ekler. */
   sohbetYaz(metin: string, renk = '#ffffff'): void { this.sohbetListe?.ekle('sohbet', metin, renk); }
   /** Bilgi (hasar, ganimet, sistem) penceresine satır ekler (Information sekmesi). */
-  bilgiMesaji(metin: string, tur: 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp' = 'bilgi'): void {
-    const renk = { hasar: '#ff8a7a', odul: '#ffd76b', sistem: '#8fd0ff', bilgi: '#dddddd', exp: '#ffff00' }[tur];
+  bilgiMesaji(metin: string, tur: MesajTuru = 'bilgi'): void {
+    const renk = { hasar: '#ff3b3b', iyilesme: '#6565ff', saldiri: '#00ffff', beceri: '#ffff00', bilgi: '#ffffff', exp: '#ffff00', odul: '#ffd76b', sistem: '#8fd0ff' }[tur]; // ilk altısı orijinal MsgOutput renkleri
     this.bilgiListe?.ekle('bilgi', metin, renk);
   }
   /** Bilgi penceresinin Merchant Chat sekmesine tüccar (özel dükkân) sohbeti ekler. */

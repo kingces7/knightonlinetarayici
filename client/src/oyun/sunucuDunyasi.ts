@@ -151,6 +151,7 @@ export class SunucuDunyasi {
   private kancalar: SavasKancalari;
   /** Sunucunun bildirdiği son can (yerel can yenilenmesi kesirli değer üretir; hasar bu değere göre hesaplanır). */
   private sonSunucuCan: number | null = null;
+  private sonSunucuMana: number | null = null;
 
   /** `liste`/`oyuncuListesi`: oyun döngüsünün gezdiği diziler (varlıklar yüklenince buraya eklenir, kalkınca çıkarılır). */
   constructor(sahne: THREE.Scene, liste: Canavar[], oyuncuListesi: DigerOyuncu[], hud: Hud, benimSoketNo: number, oyuncu: Oyuncu | null = null, kancalar: SavasKancalari = {}) {
@@ -177,7 +178,7 @@ export class SunucuDunyasi {
       }
       case WIZ.HAREKET: { this.sayac.oyuncuHareket++; const h = kullaniciHareketi(p.govde); this.oyuncuHareketi(h.id, h.x, h.z, h.hiz, h.yanki); break; }
       case WIZ.BECERI: this.kancalar.beceri?.(beceriPaketi(p.govde)); break;
-      case WIZ.MANA_DEGISTI: { const m = manaDegisti(p.govde); if (this.oyuncu) { this.oyuncu.enCokMana = m.enCok; this.oyuncu.mana = m.mana; } break; }
+      case WIZ.MANA_DEGISTI: this.manaGeldi(manaDegisti(p.govde)); break;
       case WIZ.ESYA_DUSTU: { const d = esyaDustu(p.govde); const c = this.canavarlar.get(d.canavarId); this.kancalar.ganimetDustu?.(d.torbaNo, c ? { x: c.konum.x, z: c.konum.y, yaricap: c.secimYaricapi } : null, c ?? null, d.zarli); break; }
       case WIZ.KUTU_AC: this.kancalar.kutuIcerigi?.(kutuIcerigi(p.govde)); break;
       case WIZ.ESYA_AL: this.kancalar.almaCevabi?.(almaCevabi(p.govde)); break;
@@ -196,7 +197,7 @@ export class SunucuDunyasi {
           this.kancalar.skillSifirlandi?.(s.sonuc!);
         } else if (s.alt === 3 && this.oyuncu) { // stat sıfırlama cevabı
           const o = this.oyuncu;
-          if (s.sonuc === 1) { o.altin = s.altin!; o.stat = s.stat!; o.bonusPuan = s.puan!; o.enCok = s.enCokCan!; o.enCokMana = s.enCokMana!; o.can = Math.min(o.can, o.enCok); o.mana = Math.min(o.mana, o.enCokMana); o.azamiAgirlik = s.azamiAgirlik!; }
+          if (s.sonuc === 1) { o.altin = s.altin!; o.stat = s.stat!; o.bonusPuan = s.puan!; o.enCok = s.enCokCan!; o.enCokMana = s.enCokMana!; o.can = Math.min(o.can, o.enCok); o.mana = Math.min(o.mana, o.enCokMana); o.azamiAgirlik = s.azamiAgirlik!; this.sonSunucuCan = Math.round(o.can); this.sonSunucuMana = Math.round(o.mana); }
           this.kancalar.statSifirlandi?.(s.sonuc!);
         } else if (s.alt === 1) this.kancalar.sifirlamaPenceresi?.();
         else if (s.alt === 5) this.kancalar.sifirlamaFiyati?.(s.fiyat!);
@@ -211,7 +212,7 @@ export class SunucuDunyasi {
       case WIZ.STAT_DEGISTI: { // stat puanı harcandı: sunucu yeni değeri ve türev değerleri bildirir
         const s = statCevabi(p.govde), o = this.oyuncu; if (!o) break;
         o.stat[STAT_ANAHTARLARI[s.statNo - 1]] = s.deger; o.bonusPuan = Math.max(0, o.bonusPuan - 1);
-        o.enCok = s.azamiCan; o.enCokMana = s.azamiMana; o.can = s.can; o.mana = s.mana; this.kancalar.statDegisti?.(); break;
+        o.enCok = s.azamiCan; o.enCokMana = s.azamiMana; o.can = s.can; o.mana = s.mana; this.sonSunucuCan = s.can; this.sonSunucuMana = s.mana; this.kancalar.statDegisti?.(); break;
       }
       case WIZ.ESYA_ALIM_SATIM: this.kancalar.magaza?.(magazaCevabi(p.govde)); break;
       case WIZ.ISINLANMA_LISTESI: this.kancalar.isinlanma?.(isinlanmaPaketi(p.govde)); break;
@@ -431,7 +432,15 @@ export class SunucuDunyasi {
       this.hud.mesaj(`${hasar} HP Damage`, 'hasar');
       if (d.can <= 0) this.hud.mesaj(c ? `You've been killed by ${c.tur.ad}` : 'Öldün.', 'hasar');
       this.kancalar.oyuncuVuruldu?.(hasar);
-    }
+    } else if (hasar < 0) this.hud.mesaj(`${-hasar} HP Recovered`, 'iyilesme');
+  }
+
+  private manaGeldi(m: { enCok: number; mana: number }): void {
+    const o = this.oyuncu; if (!o) return;
+    const fark = m.mana - (this.sonSunucuMana ?? Math.round(o.mana));
+    this.sonSunucuMana = m.mana; o.enCokMana = m.enCok; o.mana = m.mana;
+    const ad = [1, 2, 5, 6, 7, 8].includes(o.sinif % 100) ? 'SP' : 'MP'; // orijinal MsgRecv_MyInfo_MSP: warrior ve rogue SP, mage ve priest MP
+    if (fark < 0) this.hud.mesaj(`${-fark} ${ad} Used`, 'hasar'); else if (fark > 0) this.hud.mesaj(`${fark} ${ad} Recovered`, 'iyilesme');
   }
 
   private olum(id: number): void {
@@ -454,7 +463,7 @@ export class SunucuDunyasi {
     const yukseldi = s.seviye > o.seviye;
     o.seviye = s.seviye; o.bonusPuan = s.bosPuan; o.skillPuanlari[0] = s.bosSkillPuani; o.azamiDeneyimSunucu = Number(s.azamiDeneyim); o.deneyim = Number(s.deneyim);
     o.enCok = s.enCokCan; o.can = s.can; o.enCokMana = s.enCokMana; o.mana = s.mana;
-    this.sonSunucuCan = s.can; if (s.azamiAgirlik !== undefined) { o.azamiAgirlik = s.azamiAgirlik; o.agirlik = s.agirlik ?? o.agirlik; }
+    this.sonSunucuCan = s.can; this.sonSunucuMana = s.mana; if (s.azamiAgirlik !== undefined) { o.azamiAgirlik = s.azamiAgirlik; o.agirlik = s.agirlik ?? o.agirlik; }
     this.hud.mesaj(yukseldi ? `Seviye atladın! Artık ${s.seviye}. seviyedesin.` : `Artık ${s.seviye}. seviyedesin.`, 'sistem');
     this.kancalar.seviyeAtlandi?.();
   }

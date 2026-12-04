@@ -11,6 +11,9 @@ const $ = <T extends HTMLElement>(html: string): T => {
   const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T;
 };
 
+/** Bilgi penceresi satır türü; renkleri oyunArayuzu.bilgiMesaji ve stil.css verir. */
+export type MesajTuru = 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp' | 'iyilesme' | 'saldiri' | 'beceri';
+
 export class Hud {
   private kok = document.getElementById('arayuz')!;
   private durum = $<HTMLDivElement>(`<div class="panel durum">
@@ -85,9 +88,9 @@ export class Hud {
   envanterAcKapa(): void { this.envanter.classList.toggle('gizli'); }
 
   /** Orijinal arayüzdeki bilgi penceresi (varsa) mesajları buradan da alır. */
-  mesajKancasi: ((metin: string, tur: 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp') => void) | null = null;
+  mesajKancasi: ((metin: string, tur: MesajTuru) => void) | null = null;
 
-  mesaj(metin: string, tur: 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp' = 'bilgi'): void {
+  mesaj(metin: string, tur: MesajTuru = 'bilgi'): void {
     this.mesajKancasi?.(metin, tur);
     const m = $<HTMLDivElement>(`<div class="m ${tur}"></div>`); m.textContent = metin;
     this.mesajlar.appendChild(m);
