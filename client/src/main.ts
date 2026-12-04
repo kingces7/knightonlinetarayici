@@ -753,7 +753,7 @@ async function basla(): Promise<void> {
     const b = ozelBekleyen; ozelBekleyen = null; if (!b) return;
     if (!bulundu) { hud.mesaj('Failed to connect for a private chat', 'sistem'); return; }
     sunucuOturumu?.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.OZEL, b.mesaj));
-    arayuz?.sohbetYaz(`[To ${b.ad}] ${b.mesaj}`, '#8cff8c');
+    arayuz?.sohbetYaz(`[To ${b.ad}] ${b.mesaj}`, '#8cff8c'); arayuz?.ozelHedefAyarla(b.ad);
   };
   // ---------------- Takas (kurallar: kopru/protokol/takasDurumu.ts; pencere arayüzde). Envanter ve coin yalnız sunucu "tamam" deyince değişir.
   const TAKAS_MESAFESI = 8; // orijinal: hedef boyu + 5 m

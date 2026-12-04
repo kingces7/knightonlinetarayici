@@ -1349,12 +1349,16 @@ export class OyunArayuzu {
   // ---------------------------------------------------------------- sohbet ve bilgi (hasar) pencereleri
   /** Sohbet sekmesi (Normal/Private/Shout/Party/Clan düğmeleri): yazılan mesajın türünü belirler. */
   private sohbetModu = 'normal';
+  /** Son özel mesaj yazılan oyuncu: Private sekmesi seçiliyken düz yazı ona gider (orijinal N3_CHAT_PRIVATE). */
+  private ozelAd: string | null = null;
+  ozelHedefAyarla(ad: string): void { this.ozelAd = ad; }
   private sohbetKur(): void {
     const p = this.sohbet;
-    for (const [kimlik, mod] of [['btn_normal', 'normal'], ['btn_private', 'normal'], ['btn_shout', 'shout'], ['btn_party_force', 'party'], ['btn_clan', 'clan']] as const) p.tikla.set(kimlik, () => {
-      if (kimlik === 'btn_private') { this.b.mesaj('Özel mesaj: /ad mesaj yaz.'); return; } // özel mesaj sekmesi yok: "/ad mesaj" yazılır, seçili sekme değişmez
+    for (const [kimlik, mod] of [['btn_normal', 'normal'], ['btn_private', 'private'], ['btn_shout', 'shout'], ['btn_party_force', 'party'], ['btn_clan', 'clan']] as const) p.tikla.set(kimlik, () => {
+      if (kimlik === 'btn_private' && !this.ozelAd) { this.b.mesaj('Özel mesaj için önce bir kez "/ad mesaj" (ya da "@ad mesaj") yaz.'); return; }
       this.sohbetModu = mod; this.sohbetSekmeleriGoster();
     });
+    p.tikla.set('btn_union', () => this.yok()); // Ally: klan ittifakı henüz yok (sessiz kalmasın)
     this.sohbetSekmeleriGoster();
     // Shout: mana harcar; ipucu güncel bedeli gösterir (orijinal: sunucu azami mana'nın bir bölümünü düşer, mesaj geniş bir alana yayılır)
     for (const e of p.bul('btn_shout')) e.addEventListener('pointerenter', () => { e.title = `Shout (ya da mesaja ! ile başla): ${shoutManaBedeli(this.b.oyuncu.enCokMana)} MP harcar. Geniş bir alandan duyulur.`; });
@@ -1383,7 +1387,7 @@ export class OyunArayuzu {
     this.sohbetYaz("### KnightEmpire'a hoş geldin! Sohbet için Enter'a bas. ###", SISTEM_SARI);
   }
 
-  private static readonly SOHBET_SEKME_KIMLIGI = { normal: 'btn_normal', shout: 'btn_shout', party: 'btn_party_force', clan: 'btn_clan' } as const;
+  private static readonly SOHBET_SEKME_KIMLIGI = { normal: 'btn_normal', private: 'btn_private', shout: 'btn_shout', party: 'btn_party_force', clan: 'btn_clan' } as const;
   /** Seçili sohbet sekmesi orijinaldeki gibi "basılı" görünür (UIChat::ChangeChattingMode). */
   private sohbetSekmeleriGoster(): void {
     for (const [mod, id] of Object.entries(OyunArayuzu.SOHBET_SEKME_KIMLIGI)) this.sohbet.dugmeBasili(id, mod === this.sohbetModu);
@@ -1393,10 +1397,12 @@ export class OyunArayuzu {
    * Shout mana harcar: yeterli mana yoksa (azami mana / SHOUT_MANA_BOLEN) mesaj gönderilmez ve oyuncuya söylenir.
    */
   private sohbetGonderYazi(ham: string): void {
-    let mod = this.sohbetModu, m = ham;
+    const at = /^@(\S+)\s+(.+)$/.exec(ham); // orijinal özel mesaj yazımı: @ad mesaj
+    let mod = this.sohbetModu, m = at ? `/private ${at[1]} ${at[2]}` : ham;
     const onEk = ham.length > 1 ? SOHBET_ON_EKLERI[ham[0]] : undefined;
     if (onEk) { mod = onEk; m = ham.slice(1).trim(); }
     if (!m || m === '/') return; // yalnız "/" (PM'den kalan) genel sohbete gitmesin
+    if (mod === 'private') { mod = 'normal'; if (m[0] !== '/' && this.ozelAd) m = `/private ${this.ozelAd} ${m}`; } // komutlar (/town vb.) olduğu gibi geçer
     if (mod === 'shout' && m[0] !== '/') {
       const o = this.b.oyuncu;
       if (o.mana < shoutManaBedeli(o.enCokMana)) { this.b.mesaj(`Bağırmak için MP yetmiyor (${shoutManaBedeli(o.enCokMana)} MP gerekiyor).`); return; }
