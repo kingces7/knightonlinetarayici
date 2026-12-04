@@ -6,6 +6,7 @@ import type { OlusturmaAraclari } from '../ag/sunucu';
 import { kurallar, IRK_MODELLERI, esyaKaynagi, tumEsyalariYukle } from '../oyun/veri';
 import { SecimEkrani } from './secimEkrani';
 import { tamamKutusu } from './davetPenceresi';
+import { girisHatasi } from './girisHatalari';
 import { sinifGrubu } from './girisSahnesi';
 import { girisMuzigiBaslat, girisMuzigiDurdur } from '../oyun/girisMuzigi';
 import { GirisCanavari } from './girisCanavari';
@@ -36,16 +37,6 @@ const SINIF_ADI: Record<number, string> = {
   201: 'Warrior', 202: 'Rogue', 203: 'Mage', 204: 'Priest', 205: 'Blade', 206: 'Protector', 207: 'Ranger', 208: 'Assassin', 209: 'Mage', 210: 'Enchanter', 211: 'Cleric', 212: 'Druid',
 };
 export const sinifAdi = (no: number): string => SINIF_ADI[no] ?? `Class ${no}`;
-
-/** Sunucu/ağ hata iletilerinin Türkçesi (ag/sunucu.ts iletileri İngilizce). Zaten Türkçe olan ileti aynen geçer. */
-const GIRIS_HATALARI: [RegExp, string][] = [
-  [/account not found/i, 'Hesap bulunamadı.'], [/wrong password/i, 'Şifre yanlış.'], [/banned/i, 'Bu hesap yasaklanmış.'],
-  [/already in the game/i, 'Bu hesap şu anda oyunda. Biraz sonra yeniden dene.'], [/cannot reach the bridge|bad bridge address/i, 'Sunucuya ulaşılamıyor.'],
-  [/no answer from the server/i, 'Sunucu cevap vermiyor.'], [/refused the login|login refused|login error/i, 'Sunucu girişi reddetti.'],
-  [/no game servers/i, 'Açık oyun sunucusu yok.'], [/not found on this account/i, 'Karakter bu hesapta bulunamadı.'], [/no characters/i, 'Bu hesapta karakter yok.'],
-  [/character selection failed/i, 'Karakter seçilemedi.'],
-];
-const girisHatasi = (m: string): string => GIRIS_HATALARI.find(([k]) => k.test(m))?.[1] ?? (/[çğışöüİ]/.test(m) ? m : 'Bağlantı kurulamadı.');
 
 const SAHNE_GENISLIK = 1024, SAHNE_YUKSEKLIK = 768;
 const KAYIT_HESAP = 'ke_giris_hesap';
@@ -78,7 +69,7 @@ export class GirisEkrani {
   private sahneGizle(): void {
     this.sahne.style.visibility = 'hidden';
     Object.assign(this.ortaYazi.style, { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffe46b', font: 'bold 16px Verdana, Arial, sans-serif', textShadow: '0 1px 3px #000, 0 0 6px #000', pointerEvents: 'none' });
-    this.ortaYazi.textContent = 'Entering the game…';
+    this.ortaYazi.textContent = 'Oyuna giriliyor…';
     if (!this.ortaYazi.isConnected) this.katman.appendChild(this.ortaYazi);
   }
   /** Otomatik giriş yarıda kalırsa (hata, karakter yok, birden çok karakter) normal ekran geri gelir. */
@@ -329,21 +320,21 @@ export class GirisEkrani {
       let bulunan = yuvalar.find((y) => y.ad && y.ad.toLowerCase() === hedef.toLowerCase())?.ad;
       if (!bulunan && hedef.toLowerCase() === YONETICI_ADI) {
         const ilk = yuvalar.find((y) => y.ad), yuva = yuvalar.findIndex((y) => !y.ad);
-        if (!ilk || yuva < 0) { this.durum(ilk ? 'There is no free character slot for the admin character.' : 'Create a character first.'); return false; }
+        if (!ilk || yuva < 0) { this.durum(ilk ? 'Yönetici karakteri için boş yuva yok.' : 'Önce bir karakter oluştur.'); return false; }
         const izinli = IRK_MESLEKLERI[ilk.irk] ?? [1], meslek = (izinli.includes(1) ? 1 : izinli[0]) as 1 | 2 | 3 | 4, sinif = sinifKodu(ilk.irk, meslek);
         const t = kurallar?.yeniKarakter?.[String(ilk.irk * 10000 + sinif)];
         const stat = t ? { str: t.str, sta: t.sta, dex: t.dex, int: t.int, cha: t.cha } : { str: 60, sta: 60, dex: 60, int: 60, cha: 60 };
         stat.str += 300 - (stat.str + stat.sta + stat.dex + stat.int + stat.cha); // kalan bonus puan güce
-        this.durum('Creating the admin character…');
+        this.durum('Yönetici karakteri oluşturuluyor…');
         const kod = await araclar.olustur({ yuva, ad: YONETICI_ADI, irk: ilk.irk, sinif, yuz: ilk.yuz, sac: ilk.sac, ...stat });
-        if (kod !== 0) { this.durum(YENI_KARAKTER_MESAJLARI[kod] ?? `The admin character could not be created (code ${kod}).`); return false; }
+        if (kod !== 0) { this.durum(YENI_KARAKTER_MESAJLARI[kod] ?? `Yönetici karakteri oluşturulamadı (kod ${kod}).`); return false; }
         yuvalar = await araclar.yenile();
         bulunan = yuvalar.find((y) => y.ad && y.ad.toLowerCase() === YONETICI_ADI)?.ad;
       }
-      if (bulunan) { this.durum('Entering the game…'); coz(bulunan); return true; }
-      this.durum(`Character "${hedef}" was not found on this account.`);
+      if (bulunan) { this.durum('Oyuna giriliyor…'); coz(bulunan); return true; }
+      this.durum(`"${hedef}" karakteri bu hesapta bulunamadı.`);
       return false;
-    } catch (e) { this.durum((e as Error).message || 'Switching characters failed.'); return false; }
+    } catch (e) { this.durum(girisHatasi((e as Error).message ?? '')); return false; }
   }
 
   // ---------------------------------------------------------------- karakter seçim ekranı (SecimEkrani)
@@ -372,9 +363,9 @@ export class GirisEkrani {
         ui.bilgi(k?.ad ?? '', k?.seviye ?? '', k ? sinifAdi(k.sinif) : ''); ui.oklariGoster(true);
       };
       const olustur = async () => {
-        if (tahtalar().every((x) => x)) { this.durum('There is no free character slot.'); return; }
+        if (tahtalar().every((x) => x)) { this.durum('Boş karakter yuvası yok.'); return; }
         const yuva = liste.findIndex((k) => !k.ad);
-        if (yuva < 0 || yuva > 2) { this.durum('There is no free character slot.'); return; }
+        if (yuva < 0 || yuva > 2) { this.durum('Boş karakter yuvası yok.'); return; }
         const ad = await this.olusturAc(araclar, yuva);
         if (!ad) return;
         const l = await araclar.yenile(); for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk);
@@ -393,7 +384,7 @@ export class GirisEkrani {
         const k = tahtalar()[sira];
         if (!k) { void olustur(); return; }
         if (kalkiyor) return; kalkiyor = true;
-        this.durum('Entering the game…');
+        this.durum('Oyuna giriliyor…');
         try { await ui.kalkVeGir(); } catch { /* sahne yoksa doğrudan gir */ }
         coz(k.ad);
       };
@@ -409,7 +400,7 @@ export class GirisEkrani {
       this.durum('');
       const swap = this.swapHedefi();
       if (swap) { void this.swapYap(swap, araclar, coz).then((tamam) => { if (!tamam) { this.sahneAc(); goster(); } }); return; } // /swap: seçim ekranı atlanır; olmazsa normal seçim ekranı kalır
-      if (this.otomatik && liste.filter((k) => k.ad).length === 1) { this.durum('Entering the game…'); coz(liste.find((k) => k.ad)!.ad); return; } // F5 otomatik giriş: tek karakter doğrudan oyuna girer
+      if (this.otomatik && liste.filter((k) => k.ad).length === 1) { this.durum('Oyuna giriliyor…'); coz(liste.find((k) => k.ad)!.ad); return; } // F5 otomatik giriş: tek karakter doğrudan oyuna girer
       this.sahneAc(); goster(); // otomatik giriş burada kaldıysa (birden çok karakter ya da boş hesap) seçim ekranı görünür
       if (!liste.some((k) => k.ad)) void olustur(); // boş hesap: doğrudan karakter oluşturma ekranı
     });

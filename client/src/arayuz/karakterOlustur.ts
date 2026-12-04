@@ -4,6 +4,7 @@
 import { UiPencere } from './orijinal';
 import { KarakterOnizleme } from './karakterOnizleme';
 import { baskinStatlar, statRengiUygula } from './baskinStat';
+import { girisHatasi } from './girisHatalari';
 import { IRK_ADI, IRK_MESLEKLERI, MESLEK_ADI, STAT_EN_AZ, STAT_TOPLAMI, YENI_KARAKTER_MESAJLARI, irkUlusu, karakterDenetle, sinifKodu, type YeniKarakter } from '../../../kopru/protokol/olustur.ts';
 import type { OlusturmaAraclari } from '../ag/sunucu';
 import { IRK_MODELLERI } from '../oyun/veri';
@@ -24,8 +25,8 @@ const STAT_ID: [string, Stat][] = [['str', 'str'], ['dex', 'dex'], ['sta', 'sta'
 const IRK_DUGMELERI: Record<number, string> = { 1: 'btn_race_ka_at', 2: 'btn_race_ka_tu', 3: 'btn_race_ka_wt', 4: 'btn_race_ka_pt', 11: 'btn_race_el_ba', 12: 'btn_race_el_rm', 13: 'btn_race_el_rf' };
 const MESLEK_DUGMELERI: Record<number, string> = { 1: 'btn_class_warrior', 2: 'btn_class_rogue', 3: 'btn_class_mage', 4: 'btn_class_priest' };
 const ACIKLAMA: Record<number, string> = {
-  1: 'Warrior: strong melee fighter with heavy armor and shields.', 2: 'Rogue: fast fighter with daggers and bows, high dexterity.',
-  3: 'Mage: casts powerful spells from a distance with fire, ice and lightning.', 4: 'Priest: heals and protects allies with holy magic.',
+  1: 'Warrior: ağır zırh ve kalkanla yakın dövüşte güçlü savaşçı.', 2: 'Rogue: hançer ve yay kullanan, çevikliği yüksek hızlı savaşçı.',
+  3: 'Mage: ateş, buz ve yıldırımla uzaktan güçlü büyüler yapar.', 4: 'Priest: kutsal büyülerle dostlarını iyileştirir ve korur.',
 };
 
 export class KarakterOlustur {
@@ -113,7 +114,7 @@ export class KarakterOlustur {
     for (const id of [...Object.values(IRK_DUGMELERI), ...Object.values(MESLEK_DUGMELERI), 'btn_create', 'btn_cancel']) for (const el of p.bul(id)) for (const y of el.querySelectorAll<HTMLElement>('.ui-yazi')) y.style.zIndex = '5';
     // Ad kutusu
     const alan = p.alan('edit_name');
-    this.ad = document.createElement('input'); this.ad.type = 'text'; this.ad.maxLength = 20; this.ad.spellcheck = false; this.ad.autocomplete = 'off'; this.ad.placeholder = 'Character name';
+    this.ad = document.createElement('input'); this.ad.type = 'text'; this.ad.maxLength = 20; this.ad.spellcheck = false; this.ad.autocomplete = 'off'; this.ad.placeholder = 'Karakter adı';
     Object.assign(this.ad.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 6px', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '14px Verdana, sans-serif' });
     if (alan) { alan.style.pointerEvents = 'auto'; alan.appendChild(this.ad); }
     this.ad.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') void this.olustur(); });
@@ -174,11 +175,11 @@ export class KarakterOlustur {
     if (this.mesgul) return;
     const k: YeniKarakter = { yuva: this.b.yuva, ad: this.ad.value.trim(), irk: this.irk, sinif: sinifKodu(this.irk, this.meslek), yuz: 1, sac: 1, str: this.stat.str, sta: this.stat.sta, dex: this.stat.dex, int: this.stat.int, cha: this.stat.cha };
     const hata = karakterDenetle(k); if (hata) { this.durum(hata); return; }
-    this.mesgul = true; this.durum('Creating…');
+    this.mesgul = true; this.durum('Oluşturuluyor…');
     try {
       const kod = await this.b.araclar.olustur(k);
-      if (kod === 0) this.bitir(k.ad); else this.durum(YENI_KARAKTER_MESAJLARI[kod] ?? `The character could not be created (code ${kod}).`);
-    } catch (e) { this.durum((e as Error).message || 'Connection lost.'); }
+      if (kod === 0) this.bitir(k.ad); else this.durum(YENI_KARAKTER_MESAJLARI[kod] ?? `Karakter oluşturulamadı (kod ${kod}).`);
+    } catch (e) { this.durum(girisHatasi((e as Error).message ?? '')); }
     finally { this.mesgul = false; }
   }
 }

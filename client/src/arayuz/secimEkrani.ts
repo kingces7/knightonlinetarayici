@@ -41,7 +41,7 @@ export class SecimEkrani {
     this.el.addEventListener('pointerleave', () => this.gs?.fareAyrildi());
     this.el.addEventListener('click', (e) => { const f = sahneFare(e); if (!f) return; const i = f.gs.tahtBul(f.x, f.y); if (i >= 0) this.tahtTikla(i); });
     this.el.append(vinyet); this.sahne.append(this.uiKatman, this.durumYazisi); void tam; // "Tam ekran için tıkla" etiketi kaldırıldı: orijinal Delete düğmesinin üstüne biniyordu; sağ üstteki simge kalır
-    const simge = document.createElement('div'); simge.textContent = '⛶'; simge.title = 'Fullscreen';
+    const simge = document.createElement('div'); simge.textContent = '⛶'; simge.title = 'Tam ekran';
     Object.assign(simge.style, { position: 'absolute', right: '8px', top: '8px', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #555', borderRadius: '4px', background: 'rgba(0,0,0,.6)', color: '#ddd', font: '16px Arial', cursor: 'pointer', zIndex: '4' });
     simge.addEventListener('click', () => this.tamEkranDegistir());
     this.el.append(this.sahne, simge); ust.appendChild(this.el);

@@ -19,17 +19,17 @@ export function yeniKarakterIstegi(k: YeniKarakter): Uint8Array {
 }
 /** Cevap: tek bayt hata kodu (0 = başarılı). */
 export const YENI_KARAKTER_MESAJLARI: Record<number, string> = {
-  1: 'There is no free character slot.', 2: 'Invalid character details.', 3: 'This name is already taken.', 4: 'The character could not be created.', 5: 'This name is not allowed.',
-  6: 'This name is not allowed.', 7: 'Invalid race.', 8: 'This race is not supported.', 9: 'Invalid class.', 10: 'Spend all the bonus points first.', 11: 'A stat cannot be below 50.',
+  1: 'Boş karakter yuvası yok.', 2: 'Karakter bilgileri geçersiz.', 3: 'Bu ad zaten alınmış.', 4: 'Karakter oluşturulamadı.', 5: 'Bu ad kullanılamaz.',
+  6: 'Bu ad kullanılamaz.', 7: 'Geçersiz ırk.', 8: 'Bu ırk desteklenmiyor.', 9: 'Geçersiz sınıf.', 10: 'Önce bütün bonus puanları dağıt.', 11: "Hiçbir özellik 50'den az olamaz.",
 };
 /** İstemci tarafı ön denetim (sunucu yine de doğrular): hata iletisi ya da null. */
 export function karakterDenetle(k: YeniKarakter): string | null {
-  if (!k.ad || k.ad.length < 4 || k.ad.length > 20 || !/^[A-Za-z0-9_]+$/.test(k.ad)) return 'The name must be 4–20 letters or digits.';
-  if (!(IRK_MESLEKLERI[k.irk] ?? []).includes(k.sinif % 100) || Math.floor(k.sinif / 100) !== irkUlusu(k.irk)) return 'This race cannot use that class.';
+  if (!k.ad || k.ad.length < 4 || k.ad.length > 20 || !/^[A-Za-z0-9_]+$/.test(k.ad)) return 'Ad 4–20 harf ya da rakam olmalı.';
+  if (!(IRK_MESLEKLERI[k.irk] ?? []).includes(k.sinif % 100) || Math.floor(k.sinif / 100) !== irkUlusu(k.irk)) return 'Bu ırk o sınıfı seçemez.';
   const t = k.str + k.sta + k.dex + k.int + k.cha;
-  if (t > STAT_TOPLAMI) return 'Too many stat points.';
-  if (t < STAT_TOPLAMI) return 'Spend all the bonus points first.';
-  if ([k.str, k.sta, k.dex, k.int, k.cha].some((v) => v < STAT_EN_AZ)) return 'A stat cannot be below 50.';
+  if (t > STAT_TOPLAMI) return 'Çok fazla puan dağıtıldı.';
+  if (t < STAT_TOPLAMI) return 'Önce bütün bonus puanları dağıt.';
+  if ([k.str, k.sta, k.dex, k.int, k.cha].some((v) => v < STAT_EN_AZ)) return "Hiçbir özellik 50'den az olamaz.";
   return null;
 }
 /** Ulus seçimi (client → sunucu, yeni hesapta ilk karakterden önce): `u8 ulus` (1 Karus, 2 El Morad). */
