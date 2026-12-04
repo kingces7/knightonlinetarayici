@@ -15,6 +15,12 @@ const KISAYOLLAR: [string, string][] = [
 const LISTE_SINIRI = 200;
 const BOLGE_ALANLARI: [keyof CanavarBolgesi, string][] = [['x1', 'X1'], ['z1', 'Z1'], ['x2', 'X2'], ['z2', 'Z2'], ['adet', 'Adet'], ['dogma', 'Doğma (sn)']];
 const BOLGE_VARSAYILAN: CanavarBolgesi = { x1: 0, z1: 0, x2: 0, z2: 0, adet: 1, dogma: 30 };
+const DUVAR_AD: Record<NonNullable<SeciliOge['duvar']>, [string, string]> = {
+  kesin: ['Kesin', 'Modelin kendi çarpışma ağıyla eşleşti; nesneyle birlikte taşınacak duvarlar bellidir.'],
+  sablon: ['Şablon', 'Aynı modelin diğer örneklerinden çıkarılan ortak duvardır.'],
+  yaklasik: ['Yaklaşık', 'Nesneyle birlikte taşınacak duvarlar tahminidir.'],
+  yok: ['Yok', 'Bu nesneye ait duvar bulunamadı.'],
+};
 
 function h<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif = '', metin = '', ozellik: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin) e.textContent = metin; Object.assign(e, ozellik); return e;
@@ -41,6 +47,8 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const yineleD = dugme('Yinele', 'Yinele (Ctrl+Y)', () => c.yinele());
   ayrac();
   const kaydetD = dugme('Kaydet', 'Kaydet (Ctrl+S)', () => kaydet());
+  const sahipsizAyrac = ayrac();
+  const sahipsizD = dugme('', '', () => c.sahipsizGoster?.(!c.sahipsizAcik));
   cubuk.appendChild(h('span', 'dz-bosluk'));
   const durum = h('span', 'dz-durum'); cubuk.appendChild(durum);
   dugme('? Kısayollar', 'Kısayol yardımı (F1)', () => yardim.classList.toggle('acik'));
@@ -165,6 +173,11 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     et.appendChild(k); bolgeSecIzgara.appendChild(et); bolgeSecili.set(alan, k);
   }
   alanlar.appendChild(bolgeGrubu);
+  // Seçili nesnenin duvarı (çarpışma); secili.duvar yalnız çarpışma verisi yüklüyse dolu
+  const duvarGrubu = h('div', 'dz-grup'); alanlar.appendChild(duvarGrubu);
+  const duvarAdi = h('div', 'dz-duvar-ad'); const duvarSunucu = h('span'); const duvarClient = h('span');
+  const duvarSayilari = h('div', 'dz-duvar-sayi'); duvarSayilari.append(h('i', 'dz-cizgi kesikli'), duvarSunucu, h('i', 'dz-cizgi'), duvarClient);
+  duvarGrubu.append(duvarAdi, duvarSayilari);
   const bos = h('div', 'dz-bos', 'Hiçbir şey seçili değil. Haritada ya da listede bir öğeye tıkla.'); sag.appendChild(bos);
 
   const TUR_AD: Record<OgeTuru, string> = { nesne: 'Nesne', npc: 'NPC', canavar: 'Canavar bölgesi' };
@@ -173,6 +186,13 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     const s: SeciliOge | null = c.secili; if (!s) return;
     for (const [g, dizi] of kutular) dizi.forEach((k, i) => { if (document.activeElement !== k && s[g]) k.value = yuvarla(s[g][i]); });
     if (s.bolge) for (const [alan, k] of bolgeSecili) if (document.activeElement !== k) k.value = yuvarla(s.bolge[alan]);
+    duvarGrubu.style.display = s.duvar ? '' : 'none';
+    if (s.duvar) {
+      const [ad, aciklama] = DUVAR_AD[s.duvar];
+      duvarAdi.textContent = `Duvar: ${ad}`; duvarGrubu.title = aciklama;
+      duvarSayilari.style.display = s.duvarYuz ? '' : 'none';
+      duvarSunucu.textContent = `Sunucu ${s.duvarYuz?.s ?? 0} yüz`; duvarClient.textContent = `Client ${s.duvarYuz?.o ?? 0} yüz`;
+    }
   }
   function ozelligiCiz(): void {
     const s = c.secili;
@@ -194,8 +214,16 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     aracDugmeleri.forEach(({ a, d }) => d.classList.toggle('secili', c.arac === a.arac));
     silD.disabled = !c.secili; geriD.disabled = !c.geriAlinabilir; yineleD.disabled = !c.yinelenebilir;
     kaydetD.classList.toggle('kirli', c.kirli);
+    // sahipsizGoster çekirdekte veri olmasa da tanımlı; düğme yalnız gösterilecek duvar varsa görünür
+    const y = c.sahipsizGoster ? c.sahipsizYuz : undefined;
+    sahipsizD.hidden = sahipsizAyrac.hidden = !y || y.s + y.o === 0;
+    if (y) {
+      sahipsizD.textContent = `Sahipsiz duvarlar (${y.s} / ${y.o})`;
+      sahipsizD.title = `Hiçbir nesneye ait olmayan duvarları gri göster: sunucu ${y.s} yüz, client ${y.o} yüz`;
+    }
+    sahipsizD.classList.toggle('secili', !!c.sahipsizAcik); sahipsizD.setAttribute('aria-pressed', String(!!c.sahipsizAcik));
     durum.classList.toggle('hata', hataMetni !== '');
-    durum.textContent = hataMetni || (c.kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı');
+    durum.textContent = durum.title = hataMetni || (c.kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı');
   }
   let hataMetni = '', hataZamani = 0;
   const hataGoster = () => { hataMetni = c.sonHata ?? 'Bir hata oluştu'; durumuCiz(); window.clearTimeout(hataZamani); hataZamani = window.setTimeout(() => { hataMetni = ''; durumuCiz(); }, 6000); };

@@ -6,18 +6,19 @@
 .dz-cubuk { position: absolute; left: 8px; right: 8px; top: 8px; height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
 .dz-ayrac { width: 1px; height: 22px; background: #8f612888; margin: 0 4px; }
 .dz-bosluk { flex: 1; }
-.dz-durum { color: #b9ab84; font-size: 12px; margin-right: 6px; }
+.dz-durum { color: #b9ab84; font-size: 12px; margin-right: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dz-cubuk .dz-dugme { white-space: nowrap; }
 .dz-durum.hata { color: #ff6a5a; }
 
 .dz-dugme, .dz-sekme { font: inherit; color: #ffe9a8; background: linear-gradient(#3a2e1c, #241b0f); border: 1px solid #8f6128; border-radius: 2px; padding: 5px 11px; cursor: pointer; }
 .dz-dugme:hover:not(:disabled), .dz-sekme:hover { background: linear-gradient(#52401f, #33260f); }
 .dz-dugme:disabled { opacity: .4; cursor: default; }
-.dz-dugme.secili, .dz-sekme.secili { background: linear-gradient(#8f6128, #5c3d14); color: #fff; }
+.dz-dugme.secili, .dz-sekme.secili, .dz-dugme.secili:hover:not(:disabled), .dz-sekme.secili:hover { background: linear-gradient(#8f6128, #5c3d14); color: #fff; }
 .dz-dugme.kirli { border-color: #ffd34d; box-shadow: 0 0 6px #ffd34d88; }
 
 .dz-panel { position: absolute; top: 56px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
 .dz-sol { left: 8px; width: 300px; }
-.dz-sag { right: 8px; width: 260px; bottom: auto; padding-bottom: 12px; }
+.dz-sag { right: 8px; width: 296px; bottom: auto; padding-bottom: 12px; }
 .dz-baslik { color: #f0d48a; font-size: 14px; border-bottom: 1px solid #8f612866; padding-bottom: 4px; }
 
 .dz-sekmeler { display: flex; gap: 4px; } .dz-sekme { flex: 1; padding: 5px 4px; }
@@ -50,6 +51,11 @@
 .dz-eksen input { width: 100%; min-width: 0; background: #0b0d10; color: #ffe9a8; border: 1px solid #6b5a32; border-radius: 2px; padding: 4px; font: inherit; user-select: text; }
 .dz-eksen input:focus, .dz-arama:focus { outline: 1px solid #ffd34d; }
 .dz-bos { color: #7d7458; font-size: 12px; line-height: 1.4; }
+.dz-duvar-ad { cursor: help; text-decoration: underline dotted #8f6128; width: fit-content; }
+.dz-duvar-sayi { display: flex; align-items: center; gap: 5px; color: #b9ab84; font-size: 12px; margin-top: 3px; }
+.dz-cizgi { width: 16px; border-top: 2px solid #ff3030; }
+.dz-cizgi.kesikli { border-top: 2px dashed #ff9f1a; }
+.dz-duvar-sayi span + .dz-cizgi { margin-left: 8px; }
 
 .dz-yardim { display: none; position: absolute; inset: 0; background: #0008; align-items: center; justify-content: center; pointer-events: auto; }
 .dz-yardim.acik { display: flex; }
