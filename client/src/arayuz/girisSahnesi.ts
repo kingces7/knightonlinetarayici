@@ -162,7 +162,12 @@ export class GirisSahnesi {
   }
 
   /** Ekran gizlenince çizim döngüsü durur (gizli sahne GPU harcamasın); `baslat` yeniden sürdürür. */
-  durdur(): void { cancelAnimationFrame(this.kare); this.kare = 0; }
+  durdur(): void {
+    cancelAnimationFrame(this.kare); this.kare = 0;
+    // Yarım ya da bitmiş kalkış unutulur (Exit, oyuna giriş hatası): karakter yeniden oturur, salon aydınlanır. Yarım kalanın sözü bilerek çözülmez (oyuna girilmez).
+    this.kalkis = null; this.tuval.style.opacity = '';
+    for (const t of this.tahtlar) if (t.model?.aktifAd === 'sec_kalk') { t.model.oynat('sec_bos', false, 0); t.model.guncelle(0.001); }
+  }
 
   baslat(): void {
     if (this.kare) return;
@@ -183,7 +188,7 @@ export class GirisSahnesi {
       // seçili tahtın spot ışığı: fare üstündeyken (ve kalkarken) Theta büyüdükçe belirir
       const sec = this.tahtlar[this.secili], [konum, hedef] = this.ayar.spot[this.secili];
       this.isik.position.set(...konum); this.isik.target.position.set(...hedef);
-      this.isik.penumbra = 1 - (sec.bakis * this.ayar.ic) / this.ayar.koni; this.isik.intensity = SPOT_GUCU * sec.bakis; this.isik.visible = sec.bakis > 0.01;
+      this.isik.penumbra = 1 - (sec.bakis * this.ayar.ic) / this.ayar.koni; this.isik.intensity = SPOT_GUCU * sec.bakis; // görünürlük değiştirilmez: ışık sayısı değişince gölgelendiriciler yeniden derlenir (kalkışta 50 ms takılma)
       if (this.kalkis) {
         const k = this.kalkis; k.gecen += dt;
         this.tuval.style.opacity = String(Math.max(0, 1 - k.gecen * KARARMA));

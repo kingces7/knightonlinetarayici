@@ -1,45 +1,126 @@
-// Genel test turu 3: taht salonu (3 tahta, ◀ ▶, hover, tıklama, Esc/Back/Exit, Create boş tahtta, ırk/sınıf gösterimi). Hesap kotestg1 (El Morad: 2 karakter: erkek savaşçı + kadın rahip → boş 3. tahta).
-import { sonuc, hesap, tarayici, sayfa, baglan, temizle, bekle } from './_genel.mjs';
-const [b, ctx] = await tarayici(); const [h, p] = hesap('kotestg1');
-try { temizle(); } catch { /* temizlik başarısız: devam */ }
-{ const s0 = await sayfa(ctx, 'hazir'); await baglan(s0, h, p, { olustur: [{ ad: 'KoGenA', irk: 12, sinif: 201 }, { ad: 'KoGenB', irk: 13, sinif: 204 }], karakter: 'KoGenA' }); await s0.close(); await bekle(6000); }
-const KLASOR = process.env.KO_KLASOR;
-const s = await sayfa(ctx, 'taht'); await s.goto('http://localhost:5173/?unut=1&giris=1'); await s.evaluate(() => { try { sessionStorage.clear(); localStorage.clear(); } catch { /* yok */ } });
-await s.goto('http://localhost:5173/?giris=1&sessiz&harita=14th_oldmoradon'); await s.waitForSelector('input[type=password]', { timeout: 120000 }); await s.waitForTimeout(800);
-const gorunur = (metin) => s.evaluate((m) => { const e = [...document.querySelectorAll('span,div,button')].filter((x) => x.children.length === 0 && x.textContent.trim() === m && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden'); const r = e.at(-1)?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; }, metin);
-const tikla = async (metin) => { const k = await gorunur(metin); if (k) await s.mouse.click(k.x, k.y); return !!k; };
-const yaz = () => s.evaluate(() => [...document.querySelectorAll('.ui-yazi')].map((e) => e.textContent.trim()).filter(Boolean).join('|'));
-const durum = () => s.evaluate(() => globalThis.keSahne?.durum());
-const girisYap = async () => { await s.waitForSelector('input[type=password]', { timeout: 60000 }); await s.fill('input[autocomplete=username]', h); await s.fill('input[type=password]', p); await s.keyboard.press('Enter'); await s.waitForTimeout(1500); await s.dblclick('[data-sunucu]'); await s.locator('[data-id=btn_right]').last().waitFor({ timeout: 60000 }); await s.waitForFunction(() => globalThis.keSahne?.durum().klipler.slice(0, 2).every((k) => k), null, { timeout: 60000 }); await s.waitForTimeout(2500); };
-await girisYap();
-let d = await durum();
-sonuc('3a üç tahta: karakterler tahtlara dolar', d.irkler.join(',') === '12,13,0' ? 'GEÇTİ' : 'KALDI', `tahtlar [orta,sol,sağ] ırk=${d.irkler.join(',')} (beklenen 12,13,0: 2 karakter + boş tahta); klipler=${d.klipler.join(',')}`);
-const bilgi = await yaz(); sonuc('3b ırk/sınıf/seviye gösterimi (orta tahta)', /KoGenA/.test(bilgi) && /Warrior/.test(bilgi) && /Level/.test(bilgi) ? 'GEÇTİ' : 'KALDI', `panel: ${bilgi}`);
-await s.screenshot({ path: `${KLASOR}/t3_orta.png` });
-await s.locator('[data-id=btn_left]').last().click(); await s.waitForTimeout(2300); d = await durum(); const solBilgi = await yaz();
-sonuc('3c ◀ sol tahta', d.secili === 1 && d.aci < -0.3 && /KoGenB/.test(solBilgi) && /Priest/.test(solBilgi) ? 'GEÇTİ' : 'KALDI', `seçili=${d.secili}, kamera açısı=${d.aci.toFixed(2)}; panel: ${solBilgi}`); await s.screenshot({ path: `${KLASOR}/t3_sol.png` });
-await s.locator('[data-id=btn_right]').last().click(); await s.waitForTimeout(2300); await s.locator('[data-id=btn_right]').last().click(); await s.waitForTimeout(2300); d = await durum(); const sagBilgi = await yaz();
-sonuc('3d ▶ boş sağ tahta', d.secili === 2 && d.aci > 0.3 && /Empty slot/.test(sagBilgi) ? 'GEÇTİ' : 'KALDI', `seçili=${d.secili}, açı=${d.aci.toFixed(2)}; panel: ${sagBilgi}`); await s.screenshot({ path: `${KLASOR}/t3_bos.png` });
-const olusturVar = await s.evaluate(() => { const e = [...document.querySelectorAll('[data-id=btn_yeni]')].find((x) => x.offsetWidth > 0); return !!e && getComputedStyle(e).display !== 'none'; });
-sonuc('3e Create düğmesi boş tahtta görünür', olusturVar ? 'GEÇTİ' : 'KALDI', `btn_yeni görünür=${olusturVar}`);
-await s.mouse.move(640, 430); await s.waitForTimeout(1500); d = await durum(); const isik = await s.evaluate(() => globalThis.keSahne.isik?.intensity ?? -1);
-sonuc('3f boş tahtta hover ışığı', isik > 1 ? 'GEÇTİ' : 'KALDI', `hover bakis=${d.bakis.map((v) => v.toFixed(2))}, ışık şiddeti=${isik.toFixed(1)}`);
-await s.mouse.click(640, 430); await s.waitForTimeout(2500); const olustur = (await gorunur('Create Character')) ? 1 : 0; await s.screenshot({ path: `${KLASOR}/t3_create.png` });
-sonuc('3g boş tahta tıklayınca karakter oluşturma ekranı', olustur > 0 ? 'GEÇTİ' : 'KALDI', `"Create Character" düğmesi ${olustur > 0 ? 'görüldü' : 'görülmedi'}`);
-if (olustur) { await tikla('Cancel'); await s.waitForTimeout(2500); }
-await s.locator('[data-id=btn_yeni]').last().click().catch(() => undefined); await s.waitForTimeout(2000); const olustur2 = (await gorunur('Create Character')) ? 1 : 0;
-sonuc('3h Create düğmesi', olustur2 > 0 ? 'GEÇTİ' : 'KALDI', `Create Character ekranı ${olustur2 > 0 ? 'açıldı' : 'açılmadı'}`); if (olustur2) { await tikla('Cancel'); await s.waitForTimeout(2500); }
-await s.locator('[data-id=btn_left]').last().click(); await s.waitForTimeout(2300);
-await s.mouse.move(640, 440); await s.waitForTimeout(1500); d = await durum(); const isik2 = await s.evaluate(() => globalThis.keSahne.isik.intensity);
-sonuc('3i hover (dolu tahta: kafa kalkar + ışık)', d.bakis[d.secili] > 0.8 && isik2 > 1 ? 'GEÇTİ' : 'KALDI', `seçili=${d.secili}, bakis=${d.bakis.map((v) => v.toFixed(2))}, ışık=${isik2.toFixed(1)}`);
-await s.mouse.move(100, 100); await s.waitForTimeout(1500); d = await durum(); sonuc('3j hover bitince karakter eski haline döner', d.bakis.every((v) => v < 0.1) ? 'GEÇTİ' : 'KALDI', `bakis=${d.bakis.map((v) => v.toFixed(2))}`);
-await s.keyboard.press('Escape'); await s.waitForTimeout(3500); const girisDon = await s.locator('input[type=password]').count(); sonuc('3k Esc (seçim ekranından çıkış)', girisDon > 0 ? 'GEÇTİ' : 'KALDI', `giriş ekranı ${girisDon > 0 ? 'geri geldi' : 'gelmedi'}`);
-await bekle(3000); await girisYap().catch(() => undefined); await tikla('Back'); await s.waitForTimeout(3500); const girisDon2 = await s.locator('input[type=password]').count(); sonuc('3l Back düğmesi', girisDon2 > 0 ? 'GEÇTİ' : 'KALDI', `giriş ekranı ${girisDon2 > 0 ? 'geri geldi' : 'gelmedi'}`);
-await bekle(3000); await girisYap().catch(() => undefined); await tikla('Exit'); await s.waitForTimeout(3500); const girisDon3 = await s.locator('input[type=password]').count(); sonuc('3m Exit düğmesi', girisDon3 > 0 ? 'GEÇTİ' : 'KALDI', `Exit sonrası giriş ekranı ${girisDon3 > 0 ? 'geldi' : 'gelmedi'}`);
-await bekle(3000); await girisYap().catch(() => undefined); await tikla('Delete'); await s.waitForTimeout(1200);
-const m = await s.evaluate(() => [...document.querySelectorAll('div')].filter((e) => e.children.length === 0 && getComputedStyle(e).color === 'rgb(255, 228, 107)').map((e) => e.textContent.trim()).join(' | '));
-sonuc('3n Delete düğmesi (karakter silme)', /not available/i.test(m) ? 'KALDI' : 'GEÇTİ', `mesaj: "${m}" — karakter silme henüz yok`);
-await s.mouse.click(640, 430); await s.waitForTimeout(1200); d = await durum(); const kalk = d.kalkis; await s.screenshot({ path: `${KLASOR}/t3_kalk.png` });
-let ad = ''; try { await s.waitForFunction(() => /^KoGen/.test(window.ke?.oyuncu?.ad ?? '') && !document.querySelector('input[type=password]'), null, { timeout: 120000 }); ad = await s.evaluate(() => window.ke.oyuncu.ad); } catch { /* girilemedi */ }
-sonuc('3o karakter tıklanınca kalkış animasyonu + oyuna giriş', kalk && ad ? 'GEÇTİ' : 'KALDI', `kalkış başladı=${kalk}; girilen karakter=${ad}`);
-await s.close(); await b.close();
+// Genel test turu 3: taht salonu (orijinal USKO seçim ekranı: üç tahta, ◀ ▶, boş tahtta tık/Enter = oluşturma, Exit onay sorar, Delete uyarı kutusu, ikinci Enter animasyonu atlar).
+// Sunucu ve veritabanı KULLANMAZ: gerçek giriş ekranı sahte bağlantıyla açılır. Kendi görünmez Edge'ini açıp kapatır.
+// Kullanım (client/ içinde, Vite açıkken): KO_URL=http://localhost:5192 KO_SONUC=<dosya.jsonl> [KO_KLASOR=<görüntü klasörü>] node scripts/genel3Taht.mjs
+import { sonuc } from './_genel.mjs';
+import { edgeAc, bekle } from './_bold.mjs';
+
+const URL_ = process.env.KO_URL ?? 'http://localhost:5173', KLASOR = process.env.KO_KLASOR;
+let kalan = 0;
+const bak = (madde, tamam, kanit) => { if (!tamam) kalan++; sonuc(madde, tamam ? 'GEÇTİ' : 'KALDI', kanit); };
+
+const { ctx, kapat } = await edgeAc({ en: 1280, boy: 720 });
+const hatalar = [];
+try {
+  const s = await ctx.newPage(); await s.setViewportSize({ width: 1280, height: 720 }); s.on('pageerror', (e) => hatalar.push(e.message.slice(0, 200)));
+  await s.goto(`${URL_}/?giris=0&sessiz&harita=14th_oldmoradon`);
+  await s.waitForFunction(() => window.ke?.oyuncu && !document.getElementById('yukleniyor'), null, { timeout: 180000 });
+  await s.addStyleTag({ content: '.orijinal-arayuz > .ui-pencere { display: none !important }' }); // arkadaki oyunun pencerelerinde de btn_exit vb. var; giriş ekranınınkiler daha derindedir
+
+  const d = () => s.evaluate(() => globalThis.keSahne.durum());
+  const gorunen = (id) => s.evaluate((id) => [...document.querySelectorAll(`[data-id=${id}]`)].some((e) => e.offsetWidth > 0 && getComputedStyle(e).visibility !== 'hidden'), id);
+  const tikla = (id) => s.locator(`[data-id=${id}]:visible`).last().click();
+  const yaziVar = (desen) => s.evaluate((k) => [...document.querySelectorAll('.ui-yazi')].some((e) => e.offsetWidth > 0 && new RegExp(k).test(e.textContent)), desen.source);
+  const bilgi = () => s.evaluate(() => [...document.querySelectorAll('.ui-yazi')].filter((e) => /^(Level :|Left click)/.test(e.textContent.trim()) && getComputedStyle(e).visibility !== 'hidden').map((e) => e.textContent.trim().replace(/\n/g, ' / '))[0] ?? '');
+  const ortu = () => s.evaluate(() => [...document.body.children].some((e) => e.style.zIndex === '10000')); // yükleme ekranı
+  const girisler = () => s.evaluate(() => window.__girisler.length);
+  const girisBekle = async (ms = 15000) => { const t0 = Date.now(); await s.waitForFunction(() => window.__girisler.length > 0, null, { timeout: ms, polling: 20 }).catch(() => undefined); return (await girisler()) ? Date.now() - t0 : -1; };
+
+  /** Giriş ekranını (varsa eskisini kapatıp) sahte bağlantıyla açar ve taht salonuna kadar ilerler. ulus: 1 Karus, 2 El Morad. */
+  const ac = async (ulus = 2) => {
+    await s.evaluate(async (ulus) => {
+      window.__ekran?.kapat();
+      const { GirisEkrani } = await import('/src/arayuz/girisEkrani.ts');
+      const k = (ad, seviye, irk, sinif) => ({ ad, seviye, irk, sinif, yuz: 1, sac: 1, esyalar: [] });
+      const bos = () => k('', 0, 0, 0);
+      const yuvalar = ulus === 2 ? [k('TestOrta', 10, 12, 201), k('TestSol', 20, 13, 204), bos(), bos()] : [k('TestOrta', 10, 1, 101), k('TestSol', 20, 4, 104), bos(), bos()];
+      window.__girisler = []; window.__girisHatasi = false;
+      window.__ekran = new GirisEkrani({
+        kok: document.getElementById('arayuz'),
+        baglan: async (_h, _p, sec) => {
+          const ad = await sec(yuvalar.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif })), { ulus, olustur: async () => 0, yenile: async () => yuvalar });
+          window.__girisler.push(ad);
+          if (window.__girisHatasi) { window.__girisHatasi = false; throw new Error('sahte giris hatasi'); }
+        },
+      });
+      await window.__ekran.ac();
+    }, ulus);
+    await girisYap();
+  };
+  const girisYap = async () => {
+    await s.fill('input[autocomplete=username]', 'sahte'); await s.fill('input[type=password]', 'sahte'); await s.keyboard.press('Enter');
+    await s.dblclick('[data-sunucu]');
+    await s.locator('[data-id=btn_right]:visible').last().waitFor({ timeout: 60000 });
+    await s.waitForFunction(() => globalThis.keSahne?.durum().klipler.slice(0, 2).every((k) => k), null, { timeout: 60000 });
+    await s.mouse.move(100, 100); await bekle(1500);
+  };
+  const goruntu = (ad) => KLASOR ? s.screenshot({ path: `${KLASOR}/${ad}.png` }) : undefined;
+
+  // ---- ekran ve düğmeler (El Morad)
+  await ac(2);
+  let x = await d();
+  bak('3a üç tahta: karakterler tahtlara dolar', x.irkler.join() === '12,13,0', `ırk [orta,sol,sağ]=${x.irkler} klip=${x.klipler.join()}`);
+  const once = await bilgi(); await s.mouse.move(640, 430); await bekle(1200); const uzerinde = await bilgi(); x = await d(); await goruntu('t3_orta');
+  bak('3b bilgi yalnız fare ortadaki karakterdeyken', once === '' && /TestOrta/.test(uzerinde) && /Level : 10/.test(uzerinde) && /Warrior/.test(uzerinde), `uzakta="${once}" üstünde="${uzerinde}"`);
+  bak('3c hover: hazırlanma animasyonu + ışık', x.klipler[0] === 'sec_bekle' && x.bakis[0] > 0.8, `klip=${x.klipler[0]} bakis=${x.bakis[0].toFixed(2)}`);
+  await s.mouse.move(100, 100); await bekle(1500); x = await d();
+  bak('3c2 fare ayrılınca oturuşa döner', x.klipler[0] === 'sec_bos' && x.bakis[0] < 0.1, `klip=${x.klipler[0]} bakis=${x.bakis[0].toFixed(2)}`);
+  await tikla('btn_left'); await bekle(1800); x = await d(); await s.mouse.move(640, 430); await bekle(300); let b = await bilgi(); await goruntu('t3_sol');
+  bak('3d ◀ sol tahta', x.secili === 1 && x.aci < -0.3 && /TestSol/.test(b) && /Priest/.test(b), `seçili=${x.secili} açı=${x.aci.toFixed(2)} "${b}"`);
+  await tikla('btn_right'); await bekle(1800); await tikla('btn_right'); await bekle(1800); x = await d(); await s.mouse.move(640, 430); await bekle(300); b = await bilgi(); await goruntu('t3_bos');
+  bak('3e ▶ boş sağ tahta + ipucu', x.secili === 2 && x.aci > 0.3 && /Left click/.test(b), `seçili=${x.secili} açı=${x.aci.toFixed(2)} "${b}"`);
+  bak('3f Create ve Back yok; Delete/Exit/oklar var', !(await gorunen('bt_back')) && !(await gorunen('btn_create')) && (await gorunen('btn_delete')) && (await gorunen('btn_exit')), 'düğme görünürlüğü');
+  await s.keyboard.press('Enter'); await bekle(3000); const olustur1 = await gorunen('btn_create'); await goruntu('t3_olustur');
+  if (olustur1) { await tikla('btn_cancel'); await bekle(2000); }
+  bak('3g boş tahtta Enter → karakter oluşturma, Cancel → taht', olustur1 && !(await gorunen('btn_create')) && (await girisler()) === 0, `oluşturma açıldı=${olustur1}`);
+  await s.mouse.click(640, 430); await bekle(3000); const olustur2 = await gorunen('btn_create');
+  if (olustur2) { await tikla('btn_cancel'); await bekle(2000); }
+  bak('3h boş tahtta ortaya tık → karakter oluşturma', olustur2, `oluşturma açıldı=${olustur2}`);
+  await tikla('btn_left'); await bekle(1800); // seçili: sol (dolu)
+  await tikla('btn_delete'); await bekle(1200); const silKutu = await yaziVar(/Character deletion has been disabled currently/); await goruntu('t3_sil');
+  await s.keyboard.press('Enter'); await bekle(800); x = await d();
+  bak('3i Delete → uyarı kutusu; Enter yalnız kutuyu kapatır', silKutu && !(await yaziVar(/Character deletion/)) && !x.kalkis && (await girisler()) === 0, `kutu=${silKutu} kalkış=${x.kalkis}`);
+  await s.keyboard.press('Escape'); await bekle(1200); const soru = await yaziVar(/Are you sure you want to exit\?/);
+  await s.keyboard.press('Enter'); await bekle(500); const hala = await yaziVar(/Are you sure/); x = await d();
+  await tikla('btn_no'); await bekle(800);
+  bak('3j Esc → onay sorusu; Enter cevaplamaz; No kapatır', soru && hala && !x.kalkis && !(await yaziVar(/Are you sure/)) && (await gorunen('btn_delete')), `soru=${soru} Enter sonrası açık=${hala}`);
+  await tikla('btn_exit'); await bekle(1200); await tikla('btn_yes'); await bekle(1500);
+  bak('3k Exit → Yes → giriş ekranı', await s.locator('input[type=password]:visible').count() > 0, 'şifre kutusu görünür');
+
+  // ---- oyuna giriş ve atlama (iki ulus)
+  let dogalSure = 0;
+  for (const [ulus, ad] of [[1, 'Karus'], [2, 'El Morad']]) {
+    await ac(ulus);
+    await s.keyboard.press('Enter'); await s.waitForFunction(() => window.__girisler.length > 0, null, { timeout: 20000, polling: 20 }).catch(() => undefined);
+    const t0 = await girisler();
+    await ac(ulus); let bas = Date.now(); await s.keyboard.press('Enter'); await bekle(600); const klip = (await d()).klipler[0]; await goruntu(`t3_kalk_${ulus}`);
+    await girisBekle(); dogalSure = Date.now() - bas;
+    await bekle(1500); // kapat() sonrası yükleme ekranı kalmamalı
+    bak(`3l ${ad}: Enter → kalkış → oyuna giriş`, t0 === 1 && klip === 'sec_kalk' && (await girisler()) === 1 && !(await ortu()), `klip=${klip} süre=${dogalSure} ms, örtü kaldı=${await ortu()}`);
+    await ac(ulus); await s.keyboard.press('Enter'); await bekle(400); bas = Date.now(); await s.keyboard.press('Enter'); const atla = await girisBekle(); await bekle(1500);
+    bak(`3m ${ad}: ikinci Enter animasyonu atlar`, atla >= 0 && atla < 700 && (await girisler()) === 1 && !(await ortu()), `ikinci Enter'dan girişe ${atla} ms (tam animasyon ${dogalSure} ms)`);
+  }
+  await ac(2); await s.mouse.dblclick(640, 430); const cift = await girisBekle();
+  bak('3n çift tık: kalkar ve hemen girer', cift >= 0 && cift < 700, `${cift} ms`);
+
+  // ---- kalkış sırasında araya giren işlemler
+  await ac(2); await s.keyboard.press('Enter'); await bekle(300);
+  await s.keyboard.press('ArrowRight'); await bekle(100); await s.keyboard.press('ArrowRight'); await bekle(100); await s.keyboard.press('Enter'); await bekle(2500);
+  bak('3o kalkışta ▶ ▶ + Enter: atlar, oluşturma ekranı açmaz', (await girisler()) === 1 && !(await gorunen('btn_create')), `giriş=${await girisler()} oluşturma açık=${await gorunen('btn_create')}`);
+  if (await gorunen('btn_create')) { await tikla('btn_cancel'); await bekle(1500); }
+
+  const saglam = () => s.evaluate(() => ({ saydamlik: globalThis.keSahne.tuval.style.opacity || '1', klip: globalThis.keSahne.durum().klipler[0], kalkis: globalThis.keSahne.durum().kalkis }));
+  await ac(2); await s.keyboard.press('Enter'); await bekle(200); await s.keyboard.press('Escape'); await s.locator('[data-id=btn_yes]:visible').last().click({ timeout: 3000 }).catch(() => undefined); await bekle(1500);
+  const girisEkraninda = await s.locator('input[type=password]:visible').count() > 0 && (await girisler()) === 0;
+  await girisYap(); await bekle(6000); // yarım kalan kalkış varsa bu sürede biter
+  let g = await saglam(); const o1 = await ortu(); await goruntu('t3_vazgec_donus');
+  bak('3p kalkışta Exit → Yes, sonra yeniden giriş: salon sağlam', girisEkraninda && g.saydamlik === '1' && g.klip === 'sec_bos' && !g.kalkis && !o1 && (await girisler()) === 0, `girişe döndü=${girisEkraninda} saydamlık=${g.saydamlik} klip=${g.klip} yükleme örtüsü=${o1}`);
+
+  await s.evaluate(() => { for (const e of [...document.body.children]) if (e.style.zIndex === '10000') e.remove(); });
+  await ac(2); await s.evaluate(() => { window.__girisHatasi = true; }); await s.keyboard.press('Enter'); await girisBekle(); await bekle(2000);
+  await s.keyboard.press('Enter'); await bekle(800); // hata kutusunu kapat
+  await girisYap(); g = await saglam(); await goruntu('t3_hata_donus');
+  bak('3q oyuna giriş hata verirse yeniden giriş: salon sağlam', g.saydamlik === '1' && g.klip === 'sec_bos' && !(await ortu()), `saydamlık=${g.saydamlik} klip=${g.klip}`);
+} catch (e) { kalan++; console.log('HATA', e.message.slice(0, 600)); }
+finally { await kapat(); }
+console.log('sayfa hatası:', hatalar.length ? [...new Set(hatalar)].slice(0, 5).join(' ; ') : 'yok', '| KALAN', kalan);
+process.exit(kalan ? 1 : 0);

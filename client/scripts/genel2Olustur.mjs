@@ -60,5 +60,5 @@ for (const [irk, siniflar] of Object.entries(GECERLI)) {
 { const [h, p] = hesap('kotestg1'); const k = await dene(h, p, [{ ad: 'KoGenA', irk: 12, sinif: 201, str: 80, sta: 80, dex: 80, int: 50, cha: 50 }, { ad: 'KoGenB', irk: 12, sinif: 201, str: 40, sta: 100, dex: 60, int: 50, cha: 50 }, { ad: 'KoGenC', irk: 12, sinif: 201, str: 60, sta: 60, dex: 60, int: 60, cha: 60 }]);
   sonuc('2f stat kuralları (toplam >300 / bir stat <50 / toplam 300 tam)', k[1]?.kod !== 0 && k[2]?.kod !== 0 && k[3]?.kod === 0 ? 'GEÇTİ' : 'KALDI', `kodlar ${JSON.stringify(k.filter((x) => x.ad))}`); await sifirla(); }
 // 2g silme: arayüzde Delete düğmesi
-sonuc('2g karakter silme (arayüz)', 'BİLGİ', 'secimEkrani.ts: tikla.delete varsayılanı "Deleting characters is not available yet." (kod incelemesi; arayüz testi taht bölümünde)');
+sonuc('2g karakter silme (arayüz)', 'BİLGİ', 'Delete düğmesi "Character deletion has been disabled currently" kutusu açar (arayüz testi: genel3Taht.mjs 3i)');
 await b.close();
