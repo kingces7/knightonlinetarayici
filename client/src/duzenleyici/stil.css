@@ -8,6 +8,7 @@
 .dz-bosluk { flex: 1; }
 .dz-durum { color: #b9ab84; font-size: 12px; margin-right: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dz-cubuk .dz-dugme { white-space: nowrap; }
+@media (max-width: 1120px) { .dz-cubuk { gap: 3px; padding: 0 4px; } .dz-cubuk .dz-dugme { padding: 5px 6px; } .dz-cubuk .dz-ayrac { margin: 0 1px; } }
 /* Harita seçici: düğmenin altına açılan liste her şeyin üstünde */
 .dz-cubuk .dz-harita-dugme { text-align: left; }
 .dz-haritalar { display: none; position: absolute; left: 16px; top: 46px; width: 230px; max-height: calc(100% - 60px); overflow-y: auto; z-index: 100; flex-direction: column; gap: 2px; padding: 4px; pointer-events: auto; color-scheme: dark; background: #0f1217; border: 1px solid #8f6128; border-radius: 3px; box-shadow: 0 6px 18px #000c; }
@@ -21,7 +22,7 @@
 .dz-dugme:hover:not(:disabled), .dz-sekme:hover { background: linear-gradient(#52401f, #33260f); }
 .dz-dugme:disabled { opacity: .4; cursor: default; }
 .dz-dugme.secili, .dz-sekme.secili, .dz-dugme.secili:hover:not(:disabled), .dz-sekme.secili:hover { background: linear-gradient(#8f6128, #5c3d14); color: #fff; }
-.dz-dugme.kirli { border-color: #ffd34d; box-shadow: 0 0 6px #ffd34d88; }
+.dz-dugme.kirli, .dz-dugme.kirli:hover:not(:disabled) { background: linear-gradient(#ffd34d, #c9961f); color: #1b1307; border-color: #ffe9a8; box-shadow: 0 0 8px #ffd34daa; }
 
 .dz-panel { position: absolute; top: 56px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
 .dz-sol { left: 8px; width: 300px; }

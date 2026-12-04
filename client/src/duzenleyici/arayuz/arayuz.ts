@@ -83,7 +83,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const geriD = dugme('Geri al', 'Geri al (Ctrl+Z)', () => c.geriAl());
   const yineleD = dugme('Yinele', 'Yinele (Ctrl+Y)', () => c.yinele());
   ayrac();
-  const kaydetD = dugme('Kaydet', 'Kaydet (Ctrl+S)', () => kaydet());
+  const kaydetD = dugme('Değişiklikleri kaydet', 'Kaydet (Ctrl+S)', () => kaydet());
   const sahipsizAyrac = ayrac();
   const sahipsizD = dugme('', '', () => c.sahipsizGoster?.(!c.sahipsizAcik));
   cubuk.appendChild(h('span', 'dz-bosluk'));
@@ -315,7 +315,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     const kirli = c.kirli;
     aracDugmeleri.forEach(({ a, d }) => d.classList.toggle('secili', c.arac === a.arac));
     silD.disabled = !c.secili; geriD.disabled = !c.geriAlinabilir; yineleD.disabled = !c.yinelenebilir;
-    kaydetD.classList.toggle('kirli', kirli);
+    kaydetD.classList.toggle('kirli', kirli); kaydetD.disabled = !kirli;
     // sahipsizGoster çekirdekte veri olmasa da tanımlı; düğme yalnız gösterilecek duvar varsa görünür
     const y = c.sahipsizGoster ? c.sahipsizYuz : undefined;
     sahipsizD.hidden = sahipsizAyrac.hidden = !y?.o;
