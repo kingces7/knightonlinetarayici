@@ -1,40 +1,10 @@
-// "Seeking party" panosu (oyunun orijinal re_partyboard penceresi; Command > Party > Seeking party). Sunucu: WIZ_PARTY_BBS (PartyHandler.cpp PartyBBS);
-// paketleri bugger yazar, bu dosya yalnız arayüzdür. Sözleşme: UI → oyun `PanoIstekleri`, oyun → UI `veri(PanoListesi)`.
+// "Seeking party" panosu (oyunun orijinal re_partyboard penceresi; Command > Party > Seeking party). Sunucu: WIZ_PARTY_BBS;
+// paketler kopru/protokol/partiPanosu.ts, bu dosya yalnız arayüzdür. Sözleşme: UI → oyun `PanoIstekleri`, oyun → UI `veri(PanoListesi)`.
 import { UiPencere } from './orijinal';
 import { onayKutusu } from './davetPenceresi';
+import type { PanoFiltresi, PanoKaydi, PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
 
-/** Panodaki bir kayıt (sunucu liste cevabının bir satırı). */
-export interface PanoKaydi {
-  ad: string;
-  /** Karakter sınıf kodu (101, 205…). */
-  sinif: number;
-  seviye: number;
-  /** Parti lideri üye arıyor (sunucu 3) ya da tek oyuncu parti arıyor (sunucu 2). */
-  lider: boolean;
-  mesaj: string;
-  /** Bölge (zone) numarası. */
-  bolge: number;
-  uyeSayisi: number;
-  /** Lider kaydında aranan sınıflar: 1 Warrior, 2 Rogue, 3 Mage, 4 Priest. */
-  arananSiniflar?: number[];
-}
-export interface PanoListesi {
-  /** 0 tabanlı. */
-  sayfa: number;
-  toplamSayfa: number;
-  /** Sunucu sayfası: en çok 22 kayıt, boş dolgular atılmış. */
-  kayitlar: PanoKaydi[];
-  /** Ben listede miyim? (şimdilik arayüz kullanmıyor) */
-  kayitli?: boolean;
-}
-export interface PanoFiltresi {
-  /** Sunucu typefilter: 0 hepsi, 2 tek oyuncular, 3 partiler. */
-  durum: 0 | 2 | 3;
-  /** 0 hepsi, 1..9 seviye aralığı (sunucu levelFilter). */
-  seviye: number;
-  /** 0 hepsi, yoksa bölge numarası. */
-  bolge: number;
-}
+export type { PanoFiltresi, PanoKaydi, PanoListesi };
 export interface PanoIstekleri {
   iste(sayfa: number, filtre: PanoFiltresi): void;
   /** Tek oyuncu kaydolur. */

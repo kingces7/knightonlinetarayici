@@ -39,6 +39,8 @@ export abstract class Varlik {
   model: KarakterModeli | null = null;
   /** Oyuna girince/ışınlanınca/yeniden doğunca 10 sn (sunucu BLINK_TIME) göz kırpma (ABNORMAL_BLINKING): skill kullanılamaz, canavarlar fark etmez; yalnız süre dolunca ya da durum paketiyle biter (saldırı bitirmez). Zaman: performance.now()/1000. */
   blinkBitis = 0;
+  /** Sunucudaki "Seeking party" durumu: 1 yok, 2 parti arıyor (ad üstünde yazı), 3 partisine üye arıyor. */
+  partiArayisi = 1;
   get blinkli(): boolean { return performance.now() / 1000 < this.blinkBitis; }
   /**
    * Orijinal PlayerBase::Render (FlickerFactorSet(0.7)): geçen sürenin her saniyesinde ilk 0,5 sn alfa 0,7, sonraki 0,5 sn 0,35; ani geçiş, yalnız model (ad ve gölge etkilenmez).

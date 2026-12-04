@@ -28,6 +28,8 @@ import { altinDegisti, sinifDegisti, ulusPuaniDegisti } from '../../../kopru/pro
 import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol/oldurme.ts';
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
 import { dostPaketi, type DostPaketi } from '../../../kopru/protokol/dost.ts';
+import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
+import { klanKurmaPaketi, type KlanKurmaPaketi } from '../../../kopru/protokol/klan.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
@@ -101,6 +103,10 @@ export interface SavasKancalari {
   etkinlik?: (ad: string, kalanSn: number) => void;
   /** Dost listesi cevabı (0x49). */
   dost?: (p: DostPaketi) => void;
+  /** "Seeking party" panosu listesi (WIZ_PARTY_BBS). */
+  partiPanosu?: (l: PanoListesi) => void;
+  /** Klan kurma sonucu (yalnız kendimizinki). */
+  klanKuruldu?: (p: KlanKurmaPaketi) => void;
   ozelHedef?: (bulundu: boolean) => void;
   /** Işınlanma kapısı: kapı listesi / sonuç (WIZ_WARP_LIST), bölge değişimi (WIZ_ZONE_CHANGE), nesne olayı reddi (WIZ_OBJECT_EVENT). */
   isinlanma?: (p: IsinlanmaPaketi) => void; bolgeDegisimi?: (govde: Uint8Array) => void; nesneOlayi?: (govde: Uint8Array) => void;
@@ -211,6 +217,7 @@ export class SunucuDunyasi {
       case WIZ.DURUM_DEGISTI: { // tür 3 = anormal durum, tür 4 = selam/kışkırtma (orijinal MsgRecv_UserState / StateChange)
         const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id);
         if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum);
+        if (d.tur === 2 && v) v.partiArayisi = d.durum;
         const anim = d.tur === 4 ? duyguAnimNo(d.durum) : 0;
         if (anim && v?.model && !v.olu) { v.animKilidi = v.model.numaraOynat(anim) || 0; if (v !== this.oyuncu) (v as DigerOyuncu).duyguda = true; }
         break;
@@ -220,7 +227,9 @@ export class SunucuDunyasi {
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
       case WIZ.DUYURU: this.duyuru(duyuruPaketi(p.govde)); break;
       case WIZ.BOLGE_YETENEGI: this.bolgeYetenegi(bolgePaketi(p.govde)); break;
-      case WIZ.DOST: { const d = dostPaketi(p.govde); if (d) this.kancalar.dost?.(d); break; }
+      case WIZ.KLAN: { const k = klanKurmaPaketi(p.govde); if (k && (k.id === undefined || k.id === this.benimSoketNo)) this.kancalar.klanKuruldu?.(k); break; } // başarı paketi bölgedeki herkese gider
+      case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
+      case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
       case WIZ.ETKINLIK: { const e = etkinlikPaketi(p.govde); if (e) this.kancalar.etkinlik?.(e.ad, e.kalanSn); break; }
       case WIZ.KARSILAMA: case WIZ.ARAZI_ETKILERI: case WIZ.OZEL_XSAFE: break; // karşılama girişte gösterildi; arazi efekti ve XSafe (Windows hile koruması) tarayıcıda kullanılmaz
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
@@ -304,9 +313,9 @@ export class SunucuDunyasi {
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
+    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
-    this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum);
+    this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi;
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;
       // Görünen eşyalar: zırh parçaları ve eldeki silah/kalkan (sunucu kullanıcı kaydındaki giyili yuvalar)

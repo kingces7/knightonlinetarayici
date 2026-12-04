@@ -60,6 +60,8 @@ export const WIZ = {
   /** Sunucu → client: premium durumu (kişisel ve klan). */
   PREMIUM: 0x71,
   PARTI: 0x2f,
+  /** "Seeking party" panosu (0x4F, partiPanosu.ts). */
+  PARTI_PANOSU: 0x4f,
   BECERI: 0x31,
   MANA_DEGISTI: 0x18,
   OLUM: 0x11,
@@ -103,6 +105,8 @@ export const WIZ = {
   ARAZI_ETKILERI: 0x83,
   /** Dost listesi (0x49, dost.ts). */
   DOST: 0x49,
+  /** Klan işlemleri (klan.ts: yalnız kurma). */
+  KLAN: 0x3c,
   OZEL_XSAFE: 0xe9,
 } as const;
 

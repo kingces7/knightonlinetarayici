@@ -39,13 +39,22 @@ export class Hud {
   /** O tuşu: oyuncu adlarını (kendimiz ve diğer oyuncular) açar/kapatır; yeni durumu döndürür. */
   nickDegistir(): boolean { this.nickAcik = !this.nickAcik; return this.nickAcik; }
   /** Karakterin üstündeki ad: partideyse sarı, değilse oyundaki ad rengi (beyaz; re_el_hpbar text_Nick). */
-  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean): void {
+  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number }): void {
     if (!this.oyuncuEtiketi) { this.oyuncuEtiketi = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(this.oyuncuEtiketi); }
     const el = this.oyuncuEtiketi;
     const span = el.querySelector('span')!; if (span.textContent !== ad) span.textContent = ad;
     el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
-    el.classList.toggle('parti', partide);
+    el.classList.toggle('parti', partide); this.partiYazisi(el, arayan);
     el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
+  }
+
+  /** Parti arayan oyuncunun adının üstündeki yeşil yazı (orijinal InfoStringSet + Texts_us 6123: seviye ±8; üst sınır sunucunun en yüksek seviyesi 83). */
+  private partiYazisi(el: HTMLElement, o: { partiArayisi: number; seviye: number }): void {
+    const metin = o.partiArayisi === 2 ? `Seeking Party : Level ${Math.max(0, o.seviye - 8)} ~ ${Math.min(83, o.seviye + 8)}` : '';
+    let yazi = el.querySelector('small');
+    if (!metin) { yazi?.remove(); return; }
+    if (!yazi) { yazi = document.createElement('small'); el.prepend(yazi); }
+    if (yazi.textContent !== metin) yazi.textContent = metin;
   }
 
   /** Ganimet penceresinde "al" tıklanınca çağrılır. */
@@ -192,7 +201,7 @@ export class Hud {
       let el = this.digerEtiketleri.get(o);
       if (!el) { el = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(el); this.digerEtiketleri.set(o, el); }
       const span = el.querySelector('span')!; if (span.textContent !== o.ad) span.textContent = o.ad;
-      el.classList.toggle('parti', partidekiler.has(o.kimlik));
+      el.classList.toggle('parti', partidekiler.has(o.kimlik)); this.partiYazisi(el, o);
       const p = izdusum(o);
       el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
       if (this.nickAcik && p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;

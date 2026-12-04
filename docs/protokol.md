@@ -308,7 +308,7 @@ Kaynak: `GameServer/User.cpp` (SendNotice, TopSendNotice, SendUserStatusUpdate),
 | `0x83` arazi efektleri, `0xE9` XSafe | — | işlenmez | sessizce yutulur |
 
 - Tür 1'de sunucu ek etkinlik satırlarını (Exp/Noah Event) sayıya eksik katar; okuyucu sayıya bakmaz, paket sonuna kadar okur.
-- Kullanılmayanlar: `0x5E` alt 1'deki vergi (mağaza fiyatına eklenir; Moradon'da 10 = vergisiz), körlüğün ekran etkisi, `0x5F`'in diğer alt türleri.
+- Kullanılmayanlar: `0x5E` alt 1'deki vergi (mağaza fiyatına eklenir; Moradon'da 10 = vergisiz), körlüğün ekran etkisi (yapılmayacak, kullanıcı kararı), `0x5F`'in diğer alt türleri.
 
 ## Dost listesi (`WIZ_FRIEND_PROCESS` 0x49)
 Kaynak: `GameServer/FriendHandler.cpp`, `DatabaseThread.cpp`, `DBAgent.cpp`; kod `kopru/protokol/dost.ts`, client `oyunArayuzu.ts` (Friends sekmesi). Liste **karakter başına** sunucuda (`FRIEND_LIST`, en çok 24). Gerçek sunucuda doğrulandı (2026-12-04).
@@ -334,3 +334,19 @@ Kaynak: `GameServer/MagicInstance.cpp`; kod `kopru/protokol/beceri.ts` `yenidenA
 
 ### Görev öldürme sayacı (`WIZ_QUEST` 0x64 alt 9)
 Sunucu → client: avda `u8 9, u8 2, u16 görev, u8 grup (1–4), u16 sayı`; girişte ve görev durumu değişince `u8 9, u8 1, u16 görev, 4 × u16 sayı`. Kod `kopru/protokol/gorev.ts`, client `arayuz.gorevSayaci(görev, sayı, grup)`. Birim testli; gerçek sunucuda denenmedi.
+
+## Parti arama panosu (`WIZ_PARTY_BBS` 0x4F)
+Kaynak: `GameServer/PartyHandler.cpp` (`PartyBBS`, `SendPartyBBSNeeded`); kod `kopru/protokol/partiPanosu.ts`, client `arayuz/partiPanosu.ts`. Birim testli; gerçek sunucuda henüz denenmedi.
+
+İstek: `u8 0 (parti arama; 2 = Dungeon Defence), u8 alt`.
+
+| Alt | Client → sunucu | Not |
+|---|---|---|
+| 1 kaydol | `yazı(1 bayt uzunluk) mesaj` | tek oyuncu; sunucu durum 2 yayar |
+| 2 sil | — | sunucu durum 1 yayar |
+| 4 üye ara | `u16 sınıf bitleri (1 W, 2 R, 4 M, 8 P), u16 sayfa, yazı mesaj` | yalnız parti lideri; durum 3 |
+| 0x0B liste | `u16 sayfa, u8 durum (0/2/3), u8 bölge, u8 seviye aralığı (0–9)` | |
+
+- Cevap (her işlemden sonra): `u8 0, u8 0x0B, u8 1, u16 sayfa, u16 adet, kayıtlar, [dolgu], u16 sayfa, i32 toplam sayfa`. Kayıt: `u8 ulus, u8 0, yazı ad, u16 sınıf, u16 0, u16 seviye, u8 tür (3 lider, 2 tek), yazı(1) mesaj, u8 bölge, u8 üye sayısı`.
+- Sunucu kusurları: 22 eşleşmede adet 22 yazılır ama 21 kayıt gider; 22'den az kayıtta toplam sayfa 0; liste iki ulusu da içerir.
+- Ad üstü yazı: `WIZ_STATE_CHANGE` tür 2 (1 yok, 2 parti arıyor, 3 üye arıyor) ve kullanıcı kaydındaki aynı bayt. Orijinal gibi yalnız 2'de "Seeking Party : Level a ~ b" (±8; üst sınır 83).

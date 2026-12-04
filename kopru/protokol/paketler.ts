@@ -216,6 +216,8 @@ export interface KullaniciBilgisi {
   seviye: number; irk: number; sinif: number; x: number; z: number; y: number; yuz: number; sac: number;
   /** Can durumu (0 canlı…), anormal durum bayrakları, yetki (0 = GM), yön (derece), rütbe. */
   canDurumu: number; anormalDurum: number; yetki: number; yon: number; rutbe: number;
+  /** "Seeking party": 1 yok, 2 parti arıyor, 3 partisine üye arıyor (WIZ_STATE_CHANGE tür 2 ile de gelir). */
+  partiArayisi: number;
   /** Görünen eşyalar (boş yuva: `no === 0`). */
   esyalar: Record<(typeof GORUNEN_YUVALAR)[number], { no: number; dayaniklilik: number; bayrak: number }>;
   bolge: number;
@@ -239,7 +241,7 @@ function kullaniciBilgisiOku(o: PaketOkuyucu, id: number): KullaniciBilgisi {
   const seviye = o.u8(), irk = o.u8(), sinif = o.u16();
   const x = konumCoz(o.u16()), z = konumCoz(o.u16()), y = konumCoz(o.u16());
   const yuz = o.u8(), sac = o.u32(), canDurumu = o.u8(), anormalDurum = o.u32();
-  o.u8(); const yetki = o.u8(); o.u8(); o.u8(); o.u8(); o.u8(); o.u8(); // aranan parti, yetki, parti lideri, görünmezlik, takım rengi, kask/kostüm gizli
+  const partiArayisi = o.u8(), yetki = o.u8(); o.u8(); o.u8(); o.u8(); o.u8(); o.u8(); // aranan parti, yetki, parti lideri, görünmezlik, takım rengi, kask/kostüm gizli
   const yon = o.i16();
   o.u8(); o.u8(); o.u8(); // şeytan, kanat gizli, yeni başlayan
   const rutbe = o.u8(); o.i8(); o.i8();
@@ -247,7 +249,7 @@ function kullaniciBilgisiOku(o: PaketOkuyucu, id: number): KullaniciBilgisi {
   for (const yuva of GORUNEN_YUVALAR) esyalar[yuva] = { no: o.u32(), dayaniklilik: o.u16(), bayrak: o.u8() };
   const bolge = o.u8();
   o.u8(); o.u8(); o.u32(); o.u8(); o.u8(); o.u8(); o.u8(); o.u8(); o.u16(); o.u32(); o.u32(); o.u16(); // -1,-1, 0, gizli×3, peri, yeniden doğuş, unvan, dönüş sembolü, yüz süresi, yeni alan
-  return { id, ad, ulus, klanNo, fame, klan, pelerinNo, seviye, irk, sinif, x, z, y, yuz, sac, canDurumu, anormalDurum, yetki, yon, rutbe, esyalar, bolge };
+  return { id, ad, ulus, klanNo, fame, klan, pelerinNo, seviye, irk, sinif, x, z, y, yuz, sac, canDurumu, anormalDurum, yetki, partiArayisi, yon, rutbe, esyalar, bolge };
 }
 
 /** `WIZ_REQ_USERIN (0x16)`: `u16 adet`, her oyuncu için `u8 0, u16 id` + kayıt. Bölgeye girince sunucu bölgedeki herkesi bu paketle yollar. */
