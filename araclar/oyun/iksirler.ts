@@ -5,7 +5,7 @@
 //  - Sunucu: MAGIC (ItemGroup 9 = eşya kullanımı, Type1 3, Type2 0, Moral 1 = kendine, UseItem = tüketilen eşya, CastTime/ReCastTime)
 //    + MAGIC_TYPE3 (DirectType 1 = can, 2 = mana; FirstDamage = anında eklenen MUTLAK miktar; TimeDamage/Duration = süreli) + ITEM (ad, tür).
 //    Uygulama: GameServer MagicInstance.cpp ExecuteType3 → HpChangeMagic/MSpChange (azami cana/manaya kırpılır; yüzde değil).
-//    Bekleme: User.h PLAYER_POTION_REQUEST_INTERVAL 2400 ms — FirstDamage > 0 olan bütün can/mana iksirleri ORTAK (CanCastMagic).
+//    Bekleme: User.h PLAYER_POTION_REQUEST_INTERVAL 2400 ms, FirstDamage > 0 olan iksirler (CanCastMagic). Can ve mana ayrı sayılır (iksir-ayri.patch).
 //  - Client: Data/SkillMagicTable_us.tbl (OpenKO GameDef.h __TABLE_UPC_SKILL): 4 iSelfAnimID1 (−1 = hareketsiz büyü), 7 iSelfFX1, 8 iSelfPart1,
 //    12 iTargetFX, 13 iTargetPart, 20 dwExhaustItem, 21 iCastTime (×0,1 sn), 22 iReCastTime (×0,1 sn).
 //    Akış (MagicSkillMng.cpp StartSkillMagicAtTargetPacket/Tick/MsgRecv_Effecting): basınca iSelfFX1 oynar, CastTime sonra MAGIC_EFFECTING yollanır,
@@ -28,7 +28,7 @@ export interface Iksir {
   /** süreli: toplam miktar ve süre (sn); yoksa 0 */ sureliMiktar: number; sure: number;
   /** basınca efekt ile paket arası (sn) */ hazirlik: number;
   /** client tablosunun bekleme süresi (sn) */ tabloBekleme: number;
-  /** sunucunun bu iksirde uyguladığı ortak aralık (sn; yoksa 0) */ sunucuBekleme: number;
+  /** sunucunun bu iksir türünde uyguladığı en kısa aralık (sn; yoksa 0) */ sunucuBekleme: number;
   efektKendi: number | null; parcaKendi: number; efektHedef: number | null; parcaHedef: number;
 }
 

@@ -545,20 +545,21 @@ async function basla(): Promise<void> {
   /**
    * İksir (orijinal MagicSkillMng: hareketsiz büyü, tablo iSelfAnimID1 = −1, karakter animasyonu yok): basınca kendi efekti (iSelfFX1) oynar,
    * `hazirlik` (CastTime) sn sonra WIZ_MAGIC_PROCESS ETKİ gider; can/mana ve adet YALNIZ sunucunun cevabıyla değişir (0x17 / 0x18 / 0x3D).
-   * Bekleme: bütün iksirler tek sayaç (orijinal m_fRecastTimeNonAction); süre = en çok(tablo ReCastTime, sunucunun ortak 2,4 sn'si:
-   * PLAYER_POTION_REQUEST_INTERVAL — daha erken basılan iksiri sunucu reddeder). Bekleme dolmadan basılırsa hiçbir şey olmaz (orijinalde de).
+   * Bekleme: can ve mana iksirleri AYRI sayılır (kullanıcı kararı; orijinalde tek sayaç m_fRecastTimeNonAction, sunucu yaması iksir-ayri.patch);
+   * aynı türdekiler ortak. Süre = en çok(tablo ReCastTime, sunucunun 2,4 sn'si: PLAYER_POTION_REQUEST_INTERVAL — daha erken basılanı sunucu reddeder).
+   * Bekleme dolmadan basılırsa hiçbir şey olmaz.
    * Can/mana doluyken de içilir ve harcanır (orijinal client engellemez, sunucu harcar).
    */
   // Kullanıcı kararı: iksirin yuvarlak (kendi) efekti her iksirde gövde hizasında, bel ekleminde (0, Hips) oynar; orijinal iSelfPart1 (−1/0/2) kullanılmaz.
   const govdeNoktasi = (v: { model: { kemikBul(i: number): THREE.Object3D | null } | null }) => v.model?.kemikBul(0) ?? null;
-  let iksirHazir = 0;
+  const iksirHazir = { can: 0, mana: 0 };
   const iksirKullan = (ik: IksirKurali) => {
-    if (oyuncu.olu || simdiSn() < iksirHazir) return;
+    if (oyuncu.olu || simdiSn() < iksirHazir[ik.tur]) return;
     if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu UserCanCast: göz kırparken iksir de reddedilir
     const yuva = oyuncu.envanter.findIndex((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
     if (yuva < 0) return; // orijinal CheckValidCondition: çantada yoksa sessizce kullanılmaz
-    iksirHazir = simdiSn() + Math.max(ik.tabloBekleme, ik.sunucuBekleme);
-    for (const no of iksirBeceri.keys()) oyuncu.beceriBekleme.set(no, iksirHazir); // çubuktaki bütün iksirlerde aynı bekleme göstergesi
+    const hazir = iksirHazir[ik.tur] = simdiSn() + Math.max(ik.tabloBekleme, ik.sunucuBekleme);
+    for (const [no, d] of iksirBeceri) if (d.tur === ik.tur) oyuncu.beceriBekleme.set(no, hazir); // çubukta yalnız aynı türdeki iksirler beklemede görünür
     if (ik.efektKendi) void efektler.oynat(ik.efektKendi, oyuncu.grup, { sure: Math.max(0.3, ik.hazirlik), azamiSure: Math.max(0.3, ik.hazirlik), nokta: govdeNoktasi(oyuncu) });
     const yolla = () => {
       if (oyuncu.olu) return;
