@@ -9,8 +9,10 @@ test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullan
   assert.equal(silahEngeli('yakin', 110, 0), null, 'sağ elde asa sayılır'); assert.ok(silahEngeli('yakin', 0, 110), 'sol elde asa sayılmaz');
   assert.equal(silahEngeli('grup:1', 0, 11), null, 'hançer sol elde de sayılır'); assert.ok(silahEngeli('grup:1', 110, 0), 'asa (110) hançer grubu değil');
   assert.equal(silahEngeli('grup:7', 0, 70), null); assert.equal(silahEngeli('grup:7', 0, 71), null); assert.equal(silahEngeli('grup:11', 110, 0), null);
-  assert.equal(silahEngeli('ikiTek', 21, 31), null); assert.ok(silahEngeli('ikiTek', 21, KALKAN)); assert.ok(silahEngeli('ikiTek', 22, 0));
-  assert.equal(silahEngeli('ciftElli', 22, 0), null); assert.ok(silahEngeli('ciftElli', 21, 0));
+  // Myko sunucusu kuralı: tek elli silah + boş el/kalkan ikiTek'e yeter; hançer/yay/asa olmaz
+  assert.equal(silahEngeli('ikiTek', 21, 31), null); assert.equal(silahEngeli('ikiTek', 21, KALKAN), null); assert.equal(silahEngeli('ikiTek', 21, 0), null); assert.equal(silahEngeli('ikiTek', 22, 0), null);
+  assert.ok(silahEngeli('ikiTek', 21, 11), 'sol elde hançer'); assert.ok(silahEngeli('ikiTek', 70, 0), 'yay');
+  assert.equal(silahEngeli('ciftElli', 22, 0), null); assert.equal(silahEngeli('ciftElli', 21, 0), null); assert.ok(silahEngeli('ciftElli', 21, KALKAN), 'sol el dolu'); assert.ok(silahEngeli('ciftElli', 41, 0), 'gürz (club) sayılmaz');
   assert.equal(silahEngeli('yok', 0, 0), null); assert.equal(silahEngeli(undefined, 0, 0), null);
 });
 
