@@ -32,8 +32,8 @@ export async function davetGoster(ust: HTMLElement, s: DavetSecenek): Promise<()
   };
   const kapatDis = (k: boolean) => kapat(k);
   const tus = (e: KeyboardEvent) => {
-    if (e.target instanceof HTMLInputElement) return;
-    if (e.key === 'Enter' && !s.yalnizIptal) { e.preventDefault(); e.stopPropagation(); kapat(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(false); }
+    if (e.target instanceof HTMLInputElement || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+    e.preventDefault(); e.stopPropagation(); kapat(e.key === 'Enter' && !s.yalnizIptal); // yalnız Cancel'lı kutuda Enter da vazgeçer (orijinal MB_CANCEL)
   };
   p.gizle('btn_ok'); p.gizle('Edit_Common'); if (s.yalnizIptal) p.gizle('btn_yes');
   dugmeYazisi(p, 'btn_yes', s.kabulYazisi ?? 'Accept'); dugmeYazisi(p, 'btn_no', s.retYazisi ?? (s.yalnizIptal ? 'Cancel' : 'Decline'));
@@ -110,15 +110,23 @@ export async function tamamKutusu(ust: HTMLElement, baslik: string, mesaj: strin
   // Orijinal pencere üretilmemişse (USKO istemcisi yok / dışa aktarılmadı) Myko'nun mesaj kutusuna düşülür: oyuncu OK'sız ölü kalmasın
   const p = await UiPencere.yukle('usko_el_messagebox_us').catch(() => UiPencere.yukle('MessageBox'));
   let gonderildi = false;
+  const birak = () => removeEventListener('keydown', tus, true);
+  const onayla = () => { if (gonderildi) return; gonderildi = true; birak(); tamam(); };
+  // orijinal MB_OK: Enter ve Esc de "O K" sayılır (UIMessageBox.cpp, OnKeyPress)
+  const tus = (e: KeyboardEvent) => {
+    if (!p.el.isConnected) return birak(); // kutunun kabı kapatılmadan kaldırılmışsa tuşu yutma
+    if ((e.key !== 'Enter' && e.key !== 'Escape') || e.repeat || e.target instanceof HTMLInputElement) return;
+    e.preventDefault(); e.stopImmediatePropagation(); onayla();
+  };
   for (const id of ['btn_yes', 'btn_no', 'btn_cancel', 'Edit_Common']) p.gizle(id);
   p.metin('Text_title', baslik); p.metin('Text_Message', mesaj);
-  p.tikla.set('btn_ok', () => { if (gonderildi) return; gonderildi = true; tamam(); });
+  p.tikla.set('btn_ok', onayla);
   Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' }); // zoom: scale dokuz parçalı çerçevede ince dikiş çizgisi bırakıyordu; tam ortada: pencere boyutu/ölçek değişse de kayma yok (CSS ile ortalanır, sürüklenmez)
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
   const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', font: '16.5px/18.5px Arial, sans-serif' }); // uzun iletiler (giriş hataları) satıra sığar
   for (const sp of p.el.querySelectorAll<HTMLElement>('[data-id="btn_ok"] span')) Object.assign(sp.style, { whiteSpace: 'pre' }), Object.assign(sp.parentElement!.style, { color: '#f0f0f0', fontSize: '15px' }); // orijinal görüntüde "O  K" beyaz
-  ust.appendChild(p.el);
-  return () => p.el.remove();
+  ust.appendChild(p.el); addEventListener('keydown', tus, true);
+  return () => { birak(); p.el.remove(); };
 }
 
 /** İki düğmeli orijinal mesaj kutusu (ör. takas onayı: Trade / Cancel). Yalnız fareyle onaylanır (yanlışlıkla Enter takası onaylamasın); Esc vazgeçer.
