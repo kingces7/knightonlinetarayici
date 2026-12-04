@@ -12,7 +12,10 @@ canavar_sid,canavar,esya_no,esya_adi,yuzde
 32600,Dragon tooth Mentor,900062,(rastgele eşya grubu 900062),15.00%
 32600,Dragon tooth Mentor,379011000,Bone of Dragon tooth,7.00%
 32600,Dragon tooth Mentor,379152000,Blessed Item Upgrade Scroll ,50.00%
-550,Werewolf,4848,(rastgele eşya grubu 4848),10.00%
+1671,Orc Watcher,110,(rastgele eşya grubu 110),10.00%
+1671,Orc Watcher,120,(rastgele eşya grubu 120),5.00%
+1671,Orc Watcher,379016000,Upgrade Scroll,5.00%
+550,Werewolf,9101,(rastgele eşya grubu 9101),5.00%
 550,Werewolf,389016000,Potion of Spirit,35.00%
 153,Kecoon Raider,396,(rastgele eşya grubu 396),25.00%
 153,Kecoon Raider,120,(rastgele eşya grubu 120),10.00%
@@ -56,22 +59,25 @@ canavar_sid,canavar,esya_no,esya_adi,yuzde
 450,Glyptodont,140,(rastgele eşya grubu 140),8.00%
 450,Glyptodont,379014000,Blood of Glyptodont,6.00%
 450,Glyptodont,389019000,Potion of Wisdom,10.00%
-1671,Orc Watcher,110,(rastgele eşya grubu 110),10.00%
-1671,Orc Watcher,120,(rastgele eşya grubu 120),5.00%
 850,Bandicoot,392,(rastgele eşya grubu 392),25.00%
 850,Bandicoot,120,(rastgele eşya grubu 120),10.00%
+850,Bandicoot,379221000,Upgrade Scroll (Low Class item),2.00%
 850,Bandicoot,379078000,Teeth of Bandicoot,20.00%
 851,Wild Bandicoot,392,(rastgele eşya grubu 392),25.00%
 851,Wild Bandicoot,120,(rastgele eşya grubu 120),10.00%
+851,Wild Bandicoot,379221000,Upgrade Scroll (Low Class item),2.00%
 851,Wild Bandicoot,379078000,Teeth of Bandicoot,20.00%
 852,Scavenger Bandicoot,392,(rastgele eşya grubu 392),30.00%
 852,Scavenger Bandicoot,120,(rastgele eşya grubu 120),15.00%
+852,Scavenger Bandicoot,379221000,Upgrade Scroll (Low Class item),2.00%
 852,Scavenger Bandicoot,379078000,Teeth of Bandicoot,20.00%
 853,Rabid Bandicoot,392,(rastgele eşya grubu 392),33.00%
 853,Rabid Bandicoot,120,(rastgele eşya grubu 120),18.00%
+853,Rabid Bandicoot,379221000,Upgrade Scroll (Low Class item),2.00%
 853,Rabid Bandicoot,379078000,Teeth of Bandicoot,20.00%
 854,Cannibal Bandicoot,392,(rastgele eşya grubu 392),35.00%
 854,Cannibal Bandicoot,120,(rastgele eşya grubu 120),20.00%
+854,Cannibal Bandicoot,379221000,Upgrade Scroll (Low Class item),2.00%
 854,Cannibal Bandicoot,379078000,Teeth of Bandicoot,20.00%
 257,silan,100,(rastgele eşya grubu 100),24.00%
 257,silan,379077000,Silan Bone,20.00%

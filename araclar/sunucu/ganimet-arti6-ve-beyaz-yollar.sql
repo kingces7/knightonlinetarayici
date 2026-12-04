@@ -1,4 +1,5 @@
 SET NOCOUNT ON;
+-- İSTİSNA (2026-12-04): Werewolf 550 +8 zarı sunucu yamasında (werewolf-zar.patch), bu betik etkilemez.
 -- 1) Hiçbir canavar +6'dan yüksek (+7, +8, +9, +10) eşya düşürmez: ganimet gruplarından, rastgele gruptan (8888) ve doğrudan yuvalardan çıkarılır.
 -- 2) Beyaz (yükseltmesiz, unique olmayan) giyilebilir eşyaya giden kalan yollar kapanır; beyaz eşya yalnız GM Market'te (999000) ve ITEM tablosunda kalır:
 --    üretim/ganimet grupları, takas tarifleri (ITEM_EXCHANGE çıktısı), yükseltme tarifleri (NEW_UPGRADE sonucu), Cinderella War seti.
