@@ -3,7 +3,7 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
 /** Sunucu NPC'ye en çok bu kadar yakınken (m) alım/satım kabul eder (MAX_NPC_RANGE; orijinal 11 m, kullanıcı kararıyla ×1,7 — yama npc-menzil-17.patch). */
 export const MAGAZA_MENZILI = 18.7;
-export const MAGAZA_HATALARI: Record<number, string> = { 1: 'İşlem başarısız oldu.', 2: 'Geçersiz işlem.', 3: "You don't have enough Coins.", 4: 'Bu kadar ağırlık taşıyamazsın.' };
+export const MAGAZA_HATALARI: Record<number, string> = { 1: 'İşlem başarısız oldu.', 2: 'Geçersiz işlem.', 3: "You don't have enough Coins.", 4: 'You\'ve exceeded your possible carrying weight.' };
 
 /**
  * Satın alma (client → sunucu): `u8 1, i32 satış grubu, u16 NPC kimliği, u8 adet, her eşya için: i32 eşya no, u8 çanta yuvası (0–27), u16 adet, u8 sayfa, u8 sayfadaki sıra (0–23)`.

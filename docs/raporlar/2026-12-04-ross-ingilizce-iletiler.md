@@ -274,3 +274,15 @@ Not: tarama satır bazlıdır; çok parçalı birleştirilen iletiler eksik kalm
 - İngilizce bırakılanlar: görev durumu sütunu (In progress / Completed / Complete it / Finished), düğme ve pencere adları.
 - Bilinen karışıklık: demirci/zırhçı menüsünde seçenekler Türkçe, orijinal "Walk away." ve demirci cümlesi İngilizce.
 - Orijinal tabloda karşılığı olup yine de Türkçeye çevrilenler (istenirse orijinal İngilizceye dönülür): kuşanma engelleri (3018–3028), otomatik saldırı (3002/3003), deneyim kazanma/kaybetme (3007/3008).
+
+## İkinci tur (2026-12-04, kullanıcı kararı: "orijinal İngilizcelerine dön") — yukarıdaki "Sonuç"un yerini alır
+
+**Kural (EKIP.md'ye eklenecek):** Orijinal oyunda karşılığı olan ileti, orijinal İngilizce metniyle yazılır (kaynak: `Texts_us.tbl`; hangi durumda hangi metnin çıktığı orijinal istemci kodundaki `IDS_*` kullanımından bulunur). Yalnız orijinalde karşılığı olmayan, bizim icat ettiğimiz iletiler Türkçe yazılır.
+
+**Orijinale dönenler:** kuşanma engelleri, saldırı aç/kapa, hasar/ıskalama/deneyim, ganimet alma, skill hata ve şartları, silah şartı, demirci/satıcı konuşması ve menüsü, parti (davet, dağılma, lider, engelle/izin ver), takas (istek, bekleme, iptal, ret, başarısız, onay, adet), kayıt, tamir, giriş hataları, karakter oluşturma hataları ve sınıf açıklamaları, bağlantı kopması, sıfırlama/terfi.
+
+**Orijinaldeki yazım hataları aynen korundu:** "Invaild Password…", "Hm.. You can't create a can right now…".
+
+**Karşılığı olmadığı hâlde İngilizce duranlar** (ilk turda "benzer" diye bırakılmıştı; kurala göre Türkçe olmalı mı, karar bekliyor): "You are not in a party.", "You cannot equip this item.", "You have been revived.", "Your warehouse is full.", "This zone is not available yet.", "Are you sure you want to destroy …?", "… has been defeated.", "The party is full.", "Party request failed (…).".
+
+**Türkçe kalan örnekler** (karşılığı yok): sunucu bağlantısı gerekiyor, yükleme yazıları, kuşandın/çıkardın, satın aldın, banka yatır/çek, skill çubuğu ve pencere kilidi ipuçları, sohbet karşılaması, `kopru/protokol/duyuru.ts` durum iletileri.

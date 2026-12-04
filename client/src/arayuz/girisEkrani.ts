@@ -369,9 +369,9 @@ export class GirisEkrani {
         ui.bilgi(k?.ad ?? '', k?.seviye ?? '', k ? sinifAdi(k.sinif) : ''); ui.oklariGoster(true);
       };
       const olustur = async () => {
-        if (tahtalar().every((x) => x)) { this.durum('Boş karakter yuvası yok.'); return; }
+        if (tahtalar().every((x) => x)) { this.durum('You cannot create anymore characters.'); return; }
         const yuva = liste.findIndex((k) => !k.ad);
-        if (yuva < 0 || yuva > 2) { this.durum('Boş karakter yuvası yok.'); return; }
+        if (yuva < 0 || yuva > 2) { this.durum('You cannot create anymore characters.'); return; }
         const ad = await this.olusturAc(araclar, yuva);
         if (!ad) return;
         const l = await araclar.yenile(); for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk);
@@ -388,9 +388,10 @@ export class GirisEkrani {
       // Kalkış sürerken ikinci Enter/tık animasyonu atlar. Ekrana yazı çıkmaz (kullanıcı kararı): doğrudan yükleme ekranı.
       let kalkiyor = false;
       const baslat = async () => {
+        if (kalkiyor) { ui.atla(); return; } // ◀ ▶ ile boş tahta geçilmiş olsa da kalkış sürerken oluşturma ekranı açılmaz
         const k = tahtalar()[sira];
         if (!k) { void olustur(); return; }
-        if (kalkiyor) { ui.atla(); return; } kalkiyor = true;
+        kalkiyor = true;
         this.durum('');
         try { await ui.kalkVeGir(); } catch { /* sahne yoksa doğrudan gir */ }
         this.yukleme ??= new YuklemeEkrani(); this.yukleme.ilerle(0.6, ''); // giriş bitince (kapat) ya da giriş ekranına dönünce kapanır

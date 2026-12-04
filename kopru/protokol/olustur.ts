@@ -19,16 +19,17 @@ export function yeniKarakterIstegi(k: YeniKarakter): Uint8Array {
 }
 /** Cevap: tek bayt hata kodu (0 = başarılı). */
 export const YENI_KARAKTER_MESAJLARI: Record<number, string> = {
-  1: 'Boş karakter yuvası yok.', 2: 'Karakter bilgileri geçersiz.', 3: 'Bu ad zaten alınmış.', 4: 'Karakter oluşturulamadı.', 5: 'Bu ad kullanılamaz.',
-  6: 'Bu ad kullanılamaz.', 7: 'Geçersiz ırk.', 8: 'Bu ırk desteklenmiyor.', 9: 'Geçersiz sınıf.', 10: 'Önce bütün bonus puanları dağıt.', 11: "Hiçbir özellik 50'den az olamaz.",
+  1: 'You cannot create anymore characters.', 2: 'The selected nation and the race does not match.', 3: 'This ID is already used on another character.', 4: 'Failed creating Database', 5: 'Please enter your character ID.',
+  6: 'You cannot use this character ID.', 7: 'Please select a race.', 8: 'This race is not available yet.', 9: 'Please select a specialty.', 10: 'There are stat points still remaining.', 11: 'Unknown error.',
 };
 /** İstemci tarafı ön denetim (sunucu yine de doğrular): hata iletisi ya da null. */
 export function karakterDenetle(k: YeniKarakter): string | null {
-  if (!k.ad || k.ad.length < 4 || k.ad.length > 20 || !/^[A-Za-z0-9_]+$/.test(k.ad)) return 'Ad 4–20 harf ya da rakam olmalı.';
-  if (!(IRK_MESLEKLERI[k.irk] ?? []).includes(k.sinif % 100) || Math.floor(k.sinif / 100) !== irkUlusu(k.irk)) return 'Bu ırk o sınıfı seçemez.';
+  if (!k.ad) return 'Please enter your character ID.';
+  if (k.ad.length < 4 || k.ad.length > 20 || !/^[A-Za-z0-9_]+$/.test(k.ad)) return 'You cannot use this character ID.';
+  if (!(IRK_MESLEKLERI[k.irk] ?? []).includes(k.sinif % 100) || Math.floor(k.sinif / 100) !== irkUlusu(k.irk)) return 'Please select a specialty.';
   const t = k.str + k.sta + k.dex + k.int + k.cha;
   if (t > STAT_TOPLAMI) return 'Çok fazla puan dağıtıldı.';
-  if (t < STAT_TOPLAMI) return 'Önce bütün bonus puanları dağıt.';
+  if (t < STAT_TOPLAMI) return 'There are stat points still remaining.';
   if ([k.str, k.sta, k.dex, k.int, k.cha].some((v) => v < STAT_EN_AZ)) return "Hiçbir özellik 50'den az olamaz.";
   return null;
 }

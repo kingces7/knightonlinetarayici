@@ -5,7 +5,7 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 /** Skill alt komutları (`e_SubPacket_Magic`). */
 export const BECERI_KOMUTU = { HAZIRLAMA: 1, UCUS: 2, ETKI: 3, BASARISIZ: 4, BUFF_TURU: 5, IPTAL: 6 } as const;
 /** Sunucunun reddetme kodları (`e_SkillMagicFailMsg`, `data[3]` içinde eksi `i16`). */
-export const BECERI_HATALARI: Record<number, string> = { [-100]: 'Casting failed.', [-101]: 'Skill iptal edildi.', [-102]: 'Kombo bitti.', [-103]: 'Skill başarısız oldu.', [-104]: 'Skill ıskaladı.' };
+export const BECERI_HATALARI: Record<number, string> = { [-100]: 'Casting failed.', [-101]: 'Skill iptal edildi.', [-102]: 'Kombo bitti.', [-103]: '%s failed', [-104]: '%s Missed.' };
 
 /**
  * Skill'in elde silah şartı (beceriler.json `silah`; orijinal client CMagicSkillMng::CheckValidSkillMagic). Sunucuda genel silah denetimi yok: client uygular.
@@ -16,12 +16,12 @@ export function silahEngeli(sart: string | undefined, sag: number, sol: number):
   const eller = [sag, sol], tekEl = [21, 31, 41], grup = Number(sart?.startsWith('grup:') ? sart.slice(5) : NaN);
   // orijinal: Kind 10-59 (herhangi bir elde) ya da SAĞ elde asa (Kind/10 = 11); 181 = Myko rahip topuzu
   const yakinVar = eller.some((t) => (t >= 10 && t < 60) || t === 181) || Math.floor(sag / 10) === 11;
-  if (sart === 'yakin') return yakinVar ? null : 'Bu beceri için elinde bir yakın dövüş silahı olmalı.';
+  if (sart === 'yakin') return yakinVar ? null : 'Skill failed - Improper item';
   // ikiTek/ciftElli: Myko sunucusunun kuralı (MagicInstance.cpp 1055/1056; orijinal client'tan gevşek: boş el ve kalkan serbest) + silahsızken skill yok (kullanıcı kuralı)
   const ikiTekEl = [21, 22, 31, 32, 41, 42, 51, 52, 60, 181];
-  if (sart === 'ikiTek') return yakinVar && eller.every((t) => t === 0 || ikiTekEl.includes(t)) ? null : 'Bu beceri için elinde kılıç, balta, gürz ya da mızrak olmalı.';
-  if (sart === 'ciftElli') return yakinVar && sol === 0 && [0, 21, 22, 31, 32, 51, 52, 60, 181].includes(sag) ? null : 'Bu beceri için sol elin boş, sağ elinde kılıç, balta ya da mızrak olmalı.';
-  if (!Number.isNaN(grup)) return eller.some((t) => Math.floor(t / 10) === grup) ? null : `Bu beceri için elinde ${grup === 1 ? 'bir hançer' : grup === 7 ? 'bir yay ya da arbalet' : grup === 11 ? 'bir asa' : 'uygun bir silah'} olmalı.`;
+  if (sart === 'ikiTek') return yakinVar && eller.every((t) => t === 0 || ikiTekEl.includes(t)) ? null : 'Skill failed - Improper item';
+  if (sart === 'ciftElli') return yakinVar && sol === 0 && [0, 21, 22, 31, 32, 51, 52, 60, 181].includes(sag) ? null : 'Skill failed - Improper item';
+  if (!Number.isNaN(grup)) return eller.some((t) => Math.floor(t / 10) === grup) ? null : 'Skill failed - Improper item';
   return null;
 }
 

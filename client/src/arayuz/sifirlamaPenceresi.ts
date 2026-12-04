@@ -32,7 +32,7 @@ export class SifirlamaPenceresi {
 
   /** Sunucuya fiyatı sorar; cevap gelince onay penceresi açılır. Stat sıfırlama yalnız üzerinde eşya yokken. */
   sor(tur: SifirlamaTuru): void {
-    if (tur === 1 && this.k.giyiliVar()) { this.kapat(); this.k.mesaj('Stat sıfırlamak için üzerindeki bütün eşyaları çıkarmalısın.'); return; }
+    if (tur === 1 && this.k.giyiliVar()) { this.kapat(); this.k.mesaj('You cannot change your stat while there are items equipped on you.'); return; }
     this.tur = tur; this.k.fiyatSor(tur);
   }
 

@@ -30,13 +30,13 @@ export class TakasDurumu {
     if (!Number.isInteger(adet) || adet < 1) return 'Geçersiz miktar.';
     if (yuva === 'coin') {
       const verilmis = this.verilen.reduce((t, v) => t + (v.no === TAKAS_COIN ? v.adet : 0), 0);
-      if (typeof elde !== 'number' || adet > elde - verilmis) return 'Yeterli Coin yok.';
+      if (typeof elde !== 'number' || adet > elde - verilmis) return 'You don\'t have enough Coins.';
       return (this.bekleyen = { yuva: TAKAS_COIN_YUVASI, no: TAKAS_COIN, adet, sayilabilir: true });
     }
     const e = typeof elde === 'object' ? elde : null;
     if (!e) return 'O yuvada eşya yok.';
     const no = e.sunucuNo ?? e.no;
-    if ((no > TAKAS_COIN && no <= 999999999) || e.tip === 151 || no === 800112000 || e.irk === 20) return 'Bu eşya takas edilemez.'; // takas dışı aralık, evcil hayvan, Cypher Ring, takas edilemez ırk kodu
+    if ((no > TAKAS_COIN && no <= 999999999) || e.tip === 151 || no === 800112000 || e.irk === 20) return 'This item cannot be traded'; // takas dışı aralık, evcil hayvan, Cypher Ring, takas edilemez ırk kodu
     const ayniYuva = this.verilen.filter((v) => v.yuva === yuva).reduce((t, v) => t + v.adet, 0);
     if (adet > (e.sayilabilir ? e.adet ?? 1 : 1) - ayniYuva) return 'Bu eşyadan o kadar kalmadı.';
     if (e.sayilabilir && this.verilen.some((v) => v.no === no && v.yuva !== yuva)) return 'Aynı eşya başka bir yuvadan zaten eklendi.';

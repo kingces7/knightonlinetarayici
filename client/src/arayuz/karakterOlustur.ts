@@ -24,9 +24,16 @@ type Stat = 'str' | 'sta' | 'dex' | 'int' | 'cha';
 const STAT_ID: [string, Stat][] = [['str', 'str'], ['dex', 'dex'], ['sta', 'sta'], ['int', 'int'], ['map', 'cha']];
 const IRK_DUGMELERI: Record<number, string> = { 1: 'btn_race_ka_at', 2: 'btn_race_ka_tu', 3: 'btn_race_ka_wt', 4: 'btn_race_ka_pt', 11: 'btn_race_el_ba', 12: 'btn_race_el_rm', 13: 'btn_race_el_rf' };
 const MESLEK_DUGMELERI: Record<number, string> = { 1: 'btn_class_warrior', 2: 'btn_class_rogue', 3: 'btn_class_mage', 4: 'btn_class_priest' };
-const ACIKLAMA: Record<number, string> = {
-  1: 'Warrior: ağır zırh ve kalkanla yakın dövüşte güçlü savaşçı.', 2: 'Rogue: hançer ve yay kullanan, çevikliği yüksek hızlı savaşçı.',
-  3: 'Mage: ateş, buz ve yıldırımla uzaktan güçlü büyüler yapar.', 4: 'Priest: kutsal büyülerle dostlarını iyileştirir ve korur.',
+/** Orijinal sınıf açıklamaları (UICharacterCreate IDS_NEWCHR_*), ulusa göre: 1 Karus (3217/3215/3212/3213), 2 El Morad (3209/3208/3205/3207). */
+const ACIKLAMA: Record<1 | 2, Record<number, string>> = {
+  1: { 1: "Warriors can become a Berserker that uses variety of weapons to inflict critical damage, or they can become a Guardian with high defense ability to protect ally's magicians and priests.",
+    2: 'Rogues can become an Assassin to sneak up to the enemy and inflict a critical damage, or they can become a Hunter that can attack enemies from far away with bows and spears.',
+    3: 'Magicians can become a Sorcerer which uses 4 basic elements to perform attack magic or they can become a Necromancer, the master of the dead.',
+    4: 'Priests can become a Shaman that heals its ally or become a Dark Priest that can use cursing skills.' },
+  2: { 1: "Warriors can become a Blade that uses variety of weapons to inflict critical damage, or they can become a Protector with high defense ability to protect ally's magicians and priests.",
+    2: 'Rogues can become an Assassin to sneak up to the enemy and inflict a critical damage, or they can become a Ranger that can attack enemies from far away with bows and spears.',
+    3: 'Magicians can become a Mage which uses 4 basic elements to perform attack magic or they can become an Enchanter, the master of mind control.',
+    4: "Priests can become a Cleric to heal friends or become a Druid to cast a curse on the enemy or increase ally's stats." },
 };
 
 export class KarakterOlustur {
@@ -160,7 +167,7 @@ export class KarakterOlustur {
     this.taban = t ? { str: t.str, sta: t.sta, dex: t.dex, int: t.int, cha: t.cha } : { str: 60, sta: 60, dex: 60, int: 60, cha: 60 };
     this.stat = { ...this.taban };
     this.bonus = STAT_TOPLAMI - (this.taban.str + this.taban.sta + this.taban.dex + this.taban.int + this.taban.cha);
-    this.p.metin('text_desc', `${IRK_ADI[this.irk]} ${MESLEK_ADI[m]}\n${ACIKLAMA[m]}`);
+    this.p.metin('text_desc', `${IRK_ADI[this.irk]} ${MESLEK_ADI[m]}\n${ACIKLAMA[irkUlusu(this.irk)][m]}`);
     this.statCiz();
   }
   private statCiz(): void {
@@ -178,7 +185,7 @@ export class KarakterOlustur {
     this.mesgul = true; this.durum('Oluşturuluyor…');
     try {
       const kod = await this.b.araclar.olustur(k);
-      if (kod === 0) this.bitir(k.ad); else this.durum(YENI_KARAKTER_MESAJLARI[kod] ?? `Karakter oluşturulamadı (kod ${kod}).`);
+      if (kod === 0) this.bitir(k.ad); else this.durum(YENI_KARAKTER_MESAJLARI[kod] ?? `Failed creating character (${kod})`);
     } catch (e) { this.durum(girisHatasi((e as Error).message ?? '')); }
     finally { this.mesgul = false; }
   }

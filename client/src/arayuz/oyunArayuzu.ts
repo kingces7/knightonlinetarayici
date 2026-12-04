@@ -602,9 +602,9 @@ export class OyunArayuzu {
     // Coin: çantadaki tüm Coin'yı yatır / depodakinin tamamını çek
     // Coin: kaç tane yatırılacağı / çekileceği sorulur (hepsini tek tıkla aktarmaz)
     const noahSor = (yatir: boolean) => {
-      const toplam = yatir ? o.altin : o.depoAltin; if (toplam <= 0) { this.b.mesaj(yatir ? 'Yatıracak Coin yok.' : 'Bankada Coin yok.'); return; }
+      const toplam = yatir ? o.altin : o.depoAltin; if (toplam <= 0) { this.b.mesaj(yatir ? 'You don\'t have enough Coins.' : 'Bankada Coin yok.'); return; }
       adetKutusu(p.el, {
-        ad: 'Coin', soru: yatir ? 'Kaç Coin yatırmak istiyorsun?' : 'Kaç Coin çekmek istiyorsun?', maks: toplam, onayYazisi: yatir ? 'Deposit' : 'Withdraw', birimFiyat: 0,
+        ad: 'Coin', soru: 'Please enter the amount.', maks: toplam, onayYazisi: yatir ? 'Deposit' : 'Withdraw', birimFiyat: 0,
         onay: (miktar) => {
           if (this.b.bankaIslem?.({ tur: yatir ? 'altin-yatir' : 'altin-cek', miktar })) return;
           if (yatir) { o.depoAltin += miktar; o.altin -= miktar; } else { o.altin += miktar; o.depoAltin -= miktar; }
@@ -654,7 +654,7 @@ export class OyunArayuzu {
       const e = dolu(k)!, toplam = e.adet ?? 1;
       if (!e.sayilabilir || toplam <= 1) { aktar(k, hedef, toplam); return; }
       this.b.ipucuGizle();
-      adetKutusu(p.el, { ad: e.ad, soru: k.yer === 'canta' ? 'Kaç tane yatırmak istiyorsun?' : 'Kaç tane çekmek istiyorsun?', maks: toplam, onayYazisi: k.yer === 'canta' ? 'Deposit' : 'Withdraw', birimFiyat: 0, onay: (n) => aktar(k, hedef, n) });
+      adetKutusu(p.el, { ad: e.ad, soru: 'Please enter the quantity.', maks: toplam, onayYazisi: k.yer === 'canta' ? 'Deposit' : 'Withdraw', birimFiyat: 0, onay: (n) => aktar(k, hedef, n) });
     };
     /** Eşyayı kaynak yuvadan hedef yuvaya taşır (hedef yoksa otomatik: bankada aynı yığın → bulunulan sayfanın boş yuvası → en yakın boş yuva). */
     const tasi = (k: Yuva, h: Yuva | null) => {
@@ -721,12 +721,12 @@ export class OyunArayuzu {
   /** İstek gönderildi: karşının cevabı beklenir. */
   takasBekle(karsiAd: string): void {
     this.takasKutusunuKapat();
-    this.takasKutusu = davetGoster(this.b.kok, { baslik: 'Takas', mesaj: `${karsiAd} oyuncusunun cevabı bekleniyor…`, yalnizIptal: true, sonuc: () => { this.b.takas?.iptal(); this.takasKapat(); } });
+    this.takasKutusu = davetGoster(this.b.kok, { baslik: '', mesaj: `${this.b.oyuncu.ad} has sent a request for a trade to ${karsiAd}. Please wait for a reply.`, yalnizIptal: true, sonuc: () => { this.b.takas?.iptal(); this.takasKapat(); } });
   }
   /** Gelen takas isteği (Block Trade açıksa main.ts çağırmaz, kendisi reddeder). */
   takasIstegi(karsiAd: string): void {
     this.takasKutusunuKapat();
-    this.takasKutusu = davetGoster(this.b.kok, { baslik: 'Takas isteği', mesaj: `${karsiAd} seninle takas yapmak istiyor.`, sonuc: (kabul) => this.b.takas?.cevap(kabul) });
+    this.takasKutusu = davetGoster(this.b.kok, { baslik: '', mesaj: `${this.b.oyuncu.ad} has received a request for a trade from ${karsiAd}. Will you accept?`, sonuc: (kabul) => this.b.takas?.cevap(kabul) });
   }
   takasAc(karsiAd: string): void {
     this.takasKapat();
@@ -742,7 +742,7 @@ export class OyunArayuzu {
   takasEklendi(basarili: boolean): void { this.takas?.eklendi(basarili); }
   takasKarsiEkledi(e: EsyaTanimi | null, adet: number): void { this.takas?.karsiEkledi(e, adet); }
   takasKarsiOnayladi(): void { this.takas?.karsiOnayladi(); }
-  takasBitti(basarili: boolean): void { this.takasKapat(basarili ? 'Takas tamamlandı.' : 'Takas gerçekleşmedi: envanterde yer kalmadı ya da ağırlık sınırı aşılıyor.'); }
+  takasBitti(basarili: boolean): void { this.takasKapat(basarili ? 'Takas tamamlandı.' : `Failed trading. ${'You cannot trade or pick up items because you have either exceeded the possible quantity or the weight.'}`); }
   /** İptal, bağlantı kopması ya da hata: pencere ve kutular kapanır. */
   takasKapat(ileti?: string): void {
     this.takasKutusunuKapat(); this.takas?.kapat(); this.takas = null;
@@ -813,7 +813,7 @@ export class OyunArayuzu {
     p.gizle('str_Count');
     // Lider her zaman en üst satırdadır (PartiDurumu.liste): yanındaki "P" orijinal by_myko3 resminden (dosyalarda ayrı bir lider simgesi yok)
     for (const satir of p.bul('Base_Party0')) {
-      const f = 16 / 28, simge = document.createElement('div'); simge.className = 'ui-dugum parti-lider'; simge.title = 'Parti lideri';
+      const f = 16 / 28, simge = document.createElement('div'); simge.className = 'ui-dugum parti-lider'; simge.title = 'Party Leader';
       Object.assign(simge.style, { left: '134px', top: '8px', width: '16px', height: '16px', background: `url(/arayuz/doku/by_myko3.png) ${-290 * f}px ${-248 * f}px / ${596 * f}px ${449 * f}px` });
       satir.appendChild(simge);
     }
@@ -1063,7 +1063,7 @@ export class OyunArayuzu {
     if (this.b.iksir?.(no)) { this.cubukBeceri[yuva] = no; this.cubukKaydet(); return true; } // iksir: seviye/pasif denetimi yok
     const b = this.beceriBul(no); if (!b) return false;
     if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} pasif bir skill; skill çubuğuna konamaz.`); return false; }
-    if (!this.beceriAcik(b)) { const agac = (b.sayfa ?? 0) % 10; this.b.mesaj(agac >= 5 && agac <= 8 ? `${b.ad} için bu ağaçta ${b.seviye} skill puanı gerekiyor.` : `${b.ad} için ${b.seviye}. seviye gerekiyor.`); return false; }
+    if (!this.beceriAcik(b)) { const agac = (b.sayfa ?? 0) % 10; this.b.mesaj(agac >= 5 && agac <= 8 ? `Required Skill Point : ${b.seviye}` : `Required Level : ${b.seviye}`); return false; }
     this.cubukBeceri[yuva] = no; this.cubukKaydet(); return true;
   }
   /** Skill penceresinde sağ tık: skill, çubukta (bu sayfadan başlayarak) ilk boş yuvaya konur. */
@@ -1539,21 +1539,21 @@ export class OyunArayuzu {
     const b = this.b;
     if (ust === 'Trade') return [
       ['Trade', () => (b.takas ? b.takas.iste() : this.yok())],
-      ['Block Trade', () => { this.takasEngelli = true; b.mesaj('Takas istekleri engellendi.'); }],
-      ['Allow Trade', () => { this.takasEngelli = false; b.mesaj('Takas isteklerine yeniden izin verildi.'); }],
+      ['Block Trade', () => { this.takasEngelli = true; b.mesaj('Has blocked trade requests.'); }],
+      ['Allow Trade', () => { this.takasEngelli = false; b.mesaj('Allow all Trade Requests.'); }],
       ['Merchant', () => this.yok()], // pazar kurma (WIZ_MERCHANT) client'ta yok
     ];
     if (ust === 'Party') return [
       ['Party', () => b.partiDavet()],
       ['Quit party', () => { const pt = b.parti?.(); if (!pt || pt.uyeler.length < 2) { b.mesaj('Bir partide değilsin.'); return; } b.partiAyril?.(pt.benimId); }],
       ['Seeking party', () => this.yok()], // içeriği ces ile konuşulacak (YAPILACAKLAR)
-      ['Block party', () => { this.partiEngelli = true; b.mesaj('Parti davetleri engellendi.'); }],
-      ['Allow party', () => { this.partiEngelli = false; b.mesaj('Parti davetlerine yeniden izin verildi.'); }],
+      ['Block party', () => { this.partiEngelli = true; b.mesaj('Has blocked party requests.'); }],
+      ['Allow party', () => { this.partiEngelli = false; b.mesaj('Allow all Party Requests.'); }],
     ];
     if (ust === 'Clan') return [
       ['Join clan', () => this.yok()], // klan protokolü (WIZ_KNIGHTS_PROCESS) client'ta yok
       ['Quit clan', () => this.yok()],
-      ['Ban from clan', () => b.mesaj('Üyeleri yalnız klan başkanı ya da yardımcısı atabilir.')], // klan sistemi gelince rol denetimi: Member kimseyi alamaz/atamaz
+      ['Ban from clan', () => b.mesaj('You do not have the authority.')], // klan sistemi gelince rol denetimi: Member kimseyi alamaz/atamaz
     ];
     if (ust === 'Knights' || ust === 'GM') return [['Yakında', () => this.yok()]];
     return [
@@ -1562,7 +1562,7 @@ export class OyunArayuzu {
       ['Exit', () => { void this.genel.ac('re_exitmenu'); }],
       ['Greeting', () => b.emote(104)], ['Greeting2', () => b.emote(105)], ['Greeting3', () => b.emote(106)],
       ['Provoke', () => b.emote(107)], ['Provoke2', () => b.emote(108)], ['Provoke3', () => b.emote(109)],
-      ['Save', () => { const s = b.kaydet?.(); b.mesaj(s === undefined ? 'Karakterin sunucuda kendiliğinden kaydediliyor.' : s === 'bekle' ? 'Kayıt isteği 5 dakikada bir yapılabilir.' : s ? 'Karakterini kaydetme isteği sunucuya gönderildi.' : 'Kaydetmek için sunucuya bağlı olmalısın.'); }],
+      ['Save', () => { const s = b.kaydet?.(); b.mesaj(s === undefined ? 'Karakterin sunucuda kendiliğinden kaydediliyor.' : s === 'bekle' ? 'You can save every 5 minutes.' : s ? 'Saved character information.' : 'Kaydetmek için sunucuya bağlı olmalısın.'); }],
     ];
   }
 
@@ -1734,7 +1734,7 @@ export class OyunArayuzu {
     p.tikla.set('btn_add', () => void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Eklenecek arkadaşın adını yaz.', maks: 20, sonuc: (metin) => { // oyunun kendi mesaj kutusu (tarayıcı prompt() yerine)
       const ad = (metin ?? '').slice(0, 20);
       if (!ad) return;
-      if (this.dostlar.length >= 11) { this.b.mesaj('Arkadaş listen dolu.'); return; }
+      if (this.dostlar.length >= 11) { this.b.mesaj('There are too many buddies on your buddy list.'); return; }
       if (this.dostlar.some((f) => f.ad.toLowerCase() === ad.toLowerCase())) { this.b.mesaj(`${ad} zaten arkadaş listende.`); return; }
       this.dostlar.push({ ad, durum: 'cevrimdisi' }); kaydet(); ciz(); // sunucu olmadığı için herkes çevrimdışı görünür
     } }));
@@ -1877,7 +1877,7 @@ export class OyunArayuzu {
     p.metin('string_info', s ? s.aciklama : '');
     p.metin('string_skill_mp', s ? (this.pasifMi(s.no) ? 'Pasif skill' : `MP ${s.msp}`) : '');
     const agac = (s?.sayfa ?? 0) % 10, agacta = agac >= 5 && agac <= 8;
-    p.metin('string_skill_vp', s ? (agacta ? `Gerekli puan ${s.seviye}` : `Required level ${s.seviye}`) : '');
+    p.metin('string_skill_vp', s ? (agacta ? `Required Skill Point : ${s.seviye}` : `Required Level : ${s.seviye}`) : '');
     p.metin('string_skill_point', s ? (this.beceriAcik(s) ? 'Kullanılabilir' : 'Henüz kullanılamaz') : '');
     p.metin('string_skill_item0', s ? this.beceriHasarYazisi(s.no) : ''); p.metin('string_skill_item1', s ? this.beceriSureYazisi(s.no) : ''); p.metin('string_skill_item2', '');
   }

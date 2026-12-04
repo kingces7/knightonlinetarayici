@@ -339,9 +339,9 @@ export class SunucuDunyasi {
     const o = this.oyuncu;
     if (s.saldiran === this.benimSoketNo) { // bizim saldırımız
       const c = this.canavarlar.get(s.hedef);
-      if (c && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`Iskaladın: ${c.tur.ad}.`, 'bilgi');
+      if (c && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${c.tur.ad} Missed.`, 'bilgi');
       const dd = this.oyuncular.get(s.hedef); // PvP: başka oyuncuya temel saldırı
-      if (dd && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`Iskaladın: ${dd.ad}.`, 'bilgi');
+      if (dd && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${dd.ad} Missed.`, 'bilgi');
       if (dd && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${dd.ad} adlı oyuncuyu yendin.`, 'sistem');
       if (c && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${c.tur.ad} has been defeated.`, 'sistem');
       return;
@@ -371,12 +371,12 @@ export class SunucuDunyasi {
     if (!c) { // başka bir oyuncu (PvP): can çubuğu için can/azami can saklanır
       const d = this.oyuncular.get(h.id); if (!d) return;
       d.enCok = Math.max(1, h.enCok); d.can = h.can;
-      if (h.hasar > 0 && h.saldiran === this.benimSoketNo) this.hud.mesaj(`${d.ad} üzerine ${h.hasar} hasar verdin.`, 'bilgi');
+      if (h.hasar > 0 && h.saldiran === this.benimSoketNo) this.hud.mesaj(`${d.ad} received ${h.hasar} damage`, 'bilgi');
       return;
     }
     c.enCok = h.enCok; c.can = h.can;
     if (h.hasar > 0 && h.saldiran === this.benimSoketNo) {
-      this.hud.mesaj(`${c.tur.ad} üzerine ${h.hasar} hasar verdin.`, 'bilgi');
+      this.hud.mesaj(`${c.tur.ad} received ${h.hasar} damage`, 'bilgi');
       c.agDarbe(); this.kancalar.canavarVuruldu?.(c, h.hasar);
     }
   }
@@ -389,8 +389,8 @@ export class SunucuDunyasi {
     const hasar = once - d.can;
     if (hasar > 0) {
       const c = this.canavarlar.get(d.saldiran);
-      this.hud.mesaj(c ? `${c.tur.ad} sana ${hasar} hasar verdi.` : `${hasar} hasar aldın.`, 'hasar');
-      if (d.can <= 0) this.hud.mesaj(c ? `You were slain by ${c.tur.ad}.` : 'Öldün.', 'hasar');
+      this.hud.mesaj(`${hasar} HP Damage`, 'hasar');
+      if (d.can <= 0) this.hud.mesaj(c ? `You've been killed by ${c.tur.ad}` : 'Öldün.', 'hasar');
       this.kancalar.oyuncuVuruldu?.(hasar);
     }
   }
@@ -405,8 +405,8 @@ export class SunucuDunyasi {
     const o = this.oyuncu; if (!o) return;
     const yeni = Number(d.deneyim), fark = yeni - o.deneyim;
     o.deneyim = yeni;
-    if (fark > 0) this.hud.mesaj(`${fark.toLocaleString("en-US")} deneyim kazandın.`, "exp"); // orijinal: sarı
-    else if (fark < 0) this.hud.mesaj(`${(-fark).toLocaleString('en-US')} deneyim kaybettin.`, 'exp'); // orijinal client: IDS_MSG_FMT_EXP_LOST (aynı sarı renk) (seviye değişmediyse)
+    if (fark > 0) this.hud.mesaj(`Earned ${fark.toLocaleString("en-US")} Experience Points`, "exp"); // orijinal: sarı
+    else if (fark < 0) this.hud.mesaj(`Lost ${(-fark).toLocaleString('en-US')} Experience Points`, 'exp'); // orijinal client: IDS_MSG_FMT_EXP_LOST (aynı sarı renk) (seviye değişmediyse)
   }
 
   private seviye(s: { id: number; seviye: number; bosPuan: number; bosSkillPuani: number; azamiDeneyim: bigint; deneyim: bigint; enCokCan: number; can: number; enCokMana: number; mana: number; azamiAgirlik?: number; agirlik?: number }): void {

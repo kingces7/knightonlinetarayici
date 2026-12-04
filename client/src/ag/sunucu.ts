@@ -39,7 +39,7 @@ class Baglanti {
     ws.addEventListener('close', (o) => {
       this.#hata(o.code === KOPRU_KAPANIS_IP_SINIRI
         ? new IpSiniriHatasi(`Aynı internet bağlantısından\nen fazla ${o.reason} karakter oyunda olabilir.`)
-        : new SunucuHatasi('Sunucuyla bağlantı kesildi.'));
+        : new SunucuHatasi('Disconnected from server'));
       if (!this.#bizKapattik) { this.#koptu = true; this.#kopunca?.(); this.#kopunca = null; }
     });
   }

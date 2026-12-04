@@ -15,8 +15,8 @@ test('ulus ve sınıf kodu', () => {
 });
 test('ön denetim: stat toplamı, ırk/sınıf uyumu, ad', () => {
   assert.equal(karakterDenetle(temel), null);
-  assert.match(karakterDenetle({ ...temel, cha: 50 })!, /bonus puan/);
-  assert.match(karakterDenetle({ ...temel, irk: 11, sinif: 202 })!, /seçemez/);
-  assert.match(karakterDenetle({ ...temel, ad: 'ab' })!, /^Ad /);
+  assert.match(karakterDenetle({ ...temel, cha: 50 })!, /points still remaining/);
+  assert.match(karakterDenetle({ ...temel, irk: 11, sinif: 202 })!, /select a specialty/);
+  assert.match(karakterDenetle({ ...temel, ad: 'ab' })!, /cannot use this character ID/);
   assert.match(karakterDenetle({ ...temel, str: 40, sta: 90 })!, /50'den/);
 });

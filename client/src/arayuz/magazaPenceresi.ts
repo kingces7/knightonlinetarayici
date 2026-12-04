@@ -120,7 +120,7 @@ export class MagazaPenceresi {
     const e = this.k.envanter()[yuva]; if (!e) return;
     const n = e.adet ?? 1;
     if (!e.sayilabilir || n <= 1) { this.k.sat(yuva); return; }
-    this.soruKutusu(e, 'Kaç tane satmak istiyorsun?', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, satisFiyati(e)));
+    this.soruKutusu(e, 'Please enter the quantity.', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, satisFiyati(e)));
   }
   /** Alış: kaç tane alınacağı sorulur (para ve boş yuvaya göre üst sınır). */
   private adetSor(e: EsyaTanimi): void {
@@ -128,7 +128,7 @@ export class MagazaPenceresi {
     const parayla = this.k.ucretsiz?.() ? 9999 : Math.floor(this.k.altin() / Math.max(1, e.fiyat));
     const maks = Math.max(0, e.sayilabilir ? Math.min(parayla, 9999) : Math.min(parayla, bosYuva));
     if (maks < 1) { this.k.mesaj(parayla < 1 ? "You don't have enough Coins." : 'Your inventory is full.'); return; }
-    this.soruKutusu(e, 'Kaç tane almak istiyorsun?', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, e.fiyat);
+    this.soruKutusu(e, 'Please enter the quantity.', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, e.fiyat);
   }
   /** Adet sorusu: oyunun kendi doku parçalarıyla (koyu zemin, altın çerçeve, oyun düğmeleri, altın çubuğu biçiminde sayı kutusu). Enter onaylar, Esc iptal eder. */
   private soruKutusu(e: EsyaTanimi, soru: string, maks: number, onayYazisi: string, onay: (n: number) => void, birimFiyat: number): void {
