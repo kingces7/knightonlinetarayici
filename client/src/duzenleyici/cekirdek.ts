@@ -13,6 +13,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Arazi } from '../dunya/arazi';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
+import { CarpismaGosterimi } from './carpisma';
 import { SINIR, YerlesimKatmani, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurBilgisi } from './yerlesim';
 import { canavarTabani, npcTabani, type Taban } from './duzenlemeDenetle';
 import { HARITA_ADI, bosDuzenleme, donusCevir, donusumuOku, donusumuYaz, duzenlemeUygula, duzenlemeUyumsuzlugu, duzenlemeYukle, kokOzeti, nesneleriIndeksle, ornekAdi, ornekAdlariniYaz, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenleme';
@@ -56,6 +57,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private uygulamaNo = 0;
   private ornekler!: NesneOrnekleri; // çizim: veri ağacı (kok) sahneye eklenmez, örneklenmiş kopyaları çizilir
   private yerlesim!: YerlesimKatmani;
+  private carpisma: CarpismaGosterimi | null = null; // seçili nesnenin duvar gösterimi (veri yoksa null)
   private readonly kimlikler = new Map<string, NesneKimligi>(); // arayüzün yazı kimliği → gerçek kimlik
   private readonly isinlayici = new THREE.Raycaster();
   private readonly kutu = new THREE.Box3Helper(new THREE.Box3(), 0xffe46b);
@@ -108,13 +110,14 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const canavarTurleri = (canavarTurDosyasi ?? kurallar?.canavar ?? []).map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye, model: t.model }));
     const yerlesim = new YerlesimKatmani(arazi, npcTurleri, canavarTurleri);
     yerlesim.yukle(npcler, bolgeler); sahne.add(yerlesim.grup);
+    const carpisma = await CarpismaGosterimi.yukle(harita); if (carpisma) sahne.add(carpisma.grup, carpisma.sahipsizGrup);
     const yerlesimUyarilari = yerlesim.dosyadanUygula(yuklenen.npc, yuklenen.canavar);
 
     const ucan = new UcanKamera(kamera, cizici.domElement);
     const tc = new TransformControls(kamera, cizici.domElement);
     sahne.add(tc.getHelper());
     const d = new Duzenleyici(harita, kap, cizici, sahne, kamera, arazi, ucan, tc, kok, indeks, orijinal, new Set(yuklenen.nesneler.eklendi.map((e) => e.yeniId)), yuklenen);
-    d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim;
+    d.ozet = ozet; d.ornekler = ornekler; d.yerlesim = yerlesim; d.carpisma = carpisma;
     d.npcTaban = npcTabani(npcler as unknown as Record<string, unknown>[]); d.canavarTaban = canavarTabani(bolgeler as unknown as Record<string, unknown>[]); d.uygulamaNo = yuklenen.uygulamaNo ?? 0; // editörün gördüğü veri: kayıtta taban olarak yazılır
     d.silinenler = new Set(uyumsuz ? [] : yuklenen.nesneler.silindi.filter((id) => indeks.has(id)));
     const uyarilar = [...(uyumsuz ? [`Kayıtlı nesne düzenlemesi uygulanmadı: ${uyumsuz}.`] : []), ...yerlesimUyarilari];
@@ -167,7 +170,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     if (this.seciliTur === 'nesne' && this.seciliId !== null) {
       const n = this.indeks.get(this.seciliId); if (!n) return null;
       const d = donusumuOku(n), e = new THREE.Euler().setFromQuaternion(n.quaternion, 'YXZ');
-      return { tur: 'nesne', id: String(this.seciliId), ad: ornekAdi(n), konum: d.konum, donus: [e.x / RAD, e.y / RAD, e.z / RAD], olcek: d.olcek };
+      return { tur: 'nesne', id: String(this.seciliId), ad: ornekAdi(n), konum: d.konum, donus: [e.x / RAD, e.y / RAD, e.z / RAD], olcek: d.olcek, ...(this.carpisma ? { duvar: this.carpisma.duvar, duvarYuz: { ...this.carpisma.yuzSayisi } } : {}) };
     }
     const o = this.seciliOge; if (!o) return null;
     const y = this.arazi.yukseklikAl(o.x, o.z);
@@ -240,7 +243,19 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     else if (this.arac === 'dondur' && o.tur === 'npc') { this.tc.setMode('rotate'); this.tc.showX = this.tc.showZ = false; this.tc.attach(o.isaret); }
     else if (this.arac === 'olcekle' && o.tur === 'canavar') { this.tc.setMode('scale'); this.tc.showY = false; this.tc.attach(o.isaret); }
   }
-  private secimiKaldir(): void { this.seciliTur = null; this.seciliId = null; this.seciliOge = null; this.gizmoAyarla(); this.kutuGuncelle(); this.yay('secimDegisti'); }
+  private secimiKaldir(): void { this.seciliTur = null; this.seciliId = null; this.seciliOge = null; this.gizmoAyarla(); this.carpismaSec(); this.kutuGuncelle(); this.yay('secimDegisti'); }
+  /** Seçili nesnenin çarpışma duvarını (varsa) gösterir; nesne seçili değilse temizler. */
+  private carpismaSec(): void {
+    if (!this.carpisma) return;
+    const ozgun = this.seciliTur === 'nesne' && this.seciliId !== null ? this.orijinal.get(this.seciliId) : undefined;
+    if (!ozgun) { this.carpisma.sec(null); return; }
+    const t = new THREE.Object3D(); donusumuYaz(t, ozgun); // özgün dönüşüm → sahne matrisi
+    this.carpisma.sec(this.seciliId, t.matrix);
+  }
+  /** Hiçbir nesneye ait olmayan duvarları gri gösterir/gizler (veri yoksa etkisiz). */
+  sahipsizGoster(acik: boolean): void { this.carpisma?.sahipsizGoster(acik); this.yay('degisti'); }
+  get sahipsizAcik(): boolean { return this.carpisma?.sahipsizAcik ?? false; }
+  get sahipsizYuz(): { s: number; o: number } { return this.carpisma?.sahipsizYuz ?? { s: 0, o: 0 }; }
 
   sec(tur: OgeTuru, id: string): void {
     if (tur === 'nesne') {
@@ -252,7 +267,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       if (!o || o.silindi || o === this.seciliOge) return;
       this.seciliTur = tur; this.seciliId = null; this.seciliOge = o;
     }
-    this.gizmoAyarla(); this.kutuGuncelle(); this.yay('secimDegisti');
+    this.gizmoAyarla(); this.carpismaSec(); this.kutuGuncelle(); this.yay('secimDegisti');
   }
   aracSec(arac: Arac): void { this.arac = arac; this.gizmoAyarla(); this.yay('aracDegisti'); }
   uzayDegistir(): void { this.tc.setSpace(this.tc.space === 'world' ? 'local' : 'world'); }
@@ -393,6 +408,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const n = this.seciliTur === 'nesne' && this.seciliId !== null ? this.indeks.get(this.seciliId) : this.seciliOge?.isaret;
     this.kutu.visible = !!n;
     if (n) { n.updateWorldMatrix(true, true); this.kutu.box.setFromObject(n); }
+    if (n && this.seciliTur === 'nesne') { n.updateMatrix(); this.carpisma?.guncelle(n.matrix); } // duvar nesneyle birlikte hareket eder
   }
 
   /** Işınla tıklanan öğeyi bulur: nesne (örnekli çizim), NPC işareti ya da canavar bölgesi; en yakın isabet kazanır. Silinmişler atlanır. */

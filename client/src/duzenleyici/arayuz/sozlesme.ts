@@ -19,6 +19,10 @@ export interface SeciliOge {
   olcek: Vec3;
   /** Yalnız `tur === 'canavar'`. */
   bolge?: CanavarBolgesi;
+  /** Yalnız `tur === 'nesne'` ve çarpışma verisi yüklüyse: nesnenin duvarının ne kadar kesin bilindiği ("Duvar: kesin / şablon / yaklaşık / yok"). */
+  duvar?: 'kesin' | 'sablon' | 'yaklasik' | 'yok';
+  /** Gösterilen duvarın yüz sayıları: s = sunucu (turuncu), o = client (kırmızı). */
+  duvarYuz?: { s: number; o: number };
 }
 export interface KutuphaneOgesi { ornek: string; ad?: string }
 export interface ListeOgesi { id: string; ad: string; ayrinti?: string }
@@ -33,6 +37,10 @@ export interface DuzenleyiciCekirdegi {
   readonly yinelenebilir: boolean;
   /** Son hata iletisi (Türkçe); 'hata' olayı gelince gösterilir (geçersiz sayı, kayıt başarısız, henüz olmayan özellik). */
   readonly sonHata?: string;
+  /** Çarpışma gösterimi (veri yüklüyse): hiçbir nesneye ait olmayan duvarlar gri gösteriliyor mu; açıp kapatmak için `sahipsizGoster`. `sahipsizYuz` = o duvarların yüz sayıları (s sunucu, o client). */
+  readonly sahipsizAcik?: boolean;
+  readonly sahipsizYuz?: { s: number; o: number };
+  sahipsizGoster?(acik: boolean): void;
   sec(tur: OgeTuru, id: string): void;
   aracSec(arac: Arac): void;
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;

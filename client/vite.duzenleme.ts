@@ -13,7 +13,8 @@ const AZAMI_BAYT = 5 * 1024 * 1024;
 const YEREL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const YEREL_ADLAR = ['localhost', '127.0.0.1', '[::1]'];
 
-const VERI_ADLARI = new Set(['npc-turleri', 'canavar-turleri']); // fast'in donusturulmus/duzenleyici/ altındaki tür listeleri
+// Beyaz liste (salt okunur): fast'in donusturulmus/duzenleyici/ altındaki tür listeleri ve çarpışma verisi (carpisma/<harita>.json = sahiplik; -s.bin / -o.bin = sunucu/client yüz koordinatları).
+const VERI_YOLU = /^(npc-turleri\.json|canavar-turleri\.json|carpisma\/[a-z0-9_]+(\.json|-s\.bin|-o\.bin))$/;
 
 /** Yalnız yerel adresten gelen ve Host başlığı yerel olan istekler (DNS yeniden bağlama saldırısına karşı). */
 function yerelIstek(istek: import('node:http').IncomingMessage): boolean {
@@ -29,14 +30,14 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
     name: 'ke-duzenleme',
     apply: 'serve',
     configureServer(sunucu) {
-      // Salt okunur: düzenleyicinin tür listeleri (npc-turleri.json, canavar-turleri.json); dosya yoksa 204 (istemci geri dönüş verisini kullanır)
+      // Salt okunur veri yolu (VERI_YOLU beyaz listesi: ad kalıbı '..' ve alt dizin kaçışına izin vermez); dosya yoksa 204 (istemci geri dönüş verisini kullanır / özelliği kapatır)
       sunucu.middlewares.use('/__duzenleyici-veri', (istek, yanit) => {
-        const ad = (istek.url ?? '/').split('?')[0].replace(/^\//, '').replace(/\.json$/, '');
+        const yol = (istek.url ?? '/').split('?')[0].replace(/^\//, '');
         if (!yerelIstek(istek)) { yanit.statusCode = 403; return yanit.end(); }
-        if (istek.method !== 'GET' || !VERI_ADLARI.has(ad)) { yanit.statusCode = 404; return yanit.end(); }
-        const dosya = path.join(veriKlasoru, `${ad}.json`);
+        if (istek.method !== 'GET' || !VERI_YOLU.test(yol)) { yanit.statusCode = 404; return yanit.end(); }
+        const dosya = path.join(veriKlasoru, yol);
         if (!fs.existsSync(dosya)) { yanit.statusCode = 204; return yanit.end(); }
-        yanit.setHeader('Content-Type', 'application/json'); yanit.end(fs.readFileSync(dosya));
+        yanit.setHeader('Content-Type', yol.endsWith('.bin') ? 'application/octet-stream' : 'application/json'); yanit.end(fs.readFileSync(dosya));
       });
       sunucu.middlewares.use('/__duzenleme', (istek, yanit) => {
         const bitir = (kod: number, govde: string, tur = 'text/plain; charset=utf-8') => { yanit.statusCode = kod; yanit.setHeader('Content-Type', tur); yanit.end(govde); };

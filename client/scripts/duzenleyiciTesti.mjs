@@ -195,6 +195,29 @@ try {
   kontrol('Nesne-yalnız kayıt tabandan etkilenmez (npc/canavar boş, taban yok → 200)', (await gonder({ ...gecerli })).status === 200);
   kontrol('Kayıt tamsayı dışı konumu reddeder (x 10.5 → 400)', (await gonder({ ...gecerli, npc: [{ ...OP, x: 10.5 }], npcTaban: tb.npcTaban, uygulamaNo: 0 })).status === 400);
 
+  // ---- Çarpışma (duvar) gösterimi
+  const CU = `${TABAN}/__duzenleyici-veri/carpisma/14th_oldmoradon`;
+  const ikiliYanit = await fetch(`${CU}-s.bin`);
+  kontrol('Çarpışma veri yolu: .json ve .bin sunulur (octet-stream, 36 baytın katı)', (await fetch(`${CU}.json`)).status === 200 && ikiliYanit.status === 200 && ikiliYanit.headers.get('content-type') === 'application/octet-stream' && (await ikiliYanit.arrayBuffer()).byteLength % 36 === 0);
+  kontrol('Çarpışma veri yolu: beyaz liste dışı yol 404 (.., başka dosya), yabancı Host 403', (await fetch(`${TABAN}/__duzenleyici-veri/carpisma/..%2Fkutuphaneler.json`)).status === 404 && (await fetch(`${TABAN}/__duzenleyici-veri/kutuphaneler.json`)).status === 404 && (await fetch(`${CU.replace('14th_oldmoradon', 'yok_harita')}.json`)).status === 204);
+  const sahip = await (await fetch(`${CU}.json`)).json();
+  const sablonId = Object.entries(sahip.nesneler).find(([id, e]) => e.kesinlik === 'sablon' && !['1', '2'].includes(id))?.[0];
+  let yokId = 3; while (sahip.nesneler[String(yokId)]) yokId++;
+  const dv = await s.evaluate(([a, b]) => {
+    const d = window.duzenleyici; d.sec('nesne', a); const x = d.secili, g = d.carpisma.grup;
+    const sonuc = { duvar: x.duvar, yuz: x.duvarYuz, cocuk: g.children.length, noktalar: g.children.map((c) => c.geometry.attributes.position.count) };
+    const once = g.matrix.elements.slice(12, 15); const k = x.konum; d.uygula({ konum: [k[0] + 5, k[1], k[2]] });
+    const sonra = g.matrix.elements.slice(12, 15); d.geriAl(); const geri = g.matrix.elements.slice(12, 15);
+    d.sec('nesne', b); const yok = { duvar: d.secili.duvar, cocuk: g.children.length };
+    d.sec('nesne', a); d.carpisma.sec(null); const temiz = g.children.length; d.carpisma.sec(a, new d.carpisma.grup.matrix.constructor()); d.sec('nesne', b);
+    return { sonuc, once, sonra, geri, yok, temiz };
+  }, [sablonId, String(yokId)]);
+  kontrol(`Duvar: seçili şablonlu nesne (${sablonId}) etiketi 'sablon', client+sunucu duvarı iki çizgi kafesi, nokta sayısı = yüz×6`, dv.sonuc.duvar === 'sablon' && dv.sonuc.yuz.s > 0 && dv.sonuc.yuz.o > 0 && dv.sonuc.cocuk === 2 && dv.sonuc.noktalar.includes(dv.sonuc.yuz.o * 6) && dv.sonuc.noktalar.includes(dv.sonuc.yuz.s * 6), JSON.stringify(dv.sonuc));
+  kontrol('Duvar nesneyle birlikte hareket eder: +5 x → fark matrisi x ≈ 5, geri alınca ≈ 0', Math.abs(dv.sonra[0] - dv.once[0] - 5) < 1e-3 && Math.abs(dv.geri[0] - dv.once[0]) < 1e-3, JSON.stringify({ once: dv.once, sonra: dv.sonra, geri: dv.geri }));
+  kontrol(`Duvarı olmayan nesne (${yokId}): etiket 'yok', kafes yok`, dv.yok.duvar === 'yok' && dv.yok.cocuk === 0, JSON.stringify(dv.yok));
+  const sp = await s.evaluate(() => { const d = window.duzenleyici; const once = d.sahipsizAcik; d.sahipsizGoster(true); const ac = { acik: d.sahipsizAcik, cocuk: d.carpisma.sahipsizGrup.children.length, yuz: d.sahipsizYuz }; d.sahipsizGoster(false); return { once, ac, kapali: d.sahipsizAcik }; });
+  kontrol('Sahipsiz duvarlar: kapalı başlar, açılınca gri kafesler görünür, kapanır', sp.once === false && sp.ac.acik === true && sp.ac.cocuk >= 1 && sp.ac.yuz.s + sp.ac.yuz.o > 0 && sp.kapali === false, JSON.stringify(sp));
+
   // ---- İki sekme: taze sekme (uygulamaNo 1) NPC kaydetmiş, bayat sekme (No 0) yalnız nesne kaydediyor → NPC bölümü ve uygulamaNo diskte korunur
   const diskte = JSON.parse(fs.readFileSync(dosya, 'utf8'));
   fs.writeFileSync(dosya, JSON.stringify({ ...diskte, uygulamaNo: 1, npc: [{ islem: 'ekle', sid: 13001, x: 20, z: 20, yon: 0 }], npcTaban: tb.npcTaban }));

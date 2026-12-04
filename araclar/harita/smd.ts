@@ -26,6 +26,13 @@ export interface Smd {
   karoOlay: Int16Array;
   dogus: SmdDogus[];
   kapilar: SmdKapi[];
+  genislik: number; uzunluk: number;
+  /** Hücrenin ham `var` değeri (0-3 gözlendi, mantıksal değil) ve `uint16` şekil listesi; kayıpsız yazmak için saklanır. Anahtar: `hucreler` ile aynı. */
+  hucreHam: Map<number, { var: number; sekil: Uint16Array }>;
+  /** Dosyanın ilk baytları: boyut, birim, yükseklik, genişlik, uzunluk (yüz sayısından önce). `smdYaz` aynen yazar. */
+  bas: Buffer;
+  /** Hücrelerden sonraki her şey (nesne olayları, karo olayları, doğuş, kapılar). `smdYaz` aynen yazar. */
+  kuyruk: Buffer;
 }
 
 const CELL = 16;
@@ -57,22 +64,32 @@ export function smdOku(b: Buffer): Smd {
   const yukseklik = new Float32Array(boyut * boyut);
   for (let i = 0; i < yukseklik.length; i++) yukseklik[i] = f32();
   const genislik = f32(), uzunluk = f32();
+  const bas = Buffer.from(b.subarray(0, o));
   const yuzSayisi = i32();
   if (yuzSayisi < 0 || o + yuzSayisi * 36 > b.length) throw new Error('Çarpışma yüzleri okunamadı');
-  const yuzler = new Float32Array(yuzSayisi * 9);
-  for (let i = 0; i < yuzler.length; i++) yuzler[i] = f32();
+  // Bit-aynı kopya (NaN yükleri de korunur; f32() döngüsü NaN'ı değiştirebilir)
+  const yuzHam = new Uint8Array(yuzSayisi * 36);
+  yuzHam.set(b.subarray(o, o + yuzSayisi * 36));
+  o += yuzSayisi * 36;
+  const yuzler = new Float32Array(yuzHam.buffer);
   let bozukYuz = 0;
   for (let i = 0; i < yuzSayisi; i++) if (bozukYuzMu(yuzler, i)) bozukYuz++;
   const hucreler = new Map<number, Uint32Array[]>();
+  const hucreHam = new Map<number, { var: number; sekil: Uint16Array }>();
   const hx = Math.ceil(genislik / CELL);
   let z = 0;
   for (let fz = 0; fz < uzunluk; fz += CELL, z++) {
     let x = 0;
     for (let fx = 0; fx < genislik; fx += CELL, x++) {
-      if (!b.readUInt32LE(o)) { o += 4; continue; }
+      const varDegeri = b.readUInt32LE(o);
       o += 4;
+      if (!varDegeri) continue;
       const sekil = i32();
+      if (sekil < 0 || o + sekil * 2 > b.length) throw new Error('Hücre şekil listesi okunamadı');
+      const sekilListesi = new Uint16Array(sekil);
+      for (let k = 0; k < sekil; k++) sekilListesi[k] = b.readUInt16LE(o + k * 2);
       o += sekil * 2;
+      hucreHam.set(x + z * hx, { var: varDegeri, sekil: sekilListesi });
       const alt: Uint32Array[] = [];
       for (let zz = 0; zz < 4; zz++) for (let xx = 0; xx < 4; xx++) {
         const n = i32();
@@ -84,6 +101,7 @@ export function smdOku(b: Buffer): Smd {
       hucreler.set(x + z * hx, alt);
     }
   }
+  const kuyruk = Buffer.from(b.subarray(o));
   const nesneSayisi = i32();
   const nesneOlaylari = [];
   for (let i = 0; i < nesneSayisi; i++) {
@@ -120,5 +138,55 @@ export function smdOku(b: Buffer): Smd {
       o += WARP_BOYU;
     }
   }
-  return { boyut, birim, yukseklik, yuzler, bozukYuz, hucreler, nesneOlaylari, karoOlay, dogus, kapilar };
+  return { boyut, birim, yukseklik, yuzler, bozukYuz, hucreler, nesneOlaylari, karoOlay, dogus, kapilar, genislik, uzunluk, hucreHam, bas, kuyruk };
+}
+
+/**
+ * `smdOku`'nun tersi. Düzenleme yokken okunan dosyayla BAYT BAYT aynıdır (test: smd-yaz.test.ts, sunucudaki bütün .smd'ler).
+ * Başlık (`bas`) ve hücrelerden sonrası (`kuyruk`) aynen yazılır; yükseklik, kapı, olay gibi alanlar değiştirilse bile yazılmaz.
+ * Değişebilenler: çarpışma yüzleri (`yuzler`), hücre ızgarası (`hucreler`, `hucreHam`).
+ */
+export function smdYaz(s: Smd): Buffer {
+  const hx = Math.ceil(s.genislik / CELL);
+  const hucreSirasi: number[] = []; // dosya sırasında hücre anahtarları (var olmayan -1)
+  let z = 0;
+  for (let fz = 0; fz < s.uzunluk; fz += CELL, z++) {
+    let x = 0;
+    for (let fx = 0; fx < s.genislik; fx += CELL, x++) hucreSirasi.push(s.hucreHam.has(x + z * hx) ? x + z * hx : -1);
+  }
+  let boy = s.bas.length + 4 + s.yuzler.byteLength + s.kuyruk.length;
+  for (const k of hucreSirasi) {
+    boy += 4;
+    if (k < 0) continue;
+    const alt = s.hucreler.get(k);
+    if (!alt || alt.length !== 16) throw new Error(`Hücre ${k} alt hücreleri eksik`);
+    boy += 4 + s.hucreHam.get(k)!.sekil.length * 2;
+    for (const a of alt) boy += 4 + a.length * 4;
+  }
+  const c = Buffer.alloc(boy);
+  let o = 0;
+  o += s.bas.copy(c, o);
+  c.writeInt32LE(s.yuzler.length / 9, o); o += 4;
+  o += Buffer.from(s.yuzler.buffer, s.yuzler.byteOffset, s.yuzler.byteLength).copy(c, o);
+  for (const k of hucreSirasi) {
+    if (k < 0) { c.writeUInt32LE(0, o); o += 4; continue; }
+    const ham = s.hucreHam.get(k)!, alt = s.hucreler.get(k)!;
+    c.writeUInt32LE(ham.var, o); o += 4;
+    c.writeInt32LE(ham.sekil.length, o); o += 4;
+    for (const v of ham.sekil) { c.writeUInt16LE(v, o); o += 2; }
+    for (let zz = 0; zz < 4; zz++) for (let xx = 0; xx < 4; xx++) {
+      const ind = alt[xx * 4 + zz];
+      if (ind.length % 3) throw new Error(`Hücre ${k}: indeks sayısı 3'ün katı değil`);
+      c.writeInt32LE(ind.length / 3, o); o += 4;
+      for (const v of ind) { c.writeUInt32LE(v, o); o += 4; }
+    }
+  }
+  o += s.kuyruk.copy(c, o);
+  return c;
+}
+
+/** Client çarpışma dosyası (carpisma.bin): bozuk üçgenler atılır, kalanı ham float32 (üçgen başına 9). Hem cli.ts hem düzenleme çıktısı bunu kullanır. */
+export function carpismaBinYaz(yuzler: Float32Array): { bin: Buffer; atlanan: number } {
+  const { yuzler: sag, atlanan } = saglamYuzler(yuzler);
+  return { bin: Buffer.from(sag.buffer, sag.byteOffset, sag.byteLength), atlanan };
 }

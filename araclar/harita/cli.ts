@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI, SUNUCU_HARITA_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
-import { saglamYuzler, smdOku, type SmdKapi } from './smd.ts';
+import { carpismaBinYaz, smdOku, type SmdKapi } from './smd.ts';
 import { CARPISMA_OPD, SUNUCU_HARITASI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { hipO } from './karo-denetim.ts';
 import { KAPI_ADLARI } from '../../client/src/oyun/kapiAdlari.ts';
@@ -184,10 +184,10 @@ function sunucuVerisiniYaz(harita: string, hedef: string, arazi: Arazi | null, z
     const od = new OyunDosyalari();
     try { if (od.var(`Zones/${harita}.opd`)) { kaynakYuzler = opdYuzleri(od.oku(`Zones/${harita}.opd`)); kaynakAdi = `${harita}.opd`; } else console.log(`  uyarı: ${harita}.opd yok; çarpışma .smd'den`); } finally { od.kapat(); }
   }
-  const { yuzler, atlanan } = saglamYuzler(kaynakYuzler);
-  fs.writeFileSync(path.join(hedef, 'carpisma.bin'), Buffer.from(yuzler.buffer, yuzler.byteOffset, yuzler.byteLength));
+  const { bin, atlanan } = carpismaBinYaz(kaynakYuzler);
+  fs.writeFileSync(path.join(hedef, 'carpisma.bin'), bin);
   fs.writeFileSync(path.join(hedef, 'sunucu.json'), JSON.stringify({ kaynak: dosya, kapilar: s.kapilar.filter((k) => !ERISIME_KAPALI_BOLGELER.has(k.bolge)).map(kapiyiIngilizceyeCevir), nesneOlaylari: s.nesneOlaylari, dogus: s.dogus }, null, 1));
-  console.log(`  çarpışma: ${yuzler.length / 9} üçgen${atlanan ? ` (${atlanan} bozuk üçgen atlandı)` : ''}, ${s.kapilar.length} kapı, ${s.nesneOlaylari.length} nesne olayı (çarpışma: ${kaynakAdi}; kapı/olay: ${dosya})`);
+  console.log(`  çarpışma: ${bin.length / 36} üçgen${atlanan ? ` (${atlanan} bozuk üçgen atlandı)` : ''}, ${s.kapilar.length} kapı, ${s.nesneOlaylari.length} nesne olayı (çarpışma: ${kaynakAdi}; kapı/olay: ${dosya})`);
 }
 
 function main(argv: string[]): number {
