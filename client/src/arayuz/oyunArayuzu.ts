@@ -793,6 +793,12 @@ export class OyunArayuzu {
     // Yalnız normal çubuk (progress_hp_N) gösterilir. Başlıktaki varsayılan "999" (str_Count) ne olduğu belirsiz bir sayaç: gizli.
     for (let i = 0; i < 8; i++) for (const k of ['lasting', 'drop', 'slow', 'undead']) p.gizle(`progress_hp_${i}_${k}`);
     p.gizle('str_Count');
+    // Lider her zaman en üst satırdadır (PartiDurumu.liste): yanındaki "P" orijinal by_myko3 resminden (dosyalarda ayrı bir lider simgesi yok)
+    for (const satir of p.bul('Base_Party0')) {
+      const f = 16 / 28, simge = document.createElement('div'); simge.className = 'ui-dugum parti-lider'; simge.title = 'Parti lideri';
+      Object.assign(simge.style, { left: '134px', top: '8px', width: '16px', height: '16px', background: `url(/arayuz/doku/by_myko3.png) ${-290 * f}px ${-248 * f}px / ${596 * f}px ${449 * f}px` });
+      satir.appendChild(simge);
+    }
     const sec = () => this.b.parti?.().uyeler[this.partiSecili];
     p.tikla.set('btn_out', () => { const u = sec(), pt = this.b.parti?.(); if (u && pt) { if (u.id === pt.benimId && pt.uyeler[0]?.id === pt.benimId && pt.uyeler.length > 1) this.b.partiDagit?.(); else this.b.partiAyril?.(u.id); } this.partiSecili = -1; });
     p.tikla.set('btn_chief', () => { const u = sec(); if (u) this.b.partiLider?.(u.id); this.partiSecili = -1; });
@@ -803,7 +809,7 @@ export class OyunArayuzu {
     for (let i = 0; i < 8; i++) {
       const u = uyeler[i]; p.goster(`Base_Party${i}`, !!u);
       if (!u) continue;
-      p.metin(`str_name${i}`, `${u.ad}${i === 0 ? ' (L)' : ''} Lv.${u.seviye}`); for (const e of p.bul(`str_name${i}`)) { e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'clip'; } // orijinal yerleşim: ad çubukların altında tek satır (uzun yazı iki satıra bölünüp çubuğa biniyordu); (L) = lider
+      p.metin(`str_name${i}`, `${u.ad} Lv.${u.seviye}`); for (const e of p.bul(`str_name${i}`)) { e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'clip'; } // orijinal yerleşim: ad çubukların altında tek satır (uzun yazı iki satıra bölünüp çubuğa biniyordu)
       p.ilerleme(`progress_hp_${i}`, u.enCokCan ? u.can / u.enCokCan : 0); p.ilerleme(`progress_mp_${i}_curse`, u.enCokMana ? u.mana / u.enCokMana : 0);
       // base_choice resimleri orijinaldeki yeşil seçim çerçevesidir: yalnız seçili üyede görünür (tıklama alanı hep açık)
       for (const e of p.bul(`base_choice${i}`)) for (const x of e.querySelectorAll<HTMLElement>(':scope > .ui-t4')) x.style.visibility = i === this.partiSecili ? '' : 'hidden';
