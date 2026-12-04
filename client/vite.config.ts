@@ -42,7 +42,8 @@ export default defineConfig({
   publicDir: path.resolve(__dirname, '../donusturulmus/web'),
   // hmr kapalı: ekip dosya değiştirdiğinde ya da botlar durum.json yazdığında açık oyun sayfası kendiliğinden yenilenip taht odasına dönmesin; değişiklik F5 ile yüklenir.
   server: {
-    port: 5173, open: false, hmr: false,
+    // ws: false da gerekli: hmr: false tek başına "full-reload" iletisini durdurmuyor, açık oyun her dosya kaydında yenileniyordu (2026-12-04)
+    port: 5173, open: false, hmr: false, ws: false,
     cors: false, // başka siteler yanıtları okuyamaz
     fs: {
       strict: true,
