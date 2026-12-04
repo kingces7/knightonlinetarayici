@@ -10,4 +10,4 @@
 | 4-unique-class.csv | Unique class | 443 |
 | 5-aksesuar-sinifi.csv | Aksesuar sınıfı (class 8) | 8 |
 | 6-ozel-seri.csv | Özel seri (class 21, 22, 33, 34, 35) | 252 |
-| 7-nadirliksiz-sarf-diger.csv | Nadirlik yok (iksir, kâğıt, kutu, diğer) | 3151 |
+| 7-nadirliksiz-sarf-diger.csv | Nadirlik yok (iksir, kâğıt, kutu, diğer) | 3113 |

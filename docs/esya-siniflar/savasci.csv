@@ -15,12 +15,45 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 389040000,Lightning Resistance Potion,sarf,1,0,0,2500,Increase resistance to Lightning attacks
 390511000,Noah Minotaur's Earrings,sarf,6,20,0,640,Earrings once worn by Minotaur Gives the owner tremendous strength.
 1310511000,Akara Minotaur Earring,sarf,6,0,0,640,Earrings once worn by Minotaur Gives the owner tremendous strength.
+100010000,Fork,silah,1,0,0,10000,"Soldier on, pre-exam students!!"
+100020000,Hand mirror,silah,1,0,0,10000,"Soldier on, pre-exam students!!"
+100030000,Roar of Yellow Dragon,silah,1,0,1,10000,Meow
+100110000,Hero Sword,silah,1,0,0,120000,
+100150000,Hero Staff,silah,1,0,0,120000,
+120010000,Short Sword,silah,1,0,0,50,Basic Warrior Item
+120050000,Short Sword,silah,1,0,0,50,Basic Warrior Item
+120110000,Short Blade,silah,1,0,0,205,One-handed sword anyone can wield easily.
+120150000,Short Blade,silah,1,0,0,205,
+120190000,Short Blade,silah,1,0,0,205,One-handed sword anyone can wield easily. (Quest Item)
+120310000,Long Sword,silah,1,0,0,1043,A light and relatively short one-handed sword.
+120350000,Broad Sword,silah,1,0,0,1043,A common sword.
+120510000,Scimitar,silah,1,0,0,7647,"A gently curved sword, wielded by Calenuil!"
+120510255,Tooth,silah,1,0,0,7647,"A gently curved sword, wielded by Calenuil!"
+120550000,Falchion,silah,1,0,0,7647,A broad and greatly curved sword.
+120550256,Sword of Beast,silah,1,0,0,7647,A broad and greatly curved sword.
+120710000,Flame Sword,silah,1,0,0,32270,A sword engulfed in flames.
+120750000,Sabre,silah,1,0,0,32270,One-handed sword
+120810000,Rapier,silah,1,0,0,66563,A sword made exclusively for stabbing.
+120812000,Rapier,silah,1,0,0,6656,A sword used only for stabbing. A popular addition. Sells cheaply to NPC merchants...
+120910000,Gradius,silah,1,0,0,122547,A one-handed sword that was said to be wielded by a certain Knight Squad.
+121010000,Crescent,silah,1,0,0,208127,A sword of the crescent moon.
+121012000,Crescent,silah,1,0,0,20812,A sword called as Crescent. A popular addition. Sells cheaply to NPC merchants...
+121110000,Blade,silah,1,0,0,358112,A sword famous for its keen blade.
+121110001,Blade(+1),silah,1,0,0,716224,A sword famous for its keen blade.
+121112000,Blade,silah,1,0,0,35811,One of the swords with sharpest blades. A popular addition. Sells cheaply to NPC merchants...
+121210000,Slayer,silah,1,0,0,507711,A sword for hunting a specific target.
+121211000,Slayer,silah,1,0,0,507711,A sword for hunting a specific target.
+121310000,Graham,silah,1,0,0,746039,A sword of combativeness.
+121311000,Graham,silah,1,0,0,746039,A sword of combativeness.
+121410000,Exceptional Graham,silah,1,0,0,746039,A sword of combativeness.
+121411000,Exceptional Graham,silah,1,0,0,746039,A sword of combativeness.
 121420000,Novice Sword 2,silah,1,0,0,0,Novice Warrior's Sword
 121430000,Training Warrior's Sword 1,silah,1,0,0,0,Training Warrior's Sword
 121440000,Training Warrior's Sword 2,silah,1,0,0,0,Training Warrior's Sword
 121450000,Skilled Warrior's Sword 1,silah,1,0,0,0,Skilled Warrior's Sword
 121460000,Skilled Warrior's Sword 2,silah,1,0,0,0,Skilled Warrior's Sword
 121470000,Novice Sword 1,silah,1,0,0,0,Novice Warrior's Sword
+121510000,Skeleton Sword,silah,1,0,0,30000,
 125010000,Novice Two-Handed Sword 1,silah,1,0,0,0,Novice Warrior's Two-Handed Sword
 125020000,Novice Two-Handed Sword 2,silah,1,0,0,0,Novice Warrior's Two-Handed Sword
 125030000,Training Warrior's Two-Handed Sword 1,silah,1,0,0,0,Training Warrior's Two-Handed Sword
@@ -28,6 +61,409 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 125050000,Skilled Warrior's Two-Handed Sword 1,silah,1,0,0,0,Skilled Warrior's Two-Handed Sword
 125060000,Skilled Warrior's Two-Handed Sword 2,silah,1,0,0,0,Skilled Warrior's Two-Handed Sword
 125070000,Two-Handed Training Sword,silah,1,0,0,50,Two-handed sword for training warriors
+125210000,Combined Blade,silah,1,0,0,495,A sword used by commoners in the middle ages.
+125250000,Bastard Sword,silah,1,0,0,495,"Two-handed sword, CaliMaestro's preferred sword!"
+125310000,Two-Handed Sword,silah,1,0,0,1197,A sword that is rather difficult to wield even with both hands.
+125350000,Twei Hander,silah,1,0,0,1197,Two-handed sword
+125350258,Sword of the Dead,silah,1,0,0,1197,Two-handed sword
+125610000,Battle Sword,silah,1,0,0,7913,A two-handed sword made solely for battle.
+125650000,War Sword,silah,1,0,0,7913,Two-handed sword
+125810000,Great Sword,silah,1,0,0,32662,A double-edged sword with fearsome blades.
+125850000,Giant Sword,silah,1,0,0,32662,Two-handed sword
+125910000,Claymore,silah,1,0,0,67039,A thin bladed two-handed sword that is suitable for slashing.
+126010000,Flamberge,silah,1,0,0,123107,A sword of wave that holds the power of the sea god's wave.
+126012000,Flamberge,silah,1,0,0,12310,A Sword of Wave which keeps the wave of the sea god. A popular addition. Sells cheaply to NPC merchants...
+126110000,Double Blade,silah,1,0,0,208760,A twin-bladed sword that can inflict critical wounds.
+126112000,Double Blade,silah,1,0,0,20876,"A sword that can inflict critical wounds with its twin blades. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+126210000,Destroyer,silah,1,0,0,358850,"A sword of destruction, Greensters favorite!"
+126212000,Destroyer,silah,1,0,0,35885,"A sword of destruction. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+126310000,Durandal,silah,1,0,0,508520,The sword said to be given to the best knight of the Twelve Paladins.
+126311000,Durandal,silah,1,0,0,508523,The sword said to be given to the best knight of the Twelve Paladins.
+126312000,Durandal,silah,1,0,0,50852,"The sword said to be given to the best knight of the Twelve Paladins. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+126322000,Durandal,silah,1,0,0,50852,"The sword said to be given to the best knight of the Twelve Paladins. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+126410000,Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+126411000,Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+126610000,Exceptional Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+126611000,Exceptional Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+127410000,Undefeatable Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselv"
+127411000,Undefeatable Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselves"
+127420000,Bombastic Giant Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselv"
+127421000,Bombastic Giant Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselves"
+127430000,Chaos Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselv"
+127431000,Chaos Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselves"
+127440000,Sweet Kiss Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselv"
+127441000,Sweet Kiss Wirinom,silah,1,0,70,373467,"<font color=@#FFCC33@>Krowaz's first class Cursed Soul, the </font><font color=@#FF3300@>King of Death</font> <font color=@#FFCC33@>His appearance is dreadful, and Drakis</font> <font color=@#FFCC33@>have a grudge on the God of Logos who throws themselves"
+127910000,Noah Undefeatable Wirinom,silah,1,20,70,373467,"<font color=@#FFCC33@>One of Marce Krowaz's first class NightMares, </font> <font color=@#FF3300@>the King of Death</font> <font color=@#FFCC33@>His appearance was dreadful, and the Drakis, </font> <font color=@#FFCC33@>while resenting the god Logos wh"
+127920000,Noah Bombastic Giant Wirinom,silah,1,20,70,373467,"<font color=@#FFCC33@>One of Marce Krowaz's first class NightMares, </font> <font color=@#FF3300@>the King of Death</font> <font color=@#FFCC33@>His appearance was dreadful, and the Drakis, </font> <font color=@#FFCC33@>while resenting the god Logos wh"
+127930000,Noah Chaos Wirinom,silah,1,20,70,373467,"<font color=@#FFCC33@>One of Marce Krowaz's first class NightMares, </font> <font color=@#FF3300@>the King of Death</font> <font color=@#FFCC33@>His appearance was dreadful, and the Drakis, </font> <font color=@#FFCC33@>while resenting the god Logos wh"
+127940000,Noah Sweet Kiss Wirinom,silah,1,20,70,373467,"<font color=@#FFCC33@>One of Marce Krowaz's first class NightMares, </font> <font color=@#FF3300@>the King of Death</font> <font color=@#FFCC33@>His appearance was dreadful, and the Drakis, </font> <font color=@#FFCC33@>while resenting the god Logos wh"
+129101000,Hanguk Sword,silah,1,0,0,310158,Crafted by the artisans of Chosun. Has mysterious powers.
+129102000,Baal's Soul Stone,silah,1,0,0,0,"A sword made from a Magical stone. This stone does have the ability to greatly empower its user, but! The problem is its low durablity."
+129111000,Hanguk Sword,silah,1,0,0,310158,Crafted by the artisans of Chosun. Has mysterious powers.
+129121000,Noah Hanguk Sword,silah,1,20,0,310158,Crafted by the artisans of Chosun. Has mysterious powers.
+129201000,Nameless White Cherry Blossom,silah,1,0,0,746935,It is said that the knife is cursed during production by filling it with the sap of cherry blossom from battle fields filled with dead bodies.
+130110000,Stone Axe,silah,1,0,0,405,
+130210000,Hand Axe,silah,1,0,0,2572,A light axe that can be wielded with one hand.
+130250000,Wood Cutter,silah,1,0,0,2572,Axe
+130410000,Double Axe,silah,1,0,0,13329,A double-edged hand axe.
+130450000,Giantic Axe,silah,1,0,0,13329,<font color=@#FF0077@><b>An ax used by magnificent <font color=@#00FF77@><b>warriors who have strong arms <font color=@#FF0033@><b> and can use two hands</b></font>
+130450256,Giantic Axe,silah,1,0,0,13329,Axe
+130451000,Large Axe,silah,1,0,0,13329,
+130610000,Bipennis,silah,1,0,0,41929,"Similar to double axe, "
+130650000,Warrior Axe,silah,1,0,0,41929,Axe
+130650255,Javana Axe,silah,1,0,0,41929,Axe
+130651000,Warrior Axe,silah,1,0,0,41929,
+130710000,Military Pick,silah,1,0,0,91644,A small hand axe made especially for hunting.
+130712000,Military Pick,silah,1,0,0,9164,A small professional axe which aims at hunting. A popular addition. Sells cheaply to NPC merchants...
+130810000,Cleaver Axe,silah,1,0,0,161385,"Similar to double axe, but this axe has a particular pattern engraved on its center."
+130910000,Wrist Cutter,silah,1,0,0,265254,"A small, fast hand axe that is used to sever the enemy's wrist. "
+130912000,Wrist Cutter,silah,1,0,0,26525,A small axe which aims at rapidly cutting enemy's wrists. A popular addition. Sells cheaply to NPC merchants...
+131010000,Tomahawk,silah,1,0,0,413572,A hand axe mainly used by the natives.
+131011000,Tomahawk,silah,1,0,0,413572,A hand axe mainly used by the natives.
+131110000,Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+131111000,Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+131210000,Exceptional Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+131211000,Exceptional Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+131510000,Cyclops Giant Arrow,silah,1,0,0,20000,
+131610000,Attila Axe,silah,1,0,0,759000,
+131710000,Dreadmare Axe,silah,1,0,0,20000,Monster Weapon
+135310000,Battle Axe,silah,1,0,0,2768,A hefty two-handed axe that only a Troll might be able to wield.
+135350000,War Axe,silah,1,0,0,2768,Two-handed axe
+135510000,Timber Axe,silah,1,0,0,13637,A two-handed axe that can cut a whole tree with a single chop.
+135550000,Lumber Axe,silah,1,0,0,13637,Two-handed axe
+135710000,Twin Axe,silah,1,0,0,42349,"A two-handed axe with long, twin blades."
+135712000,Twin Axe,silah,1,0,0,4234,Two-handed axe with long blades. A popular addition. Sells cheaply to NPC merchants...
+135750000,Tabar,silah,1,0,0,42349,Two-handed axe
+135750258,Javana Axe,silah,1,0,0,42349,Two-handed axe
+135750259,Giantic Axe,silah,1,0,0,42349,Two-handed axe
+135751000,Tabar,silah,1,0,0,42349,
+135810000,Great Axe,silah,1,0,0,92160,An axe made only for chopping downward.
+135812000,Great Axe,silah,1,0,0,9216,"An axe made only for chopping downward. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+135910000,Broad Axe,silah,1,0,0,161980,A two-handed axe that can also be swung about with its broad blade.
+135912000,Broad Axe,silah,1,0,0,16198,"A two-handed axe that can also be swung about with its broad blades.  It was added as a popular addition, and sold at cheap prices to NPC mechants."
+135920000,Candy Greatsword,silah,1,20,0,508520,Christmas Event 
+136010000,Bone Axe,silah,1,0,0,265940,An axe that was named for its ability to cut through to the bones with one stroke.
+136012000,Bone Axe,silah,1,0,0,26594,An axe whose name implies that a single swing can cut bones. A popular addition. Sells cheaply to NPC merchants...
+136020000,Candy Greatsword,silah,1,20,0,508520,Christmas Event 
+136110000,Bone Cleaver,silah,1,0,0,414340,An axe that was named for its ability to cut through to the bones with one stroke.
+136111000,Bone Cleaver,silah,1,0,0,414342,An axe that was named for its ability to cut through to the bones with one stroke.
+136112000,Bone Cleaver,silah,1,0,0,41434,An axe whose name implies that a single swing can cut bones. A popular addition. Sells cheaply to NPC merchants...
+136122000,Bone Cleaver,silah,1,0,0,41434,An axe whose name implies that a single swing can cut bones. A popular addition. Sells cheaply to NPC merchants...
+136210000,Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+136211000,Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+136310000,Exceptional Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+136311000,Exceptional Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+136350000,Hepa's Slayer,silah,1,0,0,507711,A sword for hunting a specific target.
+136360000,Hepa's Graham,silah,1,0,0,746039,A sword of combativeness.
+136370000,Hepa's Exceptional Graham,silah,1,0,0,746039,A sword of combativeness.
+136380000,Hepa's Durandal,silah,1,0,0,508520,The sword said to be given to the best knight of the Twelve Paladins.
+136390000,Hepa's Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+136400000,Hepa's Exceptional Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+136410000,Hepa's Tomahawk,silah,1,0,0,413572,A hand axe mainly used by the natives.
+136420000,Hepa's Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+136430000,Hepa's Exceptional Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+136440000,Hepa's Bone Cleaver,silah,1,0,0,414340,An axe that was named for its ability to cut through to the bones with one stroke.
+136450000,Hepa's Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+136460000,Hepa's Exceptional Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+136470000,Hepa's Bone Crasher,silah,1,0,0,475131,An axe used to hear the bone screaming.
+136480000,Hepa's Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+136490000,Hepa's Exceptional Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+136500000,Hepa's Totamic Club,silah,1,0,0,475530,A club or mace bestowed with powers of sorcery.
+136510000,Hepa's Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+136520000,Hepa's Exceptional Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+136530000,Hepa's Harpoon,silah,1,0,0,58011,A spear that is for stabbing like a harpoon.
+136540000,Hepa's Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+136550000,Hepa's Exceptional Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+136560000,Hepa's Glave,silah,1,0,0,444490,"A two-handed weapon that is a cross between war hammer and bill, it can be both slash or stab."
+136570000,Hepa's Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+136580000,Hepa's Exceptional Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+136750000,Boss monster?7kinds..one-hand[for Mammoth],silah,1,0,0,205,One-hand sword
+136770000,Falchion[Mammoth],silah,1,0,0,444490,Two-hand spear
+136780000,Spear[Mammoth],silah,1,0,0,58011,One-hand spear
+136790000,Three-shooter vulcan[Boomboom],silah,1,0,0,746801,Two-hand blunt
+136800000,Cannon[Boomboom],silah,1,0,0,702400,One-hand blunt
+136820000,Weapon1,silah,1,0,0,205,
+136830000,Weapon2,silah,1,0,0,205,
+136860000,,silah,1,0,0,444490,
+137350000,Hepa's Slayer,silah,1,0,0,507711,A sword for hunting a specific target.
+137360000,Hepa's Graham,silah,1,0,0,746039,A sword of combativeness.
+137370000,Hepa's Exceptional Graham,silah,1,0,0,746039,A sword of combativeness.
+137380000,Hepa's Durandal,silah,1,0,0,508523,The sword said to be given to the best knight of the Twelve Paladins.
+137390000,Hepa's Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+137400000,Hepa's Exceptional Mirage,silah,1,0,0,746935,Seeing this sword brandished about is like looking at a mirage.
+137410000,Hepa's Tomahawk,silah,1,0,0,413572,A hand axe mainly used by the natives.
+137420000,Hepa's Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+137430000,Hepa's Exceptional Deep Scar,silah,1,0,0,618479,A one-handed axe that is easiest to inflict deep bleeding wounds on the enemies.
+137440000,Hepa's Bone Cleaver,silah,1,0,0,414342,An axe that was named for its ability to cut through to the bones with one stroke.
+137450000,Hepa's Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+137460000,Hepa's Exceptional Blade Axe,silah,1,0,0,619333,A two-handed axe famous for its keen blade.
+137470000,Hepa's Bone Crasher,silah,1,0,0,475131,An axe used to hear the bone screaming.
+137480000,Hepa's Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+137490000,Hepa's Exceptional Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+137500000,Hepa's Totamic Club,silah,1,0,0,475530,A club or mace bestowed with powers of sorcery.
+137510000,Hepa's Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+137520000,Hepa's Exceptional Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+137530000,Hepa's Harpoon,silah,1,0,0,580118,A spear that is for stabbing like a harpoon.
+137540000,Hepa's Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+137550000,Hepa's Exceptional Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+137560000,Hepa's Glave,silah,1,0,0,444495,"A two-handed weapon that is a cross between war hammer and bill, it can be both slash or stab."
+137570000,Hepa's Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+137580000,Hepa's Exceptional Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+139301000,Avedon,silah,1,0,0,619333,"According to legend, this ax will lead to the destruction of the world."
+139311000,Avedon,silah,1,0,0,619333,"According to legend, this ax will lead to the destruction of the world."
+139321000,Noah Abardon,silah,1,20,0,619333,"According to legend, this ax will lead to  the destruction of the world."
+139410000,Undefeatable Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font "
+139411000,Undefeatable Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font c"
+139420000,Bombastic Giant Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font "
+139421000,Bombastic Giant Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font c"
+139430000,Chaos Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font "
+139431000,Chaos Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font c"
+139440000,Sweet Kiss Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font "
+139441000,Sweet Kiss Baal,silah,1,0,70,619333,"<font color=@#FFCC33@>Krowaz's second in command, the Cursed Soul </font> <font color=@#FF3300@> Death Army's General Commander</font><font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font c"
+139910000,Noah Undefeatable Baal,silah,1,20,70,619333,<font color=@#FFCC33@>Marce Krowaz's second class NightMare</font> <font color=@#FF3300@>Hell Army's General Commander</font> <font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font color=
+139920000,Noah Bombastic Giant Baal,silah,1,20,70,619333,<font color=@#FFCC33@>Marce Krowaz's second class NightMare</font> <font color=@#FF3300@>Hell Army's General Commander</font> <font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font color=
+139930000,Noah Chaos Baal,silah,1,20,70,619333,<font color=@#FFCC33@>Marce Krowaz's second class NightMare</font> <font color=@#FF3300@>Hell Army's General Commander</font> <font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font color=
+139940000,Noah Sweet Kiss Baal,silah,1,20,70,619333,<font color=@#FFCC33@>Marce Krowaz's second class NightMare</font> <font color=@#FF3300@>Hell Army's General Commander</font> <font color=@#FFCC33@></font> <font color=@#FFCC33@>There even exists a level of loyalty in believing him.</font> <font color=
+140210000,Maul,silah,1,0,0,4213,A big wooden hammer.
+140250000,Morning Star,silah,1,0,0,4213,Morning Star
+140410000,Mace,silah,1,0,0,21440,A club or cudgel made for smashing armor to pieces.
+140450000,Iron Star,silah,1,0,0,21440,Iron Star
+140610000,War Hammer,silah,1,0,0,53406,A hammer used for the purpose of rendering enemies unable to fight rather than killing them.
+140650000,Spiked Club,silah,1,0,0,53406,Spiked Club
+140710000,Breaker,silah,1,0,0,111803,A hammer made for the purpose of breaking the armor of enemies rather than killing them.
+140712000,Breaker,silah,1,0,0,11180,"A hammer that is created to break armors, rather than to kill enemies at war. A popular addition.  Sells cheaply to NPC merchants..."
+140810000,Hacker,silah,1,0,0,191899,A club or cudgel made for smashing armor to pieces.
+140812000,Hacker,silah,1,0,0,19189,A mace or club that is created to break armors. A popular addition. Sells cheaply to NPC merchants...
+140910000,Cracker,silah,1,0,0,333324,A wooden hammer made for efficient interception of hackers.
+140912000,Cracker,silah,1,0,0,33332,A wooden hammer that is created to effectively hold back hackers. A popular addition. Sells cheaply to NPC merchants...
+141010000,Bone Crasher,silah,1,0,0,475131,An axe used to hear the bone screaming.
+141011000,Bone Crasher,silah,1,0,0,475131,An axe used to hear the bone screaming.
+141110000,Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+141111000,Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+141210000,Exceptional Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+141211000,Exceptional Impact,silah,1,0,0,701959,An axe that stuns the enemy with extremely powerful impact.
+142110000,monster weapon,silah,1,0,0,701959,-
+145310000,Great Maul,silah,1,0,0,4325,A very heavy wooden hammer that can only be held with both hands.
+145350000,Giant Maul,silah,1,0,0,4325,Giant Maul
+145510000,Battle Mace,silah,1,0,0,18619,A mace that breaks armor and is greatly effective in battle.
+145550000,War Club,silah,1,0,0,18619,War Club
+145710000,Great Mace,silah,1,0,0,53630,A mace to inflict greater damage on the armor.
+145712000,Great Mace,silah,1,0,0,5363,"A mace to inflict greater damage on the armor. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+145750000,Giant Morning Star,silah,1,0,0,53630,Giant Morning Star
+145810000,Weight Hammer,silah,1,0,0,112070,A light hammer with emphasis on speed.
+145812000,Weight Hammer,silah,1,0,0,11207,"A light hammer with emphasis on speed. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+145910000,Large Breaker,silah,1,0,0,192214,A hammer made for the purpose of breaking the armor of enemies rather than killing them.
+145912000,Large Breaker,silah,1,0,0,19221,"A hammer that is created to break armors, rather  than to kill enemies at war. A popular addition. Sells cheaply to NPC merchants..."
+145930000,Large Breaker,silah,1,0,0,192214,A hammer made for the purpose of breaking the armor of enemies rather than killing them.
+146010000,Large Hacker,silah,1,0,0,333688,A club or cudgel made for smashing strong armor to pieces.
+146012000,Large Hacker,silah,1,0,0,33368,A mace or club that is created  to break hard armors. A popular addition. Sells cheaply to NPC merchants...
+146110000,Totamic Club,silah,1,0,0,475530,A club or mace bestowed with powers of sorcery.
+146111000,Totamic Club,silah,1,0,0,475530,A club or mace bestowed with powers of sorcery.
+146112000,Totamic Club,silah,1,0,0,47553,"A club or mace bestowed with powers of sorcery. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+146122000,Totamic Club,silah,1,0,0,47553,"A club or mace bestowed with powers of sorcery. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+146210000,Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+146211000,Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+146310000,Exceptional Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+146311000,Exceptional Iron Impact,silah,1,0,0,702400,A weapon that can hardly be seen as a simple two-handed hammer.
+149101000,Hell Breaker,silah,1,0,0,580958,"Built only in Halskarem, the city of steel."
+149111000,Hell Breaker,silah,1,0,0,580958,"Built only in Halskarem, the city of steel."
+149121000,Noah Hell Breaker,silah,1,20,0,580958,"Built only in Halskarem, the city of steel."
+149205000,Arc Crasher,silah,1,0,0,0,It features two large attached jewels. It is said that anyone attacked by this weapon is forced to dream for an instant.
+150210000,Spear,silah,1,0,0,6471,An ordinary spear.
+150250000,Spike,silah,1,0,0,6471,Spike
+150410000,Cross Spear,silah,1,0,0,24808,A cross-shaped spear made to inflict damage when swung about.
+150450000,Battle Pork,silah,1,0,0,24808,Battle Pork
+150610000,Spetum,silah,1,0,0,66968,A spear that increases the success rate of stabbing attack.
+150650000,Spetum,silah,1,0,0,66968,Spetum
+150710000,Long Spear,silah,1,0,0,147851,A spear that is longer than normal spears.
+150810000,Pike,silah,1,0,0,226460,A normal spear that has been strengthened.
+150812000,Pike,silah,1,0,0,22646,"A normal spear that has been strengthened. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+150910000,Trident,silah,1,0,0,309440,A spear made by the nomads of the river.
+150912000,Trident,silah,1,0,0,30944,"A spear made by the nomads of the river. It was added as a popular addition, and sold at  cheap prices to NPC mechants."
+151010000,Philum,silah,1,0,0,443711,A spear for throwing.
+151012000,Philum,silah,1,0,0,44371,A spear for javelin throwing. A popular addition. Sells cheaply to NPC merchants...
+151110000,Harpoon,silah,1,0,0,580110,A spear that is for stabbing like a harpoon.
+151110001,Harpoon(+1),silah,1,0,0,1160220,A spear that is for stabbing like a harpoon.
+151111000,Harpoon,silah,1,0,0,580118,A spear that is for stabbing like a harpoon.
+151112000,Harpoon,silah,1,0,0,58011,"A spear that is for stabbing like a harpoon. It  was added as a popular addition, and sold at cheap prices to NPC mechants."
+151122000,Harpoon,silah,1,0,0,58011,"A spear that is for stabbing like a harpoon. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+151210000,Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+151211000,Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+151310000,Exceptional Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+151311000,Exceptional Totamic Spear,silah,1,0,0,746801,A powerful one-handed spear that deals double damage due to sorcery.
+155310000,Pole Axe,silah,1,0,0,6723,A long spear attached with an axe blade on one end.
+155350000,Spear Axe,silah,1,0,0,6723,Spear Axe
+155510000,Battle Scythe,silah,1,0,0,25172,A scythe for battle.
+155512000,Battle Scythe,silah,1,0,0,2517,A sickle for combat. A popular addition. Sells cheaply to NPC merchants...
+155550000,War Scythe,silah,1,0,0,25172,War Scythe
+155550255,Scorpion Scythe,silah,1,0,0,25172,War Scythe
+155710000,Grim Scythe,silah,1,0,0,67444,A scythe that would look perfect when wielded by the Grim Reaper.
+155750000,Harsh Scythe,silah,1,0,0,67444,Harsh Scythe
+155810000,Bill,silah,1,0,0,148430,"A long, pole-axe like spear that is also good for stabbing."
+155812000,Bill,silah,1,0,0,14843,"A long, pole-axe like spear that is also good for stabbing. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+155910000,Halberd,silah,1,0,0,227120,"A long spear that is brandished to slash at enemies, taking advantage of the long reach."
+155912000,Halberd,silah,1,0,0,22712,"A long spear that is brandished to slash at enemies, taking advantage of the long reach. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+156010000,Bardish,silah,1,0,0,310158,"A long spear with a peculiar shaped blade, it is the ultimate slashing weapon."
+156012000,Bardish,silah,1,0,0,31015,A long spear with unique blades with excellent performance at cutting large pieces. A popular addition. Sells cheaply to NPC merchants...
+156030000,Bardish,silah,1,0,0,310158,"A long spear with a peculiar shaped blade, it is the ultimate slashing weapon."
+156110000,Glave,silah,1,0,0,444490,"A two-handed weapon that is a cross between war hammer and bill, it can be both slash or stab."
+156110001,Glave(+1),silah,1,0,0,888980,"A two-handed weapon that is a cross between war hammer and bill, it can be both slash or stab."
+156111000,Glave,silah,1,0,0,444495,"A two-handed weapon that is a cross between war hammer and bill, it can both slash or stab."
+156112000,Glave,silah,1,0,0,44449,"A two-handed weapon that is a cross between war hammer and bill, it can both slash or stab. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+156122000,Glave,silah,1,0,0,44449,"A two-handed weapon that is a cross between war hammer and bill, it can both slash or stab. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+156210000,Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+156211000,Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+156219000,Noah Raptor,silah,1,20,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+156310000,Exceptional Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+156311000,Exceptional Raptor,silah,1,0,0,580958,Strong Scythe-type weapon whose violence can also affects yourself.
+159201000,Double Possession,silah,1,0,0,580118,A favorite weapon of barbarians who enjoy evil conduct.
+159301000,Lugias,silah,1,0,0,453216,<font color=@#00FF77@><b>Spear made of bones of <font color=@#FF0077@><b> the</b></font><font color=@#FF0033@><b> Red Dragon</b></font>
+159302000,Spear of Murky Waters,silah,1,0,0,453216,Commemoration spear Made to remember the tragic event in Islante.
+159303000,Noah Sad Swamps,silah,1,20,0,453216,Commemoration spear Made to remember the tragic event in Islante.
+159311000,Lugias,silah,1,0,0,453216,Spear made of bones of the Red Dragon
+159312000,Spear of Murky Waters,silah,1,0,0,453216,Commemoration spear Made to remember the tragic event in Islante.
+159321000,Noah Rugiars,silah,1,20,0,453216,Spear made of bones of the Red Dragon
+159410000,Undefeatable Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>The rules of Logos the creator were</font> <font color=@#FFCC33@>thoroughy gripped by him,</font> <font color=@#FFCC33@>and he even understands the demerits of the rules. </font><"
+159411000,Undefeatable Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>The rules of Logos the creator were</font> <font color=@#FFCC33@>thoroughy gripped by him,</font> <font color=@#FFCC33@>and he even understands the demerits of the rules.</font> <f"
+159420000,Bombastic Giant Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>Interpreter of the rules of Logos, he knew them</font> <font color=@#FFCC33@>,</font> <font color=@#FFCC33@>backwards and forwards; even their shortcomings. </font><font color=@#FF"
+159421000,Bombastic Giant Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>Interpreter of the rules of Logos, he knew them</font> <font color=@#FFCC33@>,</font> <font color=@#FFCC33@>backwards and forwards; even their shortcomings.</font> <font color=@#FF"
+159430000,Chaos Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>Interpreter of the rules of Logos, he knew them</font> <font color=@#FFCC33@>,</font> <font color=@#FFCC33@>backwards and forwards; even their shortcomings. </font><font color=@#FF"
+159431000,Chaos Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>Interpreter of the rules of Logos, he knew them</font> <font color=@#FFCC33@>,</font> <font color=@#FFCC33@>backwards and forwards; even their shortcomings.</font> <font color=@#FF"
+159440000,Sweet Kiss Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>Interpreter of the rules of Logos, he knew them</font> <font color=@#FFCC33@>,</font> <font color=@#FFCC33@>backwards and forwards; even their shortcomings. </font><font color=@#FF"
+159441000,Sweet Kiss Nebiros,silah,1,0,70,453216,"<font color=@#FFCC33@>Arch-Nemesis of Krowaz.</font> <font color=@#FFCC33@>Interpreter of the rules of Logos, he knew them</font> <font color=@#FFCC33@>,</font> <font color=@#FFCC33@>backwards and forwards; even their shortcomings.</font> <font color=@#FF"
+159910000,Noah Undefeatable Nebiros,silah,1,20,70,453216,"<font color=@#FFCC33@>Marce Krowaz's Foe</font> <font color=@#FFCC33@>The rules of Logos, the God of Rules were</font>  <font color=@#FFCC33@>thoroughy gripped by him,</font> <font color=@#FFCC33@>and he even understands the demerits of the rules.</fon"
+159920000,Noah Bombastic Giant Nebiros,silah,1,20,70,453216,"<font color=@#FFCC33@>Marce Krowaz's Foe</font> <font color=@#FFCC33@>The rules of Logos, the God of Rules were</font>  <font color=@#FFCC33@>thoroughy gripped by him,</font> <font color=@#FFCC33@>and he even understands the demerits of the rules.</fon"
+159930000,Noah Chaos Nebiros,silah,1,20,70,453216,"<font color=@#FFCC33@>Marce Krowaz's Foe</font> <font color=@#FFCC33@>The rules of Logos, the God of Rules were</font>  <font color=@#FFCC33@>thoroughy gripped by him,</font>  <font color=@#FFCC33@>and he even understands the demerits of the rules.</fon"
+159940000,Noah Sweet Kiss Nebiros,silah,1,20,70,453216,"<font color=@#FFCC33@>Marce Krowaz's Foe</font> <font color=@#FFCC33@>The rules of Logos, the God of Rules were</font>  <font color=@#FFCC33@>thoroughy gripped by him,</font> <font color=@#FFCC33@>and he even understands the demerits of the rules.</fon"
+169538000,Bouquet,silah,1,0,1,50,For your love and passion 
+179537000,Bouquet,silah,1,0,1,50,For your love and passion 
+181510000,Decayed Bone Staff,silah,1,0,0,40000,
+189504000,Magical Umbrella,silah,1,0,0,0," You can stand under my Umbrella, ella, ella, ella. "
+190250000,Priest Morning Star,silah,1,0,0,585,Priest Morning Star
+190251000,Priest Morning Star,silah,1,0,0,585,
+191304000,New El Morad Weapon,silah,1,0,0,580958,
+191306000,Ascalon,silah,1,0,70,373467,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+191307000,Gungnir,silah,1,0,70,453216,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+191330000,Stern castellan's sword,silah,1,0,70,580958,Delos Castellan has used it.
+191402000,New Karus Weapon,silah,1,0,0,580958,
+191431000,Stern castellan's sword,silah,1,0,70,580958,Delos Castellan has used it.
+191610000,Halloween Spear,silah,1,0,0,100,Abracadabra
+191630000,Halloween Spear,silah,1,0,0,100,Abracadabra
+191640000,Huge fan,silah,1,0,0,100,
+197930000,Karus Guardian's Weapon,silah,1,0,0,373467,Karus Guardian's Weapon
+379198000,X-Mas Candy Cane,silah,1,0,0,10000,Merry X-Mas!
+379199000,Lantern,silah,1,20,0,10000,?KELSQKGDKFKT
+389411000,Wake up toy hammer,silah,1,0,0,1000,Awake!! Work on it!!!
+399198000,X-Mas Candy Cane,silah,1,0,0,10000,12/25 Merry X-Mas!
+810252000,Luck Lantern,silah,1,0,0,10000,Good luck with calculus in college! 
+810578000,Short Blade,silah,1,0,0,205,One-handed sword anyone can wield easily. Item Cannot be upgraded  or reversed.
+810579000,Long Sword,silah,1,0,0,1043,A light and relatively short one-handed sword. Item Cannot be upgraded  or reversed.
+810580000,Scimitar,silah,1,0,0,7647,"A gently curved sword, wielded by Calenuil! Item Cannot be upgraded  or reversed."
+810581000,Combined Blade,silah,1,0,0,495,A sword used by commoners in the middle ages. Item Cannot be upgraded  or reversed.
+810582000,Two-Handed Sword,silah,1,0,0,1197,A sword that is rather difficult to wield even with both hands. Item Cannot be upgraded  or reversed.
+810583000,Battle Sword,silah,1,0,0,7913,A two-handed sword made solely for battle. Item Cannot be upgraded  or reversed.
+810590000,Maul,silah,1,0,0,4213,A big wooden hammer. Item Cannot be upgraded  or reversed.
+810591000,Mace,silah,1,0,0,21440,A club or cudgel made for smashing armor to pieces. Item Cannot be upgraded  or reversed.
+810592000,War Hammer,silah,1,0,0,53406,A hammer used for the purpose of rendering enemies unable to fight rather than killing them. Item Cannot be upgraded  or reversed.
+900097000,Sword of Novice Mercenary ,silah,1,0,30,310158,2006 Christmas Anniversary Pendant
+900098000,Two-handed Sword of Novice Mercenary ,silah,1,0,30,123107,2006 Christmas Anniversary Pendant
+900115000,Glaive,silah,1,0,0,44449,Event Item for 'Open the Armory!'  This item may not be reversed or upgraded.
+900335000,Timing flow (Tyon),silah,1,0,0,2000,Timing Flow' which is epidemic preventive medicine  and have meaning of 'Flow of the time'.  It is only effective to Tyon.
+900336000,Timing flow (Meganthereon.),silah,1,0,0,2000,Timing Flow' which is epidemic preventive medicine  and have meaning of 'Flow of the time'.  It is only effective to Meganthereon.
+900337000,Timing flow (Hell Hound),silah,1,0,0,2000,Timing Flow' which is epidemic preventive medicine  and have meaning of 'Flow of the time'.  It is only effective to Hell Hound.
+900532000,Glave,silah,1,20,0,1,
+900713000,[Test]Raptor,silah,1,0,0,100,Deleted when finish the Test
+900714000,[Test]Raptor,silah,1,0,0,100,Deleted when finish the Test
+910024000,Sword of Shojin?,silah,1,0,0,120000,"Sword of the hero, Shojin?."
+910028000,Sword of Cursed Knight,silah,1,0,0,120000,"Sword of the hero,  Cursed Knight."
+910030000,Sword of Kill'em All,silah,1,0,0,120000,"Sword of the hero, Kill'em All."
+910034000,Sword of Jingangyi,silah,1,0,0,120000,"Sword of the hero, Jingangyi."
+910058000,Sword of Chaeun Blade,silah,1,0,0,120000,"Sword of the hero, Chaeun Blade."
+910060000,Sword of The Unseen One Shall Die,silah,1,0,0,120000,"Sword of the hero, The Unseen One Shall Die."
+910062000,Sword of ?????.,silah,1,0,0,120000,"Sword of the hero, ?????."
+910063000,Sword of Tuff,silah,1,0,0,120000,"Sword of the hero, Tuff."
+910064000,Sword of the Successor of Warrior,silah,1,0,0,120000,"Sword of the hero, The Successor of Warrior."
+910068000,Sword of ?????,silah,1,0,0,120000,"Sword of the hero, ?????."
+910069000,Sword of ?????,silah,1,0,0,120000,"Sword of the hero, ?????."
+910070000,Sword of Kwaenam,silah,1,0,0,120000,"Sword of the hero, Kwaenam."
+910072000,Sword of Wild Fighter,silah,1,0,0,120000,"Sword of the hero, Wild Fighter."
+910073000,Sword of Gumgaegi,silah,1,0,0,120000,"Sword of the hero, Gumgaegi."
+910074000,King's Sceptor,silah,1,0,0,120000,Item to symbolize a King
+910075000,Lataino Monster Weapon,silah,1,0,0,746801,
+910077000,Lataino Monster Weapon,silah,1,0,0,746801,
+910094000,Bifrost Event Two-Handed Spear,silah,1,0,0,100000,Bifrost Event item(One-Handed Spear) - Cannot be repaired
+910095000,Bifrost Event Two-Handed Spear,silah,1,0,0,100000,"Bifrost Event item  (Warrior, Two-handed) ? not repairable"
+910120000,Two-handed Sword of <selfname>,silah,1,0,70,373467,Two-Handed Sword in Highland Ancient barbarians use the sword to protect the highland from invaders.
+910121000,Spear of <selfname>,silah,1,0,70,373400,Spear in Highland Blood and sweat of the ancestor of barbarians made the spear lighter and stronger.
+910145000,Two-handed Sword of <selfname>,silah,1,0,70,373467,Two-Handed Sword in Highland Ancient barbarians use the sword to protect the highland from invaders.
+910146000,Spear of <selfname>,silah,1,0,70,373400,Spear in Highland Blood and sweat of the ancestor of barbarians made the spear lighter and stronger.
+910221000,Spear of Noah <selfname>,silah,1,20,0,373400,Spear in Highland Blood and  sweat of the ancestor of barbarians made the spear lighter and stronger.
+910225000,Mace of Noah <selfname>,silah,1,20,0,351442,Snow's Mace Cypher's slave  surrounded it with flames to suppress the power.
+910966000,The Spear of Ultima,silah,1,0,0,746801,
+911220000,Two-Handed Sword of Noah <selfname>,silah,1,20,0,373467,Two-Handed Sword in Highland Ancient barbarians use the sword to protect the highland from invaders.
+930550000,,silah,1,0,0,746801,
+930650000,,silah,1,0,0,746801,
+930660000,,silah,1,0,0,746801,
+930662000,Dagger,silah,1,73,0,50,[Knight Royale Exclusive]
+930666000,Long Sword,silah,1,73,0,50,[Knight Royale Exclusive]
+930671000,Greatsword,silah,1,73,0,50,[Knight Royale Exclusive]
+931659000,Old Knife,silah,1,73,0,50,Basic Equipment [Knight Royale Exclusive]
+956112000,Glave,silah,1,0,0,44449,Open the Arsenal Event Item Cannot be upgraded or reversed.
+956210000,Raptor,silah,1,0,0,580958,Open the Arsenal Event Item Cannot be upgraded  or reversed.
+971770000,Hepa's Novice Dirk,silah,1,0,0,205,Moradon souvenir.  Deliver to <selfname>. - Hepa
+971810000,Vulture Obliterator,silah,1,0,0,42349,"A large, bladed axe made from compounds of the Beak of Vultures and iron."
+971830000,Massive Horn Maul,silah,1,0,0,4213,Maul made from the thickest bone of a Vulture.  It's got some heft to it.
+971880000,Moradon Honorary Guard Longsword,silah,1,0,0,7913,I hereby appoint you Honorary Guard.
+971900000,Moradon Village Watch,silah,1,0,0,21440,The Moradon Village Watch appreciates what you've done and hereby awards you this club. - Moradon Village Watch Leader
+971910000,Moradon Harvesting Scythe,silah,1,0,0,67444,Who stole the harvest scythe?  This is a problem. - Patrick
+971920000,Moradon Decorative Spear,silah,1,0,0,66968,"Useless, you say?  It's decorative, sure, but it's also quite powerful. - Billbor"
+971980000,Thigh Bone,silah,1,0,0,67039,Where'd this thigh come from? - Osmund
+972000000,Skull Destroyer,silah,1,0,0,53406,Skull Powder In-a-Hurry.  1) Hit it with all you've got.  2) Hit it real hard.  3) ??
+972010000,Wolf Hunting Blade,silah,1,0,0,358850,"Please don't damage the leather. Lessens the value, you know. - Moradon Merchant"
+972050000,Wolf Slayer,silah,1,0,0,161980,Now the wolves will learn the meaning of fear! - Some Guard
+972080000,Pointed Wolf Nail,silah,1,0,0,309440,"One scratch from this can kill.  Even so, it's a top grade nail. - Moradon Merchant"
+972090000,Ultimate Wolf Eradicator,silah,1,0,0,227120,Kill it with a single blow and it won't feel nothin'! - Scacchi
+972100000,Effective Orc Eradication Sword,silah,1,0,0,358850,This will take care of the problem once and for all! - Chayna
+972140000,Axe of Lard Orc,silah,1,0,0,161980,No doubt this is a spoil of war. - Scacchi
+972170000,Orc Hunting Harpoon,silah,1,0,0,309440,Catch an Orc with a harpoon?  That's a new one. - Chayna
+972180000,Nightmare of Orc,silah,1,0,0,227120,Warning:  Sleepless Orcs can be noisy.
+972190000,Monster Annihilation Leader,silah,1,0,0,444490,Lead us to victory! - Captain
+972230000,Longsword of an Unknown Soldier,silah,1,0,0,508520,"A moment of silence, please, for the unkown solider who died with his mission unfulfilled. - Scacchi"
+972260000,Reformed Guards Longspear,silah,1,0,0,580110,For victory! - Reformed Guards
+972270000,Axe of Grave Reaper,silah,1,0,0,414340,"Very powerful, this.  Did a monster use it? - Captain"
+972280000,Agent's Guardian Sword,silah,1,0,0,444490,We award this to the knights who protect us.
+972320000,Agent's Guardian Longsword,silah,1,0,0,508520,We award this to the knights that protect us.
+972350000,Agent's Guardian Longspear,silah,1,0,0,580110,We award this to the knights who protect us.
+972360000,Secret Executor,silah,1,0,0,414340,Warning: Do not delve too deeply into the unknown. 
+978008000,Mithril Sword,silah,1,73,0,50,Pathos' Festival Equipment
+1110424000,Buju,silah,1,0,75,697149,Under the castle's powerful weapon Can't moved causes losing magic.
+1110431000,<selfname>'s Buju,silah,1,0,80,697149,Under the castle's powerful weapon it come to life cause of strong magic.
+1110442000,Celestial Dragon Halberd,silah,1,0,80,897020,Weapon filled with Dragon Power
+1110443000,Golden Dragon Crescent Blade,silah,1,0,80,697149,Weapon filled with Dragon Power
+1110524000,Buju,silah,1,0,75,697149,Under the castle's powerful weapon Can't moved causes losing magic.
+1110531000,<selfname>'s Buju,silah,1,0,80,697149,Under the castle's powerful weapon it come to life cause of strong magic.
+1110542000,Celestial Dragon Halberd,silah,1,0,80,897020,Weapon filled with Dragon Power
+1110543000,Golden Dragon Crescent Blade,silah,1,0,80,697149,Weapon filled with Dragon Power
+1110562000,Ascalon,silah,1,0,70,373467,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110563000,Gungnir,silah,1,0,70,453216,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110572000,Ascalon,silah,1,0,70,373467,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110573000,Gungnir,silah,1,0,70,453216,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110582000,Garges Two-handed Sword,silah,1,0,70,373467,
+1110583000,Garges Scythe,silah,1,0,70,453216,
+1110592000,Garges Two-handed Sword,silah,1,0,70,373467,
+1110593000,Garges Scythe,silah,1,0,70,453216,
+1111453000,Bloody Sword,silah,1,0,70,679684,Weapons that include Power of Bloodstone
+1111454000,Bloody Two-handed Sword,silah,1,0,70,373467,Weapons that include Power of Bloodstone
+1111460000,Bloody Sword,silah,1,0,70,679684,Weapons that include Power of Bloodstone
+1111461000,Bloody Two-handed Sword,silah,1,0,70,373467,Weapons that include Power of Bloodstone
+1111468000,Dark Knight Spear,silah,1,0,80,697149,Demonic weapon covered with strong veil of darkness 
+1111476000,Dark Knight Spear,silah,1,0,80,697149,Demonic weapon covered with strong veil of darkness 
+1113314000,Ruler of the Legend - Blue Dragon,silah,1,0,70,697149,"In the mythology of the Eastern continent, the Blue Dragon protects the east and it guards </font> <font color=@#B1DB4E@>  Tree</font> and</font><font color=@#47C83E@> Spring season</font> It is known of use the power of Rain, Cloud, Wind and Lightning. "
+1113322000,Ruler of the Legend - Blue Dragon,silah,1,0,70,697149,"In the mythology of the Eastern continent, the Blue Dragon protects the east and it guards </font> <font color=@#B1DB4E@>  Tree</font> and</font><font color=@#47C83E@> Spring season</font> It is known of use the power of Rain, Cloud, Wind and Lightning. "
+1113328000,,silah,1,0,0,746801,
+1910431000,<selfname>'s Buju,silah,1,0,80,697149,Under the castle's powerful weapon it come to life cause of strong magic.
+1910440000,,silah,1,0,80,697149,
+1930570000,? ???? ?,silah,1,0,0,746801,
 201001000,Quilted Pauldron,zirh,1,0,0,560,The pauldron worn by novice warriors.
 201002000,Leather Pads,zirh,1,0,0,336,The pads worn by novice warriors.
 201003000,Leather Cap,zirh,1,0,0,224,The hat worn by novice warriors.

@@ -23,13 +23,75 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 1111480000,Dark Knight Shield,kalkan,4,0,80,223800,Demonic weapon covered with strong veil of darkness 
 1910435000,<selfname>'s Ahgada,kalkan,4,0,80,223800,Under the castle's powerful weapon it come to life cause of strong magic.
 1910444000,,kalkan,4,0,80,223800,
+100140000,Hero Mace,sarf,4,0,0,120000,
+135960000,Candy Mace,sarf,4,20,0,444450,Christmas Events 2014
+136060000,Candy Mace for Priest,sarf,4,20,0,444450,Christmas Event 
+136650000,Hepa's Priest Bone crasher,sarf,4,0,0,444450,A crasher that has been modified to be more convenient for priests.
+136660000,Hepa's Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+136670000,Hepa's Exceptional Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+137650000,Hepa's Priest Bone crasher,sarf,4,0,0,444456,A crasher that has been modified to be more convenient for priests.
+137660000,Hepa's Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+137670000,Hepa's Exceptional Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+190010000,Priest Mace,sarf,4,0,0,50,Basic Priest Item
+190050000,Priest Mace,sarf,4,0,0,50,Basic Priest Item
+190210000,Priest Maul,sarf,4,0,0,585,A maul that has been modified to be more convenient for priests.
+190250251,Lobo hammer,sarf,4,0,0,2340,Priest Morning Star
+190250252,Lupus hammer,sarf,4,0,0,2340,Priest Morning Star
+190250253,Lycaon hammer,sarf,4,0,0,2340,Priest Morning Star
+190250255,Skull hammer,sarf,4,0,0,585,Priest Morning Star
+190290000,Priest Maul,sarf,4,0,0,585,Maul that has been modified to be more  convenient for priests. (Quest Item)
+190410000,Priest Mace,sarf,4,0,0,3566,A mace that has been modified to be more convenient for priests.
+190450000,Priest Iron Star,sarf,4,0,0,3566,Priest Iron Star
+190610000,Priest War Hammer,sarf,4,0,0,32975,A hammer that has been modified to be more convenient for priests.
+190610256,Dragon tooth hammer,sarf,4,0,0,32975,A hammer that has been modified to be more convenient for priests.
+190611000,Priest War Hammer,sarf,4,0,0,32975,
+190612000,Priest War Hammer,sarf,4,0,0,3297,A hammer upgraded for a priest. A popular addition. Sells cheaply to NPC merchants...
+190650000,Priest Spike Club,sarf,4,0,0,32975,Priest Spike Club
+190710000,Priest Breaker,sarf,4,0,0,75074,A Breaker that has been modified to be more convenient for priests.
+190712000,Priest Breaker,sarf,4,0,0,7507,A Breaker upgraded for a priest. A popular addition. Sells cheaply to NPC merchants...
+190810000,Priest Hacker,sarf,4,0,0,148410,A hacker that has been modified to be  convenient for priests.
+190812000,Priest Hacker,sarf,4,0,0,14841,"A hacker that has been modified to be convenient for priests. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+190910000,Priest Cracker,sarf,4,0,0,266140,A cracker that has been modified to be more convenient for priests.
+190912000,Priest Cracker,sarf,4,0,0,26614,"A cracker that has been modified to be more convenient for priests. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+191010000,Priest Bone crasher,sarf,4,0,0,444450,A crasher that has been modified to be more convenient for priests.
+191011000,Priest Bone crasher,sarf,4,0,0,444456,A crasher that has been modified to be more convenient for priests.
+191012000,Priest Bone crasher,sarf,4,0,0,44445,"A crasher that has been modified to be more convenient for priests. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+191022000,Priest Bone crasher,sarf,4,0,0,44445,"A crasher that has been modified to be more convenient for priests. It was added as a popular addition, and sold at cheap prices  to NPC mechants."
+191110000,Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+191111000,Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+191112000,Priest Impact,sarf,4,0,0,70288,An impact upgraded for a priest. A popular addition. Sells cheaply to NPC merchants...
+191113000,Priest Impact,sarf,4,0,0,70288,An impact upgraded for a priest. A popular addition. Sells cheaply to NPC merchants...
+191210000,Exceptional Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+191211000,Exceptional Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+191310000,Mjolnir,sarf,4,0,70,310158,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+191335000,Castellan's teaching,sarf,4,0,70,310158,Delos Castellan has used it.
 191410000,Novice Mace 1,sarf,4,0,0,0,Novice Priest's Mace
 191420000,Novice Mace 2,sarf,4,0,0,0,Novice Priest's Mace
 191430000,Training Priest Mace 1,sarf,4,0,0,0,Training Priest's Mace
+191436000,Castellan's teaching,sarf,4,0,70,310158,Delos Castellan has used it.
 191440000,Training Priest Mace 2,sarf,4,0,0,0,Training Priest's Mace
 191450000,Skilled Priest Mace 1,sarf,4,0,0,0,Skilled Priest's Mace
 191460000,Skilled Priest Mace 2,sarf,4,0,0,0,Skilled Priest's Mace
 191470000,Training Mace,sarf,4,0,0,50,Training Priest's Mace
+198410000,Undefeatable Leonard,sarf,4,0,70,310158,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul, </font> </b><b><font color=@#FFCC33@>Elder Lord of the witch gathering, lord of black magic</font> <font color=@#3399FF@>..Do not tell us, for we already know.</font> <font color=@#3399FF@>With this power, the rules will change</font><font color=@#FF3300@>forever</font><font color=@#3399FF@> ....</font> </b>-From the second lost page.."
+198411000,Undefeatable Leonard,sarf,4,0,70,310158,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul, </font> </b><b><font color=@#FFCC33@>Elder Lord of the witch gathering, lord of black magic</font> <font color=@#3399FF@>..Do not tell us, for we already know.</font> <font color=@#3399FF@>With this power, the rules will change</font><font color=@#FF3300@>forever</font><font color=@#3399FF@> ....</font> </b>-From the second lost page.."
+198420000,Bombastic Giant Leonard,sarf,4,0,70,310158,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul, </font> </b><b><font color=@#FFCC33@>Elder Lord of the witch gathering, lord of black magic</font> <font color=@#3399FF@>..Do not tell us, for we already know.</font> <font color=@#3399FF@>With this power, the rules will change</font><font color=@#FF3300@>forever</font><font color=@#3399FF@> ....</font> </b>-From the second lost page.."
+198421000,Bombastic Giant Leonard,sarf,4,0,70,310158,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul, </font> </b><b><font color=@#FFCC33@>Elder Lord of the witch gathering, lord of black magic</font> <font color=@#3399FF@>..Do not tell us, for we already know.</font> <font color=@#3399FF@>With this power, the rules will change</font><font color=@#FF3300@>forever</font><font color=@#3399FF@> ....</font> </b>-From the second lost page.."
+198430000,Mean Leonard,sarf,4,0,70,310158,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul, </font> </b><b><font color=@#FFCC33@>Elder Lord of the witch gathering, lord of black magic</font> <font color=@#3399FF@>..Do not tell us, for we already know.</font> <font color=@#3399FF@>With this power, the rules will change</font><font color=@#FF3300@>forever</font><font color=@#3399FF@> ....</font> </b>-From the second lost page.."
+198431000,Mean Leonard,sarf,4,0,70,310158,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul, </font> </b><b><font color=@#FFCC33@>Elder Lord of the witch gathering, lord of black magic</font> <font color=@#3399FF@>..Do not tell us, for we already know.</font> <font color=@#3399FF@>With this power, the rules will change</font><font color=@#FF3300@>forever</font><font color=@#3399FF@> ....</font> </b>-From the second lost page.."
+198910000,Noah Undefeatable Leonar,sarf,4,20,70,310158,<b><font color=@#FFCC33@>One of Marce Krowaz's first class NightMares</font>  </b><b><font color=@#FFCC33@>The Executive Director of the Witch Gathering. The Supervisor of magic and black magic</font> <font color=@#3399FF@>... We know even when you keep your mouth closed.</font> <font color=@#3399FF@>With this power... We shall carry out the </font> <font color=@#FF3300@>judgment</font><font color=@#3399FF@>...</font> </b> -From the Second Lost Page...
+198920000,Noah Bombastic Giant Leonar,sarf,4,20,70,310158,<b><font color=@#FFCC33@>One of Marce Krowaz's first class NightMares</font>  </b><b><font color=@#FFCC33@>The Executive Director of the Witch Gathering. The Supervisor of magic and black magic</font> <font color=@#3399FF@>... We know even when you keep your mouth closed.</font> <font color=@#3399FF@>With this power... We shall carry out the </font> <font color=@#FF3300@>judgment</font><font color=@#3399FF@>...</font> </b> -From the Second Lost Page...
+198930000,Noah Mean Leonar,sarf,4,20,70,310158,<b><font color=@#FFCC33@>One of Marce Krowaz's first class NightMares</font>  </b><b><font color=@#FFCC33@>The Executive Director of the Witch Gathering. The Supervisor of magic and black magic</font> <font color=@#3399FF@>... We know even when you keep your mouth closed.</font> <font color=@#3399FF@>With this power... We shall carry out the </font> <font color=@#FF3300@>judgment</font><font color=@#3399FF@>...</font> </b> -From the Second Lost Page...
+199101000,Smite Hammer,sarf,4,0,0,310158,Crafted by the monk from the Logos Temple.
+199102000,Stone Splitter,sarf,4,0,0,310158,Holy knights' weapon Made to fight the evil soldiers of Jurad Mountains. Their souls and remains are left in the mountains.
+199103000,Noah Jurad Mountain Attack,sarf,4,20,0,310158,Holy knights' weapon Made to fight the evil soldiers of Jurad Mountains. Their souls and remains are left in the mountains.
+199111000,Smite Hammer,sarf,4,0,0,310158,<b><font color=@#CC9900@>The sole survivor of the Kalluga Valley and</font></b> <b><font color=@#CC9900@><u>the Logos Temple</u>'s monk </font></b> <b><font color=@#CC3300@>Smite's</font><font color=@#CC9900@>hammer.</font></b>
+199112000,Stone Splitter,sarf,4,0,0,310158,Holy knights' weapon Made to fight the evil soldiers of Jurad Mountains. Their souls and remains are left in the mountains.
+199121000,Noah Smite Hammer,sarf,4,20,0,310158,Crafted by the monk from the Logos Temple.
+199201000,Secular Fan,sarf,4,0,0,444456,A fan whose purpose is to make an evil Spirit cling to the world when entering Nirvana.
+199301000,Holy Animor,sarf,4,0,0,619333,Holy power
+199311000,Holy Animor,sarf,4,0,0,619333,Holy power
+199321000,Noah Holy Enimer,sarf,4,20,0,619333,Holy power
 310514000,Lillime's Enticement,sarf,12,0,0,640,Earrings of charming Lillime. No one can resist her charm.
 357200000,Prayer of Kratos Power,sarf,4,0,0,2000,Supernatural power increases your attack power by 50% *
 389026000,Prayer of god's power,sarf,4,0,0,2400,Prayer that increases the attack power.
@@ -42,18 +104,42 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 389046000,Prayer of Cronos,sarf,4,0,0,500,Prayer of god's power
 389058000,Prayer of rage,sarf,4,0,0,2400,Prayer of rage
 390514000,Noah Lillime's Earrings,sarf,12,20,0,640,Earrings of charming Lillime. No one can resist her charm.
+900104000,Mace of Novice Paladin ,sarf,4,0,30,10000,2006 Christmas Anniversary Pendant
+900114000,Novice Paladin Mace,sarf,4,0,30,10000,Open the Armory!
+900117000,Holy Anima,sarf,4,0,0,619333,Only hope against the seven calamities.  Sacred Power.
+900536000,Priest Morning Star ,sarf,4,20,0,1,
+900849000,Priest Impact,sarf,4,0,0,702885,An impact that has been modified to be more convenient for priests.
+910097000,Bifrost Event Two-Handed Spear,sarf,4,0,0,100000,Bifrost Event item(Priest Club) - Cannot be repaired
+910125000,Mace of <selfname>,sarf,4,0,70,351442,Snow's Mace Cypher's slave surrounded it with flames to suppress the power.
+910150000,Mace of <selfname>,sarf,4,0,70,351442,Snow's Mace Cypher's slave surrounded it with flames to suppress the power.
+971750000,Hepa's Novice Priest Maul,sarf,4,0,0,585,Moradon souvenir.  Deliver to <selfname>. - Hepa
+971800000,Vulture Mace,sarf,4,0,0,3566,Mace made from shaving the Beak of Vulture into a stump.  - Forbidden to all but Priests.
+971870000,Holy Judge's Hammer of Moradon,sarf,4,0,0,32975,Word is the Judge's Hammer keeps getting swiped from the courthouse.  - Kaishan
+971970000,Bone Breaker,sarf,4,0,0,75074,"Place a piece of wood where the bone is broken to provide support, and... -  Moradon Emergency Care Guide"
+972040000,Dead Priest Ashes,sarf,4,0,0,266140,Dear God. - Ashes found in a wolf den.
+972130000,Tamed Orc Punisher,sarf,4,0,0,266140,It's pretty tame. And handy. - Keife.
+972220000,Broken Maul of Grave Reaper,sarf,4,0,0,444450,"Broken or not, it's got plenty of power left. -  Captain"
+972310000,Hidden Secret Bone Crusher,sarf,4,0,0,444450,Something hidden inside?  No.  It's just a name. - Clarence.
+990250000,Priest Morning Star,sarf,4,0,0,585,Open the Arsenal Event Item Cannot be upgraded  or reversed.
 1110427000,Ruaheu,sarf,4,0,75,843462,Under the castle's powerful weapon Can't moved causes losing magic.
 1110434000,<selfname>'s Ruaheu,sarf,4,0,80,843462,Under the castle's powerful weapon it come to life cause of strong magic.
 1110446000,Wrath of the Dragon,sarf,4,0,80,843462,Weapon filled with Dragon Power
 1110527000,Ruaheu,sarf,4,0,75,843462,Under the castle's powerful weapon Can't moved causes losing magic.
 1110534000,<selfname>'s Ruaheu,sarf,4,0,80,843462,Under the castle's powerful weapon it come to life cause of strong magic.
 1110546000,Wrath of the Dragon,sarf,4,0,80,843462,Weapon filled with Dragon Power
+1110566000,Mjolnir,sarf,4,0,70,310158,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110576000,Mjolnir,sarf,4,0,70,310158,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
 1110586000,Garges Mace,sarf,4,0,70,310158,
 1110596000,Garges Mace,sarf,4,0,70,310158,
 1111457000,Bloody Mace,sarf,4,0,70,310158,Weapons that include Power of Bloodstone
 1111464000,Bloody Mace,sarf,4,0,70,310158,Weapons that include Power of Bloodstone
+1111471000,Dark Knight Mace,sarf,4,0,80,843462,Demonic weapon covered with strong veil of darkness 
+1111479000,Dark Knight Mace,sarf,4,0,80,843462,Demonic weapon covered with strong veil of darkness 
+1113317000,Ruler of the Legend - Diana's Deer,sarf,4,0,70,843462,"The deer that guards Diana, the god of moonlight and hunting archery """"It's the only way to protect you from him"""" <font color=@#DCC77C@> -Diana-</font> "
+1113325000,Ruler of the Legend - Diana's Deer,sarf,4,0,70,843462,"The deer that guards Diana, the god of moonlight and hunting archery """"It's the only way to protect you from him"""" <font color=@#DCC77C@> -Diana-</font> "
 1310514000,Akara Lillime Earring,sarf,12,0,0,640,Earrings of charming Lillime. No one can resist her charm.
 1910434000,<selfname>'s Ruaheu,sarf,4,0,80,843462,Under the castle's powerful weapon it come to life cause of strong magic.
+1910443000,,sarf,4,0,80,843462,
 213001000,Secret priest top,zirh,12,130,70,151200,Secret Armor
 213002000,Secret priest bottom,zirh,12,130,70,90720,Secret Armor
 213003000,Secret priest helmet,zirh,12,130,70,60480,Secret Armor

@@ -1535,12 +1535,6 @@
 370005000  Blessing Potion
 370006000  Cure Potion
 370007000  Throwing-knife
-377068000  Dragon Armor [Box]
-377168000  Secret Armor [Box]
-378068000  Krowaz Armor [Box]
-378868000  Holy Knight Armor [Box]
-378888000  Dark Knight Weapon [Box]
-378889000  Krowaz Weapon [Box]
 379001000  Prayer of life
 379002000  Prayer of love
 379003000  Prayer of grace
@@ -1822,7 +1816,6 @@
 386003000  Chitin Shell Helmet for Noah Priest
 386004000  Chitin Shell Gauntlets for Noah Priest
 386005000  Chitin Shell Boots for Noah Priest
-387068000  Rosetta Armor [Box]
 388043000  HSACS Sling
 389001000  Pink Rice Cake (small)
 389002000  Pink Rice Cake (middle)
@@ -1999,13 +1992,9 @@
 389214000  High Class Concentrated Potion of Soul
 389215000  Strong Concentrated Holy Water of Grace
 389216000  Strong Concentrated Potion of Soul
-389217000  Knights Medal
-389218000  Royal Knights Medal
-389219000  Kings Medal
 389220000  Potion of Ancient Spirit
 389221000  Emblem of Honor
 389222000  Royal Emblem
-389223000  Knights Medal
 389224000  Ancient Dragon Tribe Swordsman's Blessed Stone
 389225000  Ancient Dragon Tribe Fighter's Blessed Stone
 389226000  Ancient Dragon Tribe Spearman's Blessed Stone
@@ -2040,8 +2029,6 @@
 389256000  Hydra
 389257000  Corona Borealis
 389258000  Easter Egg
-389259000  Royal Knights Medal
-389260000  Kings Medal
 389271000  Krowaz's Fantastic Cube
 389301000  Lost Gift
 389310000  Premium Potion HP
@@ -2120,7 +2107,6 @@
 396000000  Mace Transform Scroll
 397000000  Shield Transform Scroll
 398000000  Quest Transform Scroll
-398382000  VIP Package
 399014000  Noah Holy Water of Grace
 399020000  Noah Potion of Soul
 399095000  lotto of a turkey
@@ -2858,9 +2844,6 @@
 700082000  Certificate 100 Knight Cash
 700083000  Certificate 350 Knight Cash
 700084000  Certificate 700 Knight Cash
-700085000  Certificate 1000 Knight Cash
-700086000  Certificate 2000 Knight Cash
-700087000  Certificate 5000 Knight Cash
 700088000  Certificate 10000 Knight Cash
 700089000  Certificate 1200 Knight Cash
 700091000  Voucher of Genie ( 15 Days )
@@ -3094,7 +3077,6 @@
 810037000  FARM Hazir Paket
 810038000  PK Hazir Paket
 810039000  VIP Hazir Paket
-810040000  Team Hazir Paket
 810050000  Super Noah
 810051000  Hyper Noah
 810055000  Spirit of Specialist
@@ -3254,7 +3236,6 @@
 810304000  Wings of Harpie
 810305000  Spirit of Genie
 810306000  Spirit of Genie
-810309000  Cospre Box
 810310000  Noah Manicia Transformation Scroll (Karus)
 810319000  Exchange Coupon for Weapon of Under the Castle 
 810320000  Noah Kuker Transformation Scroll (Karus)
@@ -3299,7 +3280,6 @@
 810384000  Bloody Weapon Exchange Coupon(+7)
 810391000  Tournament package1
 810392000  Tournament package2
-810409000  Bronze Box
 810411000  Blue Chitin Armor Exchange Voucher
 810412000  Green Chitin Armor Exchange Voucher
 810413000  Red Chitin Armor Exchange Voucher
@@ -3313,7 +3293,6 @@
 810432000  Lunar Tattoo
 810433000  Stella Tattoo
 810434000  Nimbus Tattoo
-810441000  Sheep Looking Kaul
 810442000  [VIP] Safe Key (1 day)
 810443000  Tear Gemstone
 810445000  Low-level Forgotten Temple Coin
@@ -3468,10 +3447,6 @@
 810671000  Evil Ingot
 810672000  Wings of Hellfire Dragon Exchange Voucher
 810673000  Chest of Chaos Crystal
-810674000  UTC Chest
-810675000  Banana-flavored Sweet Potato
-810676000  Apple-flavored Tomato
-810677000  Orange-flavored Onion
 810678000  Old Draki Supply Box
 810681000  Lunar Rabbit Mortar Piece
 810682000  Teared Voucher Piece
@@ -3666,10 +3641,10 @@
 810917000  Peru Flag
 810918000  Brazil Flag
 810919000  Portugal Flag
-810921000  Solar Tattoo Voucher [1 G�NL�K]
-810922000  Solar Tattoo Voucher [3 G�NL�K]
-810923000  Solar Tattoo Voucher [7 G�NL�K]
-810924000  Solar Tattoo Voucher [15 G�NL�K]
+810921000  Solar Tattoo Voucher [1 Day]
+810922000  Solar Tattoo Voucher [3 Days]
+810923000  Solar Tattoo Voucher [7 Days]
+810924000  Solar Tattoo Voucher [15 Days]
 810926000  Solar Tattoo Exchange Voucher (30 Day)
 810927000  Lunar Tattoo Exchange Voucher (30 Day)
 810928000  Stellar Tattoo Exchange Voucher (30 Day)
@@ -3709,7 +3684,6 @@
 810964000  Recipe: Holy Knight Priest Armor
 810965000  Recipe: Holy Knight Portu Armor
 810969000  Minerva Armor Voucher (30 Days) - Limited
-810970000  Fusion Stone
 810977000  Twinkling Star Glitter
 810979000  Red Amulet
 810998000  Pathos Glove Voucher (30 Days) Limited Edition
@@ -3756,7 +3730,6 @@
 811500000  Security Token
 811573000  Defense Aurora (Pathos' Glove)- Limited Edition
 811800000  EXP premium (7 day)
-812009000  Gold Box
 812573000  Defense Aurora (Pathos' Glove)- Limited Edition
 813573000  Defense Aurora (Pathos' Glove)- Limited Edition
 814032000  Rebirth Emblem (Red)
@@ -3776,14 +3749,13 @@
 814054000  [Death Knight Skulls Emblem] Lv.4
 814055000  [Death Knight Skulls Emblem] Lv.5
 814062000  Wings of Hellfire Dragon Exchange Voucher (30 days)
-814063000  Holy Starlight
 814064000  Golden Light Star Ring
 814065000  Golden Light Star Earrings
 814573000  Defense Aurora (Pathos' Glove)- Limited Edition
-814613000  War Tattoo Voucher [1 G�NL�K]
-814623000  War Tattoo Voucher [3 G�NL�K]
-814633000  War Tattoo Voucher [7 G�NL�K]
-814643000  War Tattoo Voucher 15 G�NL�K]
+814613000  War Tattoo Voucher [1 Day]
+814623000  War Tattoo Voucher [3 Days]
+814633000  War Tattoo Voucher [7 Days]
+814643000  War Tattoo Voucher [15 Days]
 814661000  Nereids Voucher
 814663000  Special Tattoo Voucher
 814664000  Special Tattoo
@@ -3853,7 +3825,6 @@
 890224000  Holy Knight Armor Chest
 890225000  Solar Ring
 890226000  Solar Pendant
-890227000  
 890228000  Bundle of Soul Potions (Large)
 890229000  Bundle of Soul Potions (Large)
 890230000  Pandora's Box
@@ -4184,14 +4155,7 @@
 900387000  Alseids coupon
 900396000  Folk
 900399000  Cone hat
-900402000  Mugwort Rice Cake
-900403000  Cactus Rice Cake
-900404000  Gardinia Rice Cake
-900405000  Pumpkin Rice Cake
 900411000  Daily Quest Piece
-900431000  Pumpkin Flavored Chocolate
-900432000  Pumpkin Flavored Jelly Beans
-900433000  The order for Halloween transformation
 900435000  Master? Teaching
 900452000  Gold dragon's wing
 900453000  Red dragon's wing
@@ -4432,8 +4396,6 @@
 900788000  Premium Potion Voucher (HP 300)
 900789000  Premium Potion Voucher (MP 100)
 900790000  Water of grace
-900796000  AryaOnlineWorld emblem Vouchers
-900797000  AryaOnlineWorld emblem
 900800000  Potion of Intelligence
 900810000  Potion of Sagacity
 900811000  Spell of Lion's Strength
@@ -4902,7 +4864,7 @@
 931513000  Pathos Holy Knight Helm
 931514000  Pathos Holy Knight Gauntlets
 931515000  Pathos Holy Knight Boots
-931657000  Stellar Tattoo Voucher [15 G�NL�K]
+931657000  Stellar Tattoo Voucher [15 Days]
 931659000  Old Knife
 931660000  Old Bow
 931662000  Soul Strike
@@ -4986,7 +4948,7 @@
 931763000  Carrot
 931764000  Pink Rice Cake (small)
 931765000  
-931766000  Stellar Tattoo Voucher [3 G�NL�K]
+931766000  Stellar Tattoo Voucher [3 Days]
 931767000  
 931768000  
 931769000  

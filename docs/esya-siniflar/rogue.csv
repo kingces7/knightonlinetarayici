@@ -9,7 +9,41 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 1110448000,Double Dragon Claw Jamadhar,sarf,2,0,80,741662,Weapon filled with Dragon Power
 1110548000,Double Dragon Claw Jamadhar,sarf,2,0,80,741662,Weapon filled with Dragon Power
 1310512000,Akara Cockatrice's Earrings,sarf,8,0,0,640,Earrings once worn on the beak of nimble Cockatrice.
+100120000,Hero Knife,silah,2,0,0,120000,
 100130000,Hero Bow,silah,2,0,0,120000,
+110010000,Dagger,silah,2,0,0,50,Basic Rogue Item
+110050000,Dagger,silah,2,0,0,50,Basic Rogue Item
+110110000,Dagger,silah,2,0,0,383,A dagger commonly found everywhere.
+110111000,Practice Dagger,silah,2,0,0,100,Dagger for undertaking upgrade quests.
+110150000,Fine Yard,silah,2,0,0,383,Dagger
+110190000,Dagger,silah,2,0,0,383,Dagger that can be easily obtained anywhere. (Quest Item)
+110410000,Knife,silah,2,0,0,3188,"This knife is more powerful than a dagger, and is suited for stabbing."
+110450000,Dirk,silah,2,0,0,3188,Dagger
+110610000,Stiletto,silah,2,0,0,24499,A type of small dagger with the advantages and disadvantages of both dagger and knife.
+110612000,Stiletto,silah,2,0,0,2449,A Knife with the merits  of a dagger and a knife. A popular addition. Sells cheaply to NPC merchants...
+110650000,Mail Breaker,silah,2,0,0,24499,Nado Dagger
+110710000,Assassin Dagger,silah,2,0,0,53070,A dagger that has been improved to meet the needs of assassins.
+110712000,Assassin Dagger,silah,2,0,0,5307,Assassins.. A Dagger upgraded to meet their needs. A popular addition. Sells cheaply to NPC merchants...
+110730000,Assassin Dagger,silah,2,0,0,53070,A dagger that has been improved to meet the needs of assassins.
+110810000,Sword Breaker,silah,2,0,0,101018,A dagger with a sawtooth blade.
+110812000,Sword Breaker,silah,2,0,0,10101,A knife with saw blades. A popular addition. Sells cheaply to NPC merchants...
+110813000,Sword Breaker,silah,2,0,0,101018,A dagger with a sawtooth blade.
+110910000,Kukry,silah,2,0,0,175760,A dagger that is a little like the boomerang.
+110912000,Kukry,silah,2,0,0,17576,"A dagger that is somewhat like a boomerang. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+110930000,Kukry,silah,2,0,0,175760,A dagger that is a little like the boomerang.
+111010000,Cleaver,silah,2,0,0,286230,A big knife for cutting meat.
+111010001,Cleaver(+1),silah,2,0,0,572460,A big knife for cutting meat.
+111012000,Cleaver,silah,2,0,0,28623,"A big knife for cutting meat. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+111030000,Cleaver,silah,2,0,0,286230,A big knife for cutting meat.
+111110000,Mirage Dagger,silah,2,0,0,443040,A dagger of mirage.
+111110001,Mirage Dagger(+1),silah,2,0,0,886080,A dagger of mirage.
+111111000,Mirage Dagger,silah,2,0,0,443045,A dagger of mirage.
+111112000,Exceptional Mirage Dagger,silah,2,0,0,44304,A dagger of mirage.
+111122000,Exceptional Mirage Dagger,silah,2,0,0,44304,A dagger of mirage.
+111210000,Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
+111211000,Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
+111310000,Exceptional Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
+111311000,Exceptional Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
 111410000,Novice Knife 1,silah,2,0,0,0,Novice Rogue's Knife
 111420000,Novice Knife 2,silah,2,0,0,0,Novice Rogue's Knife
 111430000,Training Rogue's Knife 1,silah,2,0,0,0,Knife for training rogues
@@ -17,14 +51,46 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 111450000,Skilled Rogue's Knife 1,silah,2,0,0,0,Skilled Rogue's Knife
 111460000,Skilled Rogue's Knife 2,silah,2,0,0,0,Skilled Rogue's Knife
 111470000,Training Knife,silah,2,0,0,50,Knife for training rogues
+119101000,Dark Vane,silah,2,0,0,310158,"Made by the Dark Elf, it kills the opponent instantaneously."
+119102000,Cold-Hearted Dagger,silah,2,0,0,310158,Mysterious icicle Found during the Adonis expedition for evil-soldier subjugation.
+119103000,Noah Islante Icicle,silah,2,20,0,310158,Mysterious icicle Found during the Adonis expedition for evil-soldier subjugation.
+119111000,Dark Vane,silah,2,0,0,310158,"Made by the Dark Elf, it kills the opponent instantaneously."
+119112000,Cold-Hearted Dagger,silah,2,0,0,310158,Mysterious icicle Found during the Adonis expedition for evil-soldier subjugation.
+119121000,Noah Dark Vane,silah,2,20,0,310158,"Made by the Dark Elf, it kills the opponent instantaneously."
+119201000,Cut Snake Tail,silah,2,0,0,618052,A Knife created from the legend of a giant snake which survived a fatal trap by cutting its own tail off.
+119301000,Sherion,silah,2,0,0,453216,<font color=@#FF0033@><b>Lethal dagger</b></font><font color=@#00FF77@><b> employed <font color=@#FFCC77@><b>by legendary</b></font><font color=@#FF0077@><b> assassins</b></font>
+119311000,Sherion,silah,2,0,0,453216,Lethal dagger employed by legendary assassins
+119321000,Noah Sherian,silah,2,20,0,453216,Lethal dagger employed by legendary assassins
+128410000,Undefeatable Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128411000,Undefeatable Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128420000,Restricted Diet Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128421000,Restricted Diet Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128430000,Bombastic Giant Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128431000,Bombastic Giant Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128440000,Lousy Pickpocket Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128441000,Lousy Pickpocket Raum,silah,2,0,70,453216,"<b><font color=@#FFCC33@>Cursed Soul in Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>...Raum's v"
+128910000,Noah Undefeatable Raum,silah,2,20,70,453216,"<b><font color=@#FFCC33@>A NightMare in Marce Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>.."
+128920000,Noah Raum on Severe Diet,silah,2,20,70,453216,"<b><font color=@#FFCC33@>A NightMare in Marce Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>.."
+128930000,Noah Bombastic Giant Raum,silah,2,20,70,453216,"<b><font color=@#FFCC33@>A NightMare in Marce Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>.."
+128940000,Noah Lousy Pickpocket Raum,silah,2,20,70,453216,"<b><font color=@#FFCC33@>A NightMare in Marce Krowaz's second army</font> </b><b><font color=@#FFCC33@>He is surprisingly good at stealing items.</font> <font color=@#3399FF@>....When Logos got rid of our tribe,..</font> </b><b><font color=@#3399FF@>.."
 135930000,Candy Bow,silah,2,20,0,122960,Christmas Event 
+135940000,Candy Dagger,silah,2,20,0,443040,Christmas Event 
 136030000,Candy Bow,silah,2,20,0,122960,Christmas Event 
+136040000,Candy Dagger,silah,2,20,0,443040,Christmas Event 
+136320000,Hepa's Mirage Dagger,silah,2,0,0,443040,A dagger of mirage.
+136330000,Hepa's Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
+136340000,Hepa's Exceptional Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
 136590000,Hepa's Iron Crossbow,silah,2,0,0,122960,A crossbow with higher elasticity due to struts made of iron.
 136600000,Hepa's Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
 136610000,Hepa's Exceptional Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
+137320000,Hepa's Mirage Dagger,silah,2,0,0,443045,A dagger of mirage.
+137330000,Hepa's Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
+137340000,Hepa's Exceptional Shard,silah,2,0,0,618052,A dagger meaning sharply broken fragment.
 137590000,Hepa's Iron Crossbow,silah,2,0,0,122967,A crossbow with higher elasticity due to struts made of iron.
 137600000,Hepa's Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
 137610000,Hepa's Exceptional Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
+149206000,Little Cat's Right Paw,silah,2,0,0,0,A weapon created with the hand of a mysterious cat. Used as a favorite tool for Rogues who specialize in close combat.
+149207000,Little Cat's Left Paw,silah,2,0,0,0,A weapon created with the hand of a mysterious cat. Used as a favorite tool for Rogues who specialize in close combat.
 160100000,Bow,silah,2,0,0,146,Simple bow that can be easily made out of any long branch.
 160150000,Bow,silah,2,0,0,146,Bow
 160190000,Bow,silah,2,0,0,146,Simple bow that can be easily made out of any  long branch. (Quest Item)
@@ -64,6 +130,7 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 168411000,Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
 168610000,Exceptional Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
 168611000,Exceptional Iron Bow,silah,2,0,0,191899,A powerful bow that requires great agility.
+169010000,Centaur bow,silah,2,0,0,24000,Centaur's bow
 169101000,Enion Bow,silah,2,0,0,580958,<font color=@#999900@><b>Elf </b></font><font color=@#FFCC99@><b>Enion</b></font><font color=@#999900@><b>'s Bow <font color=@#999900@><b>His hair is said to be weaved to make the <font color=@#999900@><b> </b></font><font color=@yellow@><b>Enion's Bow</b></font><font color=@#999900@><b>.</b></font>
 169111000,Enion Bow,silah,2,0,0,580958,<font color=@#999900@><b>Elf </b></font><font color=@#FFCC99@><b>Enion</b></font><font color=@#999900@><b>'s Bow <font color=@#999900@><b>His hair is said to be weaved to make the <font color=@#999900@><b> </b></font><font color=@yellow@><b>Enion's Bow</b></font><font color=@#999900@><b>.</b></font>
 169121000,Noah Enion Bow,silah,2,20,0,580958,<font color=@#999900@><b>Elf </b></font><font color=@#FFCC99@><b>Enion</b></font><font color=@#999900@><b>'s Bow <font color=@#999900@><b>His hair is said to be weaved to make the <font color=@#999900@><b> </b></font><font color=@yellow@><b>Enion's Bow</b></font><font color=@#999900@><b>.</b></font>
@@ -91,50 +158,91 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 180940000,Noah Bombastic Giant Windforce,silah,2,20,70,580958,"<b><font color=@#3399FF@>I... Like this hill...</font> <font color=@#3399FF@>All my resentments seem to get blown away as I enjoy the breeze here...</font> <font color=@#3399FF@>Our resentment toward the god Logos... And regarding the fate of our race...</font> <font color=@#3399FF@>The wind seems to whisper to me, that... They are just </font> <font color=@#FF3300@>Devils</font><font color=@#3399FF@>, that's all...</font> </b> -From some scribbles on  a tombstone..."
 180950000,Noah Lousy Pickpocket Windforce,silah,2,20,70,580958,"<b><font color=@#3399FF@>I... Like this hill...</font> <font color=@#3399FF@>All my resentments seem to get blown away as I enjoy the breeze here...</font> <font color=@#3399FF@>Our resentment toward the god Logos... And regarding the fate of our race...</font>  <font color=@#3399FF@>The wind seems to whisper to me, that... They are just </font> <font color=@#FF3300@>Devils</font><font color=@#3399FF@>, that's all...</font> </b> -From some scribbles on  a tombstone..."
 180960000,Noah Undefeatable Windforce,silah,2,20,70,580958,"<b><font color=@#3399FF@>I... Like this hill...</font> <font color=@#3399FF@>All my resentments seem to get blown away as I enjoy the breeze here...</font> <font color=@#3399FF@>Our resentment toward the god Logos... And regarding the fate of our race...</font> <font color=@#3399FF@>The wind seems to whisper to me, that... They are just </font> <font color=@#FF3300@>Devils</font><font color=@#3399FF@>, that's all...</font> </b> -From some scribbles on  a tombstone..."
+191305000,Hrunting,silah,2,0,70,453216,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
 191308000,Saronga,silah,2,0,70,580958,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+191329000,Smart castellan's sword,silah,2,0,70,310158,Delos Castellan has used it.
 191331000,Determined decision,silah,2,0,70,580958,Delos Castellan has used it.
+191429000,Smart castellan's sword,silah,2,0,70,310158,Delos Castellan has used it.
 191432000,Determined decision,silah,2,0,70,580958,Delos Castellan has used it.
+810575000,Dagger,silah,2,0,0,383,A dagger commonly found everywhere. Item Cannot be upgraded  or reversed.
+810576000,Knife,silah,2,0,0,3188,"This knife is more powerful than a dagger, and is suited for stabbing. Item Cannot be upgraded  or reversed."
+810577000,Stiletto,silah,2,0,0,24499,A type of small dagger with the advantages and disadvantages of both dagger and knife. Item Cannot be upgraded  or reversed.
 810584000,Bow,silah,2,0,0,146,Simple bow that can be easily made out of any long branch. Item Cannot be upgraded  or reversed.
 810585000,Short Bow,silah,2,0,0,349,A small bow that can shoot far due to its elasticity.
 810586000,Rapt Bow,silah,2,0,0,1542,A bow with good grip even for a novice archer. Item Cannot be upgraded  or reversed.
+900099000,Dagger of Novice Assassin ,silah,2,0,30,6000,2006 Christmas Anniversary Pendant
 900100000,Bow of Novice Assassin ,silah,2,0,30,1000,2006 Christmas Anniversary Pendant
+900533000,Mirage Dagger,silah,2,20,0,1,
 900534000,Hunter? Bow,silah,2,20,0,1,
 910025000,Bow of Mirsol,silah,2,0,0,120000,"Bow of the hero, Mirsol."
 910032000,Bow of Heavenly Phoenix,silah,2,0,0,120000,"Bow of the hero, Heavenly Phoenix."
 910033000,Bow of ???Nakjji???,silah,2,0,0,120000,"Bow of the hero, ???Nakjji???."
 910035000,Bow of Strong Bukkung,silah,2,0,0,120000,"Bow of the hero, Strong Bukkung."
 910059000,Bow of 4U1004,silah,2,0,0,120000,"Bow of the hero, 4U1004."
+910061000,Dagger of ?Shin?,silah,2,0,0,120000,"Dagger of the hero, ?Shin?."
 910067000,Bow of Darkness_of_Shadow,silah,2,0,0,120000,"Bow of the hero, Darkness_of_Shadow."
+910071000,Dagger of Chicken That Ate Sansam,silah,2,0,0,120000,"Dagger of the hero, Chicken That Ate Sansam."
+910093000,Bifrost Event Two-Handed Spear,silah,2,0,0,100000,Bifrost Event item(Rogue Dagger) - Cannot be repaired
+910099000,Bifrost Event Two-Handed Spear,silah,2,0,0,100000,Bifrost Event item(Bow) - Cannot be repaired
+910119000,Dagger of <selfname>,silah,2,0,70,309026,Amazon's Dagger Close-range attack in forest is nothing to them.
 910122000,Arrow of <selfname>,silah,2,0,70,191899,Amazon's Bow An arrowhead is stably targeting the enemies who are swamped.
+910144000,Dagger of <selfname>,silah,2,0,70,309026,Amazon's Dagger Close-range attack in forest is nothing to them.
 910147000,Arrow of <selfname>,silah,2,0,70,191899,Amazon's Bow An arrowhead is stably targeting the enemies who are swamped.
 910222000,Bow of Noah <selfname>,silah,2,20,0,191899,Amazon's Bow An arrowhead is stably targeting the enemies who are swamped.
+911110000,Mirage Dagger,silah,2,0,0,443040,Open the Arsenal Event Item Cannot be upgraded or reversed.
+911210000,Shard,silah,2,0,0,618052,Open the Arsenal Event Item Cannot be upgraded  or reversed.
+911219000,Dagger of Noah <selfname>,silah,2,20,0,309026,Amazon's Dagger Close-range attack in forest is  nothing to them.
 960450000,Hunter's Bow,silah,2,0,0,1542,Open the Arsenal Event Item Cannot be upgraded or reversed.
 968410000,Iron Bow,silah,2,0,0,191899,Open the Arsenal Event Item Cannot be upgraded  or reversed.
+971730000,Novice Shortsword of Hepa,silah,2,0,0,383,Moradon souvenir.  Deliver to <selfname>. - Hepa
 971760000,Hepa's Novice Bow,silah,2,0,0,146,Moradon souvenir.  Deliver to <selfname>. - Hepa
+971780000,Finely-Crafted Vulture Blade,silah,2,0,0,3188,An edged weapon made from the Beak of Vulture.
 971820000,Vulture Hunting Bow,silah,2,0,0,349,A bow made from the Beak of Vulture.  Light and sturdy.
+971850000,Moradon Guards Dirk,silah,2,0,0,24499,The Moradon Guards greatly appreciate your service. - Patrick
 971890000,Moradon Elite Bow,silah,2,0,0,1542,Your skill with the bow surpasses heaven itself! - Cougar
+971950000,Skeleton Rib,silah,2,0,0,53070,This is one sharp rib. Hate to be on the receiving end of one of these! - Osmund
 971990000,Cross Bow,silah,2,0,0,42030,"See, tie it up like this and you got a fine Cross Bow!  Wasn't that easy? - Rage"
+972020000,Sharp Fang,silah,2,0,0,286230,This will come in handy! - Hepa
 972060000,Swift Wolf Hunter,silah,2,0,0,74560,"How to Hunt Wolves.  First, shoot from a long ways away.  Second, from a really long ways away. - Clarence"
+972110000,Berserk Orc Devastator,silah,2,0,0,286230,Sometimes fast and furious attacks are the only answer. - Keife
 972150000,Persistent Orc Tracker,silah,2,0,0,74560,"Speed is important, but a great hunter needs perseverance, too! - Clarence"
+972200000,Captain's Emergency Dirk,silah,2,0,0,443040,"It's only for emergencies, but it's a powerful shortsword all the same! - Captain"
 972240000,Tendon of Grave Reaper,silah,2,0,0,122960,"Not TOO tough!  Hard enough to make this tendon a bow string, never mind just hooking it on the bow! - Hepa"
+972290000,Clarence's Training Dirk,silah,2,0,0,443040,"I used this a lot, back in the day. - Clarence"
 972330000,Clarence's Training Bow,silah,2,0,0,122960,You saw someone using this?  No way! - Clarence.
+1110422000,Kanjale,silah,2,0,75,741662,Under the castle's powerful weapon Can't moved causes losing magic.
 1110425000,Azagai,silah,2,0,75,230278,Under the castle's powerful weapon Can't moved causes losing magic.
+1110429000,<selfname>'s Kanjale,silah,2,0,80,741662,Under the castle's powerful weapon it come to life cause of strong magic.
 1110432000,<selfname>'s Azagai,silah,2,0,80,230278,Under the castle's powerful weapon it come to life cause of strong magic.
 1110444000,Shenlong Bow,silah,2,0,80,230278,Weapon filled with Dragon Power
+1110522000,Kanjale,silah,2,0,75,741662,Under the castle's powerful weapon Can't moved causes losing magic.
 1110525000,Azagai,silah,2,0,75,230278,Under the castle's powerful weapon Can't moved causes losing magic.
+1110529000,<selfname>'s Kanjale,silah,2,0,80,741662,Under the castle's powerful weapon it come to life cause of strong magic.
 1110532000,<selfname>'s Azagai,silah,2,0,80,230278,Under the castle's powerful weapon it come to life cause of strong magic.
 1110544000,Shenlong Bow,silah,2,0,80,230278,Weapon filled with Dragon Power
+1110561000,Hrunting,silah,2,0,70,453216,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
 1110564000,Saronga,silah,2,0,70,580958,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110571000,Hrunting,silah,2,0,70,453216,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
 1110574000,Saronga,silah,2,0,70,580958,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110581000,Garges Dagger,silah,2,0,70,453216,
 1110584000,Garges Bow,silah,2,0,70,580958,
+1110591000,Garges Dagger,silah,2,0,70,453216,
 1110594000,Garges Bow,silah,2,0,70,580958,
+1111452000,Bloody Dagger,silah,2,0,70,453216,Weapons that include Power of Bloodstone
 1111455000,Bloody Bow,silah,2,0,70,580958,Weapons that include Power of Bloodstone
+1111459000,Bloody Dagger,silah,2,0,70,453216,Weapons that include Power of Bloodstone
 1111462000,Bloody Bow,silah,2,0,70,580958,Weapons that include Power of Bloodstone
+1111466000,Dark Knight Dagger,silah,2,0,80,741662,Demonic weapon covered with strong veil of darkness 
 1111469000,Dark Knight Crossbow,silah,2,0,80,230278,Demonic weapon covered with strong veil of darkness 
+1111474000,Dark Knight Dagger,silah,2,0,80,741662,Demonic weapon covered with strong veil of darkness 
 1111477000,Dark Knight Crossbow,silah,2,0,80,230278,Demonic weapon covered with strong veil of darkness 
+1113312000,Ruler of the Legend - Serpent,silah,2,0,70,741662,It was the Sea Serpent that was the biggest danger.. so many members were lost because of that big snake. <font color=@#DCC77C@>-Twilight Watcher Irea- </font> 
 1113315000,Ruler of the Legend - Phoenix,silah,2,0,70,230278,"In the mythology of the Eastern continent, Red Bird (Phoenix) protects the south and it guards </font><font color=@#F15F5F@>  Fire</font> and</font><font color=@#FFA7A7@> Summer season</font> It uses Power of Fire. It is said to be the wisest among the four divine beasts."
+1113320000,Ruler of the Legend - Serpent,silah,2,0,70,741662,It was the Sea Serpent that was the biggest danger.. so many members were lost because of that big snake. <font color=@#DCC77C@>-Twilight Watcher Irea- </font> 
 1113323000,Ruler of the Legend - Phoenix,silah,2,0,70,230278,"In the mythology of the Eastern continent, Red Bird (Phoenix) protects the south and it guards </font><font color=@#F15F5F@>  Fire</font> and</font><font color=@#FFA7A7@> Summer season</font> It uses Power of Fire. It is said to be the wisest among the four divine beasts."
+1910429000,<selfname>'s Kanjale,silah,2,0,80,741662,Under the castle's powerful weapon it come to life cause of strong magic.
 1910432000,<selfname>'s Azagai,silah,2,0,80,230278,Under the castle's powerful weapon it come to life cause of strong magic.
+1910438000,,silah,2,0,80,741662,
 1910441000,,silah,2,0,80,230278,
 211001000,Secret assassin top,zirh,8,128,70,172800,Secret Armor
 211002000,Secret assassin bottom,zirh,8,128,70,103680,Secret Armor

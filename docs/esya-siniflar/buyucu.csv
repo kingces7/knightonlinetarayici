@@ -8,6 +8,45 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 389055000,Scroll of shell,sarf,3,0,0,4200,Scroll of shell
 390513000,Noah Lich King's Earrings,sarf,10,20,0,640,Ring once pierced on Lich King's skinny finger. Not a ring normally worn on the finger.
 1310513000,Akara Lich King Earring,sarf,10,0,0,640,Ring once pierced on  Lich King's skinny finger. Not a ring normally worn on the finger.
+135950000,Candy Cane,silah,3,20,0,509050,Christmas Event 
+136620000,Hepa's Salamander Staff,silah,3,0,0,509050,A Staff imbued with the power of fiery sand.
+136630000,Hepa's Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+136640000,Hepa's Exceptional Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+137620000,Hepa's Salamander Staff,silah,3,0,0,509051,A Staff imbued with the power of fiery sand.
+137630000,Hepa's Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+137640000,Hepa's Exceptional  Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+180010000,Wooden Staff,silah,3,0,0,50,Basic Magician Item
+180050000,Wooden Staff,silah,3,0,0,50,Basic Magician Item
+180110000,Wood Staff,silah,3,0,0,568,"<font color=@#FF0077@><b>Best Bitch staff, oh sorry Witch...</b></font>"
+180110251,Lobo Staff,silah,3,0,0,2272,Basic wooden staff.
+180110252,Lupus staff,silah,3,0,0,2272,Basic wooden staff.
+180110253,Lycaon staff,silah,3,0,0,2272,Basic wooden staff.
+180111000,Wood Staff,silah,3,0,0,568,
+180130000,Wood Staff,silah,3,0,0,568,Basic wooden Staff.
+180150000,Orc Staff,silah,3,0,0,568,Orc Staff
+180190000,Wood Staff,silah,3,0,0,568,Simple wooden Staff. (Quest Item)
+180310000,Wizard Staff,silah,3,0,0,3534,A Staff often used by wizards.
+180330000,Wizard Staff,silah,3,0,0,3534,A Staff often used by wizards.
+180350000,Red Eye Staff,silah,3,0,0,3534,Red Eye Staff
+180510000,Mythril Staff,silah,3,0,0,32917,A Staff made with a little amount of mythril diluted in.
+180530000,Mythril Staff,silah,3,0,0,32917,A Staff made with a little amount of mythril diluted in.
+180550000,Bone Staff,silah,3,0,0,32917,Bone Staff
+180610000,Mage Staff,silah,3,0,0,67348,A Staff often used by wizards.
+180630000,Mage Staff,silah,3,0,0,67348,A Staff often used by wizards.
+180710000,Alchemy Staff,silah,3,0,0,123471,A Staff that was also used as a ritual element for alchemy.
+180730000,Alchemy Staff,silah,3,0,0,123471,A Staff that was also used as a ritual element for alchemy.
+180810000,Elemental Staff,silah,3,0,0,209190,A Staff made of various materials and has high durability.
+180812000,Elemental Staff,silah,3,0,0,20919,"A Staff made of various materials and has high durability. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+180910000,Viper Staff,silah,3,0,0,333980,A Staff used exclusively by evil wizards.
+180912000,Viper Staff,silah,3,0,0,33398,"A Staff used exclusively by evil wizards. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+181010000,Salamander Staff,silah,3,0,0,509050,A Staff imbued with the power of fiery sand.
+181011000,Salamander Staff,silah,3,0,0,509051,A Staff imbued with the power of fiery snake.
+181012000,Salamander Staff,silah,3,0,0,50905,"A Staff imbued with the power of fiery snake. It was added as a popular addition, and sold at cheap prices to NPC mechants."
+181022000,Salamander Staff,silah,3,0,0,50905,"A Staff imbued with the power of fiery snake. It was added as a popular addition, and sold at  cheap prices to NPC mechants."
+181110000,Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+181111000,Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+181210000,Exceptional Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
+181211000,Exceptional Elixir Staff,silah,3,0,0,747517,A Magical Staff imbued with the power of immortality by using alchemy.
 181420000,Novice Staff 2,silah,3,0,0,0,Novice Magician's Staff
 181430000,Training Magician's Staff 1,silah,3,0,0,0,Training Magician's Staff
 181440000,Training Magician's Staff 2,silah,3,0,0,0,Training Magician's Staff
@@ -15,6 +54,120 @@ esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat,aciklama
 181460000,Skilled Magician's Staff 2,silah,3,0,0,0,Skilled Magician's Staff
 181470000,Novice Staff 1,silah,3,0,0,0,Novice Magician's Staff
 181480000,Training Staff ,silah,3,0,0,50,Training Magician's Staff
+182110000,Deruvish cane,silah,3,0,0,747517,Deruvish cane
+182410000,Undefeatable Fulitol,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul</font> </b><b><font color=@#FF3300@>Fire King, and</font><font color=@#FFCC33@> Keeper of the Flame.</font> <font color=@#3399FF@>..Fulitol gave us fire,</font> <font color=@#3399FF@>and we are no "
+182411000,Undefeatable Fulitol,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul</font> </b><b><font color=@#FF3300@>Fire King, and</font><font color=@#FFCC33@> Keeper of the Flame.</font> <font color=@#3399FF@>..Fulitol gave us fire,</font> <font color=@#3399FF@>and we are no "
+182420000,Kaul Fulitol,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul</font> </b><b><font color=@#FF3300@>Fire King, and</font><font color=@#FFCC33@> Keeper of the Flame.</font> <font color=@#3399FF@>..Fulitol gave us fire,</font> <font color=@#3399FF@>and we are no longer the children of Logos</font> </b>-From the second lost page.."
+182421000,Kaul Fulitol,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul</font> </b><b><font color=@#FF3300@>Fire King, and</font><font color=@#FFCC33@> Keeper of the Flame.</font> <font color=@#3399FF@>..Fulitol gave us fire,</font> <font color=@#3399FF@>and we are no longer the children of Logos</font> </b>-From the second lost page.."
+182430000,Aztec Gold Fulitol,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul</font> </b><b><font color=@#FF3300@>Fire King, and</font><font color=@#FFCC33@> Keeper of the Flame.</font> <font color=@#3399FF@>..Fulitol gave us fire,</font> <font color=@#3399FF@>and we are no longer the children of Logos</font> </b>-From the second lost page.."
+182431000,Aztec Gold Fulitol,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's first class Cursed Soul</font> </b><b><font color=@#FF3300@>Fire King, and</font><font color=@#FFCC33@> Keeper of the Flame.</font> <font color=@#3399FF@>..Fulitol gave us fire,</font> <font color=@#3399FF@>and we are no longer the children of Logos</font> </b>-From the second lost page.."
+182910000,Noah Undefeatable Fulitol,silah,3,20,70,444495,"<b><font color=@#FFCC33@>One of Marce Krowaz's first class NightMares</font> </b> <b><font color=@#FF3300@>Fire Nation's Governor</font> <font color=@#FFCC33@> and the King of Fire.</font> <font color=@#3399FF@>... As Fulitol gave us the fire,</font>  <font color=@#3399FF@> we are no longer the children of Logos...</font> </b> -From the Second Lost Page..."
+182920000,Noah Trainer Kate Fulitol,silah,3,20,70,444495,"<b><font color=@#FFCC33@>One of Marce Krowaz's first class NightMares</font> </b> <b><font color=@#FF3300@>Fire Nation's Governor</font> <font color=@#FFCC33@> and the King of Fire.</font> <font color=@#3399FF@>... As Fulitol gave us the fire,</font>  <font color=@#3399FF@> we are no longer the children of Logos...</font> </b> -From the Second Lost Page..."
+182930000,Noah Aztec Gold Fulitol,silah,3,20,70,444495,"<b><font color=@#FFCC33@>One of Marce Krowaz's first class NightMares</font> </b> <b><font color=@#FF3300@>Fire Nation's Governor</font> <font color=@#FFCC33@> and the King of Fire.</font> <font color=@#3399FF@>... As Fulitol gave us the fire,</font>  <font color=@#3399FF@> we are no longer the children of Logos...</font> </b> -From the Second Lost Page..."
+183230000,Aztec Gold Molok,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's main priestess.</font> </b><b><font color=@#3399FF@>She is called the Queen of Tears</font><font color=@#FFCC33@>, betrayer</font> <font color=@#FFCC33@>of Logos, </font> <font color=@#FFCC33@>the creator</font><font color=@#FF3300@>who never </font><font color=@#FFCC33@>forgives.</font> </b>-From the second lost page.."
+183231000,Aztec Gold Molok,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's main priestess.</font> </b><b><font color=@#3399FF@>She is called the Queen of Tears</font><font color=@#FFCC33@>, betrayer</font> <font color=@#FFCC33@>of Logos, </font> <font color=@#FFCC33@>the creator</font><font color=@#FF3300@>who never </font><font color=@#FFCC33@>forgives.</font> </b>-From the second lost page.."
+183410000,Undefeatable Molok,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's main priestess.</font> </b><b><font color=@#3399FF@>She is called the Queen of Tears</font><font color=@#FFCC33@>, betrayer</font> <font color=@#FFCC33@>of Logos, </font> <font color=@#FFCC33@>the creator</font><font color=@#FF3300@>who never </font><font color=@#FFCC33@>forgives.</font> </b>-From the second lost page.."
+183411000,Undefeatable Molok,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's main priestess.</font> </b><b><font color=@#3399FF@>She is called the Queen of Tears</font><font color=@#FFCC33@>, betrayer</font> <font color=@#FFCC33@>of Logos, </font> <font color=@#FFCC33@>the creator</font><font color=@#FF3300@>who never </font><font color=@#FFCC33@>forgives.</font> </b>-From the second lost page.."
+183420000,Kaul Molok,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's main priestess.</font> </b><b><font color=@#3399FF@>She is called the Queen of Tears</font><font color=@#FFCC33@>, betrayer</font> <font color=@#FFCC33@>of Logos, </font> <font color=@#FFCC33@>the creator</font><font color=@#FF3300@>who never </font><font color=@#FFCC33@>forgives.</font> </b>-From the second lost page.."
+183421000,Kaul Molok,silah,3,0,70,444495,"<b><font color=@#FFCC33@>Krowaz's main priestess.</font> </b><b><font color=@#3399FF@>She is called the Queen of Tears</font><font color=@#FFCC33@>, betrayer</font> <font color=@#FFCC33@>of Logos, </font> <font color=@#FFCC33@>the creator</font><font color=@#FF3300@>who never </font><font color=@#FFCC33@>forgives.</font> </b>-From the second lost page.."
+183730000,Noah Aztec Gold Molok,silah,3,20,70,444495,"<b><font color=@#FFCC33@>A priestress who was close to Marce Krowaz.</font> </b> <b><font color=@#3399FF@>She was called the Queen of Tears Kingdom,</font> <font color=@#FFCC33@> and</font> <font color=@#FFCC33@> soon the bloody tears of Drakis began to draw their </font> <font color=@#FFCC33@>creator, </font><font color=@#FF3300@> Logos.</font></b> -From the Second Lost Page..."
+183910000,Noah Undefeatable Molok,silah,3,20,70,444495,"<b><font color=@#FFCC33@>A priestress who was close to Marce Krowaz.</font> </b> <b><font color=@#3399FF@>She was called the Queen of Tears Kingdom,</font> <font color=@#FFCC33@> and</font> <font color=@#FFCC33@> soon the bloody tears of Drakis began to draw their </font> <font color=@#FFCC33@>creator, </font><font color=@#FF3300@> Logos.</font></b> -From the Second Lost Page..."
+183920000,Noah Trainer Kate Molok,silah,3,20,70,444495,"<b><font color=@#FFCC33@>A priestress who was close to Marce Krowaz.</font> </b> <b><font color=@#3399FF@>She was called the Queen of Tears Kingdom,</font> <font color=@#FFCC33@> and</font> <font color=@#FFCC33@> soon the bloody tears of Drakis began to draw their </font> <font color=@#FFCC33@>creator, </font><font color=@#FF3300@> Logos.</font></b> -From the Second Lost Page..."
+184410000,Undefeatable Faun,silah,3,0,70,444495,<b><font color=@#FFCC33@>Krowaz's </font><font color=@lime@>night-hag</font><font color=@#FFCC33@>.</font></b> <b><font color=@#FFCC33@>When my knife is stabbing the chest of the God of Logos</font> <font color=@#3399FF@>..Who am I? And Where am I?</font> <font color=@#3399FF@>And you? My arms? Why am I smiling?</font> </b>-From Faun's diary..
+184411000,Undefeatable Faun,silah,3,0,70,444495,<b><font color=@#FFCC33@>Krowaz's </font><font color=@lime@>night-hag</font><font color=@#FFCC33@>.</font> </b><b><font color=@#FFCC33@>When my knife is stabbing the chest of the God of Logos</font> <font color=@#3399FF@>..Who am I? And Where am I?</font> <font color=@#3399FF@>And you? My arms? Why am I smiling?</font> </b>-From Faun's diary..
+184420000,Kaul Faun,silah,3,0,70,444495,<b><font color=@#FFCC33@>Krowaz's </font><font color=@lime@>night-hag</font><font color=@#FFCC33@>.</font></b> <b><font color=@#FFCC33@>When my knife is stabbing the chest of the God of Logos</font> <font color=@#3399FF@>..Who am I? And Where am I?</font> <font color=@#3399FF@>And you? My arms? Why am I smiling?</font> </b>-From Faun's diary..
+184421000,Kaul Faun,silah,3,0,70,444495,<b><font color=@#FFCC33@>Krowaz's </font><font color=@lime@>night-hag</font><font color=@#FFCC33@>.</font> </b><b><font color=@#FFCC33@>When my knife is stabbing the chest of the God of Logos</font> <font color=@#3399FF@>..Who am I? And Where am I?</font> <font color=@#3399FF@>And you? My arms? Why am I smiling?</font> </b>-From Faun's diary..
+184430000,Aztec Gold Faun,silah,3,0,70,444495,<b><font color=@#FFCC33@>Krowaz's </font><font color=@lime@>night-hag</font><font color=@#FFCC33@>.</font></b> <b><font color=@#FFCC33@>When my knife is stabbing the chest of the God of Logos</font> <font color=@#3399FF@>..Who am I? And Where am I?</font> <font color=@#3399FF@>And you? My arms? Why am I smiling?</font> </b>-From Faun's diary..
+184431000,Aztec Gold Faun,silah,3,0,70,444495,<b><font color=@#FFCC33@>Krowaz's </font><font color=@lime@>night-hag</font><font color=@#FFCC33@>.</font> </b><b><font color=@#FFCC33@>When my knife is stabbing the chest of the God of Logos</font> <font color=@#3399FF@>..Who am I? And Where am I?</font> <font color=@#3399FF@>And you? My arms? Why am I smiling?</font> </b>-From Faun's diary..
+184910000,Noah Undefeatable Faun,silah,3,20,70,444495,<b><font color=@#FFCC33@>Marce Krowaz's </font> <font color=@lime@>Night-Hag</font><font color=@#FFCC33@> King</font> </b><b><font color=@#FFCC33@> As I stab the heart of god Logos with my knife</font> <font color=@#3399FF@>... Who am I? And where is this place?</font> <font color=@#3399FF@> And who are you? My arms? Why am I smiling?</font></b> -From Faun's diary..
+184920000,Noah Trainer Kate Faun,silah,3,20,70,444495,<b><font color=@#FFCC33@>Marce Krowaz's </font> <font color=@lime@>Night-Hag</font><font color=@#FFCC33@> King</font> </b><b><font color=@#FFCC33@> As I stab the heart of god Logos with my knife</font> <font color=@#3399FF@>... Who am I? And where is this place?</font> <font color=@#3399FF@> And who are you? My arms? Why am I smiling?</font></b> -From Faun's diary..
+184930000,Noah Aztec Gold Faun,silah,3,20,70,444495,<b><font color=@#FFCC33@>Marce Krowaz's </font> <font color=@lime@>Night-Hag</font><font color=@#FFCC33@> King</font> </b><b><font color=@#FFCC33@> As I stab the heart of god  Logos with my knife</font> <font color=@#3399FF@>... Who am I? And where is this place?</font> <font color=@#3399FF@> And who are you? My arms? Why am I smiling?</font></b> -From Faun's diary..
+189101000,Wrath of Erenion,silah,3,0,0,444495,<b><font color=@#CC9933@>The Palace Magician </font><font color=@#FFFF33@>Erenion</font> <font color=@#CC9933@> <b><font color=@#CC9933@>His wrath resides in this powerful </font><font color=@#FF3300@>Fire</font><font color=@#CC9933@> Staff.</font></b>
+189102000,Oasis Staff,silah,3,0,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189103000,Noah Oasis of Scorched Desert,silah,3,20,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189111000,Wrath of Erenion,silah,3,0,0,444495,<b><font color=@#CC9933@>The Palace Magician </font><font color=@#FFFF33@>Erenion</font> <font color=@#CC9933@> <b><font color=@#CC9933@>His wrath resides in this powerful </font><font color=@#FF3300@>Fire</font><font color=@#CC9933@> Staff.</font></b>
+189112000,Oasis Staff,silah,3,0,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189121000,Noah Erenion's Anger,silah,3,20,0,444495,Contains strong flame power.
+189201000,Glacier Erenion,silah,3,0,0,444495,<b><font color=@#CC9933@>The Palace Magician </font><font color=@#FFFF33@>Erenion</font> <font color=@#CC9933@> <b><font color=@#CC9933@>His glacial blood is contained in this powerful </font></b><font color=@#00CCFF@>Glacial<font color=@#CC9933@><b><font color=@#CC9933@> Staff.</font></b></font></b>
+189202000,Chaotic Staff,silah,3,0,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189203000,Noah Chaos of Scorched Desert,silah,3,20,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189211000,Glacial Erenion,silah,3,0,0,444495,<b><font color=@#CC9933@>The Palace Magician </font><font color=@#FFFF33@>Erenion</font> <font color=@#CC9933@> <b><font color=@#CC9933@>His glacial blood is contained in this powerful </font></b><font color=@#00CCFF@>Glacial<font color=@#CC9933@><b><font color=@#CC9933@> Staff.</font></b></font></b>
+189212000,Chaotic Staff,silah,3,0,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189221000,Glacier of Noah Erenion,silah,3,20,0,444495,Contains strong glacier power.
+189301000,Lightning Erenion,silah,3,0,0,444495,<b><font color=@#CC9933@>The Palace Magician </font><font color=@#FFFF33@>Erenion</font> <font color=@#CC9933@> <b><font color=@#CC9933@>His cruelty permeates this powerful </font></b><font color=@#FFFF99@>Lightning<font color=@#CC9933@><b><font color=@#CC9933@> Staff.</font></b></font></b>
+189302000,Scorching Staff,silah,3,0,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189303000,Noah Thirst of Scorched Desert,silah,3,20,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189311000,Lightning Erenion,silah,3,0,0,444495,<b><font color=@#CC9933@>The Palace Magician </font><font color=@#FFFF33@>Erenion</font> <font color=@#CC9933@> <b><font color=@#CC9933@>His cruelty permeates this powerful </font></b><font color=@#FFFF99@>Lightning<font color=@#CC9933@><b><font color=@#CC9933@> Staff.</font></b></font></b>
+189312000,Scorching Staff,silah,3,0,0,444495,Cane claimed to be once owned by Deruvish As the owner of the scorched land the powerful Magical beings wander around the Islante Desert.
+189321000,Cruelty of Noah Erenion,silah,3,20,0,444495,Contains strong lightning power.
+189401000,Ron's Staff,silah,3,0,0,444495,<b><font color=@#CC9933@>Magician of Brisbia</font><font color=@#CC6699@>Ron</font><font color=@#CC9933@>. <b><font color=@#CC9933@>Said to have been missing since his battle against manticore. <b><font color=@#CC9933@>His </font><font color=@#CC99FF@>knowledge</font><font color=@#CC9933@> still remains.</font></b>
+189411000,Ron's Staff,silah,3,0,0,444495,<b><font color=@#CC9933@>Magician of Brisbia</font><font color=@#CC6699@>Ron</font><font color=@#CC9933@>. <b><font color=@#CC9933@>Said to have been missing since his battle against manticore. <b><font color=@#CC9933@>His </font><font color=@#CC99FF@>knowledge</font><font color=@#CC9933@> still remains.</font></b>
+189421000,Noah Ron's Intelligence,silah,3,20,0,444495,<b><font color=@#CC9933@>Magician of Brisbia</font><font color=@#CC6699@>Ron</font><font color=@#CC9933@>. <b><font color=@#CC9933@>Said to have been missing since his battle against manticore. <b><font color=@#CC9933@>His </font> <font color=@#CC99FF@>knowledge</font><font color=@#CC9933@> still remains.</font></b>
+189501000,Monk's Staff of Destruction,silah,3,0,0,509051,A great priest designed it.
+189503000,Magic Cleaning Tool,silah,3,0,0,0,A broomstick which is made with hairs of magician Originally used as a cleaning tool But also effective to increase MP
+189601000,Hell Blood,silah,3,0,0,453216,<p><font color=@#FFCC33@><b>7 of </b></font><font color=@#9933FF@><b>God of Disaster</b></font><font color=@#FFCC33@><b> that is calling for </b></font></p><p><font color=@#9999FF@><b>Ancient Blood Ritual</b></font><font color=@#FFCC33@><b> Staff</b></font></p>
+189602000,Garp,silah,3,0,0,453216,<p><b><font color=@#FF0033@>Cypher</font><font color=@#FFCC33@>'s Remnants of Consciousness is contained so that </font></b></p><p><b><font color=@#FFCC33@>the will power will be </font><font color=@#00CCFF@>lost</font><font color=@#FFCC33@> instantly</font></b></p>
+189603000,Elysium,silah,3,0,0,453216,"<p><b><font color=@#FFCC33@>Among the 7 disasters, </font><font color=@#99FF33@>Envy</font><font color=@#FFCC33@>'s desire to destroy.</font></b></p>"
+189611000,Hell Blood,silah,3,0,0,453216,<p><font color=@#FFCC33@><b>7 of </b></font><font color=@#9933FF@><b>God of Disaster</b></font><font color=@#FFCC33@><b> that is calling for </b></font></p><p><font color=@#9999FF@><b>Ancient Blood Ritual</b></font><font color=@#FFCC33@><b> Staff</b></font></p>
+189612000,Garp,silah,3,0,0,453216,<p><b><font color=@#FF0033@>Cypher</font><font color=@#FFCC33@>'s Remnants of Consciousness is contained so that </font></b></p><p><b><font color=@#FFCC33@>the will power will be </font><font color=@#00CCFF@>lost</font><font color=@#FFCC33@> instantly</font></b></p>
+189613000,Elysium,silah,3,0,0,453216,"<p><b><font color=@#FFCC33@>Among the 7 disasters, </font><font color=@#99FF33@>Envy</font><font color=@#FFCC33@>'s desire to destroy.</font></b></p>"
+189621000,Noah Hell Blood,silah,3,20,0,453216,<p><font color=@#FFCC33@><b>7 of </b></font><font color=@#9933FF@><b>God of Disaster</b></font><font color=@#FFCC33@><b> that is calling for </b></font></p><p><font color=@#9999FF@><b>Ancient Blood Ritual</b></font><font color=@#FFCC33@><b> Staff</b></font></p>
+189622000,Noah Garuph,silah,3,20,0,453216,<p><b><font color=@#FF0033@>Cypher</font><font color=@#FFCC33@>'s Remnants of Consciousness is contained so that </font></b></p><p><b><font color=@#FFCC33@>the will power will be </font><font color=@#00CCFF@>lost</font><font color=@#FFCC33@>instantly</font></b></p>
+189623000,Noah Eregium,silah,3,20,0,453216,"<p><b><font color=@#FFCC33@>Among the 7 disasters, </font> <font color=@#99FF33@>Envy</font><font color=@#FFCC33@>'s desire to destroy.</font></b></p>"
+191309000,Kerykeion,silah,3,0,70,444495,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+191332000,Book of wisdom (Fire),silah,3,0,70,444495,Delos Castellan has used it.
+191333000,Book of wisdom (Air),silah,3,0,70,444495,Delos Castellan has used it.
+191334000,Book of wisdom (Appeal),silah,3,0,70,444495,Delos Castellan has used it.
+191433000,Book of wisdom (Fire),silah,3,0,70,444495,Delos Castellan has used it.
+191434000,Book of wisdom (Air),silah,3,0,70,444495,Delos Castellan has used it.
+191435000,Book of wisdom (Appeal),silah,3,0,70,444495,Delos Castellan has used it.
+191600000,Halloween's star cane,silah,3,0,0,100,Abracadabra
+191620000,Halloween Cane,silah,3,0,0,100,Abracadabra
+810587000,Wood Staff,silah,3,0,0,568,Basic wooden Staff. Item Cannot be upgraded  or reversed.
+810588000,Wizard Staff,silah,3,0,0,3534,A Staff often used by wizards. Item Cannot be upgraded  or reversed.
+810589000,Mythril Staff,silah,3,0,0,32917,A Staff made with a little amount of mythril diluted in. Item Cannot be upgraded  or reversed.
+900101000,Staff of Novice Rudimentary Magic Scholar ,silah,3,0,30,509051,2006 Christmas Anniversary Pendant
+900102000,Staff of Novice Rudimentary Magic Scholar ,silah,3,0,30,509051,2006 Christmas Anniversary Pendant
+900103000,Staff of Novice Rudimentary Magic Scholar ,silah,3,0,30,509051,2006 Christmas Anniversary Pendant
+900111000,Novice Evil Sage Staff,silah,3,0,30,509051,Open the Armory!
+900112000,Novice Evil Sage Staff,silah,3,0,30,509051,Open the Armory!
+900113000,Novice Evil Sage Staff,silah,3,0,30,509051,Open the Armory!
+900535000,Elemental Staff,silah,3,20,0,1,
+910096000,Bifrost Event Two-Handed Spear,silah,3,0,0,100000,Bifrost Event item (Staff) - Cannot be repaired
+910123000,Staff of <selfname>,silah,3,0,70,373758,Sand's Staff It is also a Staff of Deruvish. Carries quiet afternoon power.
+910124000,Pole of <selfname>,silah,3,0,70,373758,Sand's Staff It is also a Staff of Deruvish. Carries violent night power.
+910148000,Staff of <selfname>,silah,3,0,70,373758,Sand's Staff It is also a Staff of Deruvish. Carries quiet afternoon power.
+910149000,Pole of <selfname>,silah,3,0,70,373758,Sand's Staff It is also a Staff of Deruvish. Carries violent night power.
+910223000,Staff of Noah <selfname>,silah,3,20,0,373758,Sand's Staff It is also a Staff of Deruvish.  Carries quiet afternoon power.
+910224000,Cane of Noah <selfname>,silah,3,20,0,373758,Sand's Staff It is also a Staff of Deruvish.  Carries violent night power.
+971740000,Hepa's Novice Staff,silah,3,0,0,568,Moradon souvenir.  Deliver to <selfname>. - Hepa
+971790000,Horned Staff,silah,3,0,0,3534,Mage Staff decorated with fragments of Horn of Vulture.
+971860000,Moradon Valedictorian Mage Staff,silah,3,0,0,32917,"There is no mage in Moradon, so instead I give this to you. - Scroll Merchant Charon"
+971960000,Eerie Skull Cane,silah,3,0,0,123471,Look at this... Wouldn't it take a heart of steel to carry it around? - Osmund.
+972030000,Wolf Tail Staff,silah,3,0,0,333980,It reeks but it might come in handy all the same.  - Hepa
+972120000,Orc Shaman Staff,silah,3,0,0,333980,I found this after the battle was over.  Do you need it? - Chayna
+972210000,Gift from Great Wizad,silah,3,0,0,509050,I have nothing else to give. Take this! - Drake
+972300000,Hidden Secret Staff,silah,3,0,0,509050,I'm told there's nothing hidden inside the Staff.  - Clarence.
+980812000,Elemental Staff,silah,3,0,0,20919,Open the Arsenal Event Item Cannot be upgraded or reversed.
+981110000,Elixir Staff,silah,3,0,0,747517,Open the Arsenal Event Item Cannot be upgraded  or reversed.
+1110426000,Kodeks Gigas,silah,3,0,75,897020,Under the castle's powerful weapon Can't moved causes losing magic.
+1110433000,<selfname>'s Kodeks Gigas,silah,3,0,80,897020,Under the castle's powerful weapon it come to life cause of strong magic.
+1110445000,Dragon Saddle,silah,3,0,80,897020,Weapon filled with Dragon Power
+1110526000,Kodeks Gigas,silah,3,0,75,897020,Under the castle's powerful weapon Can't moved causes losing magic.
+1110533000,<selfname>'s Kodeks Gigas,silah,3,0,80,897020,Under the castle's powerful weapon it come to life cause of strong magic.
+1110545000,Dragon Saddle,silah,3,0,80,897020,Weapon filled with Dragon Power
+1110565000,Kerykeion,silah,3,0,70,444495,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110575000,Kerykeion,silah,3,0,70,444495,A legendary weapon crafted by collecting Fragments of Chaos found in Chaos.
+1110585000,Garges Staff,silah,3,0,70,444495,
+1110595000,Garges Staff,silah,3,0,70,444495,
+1111456000,Bloody Staff,silah,3,0,70,444495,Weapons that include Power of Bloodstone
+1111463000,Bloody Staff,silah,3,0,70,444495,Weapons that include Power of Bloodstone
+1111470000,Dark Knight Staff,silah,3,0,80,897020,Demonic weapon covered with strong veil of darkness 
+1111478000,Dark Knight Staff,silah,3,0,80,897020,Demonic weapon covered with strong veil of darkness 
+1113316000,Ruler of the Legend - Pegasus,silah,3,0,70,897020,"Flying horse. It is said that it left numerous legends with heroes of the world """"Lead me to the realm of those heavenly gods!"""" <font color=@#DCC77C@> -A Hero who challenged the Gods-</font> "
+1113324000,Ruler of the Legend - Pegasus,silah,3,0,70,897020,"Flying horse. It is said that it left numerous legends with heroes of the world """"Lead me to the realm of those heavenly gods!"""" <font color=@#DCC77C@> -A Hero who challenged the Gods-</font> "
+1910433000,<selfname>'s Kodeks Gigas,silah,3,0,80,897020,Under the castle's powerful weapon it come to life cause of strong magic.
+1910442000,,silah,3,0,80,897020,
 212001000,Secret mage robe,zirh,10,129,70,194400,Secret Armor
 212002000,Secret mage pants,zirh,10,129,70,116640,Secret Armor
 212003000,Secret mage helmet,zirh,10,129,70,77760,Secret Armor

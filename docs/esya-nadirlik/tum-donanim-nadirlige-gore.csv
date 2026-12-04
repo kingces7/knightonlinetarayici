@@ -1,146 +1,7 @@
 nadirlik,esya_no,ad,tur,sinif_kodu,irk,gereken_seviye,fiyat
-Low class,100010000,Fork,silah,0,0,0,10000
-Low class,100020000,Hand mirror,silah,0,0,0,10000
-Low class,100030000,Roar of Yellow Dragon,silah,0,0,1,10000
-Low class,100110000,Hero Sword,silah,0,0,0,120000
-Low class,100120000,Hero Knife,silah,0,0,0,120000
-Low class,100150000,Hero Staff,silah,0,0,0,120000
-Low class,110010000,Dagger,silah,0,0,0,50
-Low class,110050000,Dagger,silah,0,0,0,50
-Low class,110110000,Dagger,silah,0,0,0,383
-Low class,110111000,Practice Dagger,silah,0,0,0,100
-Low class,110150000,Fine Yard,silah,0,0,0,383
-Low class,110190000,Dagger,silah,0,0,0,383
-Low class,110410000,Knife,silah,0,0,0,3188
-Low class,110450000,Dirk,silah,0,0,0,3188
-Low class,110610000,Stiletto,silah,0,0,0,24499
-Low class,110612000,Stiletto,silah,0,0,0,2449
-Low class,110650000,Mail Breaker,silah,0,0,0,24499
-Low class,110710000,Assassin Dagger,silah,0,0,0,53070
-Low class,110712000,Assassin Dagger,silah,0,0,0,5307
-Low class,110810000,Sword Breaker,silah,0,0,0,101018
-Low class,110812000,Sword Breaker,silah,0,0,0,10101
 Low class,112501000,Turtle Shells,kalkan,0,0,1,10000
-Low class,119103000,Noah Islante Icicle,silah,0,20,0,310158
-Low class,119121000,Noah Dark Vane,silah,0,20,0,310158
-Low class,119321000,Noah Sherian,silah,0,20,0,453216
-Low class,120010000,Short Sword,silah,0,0,0,50
-Low class,120050000,Short Sword,silah,0,0,0,50
-Low class,120110000,Short Blade,silah,0,0,0,205
-Low class,120150000,Short Blade,silah,0,0,0,205
-Low class,120190000,Short Blade,silah,0,0,0,205
-Low class,120310000,Long Sword,silah,0,0,0,1043
-Low class,120350000,Broad Sword,silah,0,0,0,1043
-Low class,120510000,Scimitar,silah,0,0,0,7647
-Low class,120550000,Falchion,silah,0,0,0,7647
-Low class,120710000,Flame Sword,silah,0,0,0,32270
-Low class,120750000,Sabre,silah,0,0,0,32270
-Low class,120810000,Rapier,silah,0,0,0,66563
-Low class,120812000,Rapier,silah,0,0,0,6656
-Low class,120910000,Gradius,silah,0,0,0,122547
-Low class,121510000,Skeleton Sword,silah,0,0,0,30000
-Low class,125210000,Combined Blade,silah,0,0,0,495
-Low class,125250000,Bastard Sword,silah,0,0,0,495
-Low class,125310000,Two-Handed Sword,silah,0,0,0,1197
-Low class,125350000,Twei Hander,silah,0,0,0,1197
-Low class,125610000,Battle Sword,silah,0,0,0,7913
-Low class,125650000,War Sword,silah,0,0,0,7913
-Low class,125810000,Great Sword,silah,0,0,0,32662
-Low class,125850000,Giant Sword,silah,0,0,0,32662
-Low class,125910000,Claymore,silah,0,0,0,67039
-Low class,126010000,Flamberge,silah,0,0,0,123107
-Low class,126012000,Flamberge,silah,0,0,0,12310
-Low class,127910000,Noah Undefeatable Wirinom,silah,0,20,70,373467
-Low class,127920000,Noah Bombastic Giant Wirinom,silah,0,20,70,373467
-Low class,127930000,Noah Chaos Wirinom,silah,0,20,70,373467
-Low class,127940000,Noah Sweet Kiss Wirinom,silah,0,20,70,373467
-Low class,128910000,Noah Undefeatable Raum,silah,0,20,70,453216
-Low class,128920000,Noah Raum on Severe Diet,silah,0,20,70,453216
-Low class,128930000,Noah Bombastic Giant Raum,silah,0,20,70,453216
-Low class,128940000,Noah Lousy Pickpocket Raum,silah,0,20,70,453216
-Low class,129102000,Baal's Soul Stone,silah,0,0,0,0
-Low class,129121000,Noah Hanguk Sword,silah,0,20,0,310158
-Low class,130110000,Stone Axe,silah,0,0,0,405
-Low class,130210000,Hand Axe,silah,0,0,0,2572
-Low class,130250000,Wood Cutter,silah,0,0,0,2572
-Low class,130410000,Double Axe,silah,0,0,0,13329
-Low class,130450000,Giantic Axe,silah,0,0,0,13329
-Low class,130610000,Bipennis,silah,0,0,0,41929
-Low class,130650000,Warrior Axe,silah,0,0,0,41929
-Low class,130710000,Military Pick,silah,0,0,0,91644
-Low class,130712000,Military Pick,silah,0,0,0,9164
-Low class,131510000,Cyclops Giant Arrow,silah,0,0,0,20000
-Low class,131610000,Attila Axe,silah,0,0,0,759000
-Low class,131710000,Dreadmare Axe,silah,0,0,0,20000
-Low class,135310000,Battle Axe,silah,0,0,0,2768
-Low class,135350000,War Axe,silah,0,0,0,2768
-Low class,135510000,Timber Axe,silah,0,0,0,13637
-Low class,135550000,Lumber Axe,silah,0,0,0,13637
-Low class,135710000,Twin Axe,silah,0,0,0,42349
-Low class,135712000,Twin Axe,silah,0,0,0,4234
-Low class,135750000,Tabar,silah,0,0,0,42349
-Low class,135810000,Great Axe,silah,0,0,0,92160
-Low class,135812000,Great Axe,silah,0,0,0,9216
-Low class,136750000,Boss monster?7kinds..one-hand[for Mammoth],silah,0,0,0,205
-Low class,136820000,Weapon1,silah,0,0,0,205
-Low class,136830000,Weapon2,silah,0,0,0,205
-Low class,139321000,Noah Abardon,silah,0,20,0,619333
-Low class,139910000,Noah Undefeatable Baal,silah,0,20,70,619333
-Low class,139920000,Noah Bombastic Giant Baal,silah,0,20,70,619333
-Low class,139930000,Noah Chaos Baal,silah,0,20,70,619333
-Low class,139940000,Noah Sweet Kiss Baal,silah,0,20,70,619333
-Low class,140210000,Maul,silah,0,0,0,4213
-Low class,140250000,Morning Star,silah,0,0,0,4213
-Low class,140410000,Mace,silah,0,0,0,21440
-Low class,140450000,Iron Star,silah,0,0,0,21440
-Low class,140610000,War Hammer,silah,0,0,0,53406
-Low class,140650000,Spiked Club,silah,0,0,0,53406
-Low class,140710000,Breaker,silah,0,0,0,111803
-Low class,140712000,Breaker,silah,0,0,0,11180
-Low class,142110000,monster weapon,silah,0,0,0,701959
-Low class,145310000,Great Maul,silah,0,0,0,4325
-Low class,145350000,Giant Maul,silah,0,0,0,4325
-Low class,145510000,Battle Mace,silah,0,0,0,18619
-Low class,145550000,War Club,silah,0,0,0,18619
-Low class,145710000,Great Mace,silah,0,0,0,53630
-Low class,145712000,Great Mace,silah,0,0,0,5363
-Low class,145750000,Giant Morning Star,silah,0,0,0,53630
-Low class,145810000,Weight Hammer,silah,0,0,0,112070
-Low class,145812000,Weight Hammer,silah,0,0,0,11207
-Low class,149121000,Noah Hell Breaker,silah,0,20,0,580958
-Low class,149205000,Arc Crasher,silah,0,0,0,0
-Low class,149206000,Little Cat's Right Paw,silah,0,0,0,0
-Low class,149207000,Little Cat's Left Paw,silah,0,0,0,0
 Low class,149540000,Flower Shield,kalkan,0,0,1,50
-Low class,150210000,Spear,silah,0,0,0,6471
-Low class,150250000,Spike,silah,0,0,0,6471
-Low class,150410000,Cross Spear,silah,0,0,0,24808
-Low class,150450000,Battle Pork,silah,0,0,0,24808
-Low class,150610000,Spetum,silah,0,0,0,66968
-Low class,150650000,Spetum,silah,0,0,0,66968
-Low class,150710000,Long Spear,silah,0,0,0,147851
-Low class,150810000,Pike,silah,0,0,0,226460
-Low class,150812000,Pike,silah,0,0,0,22646
-Low class,155310000,Pole Axe,silah,0,0,0,6723
-Low class,155350000,Spear Axe,silah,0,0,0,6723
-Low class,155510000,Battle Scythe,silah,0,0,0,25172
-Low class,155512000,Battle Scythe,silah,0,0,0,2517
-Low class,155550000,War Scythe,silah,0,0,0,25172
-Low class,155550255,Scorpion Scythe,silah,0,0,0,25172
-Low class,155710000,Grim Scythe,silah,0,0,0,67444
-Low class,155750000,Harsh Scythe,silah,0,0,0,67444
-Low class,155810000,Bill,silah,0,0,0,148430
-Low class,155812000,Bill,silah,0,0,0,14843
-Low class,156219000,Noah Raptor,silah,0,20,0,580958
-Low class,159303000,Noah Sad Swamps,silah,0,20,0,453216
-Low class,159321000,Noah Rugiars,silah,0,20,0,453216
 Low class,159539000,Flower Shield,kalkan,0,0,1,50
-Low class,159910000,Noah Undefeatable Nebiros,silah,0,20,70,453216
-Low class,159920000,Noah Bombastic Giant Nebiros,silah,0,20,70,453216
-Low class,159930000,Noah Chaos Nebiros,silah,0,20,70,453216
-Low class,159940000,Noah Sweet Kiss Nebiros,silah,0,20,70,453216
-Low class,169010000,Centaur bow,silah,0,0,0,24000
-Low class,169538000,Bouquet,silah,0,0,1,50
 Low class,170110000,Small Shield,kalkan,0,0,0,415
 Low class,170150000,Wooden Shield,kalkan,0,0,0,415
 Low class,170210000,Large Shield,kalkan,0,0,0,2256
@@ -153,50 +14,9 @@ Low class,179103000,Noah Jurad Mountain Defense,kalkan,0,20,0,84974
 Low class,179121000,Noah Defender of the Lord,kalkan,0,20,0,84974
 Low class,179202000,Kentaraus's Face,kalkan,0,0,0,0
 Low class,179321000,Noah Sipioric,kalkan,0,20,0,184974
-Low class,179537000,Bouquet,silah,0,0,1,50
-Low class,180010000,Wooden Staff,silah,0,0,0,50
-Low class,180050000,Wooden Staff,silah,0,0,0,50
-Low class,180110000,Wood Staff,silah,0,0,0,568
-Low class,180150000,Orc Staff,silah,0,0,0,568
-Low class,180190000,Wood Staff,silah,0,0,0,568
 Low class,180250000,Noah Chitin Shield,kalkan,0,20,0,2256
-Low class,180310000,Wizard Staff,silah,0,0,0,3534
-Low class,180350000,Red Eye Staff,silah,0,0,0,3534
-Low class,180510000,Mythril Staff,silah,0,0,0,32917
-Low class,180550000,Bone Staff,silah,0,0,0,32917
-Low class,180610000,Mage Staff,silah,0,0,0,67348
-Low class,180710000,Alchemy Staff,silah,0,0,0,123471
-Low class,181510000,Decayed Bone Staff,silah,0,0,0,40000
-Low class,182110000,Deruvish cane,silah,0,0,0,747517
-Low class,182910000,Noah Undefeatable Fulitol,silah,0,20,70,444495
-Low class,182920000,Noah Trainer Kate Fulitol,silah,0,20,70,444495
-Low class,182930000,Noah Aztec Gold Fulitol,silah,0,20,70,444495
-Low class,183730000,Noah Aztec Gold Molok,silah,0,20,70,444495
-Low class,183910000,Noah Undefeatable Molok,silah,0,20,70,444495
-Low class,183920000,Noah Trainer Kate Molok,silah,0,20,70,444495
-Low class,184910000,Noah Undefeatable Faun,silah,0,20,70,444495
-Low class,184920000,Noah Trainer Kate Faun,silah,0,20,70,444495
-Low class,184930000,Noah Aztec Gold Faun,silah,0,20,70,444495
-Low class,189103000,Noah Oasis of Scorched Desert,silah,0,20,0,444495
-Low class,189121000,Noah Erenion's Anger,silah,0,20,0,444495
-Low class,189203000,Noah Chaos of Scorched Desert,silah,0,20,0,444495
-Low class,189221000,Glacier of Noah Erenion,silah,0,20,0,444495
-Low class,189303000,Noah Thirst of Scorched Desert,silah,0,20,0,444495
-Low class,189321000,Cruelty of Noah Erenion,silah,0,20,0,444495
-Low class,189421000,Noah Ron's Intelligence,silah,0,20,0,444495
-Low class,189503000,Magic Cleaning Tool,silah,0,0,0,0
-Low class,189504000,Magical Umbrella,silah,0,0,0,0
-Low class,189621000,Noah Hell Blood,silah,0,20,0,453216
-Low class,189622000,Noah Garuph,silah,0,20,0,453216
-Low class,189623000,Noah Eregium,silah,0,20,0,453216
-Low class,190250000,Priest Morning Star,silah,0,0,0,585
-Low class,191304000,New El Morad Weapon,silah,0,0,0,580958
 Low class,191319000,Bamboo,silah,0,0,1,10000
 Low class,191320000,Skewer,silah,0,0,1,10000
-Low class,191402000,New Karus Weapon,silah,0,0,0,580958
-Low class,191600000,Halloween's star cane,silah,0,0,0,100
-Low class,191610000,Halloween Spear,silah,0,0,0,100
-Low class,191640000,Huge fan,silah,0,0,0,100
 Low class,197910000,Noah Gab's Adamant,kalkan,0,20,70,84974
 Low class,197920000,Noah Gab's Blessing,kalkan,0,20,70,84974
 Low class,300176000,Prasia`s Heart,sarf,0,20,1,0
@@ -348,38 +168,18 @@ Low class,360420000,Noah Diamond Ring,sarf,0,20,0,640
 Low class,379090000,Transformation Totem,sarf,0,0,0,20000
 Low class,379093000,Transformation Totem,sarf,0,0,0,20000
 Low class,379147000,Wedding Ring,sarf,0,0,0,10000
-Low class,379198000,X-Mas Candy Cane,silah,0,0,0,10000
-Low class,379199000,Lantern,silah,0,20,0,10000
 Low class,379263000,Christmas Cross,sarf,0,20,0,2500
 Low class,389132000,Mattock,silah,0,20,0,5000
 Low class,389135000,Golden Mattock,silah,0,20,35,5000
-Low class,389411000,Wake up toy hammer,silah,0,0,0,1000
 Low class,390310000,Noah Iron Necklace,sarf,0,20,0,640
 Low class,390610000,Noah Iron Belt,sarf,0,20,0,640
 Low class,391310000,Noah Warrior's Earring,sarf,0,20,0,640
-Low class,399198000,X-Mas Candy Cane,silah,0,0,0,10000
 Low class,399430000,Necklace of quickness,sarf,0,0,55,640
 Low class,399440000,Belt of quickness,sarf,0,0,55,640
 Low class,399450000,Old necklace of quickness,sarf,0,0,55,640
 Low class,399460000,Old belt of quickness,sarf,0,0,55,640
 Low class,508200000,Santa's Hat,zirh,0,20,1,2000
 Low class,508229000,Fork,silah,0,0,0,10000
-Low class,810252000,Luck Lantern,silah,0,0,0,10000
-Low class,810575000,Dagger,silah,0,0,0,383
-Low class,810576000,Knife,silah,0,0,0,3188
-Low class,810577000,Stiletto,silah,0,0,0,24499
-Low class,810578000,Short Blade,silah,0,0,0,205
-Low class,810579000,Long Sword,silah,0,0,0,1043
-Low class,810580000,Scimitar,silah,0,0,0,7647
-Low class,810581000,Combined Blade,silah,0,0,0,495
-Low class,810582000,Two-Handed Sword,silah,0,0,0,1197
-Low class,810583000,Battle Sword,silah,0,0,0,7913
-Low class,810587000,Wood Staff,silah,0,0,0,568
-Low class,810588000,Wizard Staff,silah,0,0,0,3534
-Low class,810589000,Mythril Staff,silah,0,0,0,32917
-Low class,810590000,Maul,silah,0,0,0,4213
-Low class,810591000,Mace,silah,0,0,0,21440
-Low class,810592000,War Hammer,silah,0,0,0,53406
 Low class,810593000,Draki's Pendant,sarf,0,0,0,640
 Low class,810613000,Old Warrior's Earring,sarf,0,73,0,640
 Low class,810614000,Old Light's Belt,sarf,0,73,0,640
@@ -406,20 +206,7 @@ Low class,890225000,Solar Ring,sarf,0,20,0,1
 Low class,890226000,Solar Pendant,sarf,0,20,0,1
 Low class,900025000,Necklace of quickness,sarf,0,0,55,640
 Low class,900027000,Belt of quickness,sarf,0,0,55,640
-Low class,900097000,Sword of Novice Mercenary ,silah,0,0,30,310158
-Low class,900098000,Two-handed Sword of Novice Mercenary ,silah,0,0,30,123107
-Low class,900099000,Dagger of Novice Assassin ,silah,0,0,30,6000
-Low class,900101000,Staff of Novice Rudimentary Magic Scholar ,silah,0,0,30,509051
-Low class,900102000,Staff of Novice Rudimentary Magic Scholar ,silah,0,0,30,509051
-Low class,900103000,Staff of Novice Rudimentary Magic Scholar ,silah,0,0,30,509051
-Low class,900111000,Novice Evil Sage Staff,silah,0,0,30,509051
-Low class,900112000,Novice Evil Sage Staff,silah,0,0,30,509051
-Low class,900113000,Novice Evil Sage Staff,silah,0,0,30,509051
-Low class,900115000,Glaive,silah,0,0,0,44449
 Low class,900116000,Piana Knights Defender,kalkan,0,0,0,84974
-Low class,900335000,Timing flow (Tyon),silah,0,0,0,2000
-Low class,900336000,Timing flow (Meganthereon.),silah,0,0,0,2000
-Low class,900337000,Timing flow (Hell Hound),silah,0,0,0,2000
 Low class,900356000,Punishment?Stick,silah,0,0,1,10000
 Low class,900457000,Ring of Purity,sarf,0,0,0,640
 Low class,900521000,Messenger Ring,sarf,0,20,0,1
@@ -446,33 +233,9 @@ Low class,900728000,[Test] Platinum Ring,sarf,0,0,0,100
 Low class,900729000,[Test] Bone Belt of Light,sarf,0,0,0,100
 Low class,900730000,[Test] Crystal Belt,sarf,0,0,0,100
 Low class,900852000,Christmas Belt,sarf,0,0,0,2500
-Low class,910024000,Sword of Shojin?,silah,0,0,0,120000
-Low class,910028000,Sword of Cursed Knight,silah,0,0,0,120000
-Low class,910030000,Sword of Kill'em All,silah,0,0,0,120000
 Low class,910031000,Christmas Cross,sarf,0,0,0,2500
-Low class,910034000,Sword of Jingangyi,silah,0,0,0,120000
 Low class,910037000,Good Fortune Fragrant Bag,sarf,0,0,0,640
-Low class,910058000,Sword of Chaeun Blade,silah,0,0,0,120000
-Low class,910060000,Sword of The Unseen One Shall Die,silah,0,0,0,120000
-Low class,910061000,Dagger of ?Shin?,silah,0,0,0,120000
-Low class,910062000,Sword of ?????.,silah,0,0,0,120000
-Low class,910063000,Sword of Tuff,silah,0,0,0,120000
-Low class,910064000,Sword of the Successor of Warrior,silah,0,0,0,120000
-Low class,910068000,Sword of ?????,silah,0,0,0,120000
-Low class,910069000,Sword of ?????,silah,0,0,0,120000
-Low class,910070000,Sword of Kwaenam,silah,0,0,0,120000
-Low class,910071000,Dagger of Chicken That Ate Sansam,silah,0,0,0,120000
-Low class,910072000,Sword of Wild Fighter,silah,0,0,0,120000
-Low class,910073000,Sword of Gumgaegi,silah,0,0,0,120000
-Low class,910074000,King's Sceptor,silah,0,0,0,120000
-Low class,910075000,Lataino Monster Weapon,silah,0,0,0,746801
-Low class,910077000,Lataino Monster Weapon,silah,0,0,0,746801
-Low class,910093000,Bifrost Event Two-Handed Spear,silah,0,0,0,100000
-Low class,910094000,Bifrost Event Two-Handed Spear,silah,0,0,0,100000
-Low class,910095000,Bifrost Event Two-Handed Spear,silah,0,0,0,100000
-Low class,910096000,Bifrost Event Two-Handed Spear,silah,0,0,0,100000
 Low class,910098000,Bifrost Event Two-Handed Spear,kalkan,0,0,0,100000
-Low class,910099000,Bifrost Event Two-Handed Spear,silah,0,0,0,100000
 Low class,910153000,Mage Earring,sarf,0,0,0,1
 Low class,910154000,Mercenary Earring,sarf,0,0,0,1
 Low class,910155000,Assassin Earring,sarf,0,0,0,1
@@ -485,29 +248,13 @@ Low class,910161000,Messenger Ring,sarf,0,0,0,1
 Low class,910162000,Mercenary Ring,sarf,0,0,0,1
 Low class,910163000,Assassin Ring,sarf,0,0,0,1
 Low class,910164000,Priest Ring,sarf,0,0,0,1
-Low class,910221000,Spear of Noah <selfname>,silah,0,20,0,373400
-Low class,910223000,Staff of Noah <selfname>,silah,0,20,0,373758
-Low class,910224000,Cane of Noah <selfname>,silah,0,20,0,373758
-Low class,910225000,Mace of Noah <selfname>,silah,0,20,0,351442
 Low class,910226000,Shield of Noah <selfname>,kalkan,0,20,0,84974
-Low class,910966000,The Spear of Ultima,silah,0,0,0,746801
-Low class,911110000,Mirage Dagger,silah,0,0,0,443040
-Low class,911210000,Shard,silah,0,0,0,618052
-Low class,911219000,Dagger of Noah <selfname>,silah,0,20,0,309026
-Low class,911220000,Two-Handed Sword of Noah <selfname>,silah,0,20,0,373467
 Low class,914047000,Lunar Belt,sarf,0,20,0,1
 Low class,919731000,Christmas Cross,sarf,0,20,0,1
 Low class,920031000,Christmas Belt,sarf,0,0,0,2500
 Low class,929731000,Christmas Belt,sarf,0,20,0,1
 Low class,930031000,Christmas Cross,sarf,0,20,0,2500
-Low class,930550000,,silah,0,0,0,746801
 Low class,930560000,,kalkan,0,0,0,84974
-Low class,930650000,,silah,0,0,0,746801
-Low class,930660000,,silah,0,0,0,746801
-Low class,930662000,Dagger,silah,0,73,0,50
-Low class,930666000,Long Sword,silah,0,73,0,50
-Low class,930671000,Greatsword,silah,0,73,0,50
-Low class,931659000,Old Knife,silah,0,73,0,50
 Low class,940941000,Taurus's pendent,sarf,0,0,75,640
 Low class,940942000,Ararat's pendent,sarf,0,0,75,640
 Low class,940943000,Pontus's pendent,sarf,0,0,75,640
@@ -522,58 +269,11 @@ Low class,940951000,Taurus ring,sarf,0,0,75,640
 Low class,940952000,Ararat ring,sarf,0,0,75,640
 Low class,940953000,Pontus's ring,sarf,0,0,75,640
 Low class,940955000,Saint valentine ring,sarf,0,0,0,640
-Low class,956112000,Glave,silah,0,0,0,44449
-Low class,956210000,Raptor,silah,0,0,0,580958
-Low class,971730000,Novice Shortsword of Hepa,silah,0,0,0,383
-Low class,971740000,Hepa's Novice Staff,silah,0,0,0,568
-Low class,971770000,Hepa's Novice Dirk,silah,0,0,0,205
-Low class,971780000,Finely-Crafted Vulture Blade,silah,0,0,0,3188
-Low class,971790000,Horned Staff,silah,0,0,0,3534
-Low class,971810000,Vulture Obliterator,silah,0,0,0,42349
-Low class,971830000,Massive Horn Maul,silah,0,0,0,4213
-Low class,971850000,Moradon Guards Dirk,silah,0,0,0,24499
-Low class,971860000,Moradon Valedictorian Mage Staff,silah,0,0,0,32917
-Low class,971880000,Moradon Honorary Guard Longsword,silah,0,0,0,7913
-Low class,971900000,Moradon Village Watch,silah,0,0,0,21440
-Low class,971910000,Moradon Harvesting Scythe,silah,0,0,0,67444
-Low class,971920000,Moradon Decorative Spear,silah,0,0,0,66968
 Low class,971930000,Mordon Guards Shield,kalkan,0,0,0,10650
-Low class,971950000,Skeleton Rib,silah,0,0,0,53070
-Low class,971960000,Eerie Skull Cane,silah,0,0,0,123471
-Low class,971980000,Thigh Bone,silah,0,0,0,67039
-Low class,972000000,Skull Destroyer,silah,0,0,0,53406
-Low class,972010000,Wolf Hunting Blade,silah,0,0,0,358850
-Low class,972020000,Sharp Fang,silah,0,0,0,286230
-Low class,972030000,Wolf Tail Staff,silah,0,0,0,333980
-Low class,972050000,Wolf Slayer,silah,0,0,0,161980
 Low class,972070000,Wolf Slayer Shield,kalkan,0,0,0,34230
-Low class,972080000,Pointed Wolf Nail,silah,0,0,0,309440
-Low class,972090000,Ultimate Wolf Eradicator,silah,0,0,0,227120
-Low class,972100000,Effective Orc Eradication Sword,silah,0,0,0,358850
-Low class,972110000,Berserk Orc Devastator,silah,0,0,0,286230
-Low class,972120000,Orc Shaman Staff,silah,0,0,0,333980
-Low class,972140000,Axe of Lard Orc,silah,0,0,0,161980
 Low class,972160000,Dinged Orc Tribe Shield,kalkan,0,0,0,57810
-Low class,972170000,Orc Hunting Harpoon,silah,0,0,0,309440
-Low class,972180000,Nightmare of Orc,silah,0,0,0,227120
-Low class,972190000,Monster Annihilation Leader,silah,0,0,0,444490
-Low class,972200000,Captain's Emergency Dirk,silah,0,0,0,443040
-Low class,972210000,Gift from Great Wizad,silah,0,0,0,509050
-Low class,972230000,Longsword of an Unknown Soldier,silah,0,0,0,508520
 Low class,972250000,Guardian Shield of Captain,kalkan,0,0,0,84970
-Low class,972260000,Reformed Guards Longspear,silah,0,0,0,580110
-Low class,972270000,Axe of Grave Reaper,silah,0,0,0,414340
-Low class,972280000,Agent's Guardian Sword,silah,0,0,0,444490
-Low class,972290000,Clarence's Training Dirk,silah,0,0,0,443040
-Low class,972300000,Hidden Secret Staff,silah,0,0,0,509050
-Low class,972320000,Agent's Guardian Longsword,silah,0,0,0,508520
-Low class,972350000,Agent's Guardian Longspear,silah,0,0,0,580110
-Low class,972360000,Secret Executor,silah,0,0,0,414340
-Low class,978008000,Mithril Sword,silah,0,73,0,50
 Low class,979101000,Defender of the Lord,kalkan,0,0,0,84974
-Low class,980812000,Elemental Staff,silah,0,0,0,20919
-Low class,981110000,Elixir Staff,silah,0,0,0,747517
-Low class,1113328000,,silah,0,0,0,746801
 Low class,1190029000,Draki's Pendant,sarf,0,0,1,640
 Low class,1310310000,Akara Unique Accessory,sarf,0,0,0,640
 Low class,1310410000,Akara Rare Accessory,sarf,0,0,0,640
@@ -591,14 +291,33 @@ Low class,1399309000,Akara Ring of Life,sarf,0,0,0,640
 Low class,1399310000,Akara Flame Ring,sarf,0,0,0,640
 Low class,1399311000,Akara Shio Tears,sarf,0,0,0,640
 Low class,1399312000,Akara Imir Ring,sarf,0,0,0,640
-Low class,1930570000,? ???? ?,silah,0,0,0,746801
 Low class,1930580000,? ???? ??,kalkan,0,0,0,84974
+Low class,100010000,Fork,silah,1,0,0,10000
+Low class,100020000,Hand mirror,silah,1,0,0,10000
+Low class,100030000,Roar of Yellow Dragon,silah,1,0,1,10000
+Low class,100110000,Hero Sword,silah,1,0,0,120000
+Low class,100150000,Hero Staff,silah,1,0,0,120000
+Low class,120010000,Short Sword,silah,1,0,0,50
+Low class,120050000,Short Sword,silah,1,0,0,50
+Low class,120110000,Short Blade,silah,1,0,0,205
+Low class,120150000,Short Blade,silah,1,0,0,205
+Low class,120190000,Short Blade,silah,1,0,0,205
+Low class,120310000,Long Sword,silah,1,0,0,1043
+Low class,120350000,Broad Sword,silah,1,0,0,1043
+Low class,120510000,Scimitar,silah,1,0,0,7647
+Low class,120550000,Falchion,silah,1,0,0,7647
+Low class,120710000,Flame Sword,silah,1,0,0,32270
+Low class,120750000,Sabre,silah,1,0,0,32270
+Low class,120810000,Rapier,silah,1,0,0,66563
+Low class,120812000,Rapier,silah,1,0,0,6656
+Low class,120910000,Gradius,silah,1,0,0,122547
 Low class,121420000,Novice Sword 2,silah,1,0,0,0
 Low class,121430000,Training Warrior's Sword 1,silah,1,0,0,0
 Low class,121440000,Training Warrior's Sword 2,silah,1,0,0,0
 Low class,121450000,Skilled Warrior's Sword 1,silah,1,0,0,0
 Low class,121460000,Skilled Warrior's Sword 2,silah,1,0,0,0
 Low class,121470000,Novice Sword 1,silah,1,0,0,0
+Low class,121510000,Skeleton Sword,silah,1,0,0,30000
 Low class,125010000,Novice Two-Handed Sword 1,silah,1,0,0,0
 Low class,125020000,Novice Two-Handed Sword 2,silah,1,0,0,0
 Low class,125030000,Training Warrior's Two-Handed Sword 1,silah,1,0,0,0
@@ -606,6 +325,107 @@ Low class,125040000,Training Warrior's Two-Handed Sword 2,silah,1,0,0,0
 Low class,125050000,Skilled Warrior's Two-Handed Sword 1,silah,1,0,0,0
 Low class,125060000,Skilled Warrior's Two-Handed Sword 2,silah,1,0,0,0
 Low class,125070000,Two-Handed Training Sword,silah,1,0,0,50
+Low class,125210000,Combined Blade,silah,1,0,0,495
+Low class,125250000,Bastard Sword,silah,1,0,0,495
+Low class,125310000,Two-Handed Sword,silah,1,0,0,1197
+Low class,125350000,Twei Hander,silah,1,0,0,1197
+Low class,125610000,Battle Sword,silah,1,0,0,7913
+Low class,125650000,War Sword,silah,1,0,0,7913
+Low class,125810000,Great Sword,silah,1,0,0,32662
+Low class,125850000,Giant Sword,silah,1,0,0,32662
+Low class,125910000,Claymore,silah,1,0,0,67039
+Low class,126010000,Flamberge,silah,1,0,0,123107
+Low class,126012000,Flamberge,silah,1,0,0,12310
+Low class,127910000,Noah Undefeatable Wirinom,silah,1,20,70,373467
+Low class,127920000,Noah Bombastic Giant Wirinom,silah,1,20,70,373467
+Low class,127930000,Noah Chaos Wirinom,silah,1,20,70,373467
+Low class,127940000,Noah Sweet Kiss Wirinom,silah,1,20,70,373467
+Low class,129102000,Baal's Soul Stone,silah,1,0,0,0
+Low class,129121000,Noah Hanguk Sword,silah,1,20,0,310158
+Low class,130110000,Stone Axe,silah,1,0,0,405
+Low class,130210000,Hand Axe,silah,1,0,0,2572
+Low class,130250000,Wood Cutter,silah,1,0,0,2572
+Low class,130410000,Double Axe,silah,1,0,0,13329
+Low class,130450000,Giantic Axe,silah,1,0,0,13329
+Low class,130610000,Bipennis,silah,1,0,0,41929
+Low class,130650000,Warrior Axe,silah,1,0,0,41929
+Low class,130710000,Military Pick,silah,1,0,0,91644
+Low class,130712000,Military Pick,silah,1,0,0,9164
+Low class,131510000,Cyclops Giant Arrow,silah,1,0,0,20000
+Low class,131610000,Attila Axe,silah,1,0,0,759000
+Low class,131710000,Dreadmare Axe,silah,1,0,0,20000
+Low class,135310000,Battle Axe,silah,1,0,0,2768
+Low class,135350000,War Axe,silah,1,0,0,2768
+Low class,135510000,Timber Axe,silah,1,0,0,13637
+Low class,135550000,Lumber Axe,silah,1,0,0,13637
+Low class,135710000,Twin Axe,silah,1,0,0,42349
+Low class,135712000,Twin Axe,silah,1,0,0,4234
+Low class,135750000,Tabar,silah,1,0,0,42349
+Low class,135810000,Great Axe,silah,1,0,0,92160
+Low class,135812000,Great Axe,silah,1,0,0,9216
+Low class,136750000,Boss monster?7kinds..one-hand[for Mammoth],silah,1,0,0,205
+Low class,136820000,Weapon1,silah,1,0,0,205
+Low class,136830000,Weapon2,silah,1,0,0,205
+Low class,139321000,Noah Abardon,silah,1,20,0,619333
+Low class,139910000,Noah Undefeatable Baal,silah,1,20,70,619333
+Low class,139920000,Noah Bombastic Giant Baal,silah,1,20,70,619333
+Low class,139930000,Noah Chaos Baal,silah,1,20,70,619333
+Low class,139940000,Noah Sweet Kiss Baal,silah,1,20,70,619333
+Low class,140210000,Maul,silah,1,0,0,4213
+Low class,140250000,Morning Star,silah,1,0,0,4213
+Low class,140410000,Mace,silah,1,0,0,21440
+Low class,140450000,Iron Star,silah,1,0,0,21440
+Low class,140610000,War Hammer,silah,1,0,0,53406
+Low class,140650000,Spiked Club,silah,1,0,0,53406
+Low class,140710000,Breaker,silah,1,0,0,111803
+Low class,140712000,Breaker,silah,1,0,0,11180
+Low class,142110000,monster weapon,silah,1,0,0,701959
+Low class,145310000,Great Maul,silah,1,0,0,4325
+Low class,145350000,Giant Maul,silah,1,0,0,4325
+Low class,145510000,Battle Mace,silah,1,0,0,18619
+Low class,145550000,War Club,silah,1,0,0,18619
+Low class,145710000,Great Mace,silah,1,0,0,53630
+Low class,145712000,Great Mace,silah,1,0,0,5363
+Low class,145750000,Giant Morning Star,silah,1,0,0,53630
+Low class,145810000,Weight Hammer,silah,1,0,0,112070
+Low class,145812000,Weight Hammer,silah,1,0,0,11207
+Low class,149121000,Noah Hell Breaker,silah,1,20,0,580958
+Low class,149205000,Arc Crasher,silah,1,0,0,0
+Low class,150210000,Spear,silah,1,0,0,6471
+Low class,150250000,Spike,silah,1,0,0,6471
+Low class,150410000,Cross Spear,silah,1,0,0,24808
+Low class,150450000,Battle Pork,silah,1,0,0,24808
+Low class,150610000,Spetum,silah,1,0,0,66968
+Low class,150650000,Spetum,silah,1,0,0,66968
+Low class,150710000,Long Spear,silah,1,0,0,147851
+Low class,150810000,Pike,silah,1,0,0,226460
+Low class,150812000,Pike,silah,1,0,0,22646
+Low class,155310000,Pole Axe,silah,1,0,0,6723
+Low class,155350000,Spear Axe,silah,1,0,0,6723
+Low class,155510000,Battle Scythe,silah,1,0,0,25172
+Low class,155512000,Battle Scythe,silah,1,0,0,2517
+Low class,155550000,War Scythe,silah,1,0,0,25172
+Low class,155550255,Scorpion Scythe,silah,1,0,0,25172
+Low class,155710000,Grim Scythe,silah,1,0,0,67444
+Low class,155750000,Harsh Scythe,silah,1,0,0,67444
+Low class,155810000,Bill,silah,1,0,0,148430
+Low class,155812000,Bill,silah,1,0,0,14843
+Low class,156219000,Noah Raptor,silah,1,20,0,580958
+Low class,159303000,Noah Sad Swamps,silah,1,20,0,453216
+Low class,159321000,Noah Rugiars,silah,1,20,0,453216
+Low class,159910000,Noah Undefeatable Nebiros,silah,1,20,70,453216
+Low class,159920000,Noah Bombastic Giant Nebiros,silah,1,20,70,453216
+Low class,159930000,Noah Chaos Nebiros,silah,1,20,70,453216
+Low class,159940000,Noah Sweet Kiss Nebiros,silah,1,20,70,453216
+Low class,169538000,Bouquet,silah,1,0,1,50
+Low class,179537000,Bouquet,silah,1,0,1,50
+Low class,181510000,Decayed Bone Staff,silah,1,0,0,40000
+Low class,189504000,Magical Umbrella,silah,1,0,0,0
+Low class,190250000,Priest Morning Star,silah,1,0,0,585
+Low class,191304000,New El Morad Weapon,silah,1,0,0,580958
+Low class,191402000,New Karus Weapon,silah,1,0,0,580958
+Low class,191610000,Halloween Spear,silah,1,0,0,100
+Low class,191640000,Huge fan,silah,1,0,0,100
 Low class,201001000,Quilted Pauldron,zirh,1,0,0,560
 Low class,201002000,Leather Pads,zirh,1,0,0,336
 Low class,201003000,Leather Cap,zirh,1,0,0,224
@@ -637,11 +457,54 @@ Low class,203032000,Skilled Warrior's Pants,zirh,1,0,0,0
 Low class,203033000,Skilled Warrior's Helmet,zirh,1,0,0,0
 Low class,203034000,Skilled Warrior's Gauntlets,zirh,1,0,0,0
 Low class,203035000,Skilled Warrior's Boots,zirh,1,0,0,0
+Low class,379198000,X-Mas Candy Cane,silah,1,0,0,10000
+Low class,379199000,Lantern,silah,1,20,0,10000
+Low class,389411000,Wake up toy hammer,silah,1,0,0,1000
+Low class,399198000,X-Mas Candy Cane,silah,1,0,0,10000
+Low class,810252000,Luck Lantern,silah,1,0,0,10000
+Low class,810578000,Short Blade,silah,1,0,0,205
+Low class,810579000,Long Sword,silah,1,0,0,1043
+Low class,810580000,Scimitar,silah,1,0,0,7647
+Low class,810581000,Combined Blade,silah,1,0,0,495
+Low class,810582000,Two-Handed Sword,silah,1,0,0,1197
+Low class,810583000,Battle Sword,silah,1,0,0,7913
+Low class,810590000,Maul,silah,1,0,0,4213
+Low class,810591000,Mace,silah,1,0,0,21440
+Low class,810592000,War Hammer,silah,1,0,0,53406
+Low class,900097000,Sword of Novice Mercenary ,silah,1,0,30,310158
+Low class,900098000,Two-handed Sword of Novice Mercenary ,silah,1,0,30,123107
+Low class,900115000,Glaive,silah,1,0,0,44449
+Low class,900335000,Timing flow (Tyon),silah,1,0,0,2000
+Low class,900336000,Timing flow (Meganthereon.),silah,1,0,0,2000
+Low class,900337000,Timing flow (Hell Hound),silah,1,0,0,2000
 Low class,905001000,Chitin Armor Pauldron,zirh,1,0,0,144000
 Low class,905002000,Chitin Armor Pads,zirh,1,0,0,86400
 Low class,905003000,Chitin Helmet,zirh,1,0,0,57600
 Low class,905004000,Chitin Gauntlets,zirh,1,0,0,28800
 Low class,905005000,Chitin Boots,zirh,1,0,0,28800
+Low class,910024000,Sword of Shojin?,silah,1,0,0,120000
+Low class,910028000,Sword of Cursed Knight,silah,1,0,0,120000
+Low class,910030000,Sword of Kill'em All,silah,1,0,0,120000
+Low class,910034000,Sword of Jingangyi,silah,1,0,0,120000
+Low class,910058000,Sword of Chaeun Blade,silah,1,0,0,120000
+Low class,910060000,Sword of The Unseen One Shall Die,silah,1,0,0,120000
+Low class,910062000,Sword of ?????.,silah,1,0,0,120000
+Low class,910063000,Sword of Tuff,silah,1,0,0,120000
+Low class,910064000,Sword of the Successor of Warrior,silah,1,0,0,120000
+Low class,910068000,Sword of ?????,silah,1,0,0,120000
+Low class,910069000,Sword of ?????,silah,1,0,0,120000
+Low class,910070000,Sword of Kwaenam,silah,1,0,0,120000
+Low class,910072000,Sword of Wild Fighter,silah,1,0,0,120000
+Low class,910073000,Sword of Gumgaegi,silah,1,0,0,120000
+Low class,910074000,King's Sceptor,silah,1,0,0,120000
+Low class,910075000,Lataino Monster Weapon,silah,1,0,0,746801
+Low class,910077000,Lataino Monster Weapon,silah,1,0,0,746801
+Low class,910094000,Bifrost Event Two-Handed Spear,silah,1,0,0,100000
+Low class,910095000,Bifrost Event Two-Handed Spear,silah,1,0,0,100000
+Low class,910221000,Spear of Noah <selfname>,silah,1,20,0,373400
+Low class,910225000,Mace of Noah <selfname>,silah,1,20,0,351442
+Low class,910966000,The Spear of Ultima,silah,1,0,0,746801
+Low class,911220000,Two-Handed Sword of Noah <selfname>,silah,1,20,0,373467
 Low class,925000000,Troll Armor: Upper Garment,zirh,1,0,0,144000
 Low class,925001000,Troll Armor: Lower Garment,zirh,1,0,0,86400
 Low class,925002000,Troll Armor: Helmet,zirh,1,0,0,57600
@@ -652,7 +515,60 @@ Low class,930002000,Pads of Novice Mercenary,zirh,1,0,30,129600
 Low class,930003000,Helmet of Novice Mercenary,zirh,1,0,30,86400
 Low class,930004000,Gauntlets of Novice Mercenary,zirh,1,0,30,43200
 Low class,930005000,Boots of Novice Mercenary,zirh,1,0,30,43200
+Low class,930550000,,silah,1,0,0,746801
+Low class,930650000,,silah,1,0,0,746801
+Low class,930660000,,silah,1,0,0,746801
+Low class,930662000,Dagger,silah,1,73,0,50
+Low class,930666000,Long Sword,silah,1,73,0,50
+Low class,930671000,Greatsword,silah,1,73,0,50
+Low class,931659000,Old Knife,silah,1,73,0,50
+Low class,956112000,Glave,silah,1,0,0,44449
+Low class,956210000,Raptor,silah,1,0,0,580958
+Low class,971770000,Hepa's Novice Dirk,silah,1,0,0,205
+Low class,971810000,Vulture Obliterator,silah,1,0,0,42349
+Low class,971830000,Massive Horn Maul,silah,1,0,0,4213
+Low class,971880000,Moradon Honorary Guard Longsword,silah,1,0,0,7913
+Low class,971900000,Moradon Village Watch,silah,1,0,0,21440
+Low class,971910000,Moradon Harvesting Scythe,silah,1,0,0,67444
+Low class,971920000,Moradon Decorative Spear,silah,1,0,0,66968
+Low class,971980000,Thigh Bone,silah,1,0,0,67039
+Low class,972000000,Skull Destroyer,silah,1,0,0,53406
+Low class,972010000,Wolf Hunting Blade,silah,1,0,0,358850
+Low class,972050000,Wolf Slayer,silah,1,0,0,161980
+Low class,972080000,Pointed Wolf Nail,silah,1,0,0,309440
+Low class,972090000,Ultimate Wolf Eradicator,silah,1,0,0,227120
+Low class,972100000,Effective Orc Eradication Sword,silah,1,0,0,358850
+Low class,972140000,Axe of Lard Orc,silah,1,0,0,161980
+Low class,972170000,Orc Hunting Harpoon,silah,1,0,0,309440
+Low class,972180000,Nightmare of Orc,silah,1,0,0,227120
+Low class,972190000,Monster Annihilation Leader,silah,1,0,0,444490
+Low class,972230000,Longsword of an Unknown Soldier,silah,1,0,0,508520
+Low class,972260000,Reformed Guards Longspear,silah,1,0,0,580110
+Low class,972270000,Axe of Grave Reaper,silah,1,0,0,414340
+Low class,972280000,Agent's Guardian Sword,silah,1,0,0,444490
+Low class,972320000,Agent's Guardian Longsword,silah,1,0,0,508520
+Low class,972350000,Agent's Guardian Longspear,silah,1,0,0,580110
+Low class,972360000,Secret Executor,silah,1,0,0,414340
+Low class,978008000,Mithril Sword,silah,1,73,0,50
+Low class,1113328000,,silah,1,0,0,746801
+Low class,1930570000,? ???? ?,silah,1,0,0,746801
+Low class,100120000,Hero Knife,silah,2,0,0,120000
 Low class,100130000,Hero Bow,silah,2,0,0,120000
+Low class,110010000,Dagger,silah,2,0,0,50
+Low class,110050000,Dagger,silah,2,0,0,50
+Low class,110110000,Dagger,silah,2,0,0,383
+Low class,110111000,Practice Dagger,silah,2,0,0,100
+Low class,110150000,Fine Yard,silah,2,0,0,383
+Low class,110190000,Dagger,silah,2,0,0,383
+Low class,110410000,Knife,silah,2,0,0,3188
+Low class,110450000,Dirk,silah,2,0,0,3188
+Low class,110610000,Stiletto,silah,2,0,0,24499
+Low class,110612000,Stiletto,silah,2,0,0,2449
+Low class,110650000,Mail Breaker,silah,2,0,0,24499
+Low class,110710000,Assassin Dagger,silah,2,0,0,53070
+Low class,110712000,Assassin Dagger,silah,2,0,0,5307
+Low class,110810000,Sword Breaker,silah,2,0,0,101018
+Low class,110812000,Sword Breaker,silah,2,0,0,10101
 Low class,111410000,Novice Knife 1,silah,2,0,0,0
 Low class,111420000,Novice Knife 2,silah,2,0,0,0
 Low class,111430000,Training Rogue's Knife 1,silah,2,0,0,0
@@ -660,6 +576,15 @@ Low class,111440000,Training Rogue's Knife 2,silah,2,0,0,0
 Low class,111450000,Skilled Rogue's Knife 1,silah,2,0,0,0
 Low class,111460000,Skilled Rogue's Knife 2,silah,2,0,0,0
 Low class,111470000,Training Knife,silah,2,0,0,50
+Low class,119103000,Noah Islante Icicle,silah,2,20,0,310158
+Low class,119121000,Noah Dark Vane,silah,2,20,0,310158
+Low class,119321000,Noah Sherian,silah,2,20,0,453216
+Low class,128910000,Noah Undefeatable Raum,silah,2,20,70,453216
+Low class,128920000,Noah Raum on Severe Diet,silah,2,20,70,453216
+Low class,128930000,Noah Bombastic Giant Raum,silah,2,20,70,453216
+Low class,128940000,Noah Lousy Pickpocket Raum,silah,2,20,70,453216
+Low class,149206000,Little Cat's Right Paw,silah,2,0,0,0
+Low class,149207000,Little Cat's Left Paw,silah,2,0,0,0
 Low class,160100000,Bow,silah,2,0,0,146
 Low class,160150000,Bow,silah,2,0,0,146
 Low class,160190000,Bow,silah,2,0,0,146
@@ -681,6 +606,7 @@ Low class,168110000,Crossbow,silah,2,0,0,42030
 Low class,168112000,Crossbow,silah,2,0,0,4203
 Low class,168113000,Crossbow,silah,2,0,0,4203
 Low class,168150000,Crossbow,silah,2,0,0,42034
+Low class,169010000,Centaur bow,silah,2,0,0,24000
 Low class,169121000,Noah Enion Bow,silah,2,20,0,580958
 Low class,169202000,Death Wing Bow,silah,2,0,0,484974
 Low class,169205000,Angel's Hairpin,silah,2,0,0,0
@@ -722,9 +648,13 @@ Low class,243032000,Skilled Rogue's Pants,zirh,2,0,0,0
 Low class,243033000,Skilled Rogue's Helmet,zirh,2,0,0,0
 Low class,243034000,Skilled Rogue's Gauntlets,zirh,2,0,0,0
 Low class,243035000,Skilled Rogue's Boots,zirh,2,0,0,0
+Low class,810575000,Dagger,silah,2,0,0,383
+Low class,810576000,Knife,silah,2,0,0,3188
+Low class,810577000,Stiletto,silah,2,0,0,24499
 Low class,810584000,Bow,silah,2,0,0,146
 Low class,810585000,Short Bow,silah,2,0,0,349
 Low class,810586000,Rapt Bow,silah,2,0,0,1542
+Low class,900099000,Dagger of Novice Assassin ,silah,2,0,30,6000
 Low class,900100000,Bow of Novice Assassin ,silah,2,0,30,1000
 Low class,900534000,Hunter? Bow,silah,2,20,0,1
 Low class,910025000,Bow of Mirsol,silah,2,0,0,120000
@@ -732,8 +662,15 @@ Low class,910032000,Bow of Heavenly Phoenix,silah,2,0,0,120000
 Low class,910033000,Bow of ???Nakjji???,silah,2,0,0,120000
 Low class,910035000,Bow of Strong Bukkung,silah,2,0,0,120000
 Low class,910059000,Bow of 4U1004,silah,2,0,0,120000
+Low class,910061000,Dagger of ?Shin?,silah,2,0,0,120000
 Low class,910067000,Bow of Darkness_of_Shadow,silah,2,0,0,120000
+Low class,910071000,Dagger of Chicken That Ate Sansam,silah,2,0,0,120000
+Low class,910093000,Bifrost Event Two-Handed Spear,silah,2,0,0,100000
+Low class,910099000,Bifrost Event Two-Handed Spear,silah,2,0,0,100000
 Low class,910222000,Bow of Noah <selfname>,silah,2,20,0,191899
+Low class,911110000,Mirage Dagger,silah,2,0,0,443040
+Low class,911210000,Shard,silah,2,0,0,618052
+Low class,911219000,Dagger of Noah <selfname>,silah,2,20,0,309026
 Low class,925005000,Troll Armor: Upper Garment,zirh,2,0,0,115200
 Low class,925006000,Troll Armor: Lower Garment,zirh,2,0,0,69120
 Low class,925007000,Troll Armor: Helmet,zirh,2,0,0,46080
@@ -751,14 +688,33 @@ Low class,945004000,Rogue Chitin Gauntlets,zirh,2,0,0,23040
 Low class,945005000,Rogue Chitin Boots,zirh,2,0,0,23040
 Low class,960450000,Hunter's Bow,silah,2,0,0,1542
 Low class,968410000,Iron Bow,silah,2,0,0,191899
+Low class,971730000,Novice Shortsword of Hepa,silah,2,0,0,383
 Low class,971760000,Hepa's Novice Bow,silah,2,0,0,146
+Low class,971780000,Finely-Crafted Vulture Blade,silah,2,0,0,3188
 Low class,971820000,Vulture Hunting Bow,silah,2,0,0,349
+Low class,971850000,Moradon Guards Dirk,silah,2,0,0,24499
 Low class,971890000,Moradon Elite Bow,silah,2,0,0,1542
+Low class,971950000,Skeleton Rib,silah,2,0,0,53070
 Low class,971990000,Cross Bow,silah,2,0,0,42030
+Low class,972020000,Sharp Fang,silah,2,0,0,286230
 Low class,972060000,Swift Wolf Hunter,silah,2,0,0,74560
+Low class,972110000,Berserk Orc Devastator,silah,2,0,0,286230
 Low class,972150000,Persistent Orc Tracker,silah,2,0,0,74560
+Low class,972200000,Captain's Emergency Dirk,silah,2,0,0,443040
 Low class,972240000,Tendon of Grave Reaper,silah,2,0,0,122960
+Low class,972290000,Clarence's Training Dirk,silah,2,0,0,443040
 Low class,972330000,Clarence's Training Bow,silah,2,0,0,122960
+Low class,180010000,Wooden Staff,silah,3,0,0,50
+Low class,180050000,Wooden Staff,silah,3,0,0,50
+Low class,180110000,Wood Staff,silah,3,0,0,568
+Low class,180150000,Orc Staff,silah,3,0,0,568
+Low class,180190000,Wood Staff,silah,3,0,0,568
+Low class,180310000,Wizard Staff,silah,3,0,0,3534
+Low class,180350000,Red Eye Staff,silah,3,0,0,3534
+Low class,180510000,Mythril Staff,silah,3,0,0,32917
+Low class,180550000,Bone Staff,silah,3,0,0,32917
+Low class,180610000,Mage Staff,silah,3,0,0,67348
+Low class,180710000,Alchemy Staff,silah,3,0,0,123471
 Low class,181420000,Novice Staff 2,silah,3,0,0,0
 Low class,181430000,Training Magician's Staff 1,silah,3,0,0,0
 Low class,181440000,Training Magician's Staff 2,silah,3,0,0,0
@@ -766,6 +722,28 @@ Low class,181450000,Skilled Magician's Staff 1,silah,3,0,0,0
 Low class,181460000,Skilled Magician's Staff 2,silah,3,0,0,0
 Low class,181470000,Novice Staff 1,silah,3,0,0,0
 Low class,181480000,Training Staff ,silah,3,0,0,50
+Low class,182110000,Deruvish cane,silah,3,0,0,747517
+Low class,182910000,Noah Undefeatable Fulitol,silah,3,20,70,444495
+Low class,182920000,Noah Trainer Kate Fulitol,silah,3,20,70,444495
+Low class,182930000,Noah Aztec Gold Fulitol,silah,3,20,70,444495
+Low class,183730000,Noah Aztec Gold Molok,silah,3,20,70,444495
+Low class,183910000,Noah Undefeatable Molok,silah,3,20,70,444495
+Low class,183920000,Noah Trainer Kate Molok,silah,3,20,70,444495
+Low class,184910000,Noah Undefeatable Faun,silah,3,20,70,444495
+Low class,184920000,Noah Trainer Kate Faun,silah,3,20,70,444495
+Low class,184930000,Noah Aztec Gold Faun,silah,3,20,70,444495
+Low class,189103000,Noah Oasis of Scorched Desert,silah,3,20,0,444495
+Low class,189121000,Noah Erenion's Anger,silah,3,20,0,444495
+Low class,189203000,Noah Chaos of Scorched Desert,silah,3,20,0,444495
+Low class,189221000,Glacier of Noah Erenion,silah,3,20,0,444495
+Low class,189303000,Noah Thirst of Scorched Desert,silah,3,20,0,444495
+Low class,189321000,Cruelty of Noah Erenion,silah,3,20,0,444495
+Low class,189421000,Noah Ron's Intelligence,silah,3,20,0,444495
+Low class,189503000,Magic Cleaning Tool,silah,3,0,0,0
+Low class,189621000,Noah Hell Blood,silah,3,20,0,453216
+Low class,189622000,Noah Garuph,silah,3,20,0,453216
+Low class,189623000,Noah Eregium,silah,3,20,0,453216
+Low class,191600000,Halloween's star cane,silah,3,0,0,100
 Low class,261001000,Mage Cotton Robe,zirh,3,0,0,504
 Low class,261001000,Mage Cotton Robe,zirh,3,0,0,504
 Low class,261002000,Mage Cloth Pants,zirh,3,0,0,302
@@ -807,6 +785,18 @@ Low class,271002000,Black Mage Cloth Pants,zirh,3,162,0,302
 Low class,271003000,Black Mage Hat,zirh,3,162,0,201
 Low class,271004000,Black Mage Gloves,zirh,3,162,0,100
 Low class,271005000,Black Mage Shoes,zirh,3,162,0,100
+Low class,810587000,Wood Staff,silah,3,0,0,568
+Low class,810588000,Wizard Staff,silah,3,0,0,3534
+Low class,810589000,Mythril Staff,silah,3,0,0,32917
+Low class,900101000,Staff of Novice Rudimentary Magic Scholar ,silah,3,0,30,509051
+Low class,900102000,Staff of Novice Rudimentary Magic Scholar ,silah,3,0,30,509051
+Low class,900103000,Staff of Novice Rudimentary Magic Scholar ,silah,3,0,30,509051
+Low class,900111000,Novice Evil Sage Staff,silah,3,0,30,509051
+Low class,900112000,Novice Evil Sage Staff,silah,3,0,30,509051
+Low class,900113000,Novice Evil Sage Staff,silah,3,0,30,509051
+Low class,910096000,Bifrost Event Two-Handed Spear,silah,3,0,0,100000
+Low class,910223000,Staff of Noah <selfname>,silah,3,20,0,373758
+Low class,910224000,Cane of Noah <selfname>,silah,3,20,0,373758
 Low class,926000000,Troll Armor: Upper Garment,zirh,3,0,0,129600
 Low class,926001000,Troll Armor: Lower Garment,zirh,3,0,0,77760
 Low class,926002000,Troll Armor: Helmet,zirh,3,0,0,51840
@@ -822,6 +812,16 @@ Low class,965002000,Crimson Pants,zirh,3,0,0,77760
 Low class,965003000,Crimson Helmet,zirh,3,0,0,51840
 Low class,965004000,Crimson Gloves,zirh,3,0,0,25920
 Low class,965005000,Crimson Boots,zirh,3,0,0,25920
+Low class,971740000,Hepa's Novice Staff,silah,3,0,0,568
+Low class,971790000,Horned Staff,silah,3,0,0,3534
+Low class,971860000,Moradon Valedictorian Mage Staff,silah,3,0,0,32917
+Low class,971960000,Eerie Skull Cane,silah,3,0,0,123471
+Low class,972030000,Wolf Tail Staff,silah,3,0,0,333980
+Low class,972120000,Orc Shaman Staff,silah,3,0,0,333980
+Low class,972210000,Gift from Great Wizad,silah,3,0,0,509050
+Low class,972300000,Hidden Secret Staff,silah,3,0,0,509050
+Low class,980812000,Elemental Staff,silah,3,0,0,20919
+Low class,981110000,Elixir Staff,silah,3,0,0,747517
 Low class,272001000,Black Fabric Coat,zirh,4,163,0,392
 Low class,272002000,Black Fabric Pants,zirh,4,163,0,235
 Low class,272003000,Black Priest Cap,zirh,4,163,0,156
@@ -1017,87 +1017,69 @@ Low class,930667000,Bow,silah,255,73,0,50
 Low class,930672000,Composite Bow,silah,255,73,0,50
 Low class,931660000,Old Bow,silah,255,73,0,50
 Low class,978009000,Mithril Bow,silah,255,73,0,50
-Middle class,110910000,Kukry,silah,0,0,0,175760
-Middle class,110912000,Kukry,silah,0,0,0,17576
-Middle class,111010000,Cleaver,silah,0,0,0,286230
-Middle class,111010001,Cleaver(+1),silah,0,0,0,572460
-Middle class,111012000,Cleaver,silah,0,0,0,28623
-Middle class,121010000,Crescent,silah,0,0,0,208127
-Middle class,121012000,Crescent,silah,0,0,0,20812
-Middle class,121110000,Blade,silah,0,0,0,358112
-Middle class,121110001,Blade(+1),silah,0,0,0,716224
-Middle class,121112000,Blade,silah,0,0,0,35811
-Middle class,121210000,Slayer,silah,0,0,0,507711
-Middle class,126110000,Double Blade,silah,0,0,0,208760
-Middle class,126112000,Double Blade,silah,0,0,0,20876
-Middle class,126210000,Destroyer,silah,0,0,0,358850
-Middle class,126212000,Destroyer,silah,0,0,0,35885
-Middle class,126310000,Durandal,silah,0,0,0,508520
-Middle class,126312000,Durandal,silah,0,0,0,50852
-Middle class,130810000,Cleaver Axe,silah,0,0,0,161385
-Middle class,130910000,Wrist Cutter,silah,0,0,0,265254
-Middle class,130912000,Wrist Cutter,silah,0,0,0,26525
-Middle class,131010000,Tomahawk,silah,0,0,0,413572
-Middle class,135910000,Broad Axe,silah,0,0,0,161980
-Middle class,135912000,Broad Axe,silah,0,0,0,16198
-Middle class,135920000,Candy Greatsword,silah,0,20,0,508520
-Middle class,135940000,Candy Dagger,silah,0,20,0,443040
-Middle class,135950000,Candy Cane,silah,0,20,0,509050
-Middle class,136010000,Bone Axe,silah,0,0,0,265940
-Middle class,136012000,Bone Axe,silah,0,0,0,26594
-Middle class,136110000,Bone Cleaver,silah,0,0,0,414340
-Middle class,136112000,Bone Cleaver,silah,0,0,0,41434
-Middle class,136320000,Hepa's Mirage Dagger,silah,0,0,0,443040
-Middle class,136350000,Hepa's Slayer,silah,0,0,0,507711
-Middle class,136380000,Hepa's Durandal,silah,0,0,0,508520
-Middle class,136410000,Hepa's Tomahawk,silah,0,0,0,413572
-Middle class,136440000,Hepa's Bone Cleaver,silah,0,0,0,414340
-Middle class,136470000,Hepa's Bone Crasher,silah,0,0,0,475131
-Middle class,136500000,Hepa's Totamic Club,silah,0,0,0,475530
-Middle class,136530000,Hepa's Harpoon,silah,0,0,0,58011
-Middle class,136560000,Hepa's Glave,silah,0,0,0,444490
-Middle class,136620000,Hepa's Salamander Staff,silah,0,0,0,509050
 Middle class,136680000,Hepa's Hoplon,kalkan,0,0,0,84974
-Middle class,136770000,Falchion[Mammoth],silah,0,0,0,444490
-Middle class,136780000,Spear[Mammoth],silah,0,0,0,58011
-Middle class,136860000,,silah,0,0,0,444490
-Middle class,140810000,Hacker,silah,0,0,0,191899
-Middle class,140812000,Hacker,silah,0,0,0,19189
-Middle class,140910000,Cracker,silah,0,0,0,333324
-Middle class,140912000,Cracker,silah,0,0,0,33332
-Middle class,141010000,Bone Crasher,silah,0,0,0,475131
-Middle class,145910000,Large Breaker,silah,0,0,0,192214
-Middle class,145912000,Large Breaker,silah,0,0,0,19221
-Middle class,146010000,Large Hacker,silah,0,0,0,333688
-Middle class,146012000,Large Hacker,silah,0,0,0,33368
-Middle class,146112000,Totamic Club,silah,0,0,0,47553
-Middle class,150910000,Trident,silah,0,0,0,309440
-Middle class,150912000,Trident,silah,0,0,0,30944
-Middle class,151010000,Philum,silah,0,0,0,443711
-Middle class,151012000,Philum,silah,0,0,0,44371
-Middle class,151110000,Harpoon,silah,0,0,0,580110
-Middle class,151112000,Harpoon,silah,0,0,0,58011
-Middle class,155910000,Halberd,silah,0,0,0,227120
-Middle class,155912000,Halberd,silah,0,0,0,22712
-Middle class,156010000,Bardish,silah,0,0,0,310158
-Middle class,156012000,Bardish,silah,0,0,0,31015
-Middle class,156112000,Glave,silah,0,0,0,44449
 Middle class,170410000,Large Kite Shield,kalkan,0,0,0,34230
 Middle class,170412000,Large Kite Shield,kalkan,0,0,0,3423
 Middle class,170450000,Round Kite Shield,kalkan,0,0,0,34230
 Middle class,171510000,Plate Shield,kalkan,0,0,0,84970
 Middle class,171512000,Plate Shield,kalkan,0,0,0,8497
 Middle class,171550000,Hoplon,kalkan,0,0,0,84974
-Middle class,180810000,Elemental Staff,silah,0,0,0,209190
-Middle class,180812000,Elemental Staff,silah,0,0,0,20919
-Middle class,180910000,Viper Staff,silah,0,0,0,333980
-Middle class,180912000,Viper Staff,silah,0,0,0,33398
-Middle class,181010000,Salamander Staff,silah,0,0,0,509050
-Middle class,181012000,Salamander Staff,silah,0,0,0,50905
-Middle class,900532000,Glave,silah,0,20,0,1
-Middle class,900533000,Mirage Dagger,silah,0,20,0,1
-Middle class,900535000,Elemental Staff,silah,0,20,0,1
+Middle class,121010000,Crescent,silah,1,0,0,208127
+Middle class,121012000,Crescent,silah,1,0,0,20812
+Middle class,121110000,Blade,silah,1,0,0,358112
+Middle class,121110001,Blade(+1),silah,1,0,0,716224
+Middle class,121112000,Blade,silah,1,0,0,35811
+Middle class,121210000,Slayer,silah,1,0,0,507711
+Middle class,126110000,Double Blade,silah,1,0,0,208760
+Middle class,126112000,Double Blade,silah,1,0,0,20876
+Middle class,126210000,Destroyer,silah,1,0,0,358850
+Middle class,126212000,Destroyer,silah,1,0,0,35885
+Middle class,126310000,Durandal,silah,1,0,0,508520
+Middle class,126312000,Durandal,silah,1,0,0,50852
+Middle class,130810000,Cleaver Axe,silah,1,0,0,161385
+Middle class,130910000,Wrist Cutter,silah,1,0,0,265254
+Middle class,130912000,Wrist Cutter,silah,1,0,0,26525
+Middle class,131010000,Tomahawk,silah,1,0,0,413572
+Middle class,135910000,Broad Axe,silah,1,0,0,161980
+Middle class,135912000,Broad Axe,silah,1,0,0,16198
+Middle class,135920000,Candy Greatsword,silah,1,20,0,508520
+Middle class,136010000,Bone Axe,silah,1,0,0,265940
+Middle class,136012000,Bone Axe,silah,1,0,0,26594
+Middle class,136110000,Bone Cleaver,silah,1,0,0,414340
+Middle class,136112000,Bone Cleaver,silah,1,0,0,41434
+Middle class,136350000,Hepa's Slayer,silah,1,0,0,507711
+Middle class,136380000,Hepa's Durandal,silah,1,0,0,508520
+Middle class,136410000,Hepa's Tomahawk,silah,1,0,0,413572
+Middle class,136440000,Hepa's Bone Cleaver,silah,1,0,0,414340
+Middle class,136470000,Hepa's Bone Crasher,silah,1,0,0,475131
+Middle class,136500000,Hepa's Totamic Club,silah,1,0,0,475530
+Middle class,136530000,Hepa's Harpoon,silah,1,0,0,58011
+Middle class,136560000,Hepa's Glave,silah,1,0,0,444490
 Middle class,136700000,Hepa's Sacred Defender,kalkan,1,0,55,106500
+Middle class,136770000,Falchion[Mammoth],silah,1,0,0,444490
+Middle class,136780000,Spear[Mammoth],silah,1,0,0,58011
+Middle class,136860000,,silah,1,0,0,444490
+Middle class,140810000,Hacker,silah,1,0,0,191899
+Middle class,140812000,Hacker,silah,1,0,0,19189
+Middle class,140910000,Cracker,silah,1,0,0,333324
+Middle class,140912000,Cracker,silah,1,0,0,33332
+Middle class,141010000,Bone Crasher,silah,1,0,0,475131
+Middle class,145910000,Large Breaker,silah,1,0,0,192214
+Middle class,145912000,Large Breaker,silah,1,0,0,19221
+Middle class,146010000,Large Hacker,silah,1,0,0,333688
+Middle class,146012000,Large Hacker,silah,1,0,0,33368
+Middle class,146112000,Totamic Club,silah,1,0,0,47553
+Middle class,150910000,Trident,silah,1,0,0,309440
+Middle class,150912000,Trident,silah,1,0,0,30944
+Middle class,151010000,Philum,silah,1,0,0,443711
+Middle class,151012000,Philum,silah,1,0,0,44371
+Middle class,151110000,Harpoon,silah,1,0,0,580110
+Middle class,151112000,Harpoon,silah,1,0,0,58011
+Middle class,155910000,Halberd,silah,1,0,0,227120
+Middle class,155912000,Halberd,silah,1,0,0,22712
+Middle class,156010000,Bardish,silah,1,0,0,310158
+Middle class,156012000,Bardish,silah,1,0,0,31015
+Middle class,156112000,Glave,silah,1,0,0,44449
 Middle class,171570000,Sacred Defender,kalkan,1,0,55,106500
 Middle class,203001000,Plate Armor Pauldron,zirh,1,0,0,64000
 Middle class,203002000,Plate Armor Pads,zirh,1,0,0,38400
@@ -1115,7 +1097,15 @@ Middle class,514002000,Hepa's Chitin Armor Pads,zirh,1,0,0,86400
 Middle class,514003000,Hepa's Chitin Helmet,zirh,1,0,0,57600
 Middle class,514004000,Hepa's Chitin Gauntlets,zirh,1,0,0,28800
 Middle class,514005000,Hepa's Chitin Boots,zirh,1,0,0,28800
+Middle class,900532000,Glave,silah,1,20,0,1
+Middle class,110910000,Kukry,silah,2,0,0,175760
+Middle class,110912000,Kukry,silah,2,0,0,17576
+Middle class,111010000,Cleaver,silah,2,0,0,286230
+Middle class,111010001,Cleaver(+1),silah,2,0,0,572460
+Middle class,111012000,Cleaver,silah,2,0,0,28623
 Middle class,135930000,Candy Bow,silah,2,20,0,122960
+Middle class,135940000,Candy Dagger,silah,2,20,0,443040
+Middle class,136320000,Hepa's Mirage Dagger,silah,2,0,0,443040
 Middle class,136590000,Hepa's Iron Crossbow,silah,2,0,0,122960
 Middle class,168210000,Horn Crossbow,silah,2,0,0,74560
 Middle class,168212000,Horn Crossbow,silah,2,0,0,7456
@@ -1137,6 +1127,15 @@ Middle class,516002000,Hepa's Rogue Chitin Armor Pads,zirh,2,0,0,69120
 Middle class,516003000,Hepa's Rogue Chitin Helmet,zirh,2,0,0,46080
 Middle class,516004000,Hepa's Rogue Chitin Gauntlets,zirh,2,0,0,23040
 Middle class,516005000,Hepa's Rogue Chitin Boots,zirh,2,0,0,23040
+Middle class,900533000,Mirage Dagger,silah,2,20,0,1
+Middle class,135950000,Candy Cane,silah,3,20,0,509050
+Middle class,136620000,Hepa's Salamander Staff,silah,3,0,0,509050
+Middle class,180810000,Elemental Staff,silah,3,0,0,209190
+Middle class,180812000,Elemental Staff,silah,3,0,0,20919
+Middle class,180910000,Viper Staff,silah,3,0,0,333980
+Middle class,180912000,Viper Staff,silah,3,0,0,33398
+Middle class,181010000,Salamander Staff,silah,3,0,0,509050
+Middle class,181012000,Salamander Staff,silah,3,0,0,50905
 Middle class,263001000,Mage Silk Robe,zirh,3,0,0,57600
 Middle class,263002000,Mage Silk Pants,zirh,3,0,0,34560
 Middle class,263003000,Mage Helmet,zirh,3,0,0,23040
@@ -1152,6 +1151,7 @@ Middle class,520002000,Hepa's Crimson Pants,zirh,3,0,0,77760
 Middle class,520003000,Hepa's Crimson Helmet,zirh,3,0,0,51840
 Middle class,520004000,Hepa's Crimson Gloves,zirh,3,0,0,25920
 Middle class,520005000,Hepa's Crimson Boots,zirh,3,0,0,25920
+Middle class,900535000,Elemental Staff,silah,3,20,0,1
 Middle class,136690000,Hepa's Sacred Shield,kalkan,4,0,55,106500
 Middle class,171560000,Sacred Shield,kalkan,4,0,55,106500
 Middle class,283001000,Priest Plate Pauldron,zirh,4,0,0,44800
@@ -1170,77 +1170,59 @@ Middle class,522002000,Hepa's Priest Chitin Armor Pads,zirh,4,0,0,60480
 Middle class,522003000,Hepa's Priest Chitin Helmet,zirh,4,0,0,40320
 Middle class,522004000,Hepa's Priest Chitin Gauntlets,zirh,4,0,0,20160
 Middle class,522005000,Hepa's Priest Chitin Boots,zirh,4,0,0,20160
-High class,111110000,Mirage Dagger,silah,0,0,0,443040
-High class,111110001,Mirage Dagger(+1),silah,0,0,0,886080
-High class,111112000,Exceptional Mirage Dagger,silah,0,0,0,44304
-High class,111210000,Shard,silah,0,0,0,618052
-High class,111310000,Exceptional Shard,silah,0,0,0,618052
-High class,120510255,Tooth,silah,0,0,0,7647
-High class,120550256,Sword of Beast,silah,0,0,0,7647
-High class,121310000,Graham,silah,0,0,0,746039
-High class,121410000,Exceptional Graham,silah,0,0,0,746039
-High class,125350258,Sword of the Dead,silah,0,0,0,1197
-High class,126410000,Mirage,silah,0,0,0,746935
-High class,126610000,Exceptional Mirage,silah,0,0,0,746935
-High class,130450256,Giantic Axe,silah,0,0,0,13329
-High class,130650255,Javana Axe,silah,0,0,0,41929
-High class,131110000,Deep Scar,silah,0,0,0,618479
-High class,131210000,Exceptional Deep Scar,silah,0,0,0,618479
-High class,135750258,Javana Axe,silah,0,0,0,42349
-High class,135750259,Giantic Axe,silah,0,0,0,42349
-High class,136210000,Blade Axe,silah,0,0,0,619333
-High class,136310000,Exceptional Blade Axe,silah,0,0,0,619333
-High class,136330000,Hepa's Shard,silah,0,0,0,618052
-High class,136340000,Hepa's Exceptional Shard,silah,0,0,0,618052
-High class,136360000,Hepa's Graham,silah,0,0,0,746039
-High class,136370000,Hepa's Exceptional Graham,silah,0,0,0,746039
-High class,136390000,Hepa's Mirage,silah,0,0,0,746935
-High class,136400000,Hepa's Exceptional Mirage,silah,0,0,0,746935
-High class,136420000,Hepa's Deep Scar,silah,0,0,0,618479
-High class,136430000,Hepa's Exceptional Deep Scar,silah,0,0,0,618479
-High class,136450000,Hepa's Blade Axe,silah,0,0,0,619333
-High class,136460000,Hepa's Exceptional Blade Axe,silah,0,0,0,619333
-High class,136480000,Hepa's Impact,silah,0,0,0,701959
-High class,136490000,Hepa's Exceptional Impact,silah,0,0,0,701959
-High class,136510000,Hepa's Iron Impact,silah,0,0,0,702400
-High class,136520000,Hepa's Exceptional Iron Impact,silah,0,0,0,702400
-High class,136540000,Hepa's Totamic Spear,silah,0,0,0,746801
-High class,136550000,Hepa's Exceptional Totamic Spear,silah,0,0,0,746801
-High class,136570000,Hepa's Raptor,silah,0,0,0,580958
-High class,136580000,Hepa's Exceptional Raptor,silah,0,0,0,580958
-High class,136630000,Hepa's Elixir Staff,silah,0,0,0,747517
-High class,136640000,Hepa's Exceptional Elixir Staff,silah,0,0,0,747517
-High class,136790000,Three-shooter vulcan[Boomboom],silah,0,0,0,746801
-High class,136800000,Cannon[Boomboom],silah,0,0,0,702400
-High class,141110000,Impact,silah,0,0,0,701959
-High class,141210000,Exceptional Impact,silah,0,0,0,701959
-High class,146110000,Totamic Club,silah,0,0,0,475530
-High class,146210000,Iron Impact,silah,0,0,0,702400
-High class,146310000,Exceptional Iron Impact,silah,0,0,0,702400
-High class,151110001,Harpoon(+1),silah,0,0,0,1160220
-High class,151210000,Totamic Spear,silah,0,0,0,746801
-High class,151310000,Exceptional Totamic Spear,silah,0,0,0,746801
-High class,156110000,Glave,silah,0,0,0,444490
-High class,156110001,Glave(+1),silah,0,0,0,888980
-High class,156210000,Raptor,silah,0,0,0,580958
-High class,156310000,Exceptional Raptor,silah,0,0,0,580958
 High class,170210255,Scorpion Shield,kalkan,0,0,0,2256
-High class,180110251,Lobo Staff,silah,0,0,0,2272
-High class,180110252,Lupus staff,silah,0,0,0,2272
-High class,180110253,Lycaon staff,silah,0,0,0,2272
-High class,181110000,Elixir Staff,silah,0,0,0,747517
-High class,181210000,Exceptional Elixir Staff,silah,0,0,0,747517
-High class,191620000,Halloween Cane,silah,0,0,0,100
-High class,191630000,Halloween Spear,silah,0,0,0,100
-High class,197930000,Karus Guardian's Weapon,silah,0,0,0,373467
 High class,900537000,Defender of the Lord,kalkan,0,20,0,1
-High class,1110422000,Kanjale,silah,0,0,75,741662
-High class,1110424000,Buju,silah,0,0,75,697149
-High class,1110426000,Kodeks Gigas,silah,0,0,75,897020
+High class,120510255,Tooth,silah,1,0,0,7647
+High class,120550256,Sword of Beast,silah,1,0,0,7647
+High class,121310000,Graham,silah,1,0,0,746039
+High class,121410000,Exceptional Graham,silah,1,0,0,746039
+High class,125350258,Sword of the Dead,silah,1,0,0,1197
+High class,126410000,Mirage,silah,1,0,0,746935
+High class,126610000,Exceptional Mirage,silah,1,0,0,746935
+High class,130450256,Giantic Axe,silah,1,0,0,13329
+High class,130650255,Javana Axe,silah,1,0,0,41929
+High class,131110000,Deep Scar,silah,1,0,0,618479
+High class,131210000,Exceptional Deep Scar,silah,1,0,0,618479
+High class,135750258,Javana Axe,silah,1,0,0,42349
+High class,135750259,Giantic Axe,silah,1,0,0,42349
+High class,136210000,Blade Axe,silah,1,0,0,619333
+High class,136310000,Exceptional Blade Axe,silah,1,0,0,619333
+High class,136360000,Hepa's Graham,silah,1,0,0,746039
+High class,136370000,Hepa's Exceptional Graham,silah,1,0,0,746039
+High class,136390000,Hepa's Mirage,silah,1,0,0,746935
+High class,136400000,Hepa's Exceptional Mirage,silah,1,0,0,746935
+High class,136420000,Hepa's Deep Scar,silah,1,0,0,618479
+High class,136430000,Hepa's Exceptional Deep Scar,silah,1,0,0,618479
+High class,136450000,Hepa's Blade Axe,silah,1,0,0,619333
+High class,136460000,Hepa's Exceptional Blade Axe,silah,1,0,0,619333
+High class,136480000,Hepa's Impact,silah,1,0,0,701959
+High class,136490000,Hepa's Exceptional Impact,silah,1,0,0,701959
+High class,136510000,Hepa's Iron Impact,silah,1,0,0,702400
+High class,136520000,Hepa's Exceptional Iron Impact,silah,1,0,0,702400
+High class,136540000,Hepa's Totamic Spear,silah,1,0,0,746801
+High class,136550000,Hepa's Exceptional Totamic Spear,silah,1,0,0,746801
+High class,136570000,Hepa's Raptor,silah,1,0,0,580958
+High class,136580000,Hepa's Exceptional Raptor,silah,1,0,0,580958
 High class,136720000,Hepa's Tentora Defender,kalkan,1,0,65,156500
 High class,136740000,Hepa's Blessing Aegis,kalkan,1,0,75,186500
+High class,136790000,Three-shooter vulcan[Boomboom],silah,1,0,0,746801
+High class,136800000,Cannon[Boomboom],silah,1,0,0,702400
+High class,141110000,Impact,silah,1,0,0,701959
+High class,141210000,Exceptional Impact,silah,1,0,0,701959
+High class,146110000,Totamic Club,silah,1,0,0,475530
+High class,146210000,Iron Impact,silah,1,0,0,702400
+High class,146310000,Exceptional Iron Impact,silah,1,0,0,702400
+High class,151110001,Harpoon(+1),silah,1,0,0,1160220
+High class,151210000,Totamic Spear,silah,1,0,0,746801
+High class,151310000,Exceptional Totamic Spear,silah,1,0,0,746801
+High class,156110000,Glave,silah,1,0,0,444490
+High class,156110001,Glave(+1),silah,1,0,0,888980
+High class,156210000,Raptor,silah,1,0,0,580958
+High class,156310000,Exceptional Raptor,silah,1,0,0,580958
 High class,171590000,Tentora Defender,kalkan,1,0,65,156500
 High class,171610000,Blessing Aegis,kalkan,1,0,75,186500
+High class,191630000,Halloween Spear,silah,1,0,0,100
+High class,197930000,Karus Guardian's Weapon,silah,1,0,0,373467
 High class,205001000,Chitin Armor Pauldron,zirh,1,0,0,144000
 High class,205002000,Chitin Armor Pads,zirh,1,0,0,86400
 High class,205003000,Chitin Helmet,zirh,1,0,0,57600
@@ -1256,6 +1238,14 @@ High class,605002000,Red Chitin Armor Pads,zirh,1,123,0,2000
 High class,605003000,Red Chitin Armor Helmet,zirh,1,123,0,2000
 High class,605004000,Red Chitin Armor Gauntlets,zirh,1,123,0,2000
 High class,605005000,Red Chitin Armor Boots,zirh,1,123,0,2000
+High class,1110424000,Buju,silah,1,0,75,697149
+High class,111110000,Mirage Dagger,silah,2,0,0,443040
+High class,111110001,Mirage Dagger(+1),silah,2,0,0,886080
+High class,111112000,Exceptional Mirage Dagger,silah,2,0,0,44304
+High class,111210000,Shard,silah,2,0,0,618052
+High class,111310000,Exceptional Shard,silah,2,0,0,618052
+High class,136330000,Hepa's Shard,silah,2,0,0,618052
+High class,136340000,Hepa's Exceptional Shard,silah,2,0,0,618052
 High class,136600000,Hepa's Iron Bow,silah,2,0,0,191899
 High class,136610000,Hepa's Exceptional Iron Bow,silah,2,0,0,191899
 High class,160450255,Chitin Bow,silah,2,0,0,1542
@@ -1281,7 +1271,16 @@ High class,645002000,Red Rogue Chitin Armor Pads,zirh,2,124,0,9720
 High class,645003000,Red Rogue Chitin Armor Helmet,zirh,2,124,0,69120
 High class,645004000,Red Rogue Chitin Armor Gauntlets,zirh,2,124,0,34560
 High class,645005000,Red Rogue Chitin Armor Boots,zirh,2,124,0,2880
+High class,1110422000,Kanjale,silah,2,0,75,741662
 High class,1110425000,Azagai,silah,2,0,75,230278
+High class,136630000,Hepa's Elixir Staff,silah,3,0,0,747517
+High class,136640000,Hepa's Exceptional Elixir Staff,silah,3,0,0,747517
+High class,180110251,Lobo Staff,silah,3,0,0,2272
+High class,180110252,Lupus staff,silah,3,0,0,2272
+High class,180110253,Lycaon staff,silah,3,0,0,2272
+High class,181110000,Elixir Staff,silah,3,0,0,747517
+High class,181210000,Exceptional Elixir Staff,silah,3,0,0,747517
+High class,191620000,Halloween Cane,silah,3,0,0,100
 High class,265001000,Crimson Robe,zirh,3,0,0,129600
 High class,265002000,Crimson Pants,zirh,3,0,0,77760
 High class,265003000,Crimson Helmet,zirh,3,0,0,51840
@@ -1297,6 +1296,7 @@ High class,685002000,Red Crimson Pants,zirh,3,125,0,16521
 High class,685003000,Red Crimson Helmet,zirh,3,125,0,77760
 High class,685004000,Red Crimson Glove,zirh,3,125,0,4860
 High class,685005000,Red Crimson Boots,zirh,3,125,0,4860
+High class,1110426000,Kodeks Gigas,silah,3,0,75,897020
 High class,136710000,Hepa's Tentora Shield,kalkan,4,0,65,156500
 High class,136730000,Hepa's Edmont Aegis,kalkan,4,0,75,186500
 High class,136760000,Shield[Mammoth],kalkan,4,0,65,156500
@@ -1568,102 +1568,72 @@ High class,970612000,Draki Legion Priest Leggings,zirh,12,176,0,90720
 High class,970613000,Draki Legion Priest Crown,zirh,12,176,0,60480
 High class,970614000,Draki Legion Priest Gloves,zirh,12,176,0,30240
 High class,970615000,Draki Legion Priest Shoes,zirh,12,176,0,30240
-Unique class,110730000,Assassin Dagger,silah,0,0,0,53070
-Unique class,110813000,Sword Breaker,silah,0,0,0,101018
-Unique class,110930000,Kukry,silah,0,0,0,175760
-Unique class,111030000,Cleaver,silah,0,0,0,286230
-Unique class,111111000,Mirage Dagger,silah,0,0,0,443045
-Unique class,111122000,Exceptional Mirage Dagger,silah,0,0,0,44304
-Unique class,111211000,Shard,silah,0,0,0,618052
-Unique class,111311000,Exceptional Shard,silah,0,0,0,618052
-Unique class,121211000,Slayer,silah,0,0,0,507711
-Unique class,121311000,Graham,silah,0,0,0,746039
-Unique class,121411000,Exceptional Graham,silah,0,0,0,746039
-Unique class,126311000,Durandal,silah,0,0,0,508523
-Unique class,126322000,Durandal,silah,0,0,0,50852
-Unique class,126411000,Mirage,silah,0,0,0,746935
-Unique class,126611000,Exceptional Mirage,silah,0,0,0,746935
-Unique class,130451000,Large Axe,silah,0,0,0,13329
-Unique class,130651000,Warrior Axe,silah,0,0,0,41929
-Unique class,131011000,Tomahawk,silah,0,0,0,413572
-Unique class,131111000,Deep Scar,silah,0,0,0,618479
-Unique class,131211000,Exceptional Deep Scar,silah,0,0,0,618479
-Unique class,135751000,Tabar,silah,0,0,0,42349
-Unique class,136020000,Candy Greatsword,silah,0,20,0,508520
-Unique class,136040000,Candy Dagger,silah,0,20,0,443040
-Unique class,136111000,Bone Cleaver,silah,0,0,0,414342
-Unique class,136122000,Bone Cleaver,silah,0,0,0,41434
-Unique class,136211000,Blade Axe,silah,0,0,0,619333
-Unique class,136311000,Exceptional Blade Axe,silah,0,0,0,619333
-Unique class,137320000,Hepa's Mirage Dagger,silah,0,0,0,443045
-Unique class,137330000,Hepa's Shard,silah,0,0,0,618052
-Unique class,137340000,Hepa's Exceptional Shard,silah,0,0,0,618052
-Unique class,137350000,Hepa's Slayer,silah,0,0,0,507711
-Unique class,137360000,Hepa's Graham,silah,0,0,0,746039
-Unique class,137370000,Hepa's Exceptional Graham,silah,0,0,0,746039
-Unique class,137380000,Hepa's Durandal,silah,0,0,0,508523
-Unique class,137390000,Hepa's Mirage,silah,0,0,0,746935
-Unique class,137400000,Hepa's Exceptional Mirage,silah,0,0,0,746935
-Unique class,137410000,Hepa's Tomahawk,silah,0,0,0,413572
-Unique class,137420000,Hepa's Deep Scar,silah,0,0,0,618479
-Unique class,137430000,Hepa's Exceptional Deep Scar,silah,0,0,0,618479
-Unique class,137440000,Hepa's Bone Cleaver,silah,0,0,0,414342
-Unique class,137450000,Hepa's Blade Axe,silah,0,0,0,619333
-Unique class,137460000,Hepa's Exceptional Blade Axe,silah,0,0,0,619333
-Unique class,137470000,Hepa's Bone Crasher,silah,0,0,0,475131
-Unique class,137480000,Hepa's Impact,silah,0,0,0,701959
-Unique class,137490000,Hepa's Exceptional Impact,silah,0,0,0,701959
-Unique class,137500000,Hepa's Totamic Club,silah,0,0,0,475530
-Unique class,137510000,Hepa's Iron Impact,silah,0,0,0,702400
-Unique class,137520000,Hepa's Exceptional Iron Impact,silah,0,0,0,702400
-Unique class,137530000,Hepa's Harpoon,silah,0,0,0,580118
-Unique class,137540000,Hepa's Totamic Spear,silah,0,0,0,746801
-Unique class,137550000,Hepa's Exceptional Totamic Spear,silah,0,0,0,746801
-Unique class,137560000,Hepa's Glave,silah,0,0,0,444495
-Unique class,137570000,Hepa's Raptor,silah,0,0,0,580958
-Unique class,137580000,Hepa's Exceptional Raptor,silah,0,0,0,580958
-Unique class,137620000,Hepa's Salamander Staff,silah,0,0,0,509051
-Unique class,137630000,Hepa's Elixir Staff,silah,0,0,0,747517
-Unique class,137640000,Hepa's Exceptional  Elixir Staff,silah,0,0,0,747517
-Unique class,141011000,Bone Crasher,silah,0,0,0,475131
-Unique class,141111000,Impact,silah,0,0,0,701959
-Unique class,141211000,Exceptional Impact,silah,0,0,0,701959
-Unique class,145930000,Large Breaker,silah,0,0,0,192214
-Unique class,146111000,Totamic Club,silah,0,0,0,475530
-Unique class,146122000,Totamic Club,silah,0,0,0,47553
-Unique class,146211000,Iron Impact,silah,0,0,0,702400
-Unique class,146311000,Exceptional Iron Impact,silah,0,0,0,702400
-Unique class,151111000,Harpoon,silah,0,0,0,580118
-Unique class,151122000,Harpoon,silah,0,0,0,58011
-Unique class,151211000,Totamic Spear,silah,0,0,0,746801
-Unique class,151311000,Exceptional Totamic Spear,silah,0,0,0,746801
-Unique class,156030000,Bardish,silah,0,0,0,310158
-Unique class,156111000,Glave,silah,0,0,0,444495
-Unique class,156122000,Glave,silah,0,0,0,44449
-Unique class,156211000,Raptor,silah,0,0,0,580958
-Unique class,156311000,Exceptional Raptor,silah,0,0,0,580958
 Unique class,170211000,Large Shield,kalkan,0,0,0,2256
 Unique class,170251000,Round Shield,kalkan,0,0,0,2256
-Unique class,180111000,Wood Staff,silah,0,0,0,568
-Unique class,180130000,Wood Staff,silah,0,0,0,568
-Unique class,180330000,Wizard Staff,silah,0,0,0,3534
-Unique class,180530000,Mythril Staff,silah,0,0,0,32917
-Unique class,180630000,Mage Staff,silah,0,0,0,67348
-Unique class,180730000,Alchemy Staff,silah,0,0,0,123471
-Unique class,181011000,Salamander Staff,silah,0,0,0,509051
-Unique class,181022000,Salamander Staff,silah,0,0,0,50905
-Unique class,181111000,Elixir Staff,silah,0,0,0,747517
-Unique class,181211000,Exceptional Elixir Staff,silah,0,0,0,747517
-Unique class,190251000,Priest Morning Star,silah,0,0,0,585
-Unique class,900713000,[Test]Raptor,silah,0,0,0,100
-Unique class,900714000,[Test]Raptor,silah,0,0,0,100
-Unique class,1110522000,Kanjale,silah,0,0,75,741662
-Unique class,1110524000,Buju,silah,0,0,75,697149
-Unique class,1110526000,Kodeks Gigas,silah,0,0,75,897020
+Unique class,121211000,Slayer,silah,1,0,0,507711
+Unique class,121311000,Graham,silah,1,0,0,746039
+Unique class,121411000,Exceptional Graham,silah,1,0,0,746039
+Unique class,126311000,Durandal,silah,1,0,0,508523
+Unique class,126322000,Durandal,silah,1,0,0,50852
+Unique class,126411000,Mirage,silah,1,0,0,746935
+Unique class,126611000,Exceptional Mirage,silah,1,0,0,746935
+Unique class,130451000,Large Axe,silah,1,0,0,13329
+Unique class,130651000,Warrior Axe,silah,1,0,0,41929
+Unique class,131011000,Tomahawk,silah,1,0,0,413572
+Unique class,131111000,Deep Scar,silah,1,0,0,618479
+Unique class,131211000,Exceptional Deep Scar,silah,1,0,0,618479
+Unique class,135751000,Tabar,silah,1,0,0,42349
+Unique class,136020000,Candy Greatsword,silah,1,20,0,508520
+Unique class,136111000,Bone Cleaver,silah,1,0,0,414342
+Unique class,136122000,Bone Cleaver,silah,1,0,0,41434
+Unique class,136211000,Blade Axe,silah,1,0,0,619333
+Unique class,136311000,Exceptional Blade Axe,silah,1,0,0,619333
+Unique class,137350000,Hepa's Slayer,silah,1,0,0,507711
+Unique class,137360000,Hepa's Graham,silah,1,0,0,746039
+Unique class,137370000,Hepa's Exceptional Graham,silah,1,0,0,746039
+Unique class,137380000,Hepa's Durandal,silah,1,0,0,508523
+Unique class,137390000,Hepa's Mirage,silah,1,0,0,746935
+Unique class,137400000,Hepa's Exceptional Mirage,silah,1,0,0,746935
+Unique class,137410000,Hepa's Tomahawk,silah,1,0,0,413572
+Unique class,137420000,Hepa's Deep Scar,silah,1,0,0,618479
+Unique class,137430000,Hepa's Exceptional Deep Scar,silah,1,0,0,618479
+Unique class,137440000,Hepa's Bone Cleaver,silah,1,0,0,414342
+Unique class,137450000,Hepa's Blade Axe,silah,1,0,0,619333
+Unique class,137460000,Hepa's Exceptional Blade Axe,silah,1,0,0,619333
+Unique class,137470000,Hepa's Bone Crasher,silah,1,0,0,475131
+Unique class,137480000,Hepa's Impact,silah,1,0,0,701959
+Unique class,137490000,Hepa's Exceptional Impact,silah,1,0,0,701959
+Unique class,137500000,Hepa's Totamic Club,silah,1,0,0,475530
+Unique class,137510000,Hepa's Iron Impact,silah,1,0,0,702400
+Unique class,137520000,Hepa's Exceptional Iron Impact,silah,1,0,0,702400
+Unique class,137530000,Hepa's Harpoon,silah,1,0,0,580118
+Unique class,137540000,Hepa's Totamic Spear,silah,1,0,0,746801
+Unique class,137550000,Hepa's Exceptional Totamic Spear,silah,1,0,0,746801
+Unique class,137560000,Hepa's Glave,silah,1,0,0,444495
+Unique class,137570000,Hepa's Raptor,silah,1,0,0,580958
+Unique class,137580000,Hepa's Exceptional Raptor,silah,1,0,0,580958
 Unique class,137720000,Hepa's Tentora Defender,kalkan,1,0,65,156500
 Unique class,137740000,Hepa's Blessing Aegis,kalkan,1,0,75,186500
+Unique class,141011000,Bone Crasher,silah,1,0,0,475131
+Unique class,141111000,Impact,silah,1,0,0,701959
+Unique class,141211000,Exceptional Impact,silah,1,0,0,701959
+Unique class,145930000,Large Breaker,silah,1,0,0,192214
+Unique class,146111000,Totamic Club,silah,1,0,0,475530
+Unique class,146122000,Totamic Club,silah,1,0,0,47553
+Unique class,146211000,Iron Impact,silah,1,0,0,702400
+Unique class,146311000,Exceptional Iron Impact,silah,1,0,0,702400
+Unique class,151111000,Harpoon,silah,1,0,0,580118
+Unique class,151122000,Harpoon,silah,1,0,0,58011
+Unique class,151211000,Totamic Spear,silah,1,0,0,746801
+Unique class,151311000,Exceptional Totamic Spear,silah,1,0,0,746801
+Unique class,156030000,Bardish,silah,1,0,0,310158
+Unique class,156111000,Glave,silah,1,0,0,444495
+Unique class,156122000,Glave,silah,1,0,0,44449
+Unique class,156211000,Raptor,silah,1,0,0,580958
+Unique class,156311000,Exceptional Raptor,silah,1,0,0,580958
 Unique class,171690000,Tentora Defender,kalkan,1,0,65,156500
 Unique class,171710000,Blessing Aegis,kalkan,1,0,75,186500
+Unique class,190251000,Priest Morning Star,silah,1,0,0,585
 Unique class,215001000,Chitin Armor Pauldron,zirh,1,0,0,216000
 Unique class,215002000,Chitin Armor Pads,zirh,1,0,0,129600
 Unique class,215003000,Chitin Helmet,zirh,1,0,0,86400
@@ -1689,7 +1659,22 @@ Unique class,715002000,Red Chitin Armor Pads,zirh,1,123,0,129600
 Unique class,715003000,Red Chitin Armor Helmet,zirh,1,123,0,86400
 Unique class,715004000,Red Chitin Armor Gauntlets,zirh,1,123,0,43200
 Unique class,715005000,Red Chitin Armor Boots,zirh,1,123,0,43200
+Unique class,900713000,[Test]Raptor,silah,1,0,0,100
+Unique class,900714000,[Test]Raptor,silah,1,0,0,100
+Unique class,1110524000,Buju,silah,1,0,75,697149
+Unique class,110730000,Assassin Dagger,silah,2,0,0,53070
+Unique class,110813000,Sword Breaker,silah,2,0,0,101018
+Unique class,110930000,Kukry,silah,2,0,0,175760
+Unique class,111030000,Cleaver,silah,2,0,0,286230
+Unique class,111111000,Mirage Dagger,silah,2,0,0,443045
+Unique class,111122000,Exceptional Mirage Dagger,silah,2,0,0,44304
+Unique class,111211000,Shard,silah,2,0,0,618052
+Unique class,111311000,Exceptional Shard,silah,2,0,0,618052
 Unique class,136030000,Candy Bow,silah,2,20,0,122960
+Unique class,136040000,Candy Dagger,silah,2,20,0,443040
+Unique class,137320000,Hepa's Mirage Dagger,silah,2,0,0,443045
+Unique class,137330000,Hepa's Shard,silah,2,0,0,618052
+Unique class,137340000,Hepa's Exceptional Shard,silah,2,0,0,618052
 Unique class,137590000,Hepa's Iron Crossbow,silah,2,0,0,122967
 Unique class,137600000,Hepa's Iron Bow,silah,2,0,0,191899
 Unique class,137610000,Hepa's Exceptional Iron Bow,silah,2,0,0,191899
@@ -1725,7 +1710,21 @@ Unique class,655002000,Red Rogue Chitin Armor Pads,zirh,2,124,0,103680
 Unique class,655003000,Red Rogue Chitin Armor Helmet,zirh,2,124,0,69120
 Unique class,655004000,Red Rogue Chitin Armor Gauntlets,zirh,2,124,0,34560
 Unique class,655005000,Red Rogue Chitin Armor Boots,zirh,2,124,0,34560
+Unique class,1110522000,Kanjale,silah,2,0,75,741662
 Unique class,1110525000,Azagai,silah,2,0,75,230278
+Unique class,137620000,Hepa's Salamander Staff,silah,3,0,0,509051
+Unique class,137630000,Hepa's Elixir Staff,silah,3,0,0,747517
+Unique class,137640000,Hepa's Exceptional  Elixir Staff,silah,3,0,0,747517
+Unique class,180111000,Wood Staff,silah,3,0,0,568
+Unique class,180130000,Wood Staff,silah,3,0,0,568
+Unique class,180330000,Wizard Staff,silah,3,0,0,3534
+Unique class,180530000,Mythril Staff,silah,3,0,0,32917
+Unique class,180630000,Mage Staff,silah,3,0,0,67348
+Unique class,180730000,Alchemy Staff,silah,3,0,0,123471
+Unique class,181011000,Salamander Staff,silah,3,0,0,509051
+Unique class,181022000,Salamander Staff,silah,3,0,0,50905
+Unique class,181111000,Elixir Staff,silah,3,0,0,747517
+Unique class,181211000,Exceptional Elixir Staff,silah,3,0,0,747517
 Unique class,273001000,Mage Cotton Robe,zirh,3,0,0,504
 Unique class,273002000,Mage Cloth Pants,zirh,3,0,0,302
 Unique class,273003000,Mage Hat,zirh,3,0,0,201
@@ -1766,6 +1765,7 @@ Unique class,675002000,Red Crimson Pants,zirh,3,125,0,116640
 Unique class,675003000,Red Crimson Helmet,zirh,3,125,0,77760
 Unique class,675004000,Red Crimson Glove,zirh,3,125,0,38880
 Unique class,675005000,Red Crimson Boots,zirh,3,125,0,38880
+Unique class,1110526000,Kodeks Gigas,silah,3,0,75,897020
 Unique class,137710000,Hepa's Tentora Shield,kalkan,4,0,65,156500
 Unique class,137730000,Hepa's Edmont Aegis,kalkan,4,0,75,186500
 Unique class,171680000,Tentora Shield,kalkan,4,0,65,156500
@@ -2019,57 +2019,6 @@ Aksesuar sınıfı (class 8),330150256,Ring of Magic,sarf,0,0,0,640
 Aksesuar sınıfı (class 8),330150257,Ring of Life,sarf,0,0,0,640
 Aksesuar sınıfı (class 8),330310014,Kekuri Ring,sarf,0,0,0,640
 Aksesuar sınıfı (class 8),340110255,Kekuri Belt,sarf,0,0,0,640
-"Özel seri (class 21, 22, 33, 34, 35)",119101000,Dark Vane,silah,0,0,0,310158
-"Özel seri (class 21, 22, 33, 34, 35)",119102000,Cold-Hearted Dagger,silah,0,0,0,310158
-"Özel seri (class 21, 22, 33, 34, 35)",119111000,Dark Vane,silah,0,0,0,310158
-"Özel seri (class 21, 22, 33, 34, 35)",119112000,Cold-Hearted Dagger,silah,0,0,0,310158
-"Özel seri (class 21, 22, 33, 34, 35)",119201000,Cut Snake Tail,silah,0,0,0,618052
-"Özel seri (class 21, 22, 33, 34, 35)",119301000,Sherion,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",119311000,Sherion,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",127410000,Undefeatable Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127411000,Undefeatable Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127420000,Bombastic Giant Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127421000,Bombastic Giant Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127430000,Chaos Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127431000,Chaos Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127440000,Sweet Kiss Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",127441000,Sweet Kiss Wirinom,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",128410000,Undefeatable Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128411000,Undefeatable Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128420000,Restricted Diet Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128421000,Restricted Diet Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128430000,Bombastic Giant Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128431000,Bombastic Giant Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128440000,Lousy Pickpocket Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",128441000,Lousy Pickpocket Raum,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",129101000,Hanguk Sword,silah,0,0,0,310158
-"Özel seri (class 21, 22, 33, 34, 35)",129111000,Hanguk Sword,silah,0,0,0,310158
-"Özel seri (class 21, 22, 33, 34, 35)",129201000,Nameless White Cherry Blossom,silah,0,0,0,746935
-"Özel seri (class 21, 22, 33, 34, 35)",139301000,Avedon,silah,0,0,0,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139311000,Avedon,silah,0,0,0,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139410000,Undefeatable Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139411000,Undefeatable Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139420000,Bombastic Giant Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139421000,Bombastic Giant Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139430000,Chaos Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139431000,Chaos Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139440000,Sweet Kiss Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",139441000,Sweet Kiss Baal,silah,0,0,70,619333
-"Özel seri (class 21, 22, 33, 34, 35)",149101000,Hell Breaker,silah,0,0,0,580958
-"Özel seri (class 21, 22, 33, 34, 35)",149111000,Hell Breaker,silah,0,0,0,580958
-"Özel seri (class 21, 22, 33, 34, 35)",159201000,Double Possession,silah,0,0,0,580118
-"Özel seri (class 21, 22, 33, 34, 35)",159301000,Lugias,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159302000,Spear of Murky Waters,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159311000,Lugias,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159312000,Spear of Murky Waters,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159410000,Undefeatable Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159411000,Undefeatable Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159420000,Bombastic Giant Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159421000,Bombastic Giant Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159430000,Chaos Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159431000,Chaos Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159440000,Sweet Kiss Nebiros,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",159441000,Sweet Kiss Nebiros,silah,0,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",179101000,Defender of the Lord,kalkan,0,0,0,84974
 "Özel seri (class 21, 22, 33, 34, 35)",179102000,Dread Shield,kalkan,0,0,0,84974
 "Özel seri (class 21, 22, 33, 34, 35)",179111000,Defender of the Lord,kalkan,0,0,0,84974
@@ -2077,138 +2026,104 @@ Aksesuar sınıfı (class 8),340110255,Kekuri Belt,sarf,0,0,0,640
 "Özel seri (class 21, 22, 33, 34, 35)",179201000,Nonflammable Shield,kalkan,0,0,0,84974
 "Özel seri (class 21, 22, 33, 34, 35)",179301000,Syphioric,kalkan,0,0,0,184974
 "Özel seri (class 21, 22, 33, 34, 35)",179311000,Syphioric,kalkan,0,0,0,184974
-"Özel seri (class 21, 22, 33, 34, 35)",182410000,Undefeatable Fulitol,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",182411000,Undefeatable Fulitol,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",182420000,Kaul Fulitol,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",182421000,Kaul Fulitol,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",182430000,Aztec Gold Fulitol,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",182431000,Aztec Gold Fulitol,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",183230000,Aztec Gold Molok,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",183231000,Aztec Gold Molok,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",183410000,Undefeatable Molok,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",183411000,Undefeatable Molok,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",183420000,Kaul Molok,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",183421000,Kaul Molok,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",184410000,Undefeatable Faun,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",184411000,Undefeatable Faun,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",184420000,Kaul Faun,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",184421000,Kaul Faun,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",184430000,Aztec Gold Faun,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",184431000,Aztec Gold Faun,silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189101000,Wrath of Erenion,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189102000,Oasis Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189111000,Wrath of Erenion,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189112000,Oasis Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189201000,Glacier Erenion,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189202000,Chaotic Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189211000,Glacial Erenion,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189212000,Chaotic Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189301000,Lightning Erenion,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189302000,Scorching Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189311000,Lightning Erenion,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189312000,Scorching Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189401000,Ron's Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189411000,Ron's Staff,silah,0,0,0,444495
-"Özel seri (class 21, 22, 33, 34, 35)",189501000,Monk's Staff of Destruction,silah,0,0,0,509051
-"Özel seri (class 21, 22, 33, 34, 35)",189601000,Hell Blood,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",189602000,Garp,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",189603000,Elysium,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",189611000,Hell Blood,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",189612000,Garp,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",189613000,Elysium,silah,0,0,0,453216
-"Özel seri (class 21, 22, 33, 34, 35)",191305000,Hrunting,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",191306000,Ascalon,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",191307000,Gungnir,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",191309000,Kerykeion,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",191311000,Aegis,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",191329000,Smart castellan's sword,silah,0,0,70,310158
-"Özel seri (class 21, 22, 33, 34, 35)",191330000,Stern castellan's sword,silah,0,0,70,580958
-"Özel seri (class 21, 22, 33, 34, 35)",191332000,Book of wisdom (Fire),silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",191333000,Book of wisdom (Air),silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",191334000,Book of wisdom (Appeal),silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",191429000,Smart castellan's sword,silah,0,0,70,310158
-"Özel seri (class 21, 22, 33, 34, 35)",191431000,Stern castellan's sword,silah,0,0,70,580958
-"Özel seri (class 21, 22, 33, 34, 35)",191433000,Book of wisdom (Fire),silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",191434000,Book of wisdom (Air),silah,0,0,70,444495
-"Özel seri (class 21, 22, 33, 34, 35)",191435000,Book of wisdom (Appeal),silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",197410000,Gab's Adamant,kalkan,0,0,70,84974
 "Özel seri (class 21, 22, 33, 34, 35)",197411000,Gab's Adamant,kalkan,0,0,70,84974
 "Özel seri (class 21, 22, 33, 34, 35)",197420000,Gab's Blessing,kalkan,0,0,70,84974
 "Özel seri (class 21, 22, 33, 34, 35)",197421000,Gab's Blessing,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",910119000,Dagger of <selfname>,silah,0,0,70,309026
-"Özel seri (class 21, 22, 33, 34, 35)",910120000,Two-handed Sword of <selfname>,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",910121000,Spear of <selfname>,silah,0,0,70,373400
-"Özel seri (class 21, 22, 33, 34, 35)",910123000,Staff of <selfname>,silah,0,0,70,373758
-"Özel seri (class 21, 22, 33, 34, 35)",910124000,Pole of <selfname>,silah,0,0,70,373758
 "Özel seri (class 21, 22, 33, 34, 35)",910126000,Shield of <selfname>,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",910144000,Dagger of <selfname>,silah,0,0,70,309026
-"Özel seri (class 21, 22, 33, 34, 35)",910145000,Two-handed Sword of <selfname>,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",910146000,Spear of <selfname>,silah,0,0,70,373400
-"Özel seri (class 21, 22, 33, 34, 35)",910148000,Staff of <selfname>,silah,0,0,70,373758
-"Özel seri (class 21, 22, 33, 34, 35)",910149000,Pole of <selfname>,silah,0,0,70,373758
 "Özel seri (class 21, 22, 33, 34, 35)",910151000,Shield of <selfname>,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1110429000,<selfname>'s Kanjale,silah,0,0,80,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1110431000,<selfname>'s Buju,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1110433000,<selfname>'s Kodeks Gigas,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1110442000,Celestial Dragon Halberd,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1110443000,Golden Dragon Crescent Blade,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1110445000,Dragon Saddle,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1110529000,<selfname>'s Kanjale,silah,0,0,80,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1110531000,<selfname>'s Buju,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1110533000,<selfname>'s Kodeks Gigas,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1110542000,Celestial Dragon Halberd,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1110543000,Golden Dragon Crescent Blade,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1110545000,Dragon Saddle,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1110561000,Hrunting,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110562000,Ascalon,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",1110563000,Gungnir,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110565000,Kerykeion,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",1110567000,Aegis,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1110571000,Hrunting,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110572000,Ascalon,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",1110573000,Gungnir,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110575000,Kerykeion,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",1110577000,Aegis,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1110581000,Garges Dagger,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110582000,Garges Two-handed Sword,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",1110583000,Garges Scythe,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110585000,Garges Staff,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",1110587000,Garges Shield ,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1110591000,Garges Dagger,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110592000,Garges Two-handed Sword,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",1110593000,Garges Scythe,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1110595000,Garges Staff,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",1110597000,Garges Shield ,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1111452000,Bloody Dagger,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1111453000,Bloody Sword,silah,0,0,70,679684
-"Özel seri (class 21, 22, 33, 34, 35)",1111454000,Bloody Two-handed Sword,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",1111456000,Bloody Staff,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",1111458000,Bloody Shield,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1111459000,Bloody Dagger,silah,0,0,70,453216
-"Özel seri (class 21, 22, 33, 34, 35)",1111460000,Bloody Sword,silah,0,0,70,679684
-"Özel seri (class 21, 22, 33, 34, 35)",1111461000,Bloody Two-handed Sword,silah,0,0,70,373467
-"Özel seri (class 21, 22, 33, 34, 35)",1111463000,Bloody Staff,silah,0,0,70,444495
 "Özel seri (class 21, 22, 33, 34, 35)",1111465000,Bloody Shield,kalkan,0,0,70,84974
-"Özel seri (class 21, 22, 33, 34, 35)",1111466000,Dark Knight Dagger,silah,0,0,80,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1111468000,Dark Knight Spear,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1111470000,Dark Knight Staff,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1111474000,Dark Knight Dagger,silah,0,0,80,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1111476000,Dark Knight Spear,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1111478000,Dark Knight Staff,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1113312000,Ruler of the Legend - Serpent,silah,0,0,70,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1113314000,Ruler of the Legend - Blue Dragon,silah,0,0,70,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1113316000,Ruler of the Legend - Pegasus,silah,0,0,70,897020
 "Özel seri (class 21, 22, 33, 34, 35)",1113318000,Ruler of the Legend - Black Tortoise ,kalkan,0,0,70,223800
-"Özel seri (class 21, 22, 33, 34, 35)",1113320000,Ruler of the Legend - Serpent,silah,0,0,70,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1113322000,Ruler of the Legend - Blue Dragon,silah,0,0,70,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1113324000,Ruler of the Legend - Pegasus,silah,0,0,70,897020
 "Özel seri (class 21, 22, 33, 34, 35)",1113326000,Ruler of the Legend - Black Tortoise ,kalkan,0,0,70,223800
-"Özel seri (class 21, 22, 33, 34, 35)",1910429000,<selfname>'s Kanjale,silah,0,0,80,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1910431000,<selfname>'s Buju,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1910433000,<selfname>'s Kodeks Gigas,silah,0,0,80,897020
-"Özel seri (class 21, 22, 33, 34, 35)",1910438000,,silah,0,0,80,741662
-"Özel seri (class 21, 22, 33, 34, 35)",1910440000,,silah,0,0,80,697149
-"Özel seri (class 21, 22, 33, 34, 35)",1910442000,,silah,0,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",127410000,Undefeatable Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127411000,Undefeatable Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127420000,Bombastic Giant Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127421000,Bombastic Giant Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127430000,Chaos Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127431000,Chaos Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127440000,Sweet Kiss Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",127441000,Sweet Kiss Wirinom,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",129101000,Hanguk Sword,silah,1,0,0,310158
+"Özel seri (class 21, 22, 33, 34, 35)",129111000,Hanguk Sword,silah,1,0,0,310158
+"Özel seri (class 21, 22, 33, 34, 35)",129201000,Nameless White Cherry Blossom,silah,1,0,0,746935
+"Özel seri (class 21, 22, 33, 34, 35)",139301000,Avedon,silah,1,0,0,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139311000,Avedon,silah,1,0,0,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139410000,Undefeatable Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139411000,Undefeatable Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139420000,Bombastic Giant Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139421000,Bombastic Giant Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139430000,Chaos Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139431000,Chaos Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139440000,Sweet Kiss Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",139441000,Sweet Kiss Baal,silah,1,0,70,619333
+"Özel seri (class 21, 22, 33, 34, 35)",149101000,Hell Breaker,silah,1,0,0,580958
+"Özel seri (class 21, 22, 33, 34, 35)",149111000,Hell Breaker,silah,1,0,0,580958
+"Özel seri (class 21, 22, 33, 34, 35)",159201000,Double Possession,silah,1,0,0,580118
+"Özel seri (class 21, 22, 33, 34, 35)",159301000,Lugias,silah,1,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159302000,Spear of Murky Waters,silah,1,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159311000,Lugias,silah,1,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159312000,Spear of Murky Waters,silah,1,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159410000,Undefeatable Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159411000,Undefeatable Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159420000,Bombastic Giant Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159421000,Bombastic Giant Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159430000,Chaos Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159431000,Chaos Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159440000,Sweet Kiss Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",159441000,Sweet Kiss Nebiros,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",191306000,Ascalon,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",191307000,Gungnir,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",191330000,Stern castellan's sword,silah,1,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",191431000,Stern castellan's sword,silah,1,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",910120000,Two-handed Sword of <selfname>,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",910121000,Spear of <selfname>,silah,1,0,70,373400
+"Özel seri (class 21, 22, 33, 34, 35)",910145000,Two-handed Sword of <selfname>,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",910146000,Spear of <selfname>,silah,1,0,70,373400
+"Özel seri (class 21, 22, 33, 34, 35)",1110431000,<selfname>'s Buju,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1110442000,Celestial Dragon Halberd,silah,1,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1110443000,Golden Dragon Crescent Blade,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1110531000,<selfname>'s Buju,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1110542000,Celestial Dragon Halberd,silah,1,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1110543000,Golden Dragon Crescent Blade,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1110562000,Ascalon,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",1110563000,Gungnir,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",1110572000,Ascalon,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",1110573000,Gungnir,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",1110582000,Garges Two-handed Sword,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",1110583000,Garges Scythe,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",1110592000,Garges Two-handed Sword,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",1110593000,Garges Scythe,silah,1,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",1111453000,Bloody Sword,silah,1,0,70,679684
+"Özel seri (class 21, 22, 33, 34, 35)",1111454000,Bloody Two-handed Sword,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",1111460000,Bloody Sword,silah,1,0,70,679684
+"Özel seri (class 21, 22, 33, 34, 35)",1111461000,Bloody Two-handed Sword,silah,1,0,70,373467
+"Özel seri (class 21, 22, 33, 34, 35)",1111468000,Dark Knight Spear,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1111476000,Dark Knight Spear,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1113314000,Ruler of the Legend - Blue Dragon,silah,1,0,70,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1113322000,Ruler of the Legend - Blue Dragon,silah,1,0,70,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1910431000,<selfname>'s Buju,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",1910440000,,silah,1,0,80,697149
+"Özel seri (class 21, 22, 33, 34, 35)",119101000,Dark Vane,silah,2,0,0,310158
+"Özel seri (class 21, 22, 33, 34, 35)",119102000,Cold-Hearted Dagger,silah,2,0,0,310158
+"Özel seri (class 21, 22, 33, 34, 35)",119111000,Dark Vane,silah,2,0,0,310158
+"Özel seri (class 21, 22, 33, 34, 35)",119112000,Cold-Hearted Dagger,silah,2,0,0,310158
+"Özel seri (class 21, 22, 33, 34, 35)",119201000,Cut Snake Tail,silah,2,0,0,618052
+"Özel seri (class 21, 22, 33, 34, 35)",119301000,Sherion,silah,2,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",119311000,Sherion,silah,2,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128410000,Undefeatable Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128411000,Undefeatable Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128420000,Restricted Diet Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128421000,Restricted Diet Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128430000,Bombastic Giant Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128431000,Bombastic Giant Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128440000,Lousy Pickpocket Raum,silah,2,0,70,453216
+"Özel seri (class 21, 22, 33, 34, 35)",128441000,Lousy Pickpocket Raum,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",169101000,Enion Bow,silah,2,0,0,580958
 "Özel seri (class 21, 22, 33, 34, 35)",169111000,Enion Bow,silah,2,0,0,580958
 "Özel seri (class 21, 22, 33, 34, 35)",169301000,Helenid Cross Bow,silah,2,0,0,306548
@@ -2225,27 +2140,112 @@ Aksesuar sınıfı (class 8),340110255,Kekuri Belt,sarf,0,0,0,640
 "Özel seri (class 21, 22, 33, 34, 35)",180441000,Bombastic Giant Windforce,silah,2,0,70,580958
 "Özel seri (class 21, 22, 33, 34, 35)",180450000,Lousy Pickpocket Windforce,silah,2,0,70,580958
 "Özel seri (class 21, 22, 33, 34, 35)",180451000,Lousy Pickpocket Windforce,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",191305000,Hrunting,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",191308000,Saronga,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",191329000,Smart castellan's sword,silah,2,0,70,310158
 "Özel seri (class 21, 22, 33, 34, 35)",191331000,Determined decision,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",191429000,Smart castellan's sword,silah,2,0,70,310158
 "Özel seri (class 21, 22, 33, 34, 35)",191432000,Determined decision,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",910119000,Dagger of <selfname>,silah,2,0,70,309026
 "Özel seri (class 21, 22, 33, 34, 35)",910122000,Arrow of <selfname>,silah,2,0,70,191899
+"Özel seri (class 21, 22, 33, 34, 35)",910144000,Dagger of <selfname>,silah,2,0,70,309026
 "Özel seri (class 21, 22, 33, 34, 35)",910147000,Arrow of <selfname>,silah,2,0,70,191899
+"Özel seri (class 21, 22, 33, 34, 35)",1110429000,<selfname>'s Kanjale,silah,2,0,80,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1110432000,<selfname>'s Azagai,silah,2,0,80,230278
 "Özel seri (class 21, 22, 33, 34, 35)",1110444000,Shenlong Bow,silah,2,0,80,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1110529000,<selfname>'s Kanjale,silah,2,0,80,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1110532000,<selfname>'s Azagai,silah,2,0,80,230278
 "Özel seri (class 21, 22, 33, 34, 35)",1110544000,Shenlong Bow,silah,2,0,80,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1110561000,Hrunting,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",1110564000,Saronga,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",1110571000,Hrunting,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",1110574000,Saronga,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",1110581000,Garges Dagger,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",1110584000,Garges Bow,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",1110591000,Garges Dagger,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",1110594000,Garges Bow,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",1111452000,Bloody Dagger,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",1111455000,Bloody Bow,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",1111459000,Bloody Dagger,silah,2,0,70,453216
 "Özel seri (class 21, 22, 33, 34, 35)",1111462000,Bloody Bow,silah,2,0,70,580958
+"Özel seri (class 21, 22, 33, 34, 35)",1111466000,Dark Knight Dagger,silah,2,0,80,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1111469000,Dark Knight Crossbow,silah,2,0,80,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1111474000,Dark Knight Dagger,silah,2,0,80,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1111477000,Dark Knight Crossbow,silah,2,0,80,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1113312000,Ruler of the Legend - Serpent,silah,2,0,70,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1113315000,Ruler of the Legend - Phoenix,silah,2,0,70,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1113320000,Ruler of the Legend - Serpent,silah,2,0,70,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1113323000,Ruler of the Legend - Phoenix,silah,2,0,70,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1910429000,<selfname>'s Kanjale,silah,2,0,80,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1910432000,<selfname>'s Azagai,silah,2,0,80,230278
+"Özel seri (class 21, 22, 33, 34, 35)",1910438000,,silah,2,0,80,741662
 "Özel seri (class 21, 22, 33, 34, 35)",1910441000,,silah,2,0,80,230278
+"Özel seri (class 21, 22, 33, 34, 35)",182410000,Undefeatable Fulitol,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",182411000,Undefeatable Fulitol,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",182420000,Kaul Fulitol,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",182421000,Kaul Fulitol,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",182430000,Aztec Gold Fulitol,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",182431000,Aztec Gold Fulitol,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",183230000,Aztec Gold Molok,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",183231000,Aztec Gold Molok,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",183410000,Undefeatable Molok,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",183411000,Undefeatable Molok,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",183420000,Kaul Molok,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",183421000,Kaul Molok,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",184410000,Undefeatable Faun,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",184411000,Undefeatable Faun,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",184420000,Kaul Faun,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",184421000,Kaul Faun,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",184430000,Aztec Gold Faun,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",184431000,Aztec Gold Faun,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189101000,Wrath of Erenion,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189102000,Oasis Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189111000,Wrath of Erenion,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189112000,Oasis Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189201000,Glacier Erenion,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189202000,Chaotic Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189211000,Glacial Erenion,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189212000,Chaotic Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189301000,Lightning Erenion,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189302000,Scorching Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189311000,Lightning Erenion,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189312000,Scorching Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189401000,Ron's Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189411000,Ron's Staff,silah,3,0,0,444495
+"Özel seri (class 21, 22, 33, 34, 35)",189501000,Monk's Staff of Destruction,silah,3,0,0,509051
+"Özel seri (class 21, 22, 33, 34, 35)",189601000,Hell Blood,silah,3,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",189602000,Garp,silah,3,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",189603000,Elysium,silah,3,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",189611000,Hell Blood,silah,3,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",189612000,Garp,silah,3,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",189613000,Elysium,silah,3,0,0,453216
+"Özel seri (class 21, 22, 33, 34, 35)",191309000,Kerykeion,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",191332000,Book of wisdom (Fire),silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",191333000,Book of wisdom (Air),silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",191334000,Book of wisdom (Appeal),silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",191433000,Book of wisdom (Fire),silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",191434000,Book of wisdom (Air),silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",191435000,Book of wisdom (Appeal),silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",910123000,Staff of <selfname>,silah,3,0,70,373758
+"Özel seri (class 21, 22, 33, 34, 35)",910124000,Pole of <selfname>,silah,3,0,70,373758
+"Özel seri (class 21, 22, 33, 34, 35)",910148000,Staff of <selfname>,silah,3,0,70,373758
+"Özel seri (class 21, 22, 33, 34, 35)",910149000,Pole of <selfname>,silah,3,0,70,373758
+"Özel seri (class 21, 22, 33, 34, 35)",1110433000,<selfname>'s Kodeks Gigas,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1110445000,Dragon Saddle,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1110533000,<selfname>'s Kodeks Gigas,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1110545000,Dragon Saddle,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1110565000,Kerykeion,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",1110575000,Kerykeion,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",1110585000,Garges Staff,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",1110595000,Garges Staff,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",1111456000,Bloody Staff,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",1111463000,Bloody Staff,silah,3,0,70,444495
+"Özel seri (class 21, 22, 33, 34, 35)",1111470000,Dark Knight Staff,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1111478000,Dark Knight Staff,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1113316000,Ruler of the Legend - Pegasus,silah,3,0,70,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1113324000,Ruler of the Legend - Pegasus,silah,3,0,70,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1910433000,<selfname>'s Kodeks Gigas,silah,3,0,80,897020
+"Özel seri (class 21, 22, 33, 34, 35)",1910442000,,silah,3,0,80,897020
 "Özel seri (class 21, 22, 33, 34, 35)",191336000,Dignity of Castellan,kalkan,4,0,70,84974
 "Özel seri (class 21, 22, 33, 34, 35)",191437000,Dignity of Castellan,kalkan,4,0,70,84974
 "Özel seri (class 21, 22, 33, 34, 35)",1110435000,<selfname>'s Ahgada,kalkan,4,0,80,223800
