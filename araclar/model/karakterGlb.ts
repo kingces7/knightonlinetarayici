@@ -2,7 +2,7 @@
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { GlbYazici } from './gltf.ts';
 import { dokuPng } from './dokuYardim.ts';
-import { animOku, deriOku, eklemDizisi, eklemOku, parcaOku, type Eklem } from './karakter.ts';
+import { animOku, deriOku, eklemDizisi, eklemOku, parcaOku, type Animasyon, type Eklem } from './karakter.ts';
 
 const KARE_HIZI = 30; // Knight Online animasyon kare birimi (kare/sn)
 /** .n3anim kayıt sırası her modelde aynı; özgün adlar modele göre değiştiği için standart adlar verilir. */
@@ -79,7 +79,7 @@ function baglanmaPozu(e: Eklem): { konum: [number, number, number]; donus: [numb
 }
 
 /** `etiketler` (parcalar ile aynı sırada) verilirse etiketli parçalar ayrı düğümler (`parca_<etiket>`) olur; istemci bunları açıp kapatır (giyili/çıplak). */
-export interface KarakterTanimi { ad: string; iskelet: string; animasyon: string; parcalar: string[]; etiketler?: (string | null)[] }
+export interface KarakterTanimi { ad: string; iskelet: string; animasyon: string; parcalar: string[]; etiketler?: (string | null)[]; /** hazır okunmuş animasyon kayıtları (ör. şifresiz .n3anim); verilirse `animasyon` okunmaz */ animasyonlar?: Animasyon[] }
 export interface KarakterRaporu {
   kemik: number; parca: number; animasyonlar: string[]; boyut: number;
   animBilgi: Record<string, { hiz: number; vurus: number | null; sure: number }>;
@@ -131,7 +131,7 @@ export function karakterGlb(od: OyunDosyalari, t: KarakterTanimi): { glb: Buffer
   g.dugum({ ad: t.ad, cocuklar: [kokNo, govde, ...ayriDugumler] }, true);
 
   // Animasyonlar: her kayıt eklem anahtarlarından bir zaman aralığı keser
-  const animlar = od.var(t.animasyon) ? animOku(od.oku(t.animasyon)) : [];
+  const animlar = t.animasyonlar ?? (od.var(t.animasyon) ? animOku(od.oku(t.animasyon)) : []);
   g.json.animations = [];
   const adlar: string[] = [];
   const hizlar: Record<string, { hiz: number; vurus: number | null; sure: number }> = {};

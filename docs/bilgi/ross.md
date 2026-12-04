@@ -134,6 +134,6 @@ Not: kodda Karus (`re_ka_*`) varyantı yalnız seçim/oluşturma/ışınlanma i�
 - Dev: `client/` içinde `npm run dev` (5173); `?giris=0` giriş ekranını atlar, `?giris=1` açar; `window.ke.*` hata ayıklama kolları.
 - Edge testi: Playwright `launch` Edge'i çökertiyor; `msedge --headless=new --remote-debugging-port=9333 --user-data-dir=<geçici>` + `chromium.connectOverCDP('http://127.0.0.1:9333')`; bitince Edge'i kapat. Örnekler `client/scripts/` (`girisEkraniTesti.mjs`, `arayuzKontrol.mjs`, `arayuzGoruntu.mjs`).
 - Görsel işte `npx tsc --noEmit` yetmez; 1280×720 ve 1920×1080'de ekran görüntüsüne bak.
-- ross test hesabı: `amaterasu` (Japon); şifresi müdürden istenir, hiçbir dosyaya yazılmaz. Gerçek `admin` ve `kingces` hesaplarına dokunma.
+- ross test hesabı: `amaterasu` (Japon); şifresi müdürden istenir, hiçbir dosyaya yazılmaz. Gerçek `admin` ve `admin2` hesaplarına ve bütün karakterlerine (`kingces` dahil) dokunma: testte kullanılmaz, temizlik betiğiyle silinmez, oyundalarsa takas/parti isteği gönderilmez (müdür kuralı; tek kaynak EKIP.md).
 
 **Alan sınırları** — ross yalnız arayüz: `client/src/arayuz/` (`girisSahnesi.ts` hariç), `stil.css`, `araclar/arayuz/`, botlar paneli `client/botlar.html`. Tooltip kuralları müdürün: +N eşya adı mor, unique sarı, class renk vermez (yalnız yeşil "Item Grade" satırı). `main.ts`, `oyunArayuzu.ts`, `esyaBilgisi.ts`, `magazaPenceresi.ts`, `veri.ts` ortak dosyalardır: küçük, cerrahi düzenle, önce yeniden oku.

@@ -1,9 +1,11 @@
-// Giriş ve karakter seçme (taht salonu) ekranı müziği: orijinal client'ın Intro_Sound.ogg dosyası (araclar/oyun/ses.ts → /ses/ses.json "giris").
+// Giriş ve karakter seçme (taht salonu) ekranı müziği. Orijinal giriş sahnesi dönüştürülmüşse parçalar oradan gelir (bgm_login, bgm_el_battle; arayuz/girisCanavari.ts),
+// yoksa client'ın Intro_Sound.ogg dosyası (araclar/oyun/ses.ts → /ses/ses.json "giris").
 // Tarayıcı ilk kullanıcı etkileşimine kadar sesi engeller; o zaman başlatılır. Oyuna girince durdurulur ve o ana kadar bekleyen bölge müziği başlar
 // (eskiden oyun giriş ekranının arkasında yüklenirken bölge müziği hemen çalıyordu: iki müzik üst üste biniyordu).
 import { testOrtami } from './testOrtami';
 let ses: HTMLAudioElement | null = null;
 let istek = false;
+let istekNo = 0;
 let bitti = false; // giriş ekranı kapandı (ya da hiç açılmayacak)
 const sonra: (() => void)[] = [];
 
@@ -19,23 +21,27 @@ export function girisBitinceCalistir(yap: () => void): boolean {
 }
 
 function baslat(): void { void ses?.play().catch(() => { /* etkileşim bekleniyor */ }); }
+function etkilesim(): void { if (istek && ses?.paused) baslat(); }
 
-export async function girisMuzigiBaslat(): Promise<void> {
+/** `yol` verilirse o parça, verilmezse Intro_Sound. Parça değişirse öncekisi susar. */
+export async function girisMuzigiBaslat(yol?: string): Promise<void> {
   if (testOrtami()) return;
-  istek = true;
-  if (ses) { baslat(); return; }
+  istek = true; const no = ++istekNo;
   try {
-    const d = (await (await fetch('/ses/ses.json')).json() as { giris?: string }).giris;
-    if (!d || !istek) return;
-    ses = new Audio(`/ses/${d}`); ses.loop = true; ses.volume = 0.35;
+    if (!yol) { const d = (await (await fetch('/ses/ses.json')).json() as { giris?: string }).giris; if (d) yol = `/ses/${d}`; }
+    if (!yol || !istek || no !== istekNo) return;
+    if (ses?.getAttribute('src') !== yol) { ses?.pause(); ses = new Audio(yol); ses.loop = true; ses.volume = 0.35; }
+    addEventListener('pointerdown', etkilesim); addEventListener('keydown', etkilesim);
     baslat();
-    const ac = () => { if (istek) baslat(); };
-    addEventListener('pointerdown', ac, { once: true }); addEventListener('keydown', ac, { once: true });
   } catch { /* müzik olmadan devam */ }
 }
 
+/** Çalan parçanın saniyesi; çalmıyorsa null. */
+export const girisMuzigiAni = (): number | null => (ses && !ses.paused ? ses.currentTime : null);
+
 export function girisMuzigiDurdur(): void {
-  istek = false; bitti = true;
+  istek = false; istekNo++; bitti = true;
+  removeEventListener('pointerdown', etkilesim); removeEventListener('keydown', etkilesim);
   if (ses) { ses.pause(); ses.currentTime = 0; }
   for (const f of sonra.splice(0)) f();
 }

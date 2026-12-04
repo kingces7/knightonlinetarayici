@@ -19,6 +19,11 @@ export const SUNUCU_HARITA_DIZINI = path.resolve(
   process.env.KE_SUNUCU_HARITA_DIZINI ?? path.join(DEPO_KOKU, 'oyun-dosyalari', 'kaynak', 'LILITH_Game-Server', 'Depo', 'Map'),
 );
 
+/** Resmî USKO 1298 istemcisi: Myko'da olmayan dosyalar (giriş sahnesi, orijinal giriş arayüzü). Sadece okunur. */
+export const USKO_DIZINI = path.resolve(
+  process.env.KE_USKO_DIZINI ?? path.join(DEPO_KOKU, '..', 'Knight All in one', 'Original USKO Client v1298', 'Client v1298'),
+);
+
 /** Dönüştürülmüş çıktılar (git'e girmez). */
 export const CIKTI_DIZINI = path.join(DEPO_KOKU, 'donusturulmus');
 

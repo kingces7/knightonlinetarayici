@@ -7,6 +7,7 @@ import { kurallar, IRK_MODELLERI, esyaKaynagi, tumEsyalariYukle } from '../oyun/
 import { SecimEkrani } from './secimEkrani';
 import { sinifGrubu } from './girisSahnesi';
 import { girisMuzigiBaslat, girisMuzigiDurdur } from '../oyun/girisMuzigi';
+import { GirisCanavari } from './girisCanavari';
 import { IRK_MESLEKLERI, YENI_KARAKTER_MESAJLARI, sinifKodu } from '../../../kopru/protokol/olustur.ts';
 
 /** `/swap <karakter>` komutunun sessionStorage'a bıraktığı hedef: yeniden girişte bu karakter seçilir. */
@@ -48,6 +49,7 @@ export class GirisEkrani {
   private sahne = document.createElement('div');
   private giris: UiPencere | null = null;
   private secimUi!: SecimEkrani; private secimUlus: 'ka' | 'el' = 'ka';
+  private canavar: Promise<GirisCanavari | null> | null = null; private ekran: 'giris' | 'secim' = 'giris';
   private durumYazisi = document.createElement('div');
   /** Otomatik girişte (F5, /swap, portal) giriş paneli ve seçim sahnesi gösterilmez; yerine bu yazı çıkar (ekranda titreme/yanıp sönme olmasın). */
   private ortaYazi = document.createElement('div');
@@ -89,18 +91,32 @@ export class GirisEkrani {
     addEventListener('resize', this.yenidenBoyutla);
     this.yerlestir();
     this.idKutusu.focus();
-    void girisMuzigiBaslat(); // orijinal giriş müziği (Intro_Sound)
     if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); } catch { /* depolama kapalı */ } this.durum('Saved login was removed.'); }
     else if (this.idKutusu.value && oku(KAYIT_SIFRE)) { // kayıtlı hesap ve şifre varsa F5 yeterli: otomatik giriş (Exit'ten hemen sonra hariç)
       this.sifreKutusu.value = atob(oku(KAYIT_SIFRE));
       let cikildi = false; try { cikildi = !!sessionStorage.getItem(CIKIS_ANAHTARI); sessionStorage.removeItem(CIKIS_ANAHTARI); } catch { /* depolama kapalı */ }
       if (!cikildi) { this.otomatik = true; this.sahneGizle(); setTimeout(() => void this.girisYap(), 150); }
     }
+    if (!this.otomatik) void this.sahneyeGec('giris'); // otomatik girişte sahne hiç gösterilmez, yüklenmez
     return true;
+  }
+
+  /** Ekrana göre sahne ve müzik. Canavar sahnesi dönüştürülmemişse iki ekranda da eski görsel + Intro_Sound kalır. */
+  private async sahneyeGec(ekran: 'giris' | 'secim'): Promise<void> {
+    this.ekran = ekran;
+    const c = await (this.canavar ??= GirisCanavari.yukle());
+    if (this.ekran !== ekran || !this.katman.isConnected) return;
+    if (!c) { void girisMuzigiBaslat(); return; }
+    if (!c.el.isConnected) {
+      this.sahne.prepend(c.el);
+      for (const e of this.giris!.el.querySelectorAll<HTMLElement>('[style*="giris_orijinal_arka"]')) e.style.display = 'none'; // sabit resim sahneyi örterdi
+    }
+    if (ekran === 'giris') c.baslat(); else { c.durdur(); void girisMuzigiBaslat(c.secimMuzigi); }
   }
 
   kapat(): void {
     girisMuzigiDurdur();
+    void this.canavar?.then((c) => c?.kapat());
     this.secimTemizle();
     removeEventListener('resize', this.yenidenBoyutla);
     this.katman.remove();
@@ -221,6 +237,7 @@ export class GirisEkrani {
 
   private girisGoster(): void {
     this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.goster('copyright'); this.giris!.el.style.display = ''; if (this.cevrimdisiEl) this.cevrimdisiEl.style.display = '';
+    void this.sahneyeGec('giris');
   }
 
   /** Bağlantı açıkken karakter oluşturma ekranını açar; oluşturulan karakterin adı ya da iptalde null. */
@@ -281,6 +298,7 @@ export class GirisEkrani {
         const t = tahtalar(), k = t[sira];
         this.secimUlus = (t.find((x) => x) ?? { sinif: araclar.ulus === 2 ? 201 : 101 }).sinif < 200 ? 'ka' : 'el';
         ui.goster(this.secimUlus); this.sahne.style.display = 'none'; // giriş resmi yerine 3B oda
+        void this.sahneyeGec('secim');
         ui.tahtlar(t.map((x) => (x ? { irk: irkiOf(x), grup: sinifGrubu(x.sinif), kaynaklar: giyim(x) } : null))); ui.tahtaGit(sira);
         ui.bilgi(k?.ad ?? '', k?.seviye ?? '', k ? sinifAdi(k.sinif) : ''); ui.oklariGoster(true);
       };

@@ -4,7 +4,8 @@ SET XACT_ABORT ON;
 BEGIN TRAN;
 IF EXISTS (SELECT 1 FROM CURRENTUSER WHERE strAccountID IN ('ptah','nuwa','ogun')) BEGIN THROW 50001, 'ptah/nuwa/ogun cevrimici, islem iptal', 1; END
 DECLARE @karakter TABLE (ad varchar(21));
-INSERT INTO @karakter SELECT strUserID FROM USERDATA WHERE strUserID LIKE 'Seyyah%'; -- yalniz bold test karakterleri
+INSERT INTO @karakter SELECT strUserID FROM USERDATA WHERE strUserID LIKE 'Seyyah%' -- yalniz test karakterleri; admin/admin2 karakterlerine ASLA dokunulmaz (mudur kurali)
+  AND strUserID NOT IN (SELECT v.c FROM ACCOUNT_CHAR a CROSS APPLY (VALUES (a.strCharID1),(a.strCharID2),(a.strCharID3),(a.strCharID4)) v(c) WHERE a.strAccountID IN ('admin','admin2') AND v.c IS NOT NULL);
 -- USERDATA'dan silinmis ama hesap yuvasinda kalmis (hayalet) Seyyah adlari da dahil edilir
 INSERT INTO @karakter SELECT DISTINCT v.c FROM ACCOUNT_CHAR a CROSS APPLY (VALUES (a.strCharID1),(a.strCharID2),(a.strCharID3),(a.strCharID4)) v(c) WHERE a.strAccountID IN ('ptah','nuwa','ogun') AND v.c LIKE 'Seyyah%' AND v.c NOT IN (SELECT ad FROM @karakter);
 DECLARE @hesap TABLE (ad varchar(21));

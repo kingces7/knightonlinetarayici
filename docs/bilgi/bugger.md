@@ -83,6 +83,7 @@ Açık: `.n3cskin` (tekil, 238), `.n3chrplug` (46), `.n3mesh` (30), `.n3vmesh` (
 
 Çıktı: `donusturulmus/web/karakter` (113 dosya, 178 MB; `irk<no>.glb`, NPC modelleri), `web/giyim` (767). Oyuncu ırkları: `npm run irk` (`UPC_DefaultLooks.tbl`).
 `ChrSelect/` (300 dosya): `.n3pmesh` 75, `.dxt` 45, `.n3joint` 33, `.n3cplug` 35, `.n3anim` 30, `.n3shape` 15, `.n3light` 16, `.n3camera` 13, `.uif` 1 (`char_select.uif`) → `araclar/model/giris.ts` → `donusturulmus/web/giris` (37 dosya, 19 MB); client `client/src/arayuz/girisSahnesi.ts` (taht salonu 3B sahnesi; sahibi bugger).
+Giriş ekranı sahnesi (ay + baltalı canavar): resmî USKO `Intro/` (Myko'da yok; `KE_USKO_DIZINI`) → `node model/intro.ts` → `donusturulmus/web/giris/intro` (9 MB: `canavar.glb`, `balta.glb`, `ay.png`, `sahne.json`, `bgm_login.ogg`, `bgm_el_battle.ogg`); client `client/src/arayuz/girisCanavari.ts`. `intro.n3anim` ŞİFRESİZ (21,67 sn tek döngü = `bgm_login` süresi), 3. ışık dosyada kapalı, kamera ve ay yerleşimi `GameProcLogIn.cpp`'de sabit. Dönüştürülmemişse eski sabit giriş görseli + `Intro_Sound` kalır.
 
 ### 1.5 `Zones/` (825 dosya, 680 MB) — harita
 

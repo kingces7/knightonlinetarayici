@@ -22,8 +22,8 @@ export function plugOku(b: Buffer): PlugBilgisi {
   const konum = r.v3();
   const matris: number[] = []; for (let i = 0; i < 16; i++) matris.push(r.f32());
   const s = b.toString('latin1');
-  const mesh = /item[\\/][^\0]*?\.n3pmesh/i.exec(s)?.[0];
-  const doku = /item[\\/][^\0]*?\.dxt/i.exec(s)?.[0];
+  const mesh = /(?:item|intro)[\\/][^\0]*?\.n3pmesh/i.exec(s)?.[0]; // intro: giriş sahnesi canavarının baltası
+  const doku = /(?:item|intro)[\\/][^\0]*?\.dxt/i.exec(s)?.[0];
   if (!mesh) throw new Error('plug içinde .n3pmesh yolu yok');
   return { eklem, konum, matris, mesh, doku: doku ?? '' };
 }
