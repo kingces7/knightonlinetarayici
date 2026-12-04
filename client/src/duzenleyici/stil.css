@@ -8,6 +8,11 @@
 .dz-bosluk { flex: 1; }
 .dz-durum { color: #b9ab84; font-size: 12px; margin-right: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dz-cubuk .dz-dugme { white-space: nowrap; }
+/* Harita seçici: düğmenin altına açılan liste her şeyin üstünde */
+.dz-cubuk .dz-harita-dugme { text-align: left; }
+.dz-haritalar { display: none; position: absolute; left: 16px; top: 46px; width: 230px; max-height: calc(100% - 60px); overflow-y: auto; z-index: 100; flex-direction: column; gap: 2px; padding: 4px; pointer-events: auto; color-scheme: dark; background: #0f1217; border: 1px solid #8f6128; border-radius: 3px; box-shadow: 0 6px 18px #000c; }
+.dz-haritalar.acik { display: flex; }
+.dz-haritalar .dz-sekme { flex: none; text-align: left; }
 /* Alt bilgi satırı: sol panelin sağında ortalı; haritaya tıklamayı engellemez */
 .dz-bilgi { position: absolute; left: 316px; right: 8px; bottom: 8px; width: fit-content; margin: 0 auto; padding: 6px 12px; font-size: 12px; text-align: center; white-space: pre-line; background: #0f1217ee; border: 1px solid #8f6128; border-radius: 3px; }
 .dz-bilgi.hata { color: #ff6a5a; border-color: #ff6a5a; }

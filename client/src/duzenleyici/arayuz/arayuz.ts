@@ -1,4 +1,4 @@
-// Düzenleyici arayüzü (ross): araç çubuğu, sol liste paneli (nesne kütüphanesi / NPC / canavar), sağ özellik paneli, kısayol yardımı.
+// Düzenleyici arayüzü (ross): harita seçici, araç çubuğu, sol liste paneli (nesne kütüphanesi / NPC / canavar), sağ özellik paneli, kısayol yardımı.
 // Çekirdeğe yalnız `DuzenleyiciCekirdegi` (sozlesme.ts) üzerinden bağlanır. Bütün metinler Türkçe; orijinal ad/nesne adları çevrilmez.
 import '../stil.css';
 import type { Arac, CanavarBolgesi, DuzenleyiciCekirdegi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi, Vec3 } from './sozlesme';
@@ -36,13 +36,24 @@ const DUVAR_AD: Record<NonNullable<SeciliOge['duvar']>, [string, string]> = {
 function h<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif = '', metin = '', ozellik: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin) e.textContent = metin; Object.assign(e, ozellik); return e;
 }
+/** Erişime kapalı bölgeler listede çıkmaz: ZONE_INFO1098 Status=0 olanlar (Ardream'ler, Ronark Land Base 73) ve 73'ün kapısı olmayan aynı haritalı ikizi 108. */
+const KAPALI_BOLGELER = new Set([72, 73, 77, 108, 115]);
+/** Bir harita klasörünü birden çok bölge kullanır; ad en küçük açık bölge numarasınınkidir. 'moradon'da o "Kecoon Valley" olduğundan elle. */
+const HARITA_ADLARI: Record<string, string> = { moradon: 'Moradon II' };
+/** bolgeler.json → seçicideki haritalar (bölge numarası sırasıyla, adlar orijinal İngilizce). */
+async function haritalariOku(): Promise<{ klasor: string; ad: string }[]> {
+  const bolgeler = (await (await fetch('/harita/bolgeler.json')).json()) as Record<string, { ad: string; bolgeAdi: string }>;
+  const m = new Map<string, string>();
+  for (const [no, b] of Object.entries(bolgeler)) if (!KAPALI_BOLGELER.has(Number(no)) && !m.has(b.ad)) m.set(b.ad, HARITA_ADLARI[b.ad] ?? b.bolgeAdi);
+  return [...m].map(([klasor, ad]) => ({ klasor, ad }));
+}
 /** Bölge alanı geçerli mi: sayı; adet ≥ 1 tam sayı; doğma ≥ 0. */
 function bolgeAlaniGecerli(alan: keyof CanavarBolgesi, n: number): boolean {
   return Number.isFinite(n) && (alan === 'adet' ? Number.isInteger(n) && n >= 1 : alan === 'dogma' ? n >= 0 : true);
 }
 
-/** `kok` içine arayüzü kurar; dönen işlev arayüzü söker. */
-export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void {
+/** `kok` içine arayüzü kurar; dönen işlev arayüzü söker. `harita`: açık harita klasörü (harita seçici). */
+export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: string): () => void {
   const abonelik: (() => void)[] = [];
   const kapsayici = h('div', 'dz'); kok.appendChild(kapsayici);
 
@@ -50,6 +61,21 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const cubuk = h('div', 'dz-cubuk'); kapsayici.appendChild(cubuk);
   const dugme = (metin: string, ipucu: string, tikla: () => void) => { const d = h('button', 'dz-dugme', metin, { title: ipucu, type: 'button' }); d.onclick = tikla; cubuk.appendChild(d); return d; };
   const ayrac = () => cubuk.appendChild(h('span', 'dz-ayrac'));
+  // Harita seçici: düğmede açık haritanın adı; altına açılan listede diğerleri. Kaydedilmemiş değişiklik varsa tarayıcı sorar (giris.ts beforeunload).
+  const haritalar = h('div', 'dz-haritalar'); kapsayici.appendChild(haritalar);
+  const haritaD = dugme(`${harita} ▾`, 'Başka haritaya geç', () => haritalar.classList.toggle('acik'));
+  haritaD.classList.add('dz-harita-dugme'); ayrac();
+  const disari = (e: PointerEvent) => { if (!haritalar.contains(e.target as Node) && e.target !== haritaD) haritalar.classList.remove('acik'); };
+  document.addEventListener('pointerdown', disari, true);
+  haritalariOku().then((liste) => {
+    haritaD.textContent = `${liste.find((x) => x.klasor === harita)?.ad ?? harita} ▾`;
+    for (const m of liste) {
+      if (m.klasor === harita) continue;
+      const d = h('button', 'dz-sekme', m.ad, { type: 'button', title: m.klasor });
+      d.onclick = () => { haritalar.classList.remove('acik'); location.search = `?harita=${m.klasor}`; };
+      haritalar.appendChild(d);
+    }
+  }).catch((e) => { console.warn('Harita listesi okunamadı', e); haritalar.textContent = 'Harita listesi okunamadı.'; });
   const aracDugmeleri = ARACLAR.map((a) => ({ a, d: dugme(a.ad, `${a.ad} (${a.tus})`, () => c.aracSec(a.arac)) }));
   ayrac();
   const silD = dugme('Sil', 'Seçili öğeyi sil / kaldır (Delete)', () => c.sil());
@@ -341,7 +367,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
     else if (ctrl || e.altKey) return;
     else if (e.key === 'Delete') c.sil(); else if (e.key === 'F1') yardim.classList.toggle('acik');
     else if (e.code === 'KeyF') c.odakla?.();
-    else if (e.key === 'Escape') { if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
+    else if (e.key === 'Escape') { if (haritalar.classList.contains('acik')) haritalar.classList.remove('acik'); else if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
     else { const a = ARACLAR.find((x) => x.kod === e.code); if (!a) return; c.aracSec(a.arac); }
     e.preventDefault();
   };
@@ -351,7 +377,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   abonelik.push(c.ac('secimDegisti', () => { ozelligiCiz(); durumuCiz(); }), c.ac('degisti', degisti), c.ac('aracDegisti', durumuCiz), c.ac('kaydedildi', () => { kayitYapildi = true; durumuCiz(); }), c.ac('hata', hataGoster));
   listeyiCiz(); ozelligiCiz(); durumuCiz();
   return () => {
-    window.removeEventListener('keydown', tus);
+    window.removeEventListener('keydown', tus); document.removeEventListener('pointerdown', disari, true);
     document.removeEventListener('dragover', ustunde); document.removeEventListener('drop', birak); document.removeEventListener('pointermove', imlecIzle);
     c.silmeAlani = null;
     gozcu.disconnect(); cancelAnimationFrame(resimKare); abonelik.forEach((f) => f()); kapsayici.remove();
