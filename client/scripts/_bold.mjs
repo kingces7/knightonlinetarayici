@@ -1,6 +1,6 @@
-// bold — ortak yardımcılar: Edge başlatma (headless=new, GPU açık, port 9555), HMR kapatma, harita açma, koşu.
+// bold — ortak yardımcılar: Edge başlatma (headless=new, GPU açık, her açılışta boş port), HMR kapatma, harita açma, koşu.
 import { chromium } from 'playwright-core';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,16 +8,25 @@ import path from 'node:path';
 export const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 
-export async function edgeAc({ en = 1600, boy = 900, port = 9555 } = {}) {
-  const bayraklar = ['--headless=new', `--remote-debugging-port=${port}`, '--use-angle=d3d11', '--mute-audio', '--enable-precise-memory-info', `--window-size=${en},${boy}`];
+export async function edgeAc({ en = 1600, boy = 900 } = {}) {
+  // Port 0: Edge boş bir port seçer (sabit portta ikinci ajan birincinin tarayıcısına bağlanıyordu); eski çağrılardaki `port` yok sayılır.
+  const bayraklar = ['--headless=new', '--remote-debugging-port=0', '--use-angle=d3d11', '--mute-audio', '--enable-precise-memory-info', `--window-size=${en},${boy}`];
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'bold-edge-'));
   const edge = spawn(EDGE, [...bayraklar, `--user-data-dir=${profil}`, 'about:blank'], { stdio: 'ignore' });
+  // Güvence: kapat() çağrılmadan süreç biterse (hata, process.exit, Ctrl+C) bu profilin Edge'i yine kapanır. Zorla öldürülen node'da (zaman aşımı) çalışamaz.
+  let kapandi = false;
+  process.on('exit', () => {
+    if (kapandi) return;
+    try { execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'msedge.exe' -and $_.CommandLine -like '*${path.basename(profil)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: 'ignore' }); } catch { /* süreç zaten yok */ }
+    try { fs.rmSync(profil, { recursive: true, force: true }); } catch { /* kilit */ }
+  });
+  for (const sinyal of ['SIGINT', 'SIGTERM']) process.once(sinyal, () => process.exit(1));
   let tarayici;
-  for (let i = 0; i < 40 && !tarayici; i++) { try { tarayici = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); } catch { await bekle(500); } }
+  for (let i = 0; i < 40 && !tarayici; i++) { try { const port = fs.readFileSync(path.join(profil, 'DevToolsActivePort'), 'utf8').split(/\s/)[0]; tarayici = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); } catch { await bekle(500); } }
   if (!tarayici) { edge.kill(); throw new Error('Edge CDP bağlanamadı'); }
   const ctx = tarayici.contexts()[0] ?? await tarayici.newContext();
   await ctx.route('**/@vite/client', (r) => r.fulfill({ contentType: 'application/javascript', body: 'export function createHotContext(){return{accept(){},acceptExports(){},dispose(){},prune(){},invalidate(){},on(){},off(){},send(){},data:{}}}export function updateStyle(i,c){let e=document.querySelector(`style[data-vite-dev-id="${i}"]`);if(!e){e=document.createElement("style");e.setAttribute("data-vite-dev-id",i);document.head.appendChild(e)}e.textContent=c}export function removeStyle(i){document.querySelector(`style[data-vite-dev-id="${i}"]`)?.remove()}export function injectQuery(u){return u}export const ErrorOverlay=class{};' }));
-  const kapat = async () => { for (const pg of ctx.pages()) await pg.evaluate(() => window.ke?.sunucudanAyril?.()).catch(() => {}); await bekle(1200); await tarayici.newBrowserCDPSession().then((c) => c.send('Browser.close')).catch(() => {}); /* CDP ile bağlıyken close() Edge'i kapatmaz */ await tarayici.close().catch(() => {}); edge.kill(); await bekle(500); try { fs.rmSync(profil, { recursive: true, force: true }); } catch { /* kilit */ } };
+  const kapat = async () => { for (const pg of ctx.pages()) await pg.evaluate(() => window.ke?.sunucudanAyril?.()).catch(() => {}); await bekle(1200); kapandi = await tarayici.newBrowserCDPSession().then((c) => c.send('Browser.close')).then(() => true, () => false); /* CDP ile bağlıyken close() Edge'i kapatmaz */ await tarayici.close().catch(() => {}); edge.kill(); await bekle(500); try { fs.rmSync(profil, { recursive: true, force: true }); } catch { /* kilit */ } };
   process.on('uncaughtException', async (err) => { console.error(err); await kapat(); process.exit(1); });
   return { tarayici, ctx, bayraklar, en, boy, kapat };
 }

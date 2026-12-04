@@ -1,13 +1,10 @@
 // bold — performans taban ölçümü (çevrimdışı mod, sunucusuz).
 // Kullanım: node scripts/boldOlcum.mjs [--tekrar 3] [--en 1600 --boy 900] harita1 harita2 ...
-// Edge'i kendisi başlatır (headless=new, GPU açık, d3d11, port 9555) ve sonunda kapatır.
+// Edge'i kendisi başlatır (_bold.mjs edgeAc: headless=new, GPU açık, d3d11) ve sonunda kapatır.
 // Her harita için: yükleme süresi, boşta ve koşarken kare süresi (ortalama FPS, %1 en kötü, p95/p99, en uzun kare),
 // 50 ms üstü uzun görev sayısı, çizim çağrısı/üçgen/doku/geometri sayısı, JS yığını.
-import { chromium } from 'playwright-core';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { bekle, edgeAc } from './_bold.mjs';
 
 const arg = process.argv.slice(2);
 const al = (ad, vars) => { const i = arg.indexOf(ad); if (i < 0) return vars; const v = arg[i + 1]; arg.splice(i, 2); return v; };
@@ -15,19 +12,7 @@ const TEKRAR = Number(al('--tekrar', 1));
 const EN = Number(al('--en', 1600)), BOY = Number(al('--boy', 900));
 const CIKTI = al('--json', null);
 const HARITALAR = arg.length ? arg : ['14th_oldmoradon'];
-const PORT = 9555;
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const BAYRAKLAR = ['--headless=new', `--remote-debugging-port=${PORT}`, '--use-angle=d3d11', '--mute-audio', '--enable-precise-memory-info', `--window-size=${EN},${BOY}`];
-const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'bold-edge-'));
-const edge = spawn(EDGE, [...BAYRAKLAR, `--user-data-dir=${profil}`, 'about:blank'], { stdio: 'ignore' });
-const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-
-let tarayici;
-for (let i = 0; i < 40 && !tarayici; i++) { try { tarayici = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`); } catch { await bekle(500); } }
-if (!tarayici) { edge.kill(); throw new Error('Edge CDP bağlanamadı'); }
-const ctx = tarayici.contexts()[0] ?? await tarayici.newContext();
-// Vite HMR kapalı: öteki oturumlar dosya düzenlerken sayfa yenilenmesin.
-await ctx.route('**/@vite/client', (r) => r.fulfill({ contentType: 'application/javascript', body: 'export function createHotContext(){return{accept(){},acceptExports(){},dispose(){},prune(){},invalidate(){},on(){},off(){},send(){},data:{}}}export function updateStyle(i,c){let e=document.querySelector(`style[data-vite-dev-id="${i}"]`);if(!e){e=document.createElement("style");e.setAttribute("data-vite-dev-id",i);document.head.appendChild(e)}e.textContent=c}export function removeStyle(i){document.querySelector(`style[data-vite-dev-id="${i}"]`)?.remove()}export function injectQuery(u){return u}export const ErrorOverlay=class{};' }));
+const { ctx, kapat, bayraklar: BAYRAKLAR } = await edgeAc({ en: EN, boy: BOY });
 
 // Sayfaya enjekte edilen ölçüm: N saniye rAF kare süreleri + uzun görevler.
 const OLC = async ([sure, kos]) => {
@@ -81,6 +66,4 @@ for (const harita of HARITALAR) {
   }
 }
 if (CIKTI) fs.writeFileSync(CIKTI, JSON.stringify({ tarih: new Date().toISOString(), bayraklar: BAYRAKLAR, en: EN, boy: BOY, sonuclar }, null, 1));
-await tarayici.close().catch(() => {});
-edge.kill();
-await bekle(500); try { fs.rmSync(profil, { recursive: true, force: true }); } catch { /* Edge kilidi */ }
+await kapat();
