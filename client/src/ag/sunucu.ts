@@ -5,7 +5,7 @@ import { PaketKanali, type Paket } from '../../../kopru/protokol/kanal.ts';
 import { PaketOkuyucu, PaketYazici } from '../../../kopru/protokol/ikili.ts';
 import { type YeniKarakter, irkUlusu, ulusSecIstegi, yeniKarakterIstegi } from '../../../kopru/protokol/olustur.ts';
 import { LS, WIZ, GIRIS_SONUCU } from '../../../kopru/protokol/opcode.ts';
-import { premiumDurumu } from '../oyun/veri';
+import { premiumDurumu } from '../oyun/veri.ts'; // uzantı: bu dosya Node'dan da (test araçları) yüklenir
 import {
   benimBilgim, karakterListesi, karakterSecCevabi, oyunGirisCevabi, oyunHavasi, oyunSaati,
   type BenimBilgim, type KarakterOzeti,
