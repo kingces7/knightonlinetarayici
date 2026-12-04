@@ -1,12 +1,10 @@
-// Ganimet düzenleyici sayfası (/ganimet.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
+// Ganimet düzenleyici sayfası (/drop-editor.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
 import { ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
 import { CanavarOnizleme, kucukResim } from './onizleme';
-import { esyaBilgisiOlustur } from '../arayuz/esyaBilgisi';
-import { esyaBulSunucu, esyaEkYukle, esyalariYukle, tumEsyalariYukle } from '../oyun/veri';
+import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
 
 interface Yuva { no: number; oran: number }
 interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
-interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
 interface Saha { bolge: number; ad: string; adet: number }
 interface Canavar { sid: number; ad: string; seviye: number; model?: number; saha: Saha[] }
 interface Detay { sid: number; ad: string; seviye: number; sIndex: number; model?: number; bolge?: number; yuvalar: Yuva[] | null; satir: number; zarlar: Zar[]; paylasan: { sid: number; ad: string }[]; esyalar: Record<number, Esya>; gruplar: Record<number, number[]>; grupAdlari?: Record<number, string>; gorunumEksik: number[] }
@@ -15,23 +13,8 @@ interface GrupBilgisi { no: number; ad: string; icerik: number[]; esyalar: Recor
 const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200;
 const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın).';
 
-type Cocuk = Node | string | null | false | undefined;
-function el<K extends keyof HTMLElementTagNameMap>(etiket: K, ozellik: Partial<HTMLElementTagNameMap[K]> = {}, ...cocuk: Cocuk[]): HTMLElementTagNameMap[K] {
-  const e = Object.assign(document.createElement(etiket), ozellik);
-  e.append(...cocuk.filter((c): c is Node | string => !!c));
-  return e;
-}
-const bul = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pencere = bul<HTMLDialogElement>('pencere');
-
-async function istek<T>(yol: string, govde?: unknown): Promise<T> {
-  const y = await fetch(`/__ganimet/${yol}`, govde === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) });
-  const metin = await y.text();
-  let v: unknown; try { v = JSON.parse(metin); } catch { throw new Error(metin.startsWith('<') ? 'Düzenleyicinin sunucu tarafı yüklü değil: geliştirme sunucusunu (npm run dev) kapatıp yeniden başlatın.' : metin || `Sunucu hatası (${y.status})`); }
-  if (!y.ok) throw new Error((v as { hata?: string }).hata ?? `Sunucu hatası (${y.status})`);
-  return v as T;
-}
-const hataGoster = (e: unknown) => alert((e as Error).message);
+const istek = istekci('/__ganimet');
 
 let canavarlar: Canavar[] = [];
 let detay: Detay | null = null;
@@ -92,33 +75,8 @@ async function sec(sid: number, sormadan = false): Promise<void> {
   listeCiz(); detayCiz();
 }
 
-// ---- Eşya ipucu: oyundakiyle aynı pencere (arayuz/esyaBilgisi.ts), oyunun kullandığı eşya listesinden ----
-const ipucu = el('div', { id: 'ipucu', className: 'ipucu', hidden: true });
-const ipucuGizle = () => { ipucu.hidden = true; };
-function ipucuYerlestir(ev: MouseEvent): void {
-  const r = ipucu.getBoundingClientRect(), x = ev.clientX + 18 + r.width > innerWidth - 6 ? ev.clientX - r.width - 18 : ev.clientX + 18;
-  ipucu.style.left = `${Math.max(6, x)}px`; ipucu.style.top = `${Math.max(6, Math.min(ev.clientY + 12, innerHeight - r.height - 6))}px`;
-}
-function ipucuGoster(no: number, ev: MouseEvent): void {
-  const kap = (ev.currentTarget as Element).closest('dialog') ?? document.body; // açık pencere üst katmandadır: ipucu içine konmazsa arkasında kalır
-  if (ipucu.parentElement !== kap) kap.append(ipucu);
-  ipucu.replaceChildren(esyaBilgisiOlustur(esyaBulSunucu(no), null, false));
-  ipucu.hidden = false;
-  ipucuYerlestir(ev);
-}
-
 // ---- Eşya gösterimi ----
-const renk = (e: Esya) => (e.tur === 4 ? 'sari' : e.arti > 0 ? 'mor' : '');
-function esyaKutusu(no: number): HTMLElement {
-  const e = bilinen[no];
-  if (!e) return el('div', {}, `Eşya ${no}`, el('div', { className: 'uyari' }, 'Bu numara eşya tablosunda yok'));
-  // İpucu yalnız simgenin üzerinde açılır (satırın geri kalanında değil); simgesi olmayan eşyada boş kutu simge yerine geçer.
-  const simge = e.simge ? el('img', { className: 'ikon', src: `/esya/${e.simge}`, alt: '' }) : el('span', { className: 'ikon bos' });
-  Object.assign(simge, { onmouseenter: (ev: MouseEvent) => ipucuGoster(no, ev), onmousemove: ipucuYerlestir, onmouseleave: ipucuGizle });
-  return el('div', { className: 'esya' }, simge,
-    el('div', {}, el('span', { className: renk(e) }, e.ad), ' ', el('small', {}, `${no}${e.bilgi ? ` · ${e.bilgi}` : ''}`),
-      ...e.uyari.map((u) => el('div', { className: 'uyari' }, u))));
-}
+const esyaKutusu = (no: number): HTMLElement => esyaSatiri(bilinen[no], no);
 const yuzdePay = (adet: number, toplam: number) => `%${(100 * adet / toplam).toFixed(1).replace('.', ',')}`;
 const sayimlar = (icerik: number[]) => { const m = new Map<number, number>(); for (const n of icerik) m.set(n, (m.get(n) ?? 0) + 1); return [...m]; };
 function grupKutusu(no: number): HTMLElement {
@@ -248,43 +206,8 @@ async function gorunumYenile(dugme: HTMLButtonElement): Promise<void> {
 }
 
 // ---- Pencereler ----
-let pencereKirli: (() => boolean) | null = null; // açık pencerede kaydedilmemiş değişiklik var mı (kapatırken sorulur)
-function pencereKapat(): void {
-  if (pencereKirli?.() && !confirm('Gruptaki değişiklikler kaydedilmedi. Yine de kapatılsın mı?')) return;
-  pencereKirli = null; pencere.close();
-}
-pencere.addEventListener('cancel', (o) => { o.preventDefault(); pencereKapat(); }); // Esc tuşu
-function pencereAc(baslik: string, ...icerik: Node[]): void {
-  ipucuGizle();
-  pencereKirli = null;
-  pencere.replaceChildren(el('div', { className: 'dugmeler' }, el('strong', {}, baslik), el('button', { className: 'sag', onclick: pencereKapat }, 'Kapat')), ...icerik);
-  if (!pencere.open) pencere.showModal();
-}
-
-/** Eşya arama alanı: sonuçlarda ad, simge ve numara; tıklanınca (uyarılıysa onaydan sonra) secildi. */
-function aramaAlani(secildi: (e: Esya) => void): { kutular: HTMLElement[]; odak: () => void } {
-  const ara = el('input', { placeholder: 'Eşya adı ya da numarası (en az 2 harf)', size: 36, className: 'esya-ara' });
-  const arti = el('select', {}, el('option', { value: '' }, '+N: hepsi'), ...Array.from({ length: 11 }, (_, i) => el('option', { value: String(i) }, i ? `+${i}` : 'artısız')));
-  const hepsi = el('input', { type: 'checkbox' });
-  const sonuc = el('div', { className: 'sonuclar' });
-  let sira = 0, bekle = 0;
-  const calis = () => {
-    clearTimeout(bekle);
-    bekle = window.setTimeout(async () => {
-      const bu = ++sira;
-      try {
-        const c = await istek<{ toplam: number; sonuc: Esya[] }>(`esya-ara?q=${encodeURIComponent(ara.value)}&arti=${arti.value}&hepsi=${hepsi.checked ? 1 : 0}`);
-        if (bu !== sira) return;
-        sonuc.replaceChildren(el('small', {}, `${c.toplam} sonuç${c.toplam > c.sonuc.length ? ` (ilk ${c.sonuc.length})` : ''}`), ...c.sonuc.map((e) => {
-          bilinen[e.no] ??= e;
-          return el('div', { className: 'satir', onclick: () => { if (e.uyari.length && !confirm(`${e.ad}\n\n${e.uyari.join('\n')}\n\nYine de eklensin mi?`)) return; ipucuGizle(); secildi(e); } }, esyaKutusu(e.no));
-        }));
-      } catch (e) { hataGoster(e); }
-    }, 300);
-  };
-  ara.oninput = calis; arti.onchange = calis; hepsi.onchange = calis;
-  return { kutular: [el('div', { className: 'dugmeler' }, ara, arti, el('label', {}, hepsi, ' büyülü / nadir / unique çeşitleri de')), sonuc], odak: () => ara.focus() };
-}
+/** Ortak eşya araması; sonuçların adları bu sayfada saklanır. */
+const aramaAlani = (secildi: (e: Esya) => void) => ortakArama<Esya>((sorgu) => istek(`esya-ara?${sorgu}`), (e) => { bilinen[e.no] ??= e; }, secildi);
 
 function esyaPenceresi(secildi: (e: Esya) => void): void {
   const a = aramaAlani((e) => { pencere.close(); secildi(e); });
@@ -373,7 +296,7 @@ async function grupDuzenle(no: number): Promise<void> {
     el('div', {}, baslik, liste), alt,
     g.salt ? null : el('div', {}, el('strong', {}, 'Gruba eşya ekle'), ...ekle.kutular)].filter((x): x is HTMLDivElement => !!x));
   ciz();
-  if (!g.salt) { pencereKirli = kirliMi; ekle.odak(); }
+  if (!g.salt) { pencereKirliAyarla(kirliMi, 'Gruptaki değişiklikler kaydedilmedi. Yine de kapatılsın mı?'); ekle.odak(); }
 }
 
 function kopyalaPenceresi(): void {
@@ -416,8 +339,7 @@ async function gecmisPenceresi(): Promise<void> {
     el('small', {}, `Önce: ${k.once}`), el('br'), el('small', {}, `Sonra: ${k.sonra}`))) : [el('small', {}, 'Henüz değişiklik yok.')])));
 }
 
-pencere.addEventListener('close', ipucuGizle);
-void Promise.all([esyaEkYukle(), tumEsyalariYukle(), esyalariYukle()]); // ipucu verisi
+void ipucuVerisiYukle();
 bul('ara').oninput = listeCiz;
 bul('sahada').onchange = listeCiz;
 bul('gecmisDugme').onclick = () => void gecmisPenceresi();

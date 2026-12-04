@@ -5,7 +5,7 @@ const { ctx, kapat } = await edgeAc({ port: 9563 });
 try {
   const s = await ctx.newPage(); await s.setViewportSize({ width: 1400, height: 850 });
   const uyari = []; s.on('console', (m) => { if (m.type() === 'warning') uyari.push(m.text().slice(0, 140)); });
-  await s.goto(`http://localhost:${PORT}/duzenleyici.html`); await s.waitForFunction(() => window.duzenleyici, null, { timeout: 180000 }); await bekle(2000);
+  await s.goto(`http://localhost:${PORT}/map-editor.html`); await s.waitForFunction(() => window.duzenleyici, null, { timeout: 180000 }); await bekle(2000);
   const r = await s.evaluate(async () => {
     const d = window.duzenleyici, { duzenlemeDenetle } = await import('/src/duzenleyici/duzenlemeDenetle.ts');
     const tur = d.npcTurleri()[0], ct = d.canavarTurleri()[0];

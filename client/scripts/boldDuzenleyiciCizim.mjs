@@ -4,7 +4,7 @@ const PORT = process.env.KE_PORT ?? '5173', harita = process.argv[2] ?? '14th_ol
 const { ctx, kapat } = await edgeAc({ port: 9562 });
 try {
   const s = await ctx.newPage(); await s.setViewportSize({ width: 1400, height: 850 });
-  await s.goto(`http://localhost:${PORT}/duzenleyici.html?harita=${harita}`);
+  await s.goto(`http://localhost:${PORT}/map-editor.html?harita=${harita}`);
   await s.waitForFunction(() => window.duzenleyici, null, { timeout: 180000 }); await bekle(2500);
   const r = await s.evaluate(() => {
     const d = window.duzenleyici, c = d.cizici;

@@ -54,7 +54,7 @@ kontrol(`${deneme} kaçış denemesinde dosya içeriği dönmedi`, sonuc.every(B
 for (const y of ['/__open-in-editor', '/__OPEN-IN-EDITOR', `http://localhost:${PORT}/__open-in-editor`]) { const r = await iste(`${y}?file=ke-olmayan-dosya`); kontrol(`${y.slice(0, 30)} → 403`, r.kod === 403, String(r.kod)); }
 
 // İzinli olanlar çalışmaya devam etmeli
-for (const y of ['/', '/duzenleyici.html', '/src/main.ts', `/@fs/${url(path.join(kok, 'kopru', 'protokol', 'opcode.ts'))}`, '/oyun/oyuncu.json']) { const r = await iste(y); kontrol(`İzinli: ${y.slice(0, 40)} → 200`, r.kod === 200, String(r.kod)); }
+for (const y of ['/', '/map-editor.html', '/src/main.ts', `/@fs/${url(path.join(kok, 'kopru', 'protokol', 'opcode.ts'))}`, '/oyun/oyuncu.json']) { const r = await iste(y); kontrol(`İzinli: ${y.slice(0, 40)} → 200`, r.kod === 200, String(r.kod)); }
 // Yabancı site: CORS izni yok; yabancı Host (DNS yeniden bağlama) hiçbir şey alamaz
 for (const y of ['/', '/src/main.ts', '/oyun/oyuncu.json', '/__duzenleyici-veri/npc-turleri.json']) {
   const o = await iste(y, { Origin: 'https://kotu.example' }); kontrol(`Yabancı Origin: ${y} CORS izni vermez`, o.acao === undefined, String(o.acao));

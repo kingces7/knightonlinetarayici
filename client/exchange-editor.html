@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightEmpire — Exchange Editor</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/ganimet/stil.css" />
+  <style>
+    #detay td { vertical-align: middle; }
+    #detay td.ok { font-size: 22px; color: #ffe9a8; }
+    #detay input.kisa { width: 70px; }
+    #detay table { max-width: 1400px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KnightEmpire — Exchange Editor</h1>
+    <button id="gecmisDugme">Değişiklik geçmişi</button>
+  </header>
+  <main>
+    <section id="detay"><p class="kucuk">Yükleniyor…</p></section>
+  </main>
+  <dialog id="pencere"></dialog>
+  <script type="module" src="/src/degisim/giris.ts"></script>
+</body>
+</html>

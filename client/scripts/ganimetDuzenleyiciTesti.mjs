@@ -35,7 +35,7 @@ try {
   s.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
   let reddet = false, sonSoru = '';
   s.on('dialog', (d) => { if (d.type() === 'alert') hatalar.push(`uyarı penceresi: ${d.message()}`); sonSoru = d.message(); void (reddet ? d.dismiss() : d.accept()); });
-  await s.goto(`${ADRES}/ganimet.html`);
+  await s.goto(`${ADRES}/drop-editor.html`);
   await s.locator('#liste .satir').first().waitFor({ timeout: 60000 });
   const sec = async (sid) => { await s.fill('#ara', String(sid)); await s.locator('#liste .satir', { hasText: `#${sid} ` }).first().click(); await s.locator('#detay h2', { hasText: `#${sid} ` }).waitFor({ timeout: 30000 }); };
   const dugme = (ad) => s.locator('#detay button', { hasText: ad }).first();

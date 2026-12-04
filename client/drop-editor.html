@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightEmpire — Drop Editor</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/ganimet/stil.css" />
+</head>
+<body>
+  <header>
+    <h1>KnightEmpire — Drop Editor</h1>
+    <button id="gecmisDugme">Değişiklik geçmişi</button>
+    <a class="dugme" href="/__ganimet/csv" download="ganimet.csv">CSV indir</a>
+  </header>
+  <main>
+    <aside>
+      <input id="ara" placeholder="Canavar adı ya da numarası" autocomplete="off" />
+      <label class="kucuk"><input type="checkbox" id="sahada" checked /> yalnız sahadakiler</label>
+      <div class="kucuk" id="sayac"></div>
+      <div id="liste">Yükleniyor…</div>
+    </aside>
+    <section id="detay"><p class="kucuk">Soldan bir canavar seçin.</p></section>
+  </main>
+  <dialog id="pencere"></dialog>
+  <script type="module" src="/src/ganimet/giris.ts"></script>
+</body>
+</html>

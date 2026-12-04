@@ -5,7 +5,7 @@ Kullanıcı kararları (2026-12-01): ilk sürümde **nesne taşı/döndür/ölç
 
 ## Temel kurallar
 - Orijinal oyun dosyaları (`KnightEmpire\`) **değişmez**. Düzenlemeler depoda ayrı bir katmandır: `harita-duzenlemeleri/<harita>.json` (git'e girer, geri alınabilir).
-- Düzenleyici ayrı sayfa: `client/duzenleyici.html` (+ `client/src/duzenleyici/`), oyunun harita yükleme kodunu yeniden kullanır. Oyun da aynı düzenleme dosyasını yükleyip uygular (düzenleyicide görülen = oyunda görülen).
+- Düzenleyici ayrı sayfa: `client/map-editor.html` (+ `client/src/duzenleyici/`), oyunun harita yükleme kodunu yeniden kullanır. Oyun da aynı düzenleme dosyasını yükleyip uygular (düzenleyicide görülen = oyunda görülen).
 - Kayıt: Vite geliştirme sunucusuna eklenecek küçük bir uç nokta (`POST /__duzenleme/<harita>`) dosyayı yazar. **Güvenlik:** harita adı yalnız `[a-z0-9_]+` ve `donusturulmus/web/harita/` altında var olan bir klasör olmalı; yalnız geliştirme sunucusunda (yerel) çalışır.
 - Arayüz metinleri **Türkçe** (CLAUDE.md dil kuralı); orijinal nesne/NPC/canavar adları çevrilmez.
 
@@ -35,7 +35,7 @@ Kullanıcı kararları (2026-12-01): ilk sürümde **nesne taşı/döndür/ölç
 ## İş bölümü
 | Kim | Ne | Dosyalar |
 |---|---|---|
-| **bugger** | Düzenleyici çekirdeği: sayfa, harita yükleme, serbest uçan kamera, tıklayarak seçme, taşıma/döndürme/ölçek aracı (`three/examples/jsm/controls/TransformControls`, yeni bağımlılık yok), silme, ekleme, geri al/yinele, kaydet/yükle, Vite uç noktası; oyunun düzenleme dosyasını yükleyip uygulaması | `client/duzenleyici.html`, `client/src/duzenleyici/` (çekirdek), `client/vite.config.ts` (uç nokta), oyun tarafında yükleme noktası |
+| **bugger** | Düzenleyici çekirdeği: sayfa, harita yükleme, serbest uçan kamera, tıklayarak seçme, taşıma/döndürme/ölçek aracı (`three/examples/jsm/controls/TransformControls`, yeni bağımlılık yok), silme, ekleme, geri al/yinele, kaydet/yükle, Vite uç noktası; oyunun düzenleme dosyasını yükleyip uygulaması | `client/map-editor.html`, `client/src/duzenleyici/` (çekirdek), `client/vite.config.ts` (uç nokta), oyun tarafında yükleme noktası |
 | **ross** | Düzenleyici arayüzü: araç çubuğu, nesne kütüphanesi (arama + önizleme), NPC listesi, canavar listesi, seçili öğe özellik paneli (konum/dönüş/ölçek sayıları), kaydet/uygula düğmeleri, kısayol yardımı | `client/src/duzenleyici/arayuz/`, `client/src/duzenleyici/stil.css` |
 | **fast** | Veri ve sunucu: nesnelere kalıcı `extras.id`; nesne kütüphanesi listesi (harita başına kullanılabilir `ornek` adları); **çarpışma** (nesne çarpışmasının kaynağını bul, taşınan/eklenen/silinen nesneye göre client `carpisma.bin` ve sunucu `.smd`'yi yeniden üret, sunucu dosyası önce yedeklenir); NPC/canavar değişikliklerini yedekli SQL'e çeviren `araclar/harita/duzenleme-uygula.ts` | `araclar/harita/`, `araclar/sunucu/*.sql` |
 | **müdür** | Belge, sözleşme, entegrasyon, GameServer yeniden başlatma (kullanıcı oyunda değilken) | bu belge |
@@ -55,10 +55,15 @@ Başvuru: orijinal düzenleyicinin kaynağı `E:\Knight Online Browser Project\O
 ## Çarpışma kararı (2026-12-04)
 GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüşü MapTile ızgarası: `IsMovable` → `GetEventID`). Bu yüzden düzenleme uygulanırken oyuncu çarpışması için **client `carpisma.bin`** güncellenir (yedekli); sunucu .smd'sine çarpışma üçgeni yazılmaz. Üretim: `araclar/harita/carpisma-uret.ts`, uygulama: `carpisma-uygula.ts` / `duzenleme-uygula.ts`. Sunucu .smd'sinde yalnız **MapTile ızgarası** güncellenir (`karo-guncelle.ts`): taşınan/silinen binanın eski yeri açılır, yeni yerde duvarın bastığı karolar kapanır; `--dene` sayıları gösterir, `--uygula` önce `oyun-dosyalari/yedek/harita/` altına yedekler. GameServer yeniden başlatılmalı.
 
-## Ganimet düzenleyici (`/ganimet.html`)
+## Drop Editor (`/drop-editor.html`)
 Canavar düşüşleri (`K_MONSTER_ITEM`) ve zar düşüşleri (`ZAR_DUSUSU`). Kod: `araclar/oyun/ganimet-duzenle.ts`, `client/vite.ganimet.ts`, `client/src/ganimet/`.
 Zar: canavar başına en çok 8 (anahtar `sSid`+`sSira`, her biri ayrı sayılır; şema `zar-dususu.sql` + `zar-coklu-2026-12-04.sql`). Zar bölümü ve her zar `+`/`−` ile açılır. Eşyanın üzerine gelince oyundaki ipucu çıkar (`arayuz/esyaBilgisi.ts`). Düzenleyicinin sunucu kodu değişince geliştirme sunucusu yeniden başlatılmalı.
 Seçili canavarın önizlemesi ve listedeki küçük resimler: `client/src/ganimet/onizleme.ts` (oyunun model yükleyicisi, bekleme animasyonu; model = `K_MONSTER.sPid`). Arka plan canavarın en çok doğduğu bölgenin karesi: `donusturulmus/web/ganimet/bolge/<bölge>.jpg`, bir kez `client/scripts/ganimetArkaplan.mjs` ile üretilir (yeni bilgisayarda ya da harita değişince yeniden).
 Eşya grupları (`MAKE_ITEM_GROUP`): "+ Eşya grubu ekle" yeni grup açar (numara 20000'den), "Grubu düzenle" içeriğini değiştirir. Adlar `ganimet-duzenlemeleri/grup-adlari.json`'da (`[Desc]` sütunu Türkçe harfleri bozar). Rastgele tablodan okunan grup (8888) düzenlenemez.
 Tarayıcı testi `client/scripts/ganimetDuzenleyiciTesti.mjs` ayrı geçmiş dosyasıyla başlatılmış sunucu ister (komut dosyanın başında).
 Kayıttan sonra oyunda GM sohbete `+reloaddrops` yazar. **Geri alma kaynağı `ganimet-duzenlemeleri/gecmis.jsonl`** (her değişikliğin önceki/sonraki hâli); `*_EDITOR_YEDEK` tabloları yalnız ilk yazmadan önceki hâldir, yenilenmez.
+
+Sayfa adları 2026-12-05'te değişti (kullanıcı isteği): `drop-editor.html`, `map-editor.html`, `exchange-editor.html`. Eski `ganimet.html` ve `duzenleyici.html` yeni adrese yönlendirir (yer imleri için; silme). İki düzenleyici sayfasının ortak parçaları `client/src/ganimet/ortak.ts` + `stil.css`, uç nokta güvenliği `client/vite.yerel.ts`.
+
+## Exchange Editor (`/exchange-editor.html`)
+Moradon'daki "Traveller" NPC'sinin (K_NPC 31900) listesi: oyuncudan bir eşya (+adet) alır, karşılığında bir eşya (+adet) verir; her zaman %100, coin yok (kullanıcı kararı). Tablo `DEGISIM_LISTESI` (`araclar/sunucu/degisim-listesi.sql`; ad "takas" değil, çünkü o oyuncular arası ticaret). Kod: `araclar/oyun/degisim-duzenle.ts`, `client/vite.degisim.ts`, `client/src/degisim/`. Yığılmayan eşyada adet = ayrı çanta yuvası (en çok 28). Geri alma kaynağı `degisim-duzenlemeleri/gecmis.jsonl`. Sunucu (bugger) ve oyun penceresi (ross) ayrı iş.

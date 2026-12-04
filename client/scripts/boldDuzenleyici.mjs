@@ -12,7 +12,7 @@ try {
   const hatalar = []; s.on('pageerror', (e) => hatalar.push(e.message));
 
   const t0 = Date.now();
-  await s.goto(`http://localhost:${PORT}/duzenleyici.html?harita=${harita}`);
+  await s.goto(`http://localhost:${PORT}/map-editor.html?harita=${harita}`);
   await s.waitForFunction(() => window.duzenleyici, null, { timeout: 180000 });
   const acilisSn = (Date.now() - t0) / 1000;
   await bekle(2500);

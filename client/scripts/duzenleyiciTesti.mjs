@@ -26,7 +26,7 @@ const t = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11']
 const s = await t.newPage({ viewport: { width: 1200, height: 800 } });
 const hatalar = []; s.on('pageerror', (e) => hatalar.push(e.message));
 try {
-  await s.goto(`${TABAN}/duzenleyici.html`);
+  await s.goto(`${TABAN}/map-editor.html`);
   await s.waitForFunction(() => window.duzenleyici, null, { timeout: 120000 });
   await s.waitForTimeout(1500);
   const bilgi = await s.evaluate(() => { const d = window.duzenleyici; return { kutuphane: d.kutuphane().length, kirli: d.kirli, arac: d.arac }; });
