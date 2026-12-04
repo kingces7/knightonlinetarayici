@@ -145,6 +145,7 @@ async function basla(): Promise<void> {
   let pvpSonCanSn = 0;
   let secilenOyuncu: DigerOyuncu | null = null; // tıklanarak seçilen diğer oyuncu (parti daveti için)
   const takas = new TakasDurumu();
+  let partiDavetiAcik = false; // takas ve parti davet kutuları aynı pencereyi kullanır
   /** Parti durumu (üye listesi, lider, partideyim): sunucu WIZ_PARTY paketlerinden; mantık `kopru/protokol/partiDurumu.ts` içinde testlidir. */
   /** Kendi kaydımız (liderin kendisi sunucu listesinde gelmez; parti penceresine bu eklenir). */
   const benKaydi = (): PartiUyesi => ({ id: benimSoketNo, ad: oyuncu.ad, enCokCan: oyuncu.enCok, can: Math.ceil(oyuncu.can), seviye: oyuncu.seviye, sinif: oyuncu.sinif, enCokMana: oyuncu.enCokMana, mana: Math.ceil(oyuncu.mana), ulus: Math.floor(oyuncu.sinif / 100) });
@@ -710,21 +711,21 @@ async function basla(): Promise<void> {
   };
   // ---------------- Takas (kurallar: kopru/protokol/takasDurumu.ts; pencere arayüzde). Envanter ve coin yalnız sunucu "tamam" deyince değişir.
   const TAKAS_MESAFESI = 8; // orijinal: hedef boyu + 5 m
-  let takasIptalBekliyor = false; // sunucu ölü oyuncunun takas paketini yok sayar: dirilince gönderilir
   let takasKarsiGorundu = false; // GM'ler başkasına görünmez: hiç görmediğimiz karşı taraf "kayboldu" sayılmaz
-  const takasGonder = (veri: Uint8Array) => sunucuOturumu?.gonder(WIZ.TAKAS, veri);
+  // Bağlantı koptuysa gonder hata fırlatır: yutulur ki pencere yine kapanabilsin (kopan oyuncunun takasını sunucu kendisi iptal eder)
+  const takasGonder = (veri: Uint8Array) => { try { sunucuOturumu?.gonder(WIZ.TAKAS, veri); } catch { /* bağlantı yok */ } };
   const takasKarsisi = () => digerOyuncular.find((d) => d.kimlik === takas.karsi);
   const takasKarsiAdi = () => takasKarsisi()?.ad ?? 'Bir oyuncu';
   const takasBitir = (ileti?: string) => { takas.sifirla(); arayuz?.takasKapat(ileti); };
   const takasIptalEt = (ileti = 'Takas iptal edildi.') => {
     if (takas.asama === 'yok') return;
     takasGonder(takas.asama === 'davet' ? takasCevabi(false) : takasIptalIstegi());
-    if (oyuncu.olu) takasIptalBekliyor = true;
     takasBitir(ileti);
   };
   const takasIste = () => {
     if (!sunucuOturumu) { hud.mesaj('Takas için sunucuya bağlı olmalısın.', 'sistem'); return; }
     if (takas.asama !== 'yok') { hud.mesaj('Zaten bir takastasın.', 'sistem'); return; }
+    if (partiDavetiAcik) { hud.mesaj('Önce parti davetine cevap ver.', 'sistem'); return; }
     const h = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
     if (!h) { hud.mesaj('Önce takas yapacağın oyuncuya tıkla.', 'sistem'); return; }
     if (oyuncu.olu || h.olu || oyuncu.konum.distanceTo(h.konum) > TAKAS_MESAFESI) { hud.mesaj('Takas için oyuncuya yaklaşmalısın.', 'sistem'); return; }
@@ -749,7 +750,9 @@ async function basla(): Promise<void> {
   };
   const takasSunucudan = (p: TakasPaketi) => {
     if (p.komut === TAKAS_KOMUTU.ISTEK) { // engelliyse, meşgulse ya da bir NPC penceresi açıksa hemen ret (cevapsız kalırsa iki taraf kilitlenir)
-      if (!arayuz || arayuz.takasEngelliMi() || takas.asama !== 'yok' || oyuncu.olu || arayuz.npcPencereAcik()) { takasGonder(takasCevabi(false)); return; }
+      // Açık parti daveti kutusu takas kutusunu sessizce reddetmesin: takas reddedilir ve oyuncuya söylenir
+      if (partiDavetiAcik) hud.mesaj(`${digerOyuncular.find((d) => d.kimlik === p.isteyen)?.ad ?? 'Bir oyuncu'} takas istedi; parti daveti açıkken reddedildi.`, 'sistem');
+      if (!arayuz || arayuz.takasEngelliMi() || partiDavetiAcik || takas.asama !== 'yok' || oyuncu.olu || arayuz.npcPencereAcik()) { takasGonder(takasCevabi(false)); return; }
       takas.baslat('davet', p.isteyen); takasKarsiGorundu = !!takasKarsisi(); arayuz.takasIstegi(takasKarsiAdi()); return;
     }
     if (takas.asama === 'yok') return;
@@ -772,9 +775,8 @@ async function basla(): Promise<void> {
       case TAKAS_KOMUTU.IPTAL: takasBitir('Takas iptal edildi.'); return;
     }
   };
-  /** Her karede: ölüm, karşı tarafın ölümü / uzaklaşması / kaybolması takası iptal eder (sunucu bunları denetlemiyor). */
+  /** Her karede: ölüm, karşı tarafın ölümü / uzaklaşması / kaybolması takası iptal eder (sunucu mesafeyi denetlemiyor). */
   const takasDenetle = () => {
-    if (takasIptalBekliyor && !oyuncu.olu) { takasIptalBekliyor = false; takasGonder(takasIptalIstegi()); }
     if (takas.asama === 'yok') return;
     const d = takasKarsisi(); takasKarsiGorundu ||= !!d;
     if (oyuncu.olu || (d ? d.olu || oyuncu.konum.distanceTo(d.konum) > TAKAS_MESAFESI + 5 : takasKarsiGorundu)) takasIptalEt();
@@ -1109,6 +1111,7 @@ async function basla(): Promise<void> {
     uygula?.(); envanterYenile();
   };
   const npcEtkilesim = (n: Npc) => {
+    if (takas.asama === 'acik') return; // orijinal: takas sürerken NPC penceresi açılmaz
     if (arayuz?.npcPencereAcik()) return; // açık bir NPC penceresi varken yenisi açılmaz
     const sayfalar = n.tanim.satis > 0 ? magazaSayfalari(n.tanim.satis) : null;
     if (sayfalar) magazaSimgeleriniOnYukle(n.tanim.satis); // henüz inmediyse hemen (konuşma menüsü okunurken inerler)
@@ -1760,7 +1763,8 @@ async function basla(): Promise<void> {
             // Biri bizi partiye çağırıyor: kabul/ret sunucuya bildirilir
             const cevapla = (kabul: boolean) => { sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul)); hud.mesaj(kabul ? `You accepted ${p.ad}'s party invitation.` : 'You declined the party invitation.', 'sistem'); };
             if (arayuz?.partiEngelliMi()) cevapla(false); // Command > Party > Block party: davetler otomatik reddedilir
-            else void davetGoster(document.body, { baslik: 'Party Invitation', mesaj: `${p.ad} invites you to a party.`, sure: 30, sonuc: cevapla }); // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; 30 sn sonra ret)
+            else if (takas.asama !== 'yok') { cevapla(false); hud.mesaj(`${p.ad} parti daveti gönderdi; takas sürerken reddedildi.`, 'sistem'); }
+            else { void davetGoster(document.body, { baslik: 'Party Invitation', mesaj: `${p.ad} invites you to a party.`, sure: 30, sonuc: (k) => { partiDavetiAcik = false; cevapla(k); } }); partiDavetiAcik = true; } // bayrak çağrıdan SONRA: davetGoster eski kutuyu kapatırken onun sonuc() bayrağı indirir // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; 30 sn sonra ret)
           }
         },
         isinlanma: (p) => {
