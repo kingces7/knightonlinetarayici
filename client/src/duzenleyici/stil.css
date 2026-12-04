@@ -8,7 +8,9 @@
 .dz-bosluk { flex: 1; }
 .dz-durum { color: #b9ab84; font-size: 12px; margin-right: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dz-cubuk .dz-dugme { white-space: nowrap; }
-.dz-durum.hata { color: #ff6a5a; }
+/* Alt bilgi satırı: sol panelin sağında ortalı; haritaya tıklamayı engellemez */
+.dz-bilgi { position: absolute; left: 316px; right: 8px; bottom: 8px; width: fit-content; margin: 0 auto; padding: 6px 12px; font-size: 12px; text-align: center; white-space: pre-line; background: #0f1217ee; border: 1px solid #8f6128; border-radius: 3px; }
+.dz-bilgi.hata { color: #ff6a5a; border-color: #ff6a5a; }
 
 .dz-dugme, .dz-sekme { font: inherit; color: #ffe9a8; background: linear-gradient(#3a2e1c, #241b0f); border: 1px solid #8f6128; border-radius: 2px; padding: 5px 11px; cursor: pointer; }
 .dz-dugme:hover:not(:disabled), .dz-sekme:hover { background: linear-gradient(#52401f, #33260f); }
@@ -59,6 +61,6 @@
 
 .dz-yardim { display: none; position: absolute; inset: 0; background: #0008; align-items: center; justify-content: center; pointer-events: auto; }
 .dz-yardim.acik { display: flex; }
-.dz-yardim-kutu { padding: 14px 18px; min-width: 420px; display: flex; flex-direction: column; gap: 6px; }
+.dz-yardim-kutu { padding: 14px 18px; min-width: 420px; max-width: 580px; display: flex; flex-direction: column; gap: 6px; }
 .dz-kisayol { display: flex; gap: 14px; align-items: baseline; } .dz-kisayol kbd { min-width: 150px; font: inherit; color: #fff; }
 .dz-yardim-kutu .dz-dugme { align-self: flex-end; margin-top: 6px; }

@@ -12,6 +12,11 @@ const KISAYOLLAR: [string, string][] = [
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'],
   ['Sağ tuş basılıyken', 'Kamera uçuşu (W A S D Q E, Shift hızlı); araç kısayolları çalışmaz'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
 ];
+const YANSIMA_YARDIMI = [
+  'Önce Ctrl+S ile kaydet; kaydedilmeyen değişiklik oyuna gitmez.',
+  'Nesneler: oyun sayfasını yenileyince (F5) görünür.',
+  'NPC, canavar ve duvarlar: müdür sunucuya uygulayıp oyun sunucusunu yeniden başlatınca görünür.',
+];
 const LISTE_SINIRI = 200;
 const BOLGE_ALANLARI: [keyof CanavarBolgesi, string][] = [['x1', 'X1'], ['z1', 'Z1'], ['x2', 'X2'], ['z2', 'Z2'], ['adet', 'Adet'], ['dogma', 'Doğma (sn)']];
 const BOLGE_VARSAYILAN: CanavarBolgesi = { x1: 0, z1: 0, x2: 0, z2: 0, adet: 1, dogma: 30 };
@@ -210,10 +215,14 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   }
 
   // ---- Durum / düğme durumları ----
+  // Alt bilgi satırı: hata (tam metin) ya da "neyin oyuna yansıdığı" bilgisi
+  const bilgi = h('div', 'dz-bilgi'); bilgi.setAttribute('role', 'status'); kapsayici.appendChild(bilgi);
+  let kayitYapildi = false;
   function durumuCiz(): void {
+    const kirli = c.kirli;
     aracDugmeleri.forEach(({ a, d }) => d.classList.toggle('secili', c.arac === a.arac));
     silD.disabled = !c.secili; geriD.disabled = !c.geriAlinabilir; yineleD.disabled = !c.yinelenebilir;
-    kaydetD.classList.toggle('kirli', c.kirli);
+    kaydetD.classList.toggle('kirli', kirli);
     // sahipsizGoster çekirdekte veri olmasa da tanımlı; düğme yalnız gösterilecek duvar varsa görünür
     const y = c.sahipsizGoster ? c.sahipsizYuz : undefined;
     sahipsizD.hidden = sahipsizAyrac.hidden = !y || y.s + y.o === 0;
@@ -222,11 +231,17 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
       sahipsizD.title = `Hiçbir nesneye ait olmayan duvarları gri göster: sunucu ${y.s} yüz, client ${y.o} yüz`;
     }
     sahipsizD.classList.toggle('secili', !!c.sahipsizAcik); sahipsizD.setAttribute('aria-pressed', String(!!c.sahipsizAcik));
-    durum.classList.toggle('hata', hataMetni !== '');
-    durum.textContent = durum.title = hataMetni || (c.kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı');
+    durum.textContent = kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı';
+    const b = c.bekleyen;
+    bilgi.textContent = hataMetni || [
+      kayitYapildi && !kirli ? 'Kaydedildi. Nesneler oyunda sayfa yenilenince görünür; NPC/canavar ve duvarlar müdür sunucuya uygulayınca.' : '',
+      b && b.npc + b.canavar > 0 ? `Sunucuya uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi.` : '',
+    ].filter(Boolean).join('\n');
+    bilgi.hidden = !bilgi.textContent; bilgi.classList.toggle('hata', hataMetni !== '');
   }
   let hataMetni = '', hataZamani = 0;
-  const hataGoster = () => { hataMetni = c.sonHata ?? 'Bir hata oluştu'; durumuCiz(); window.clearTimeout(hataZamani); hataZamani = window.setTimeout(() => { hataMetni = ''; durumuCiz(); }, 6000); };
+  // uzun iletiler (ör. "NPC/canavar yazılmadı, sayfayı yenileyin") okunacak kadar kalır
+  const hataGoster = () => { hataMetni = c.sonHata ?? 'Bir hata oluştu'; kayitYapildi = false; durumuCiz(); window.clearTimeout(hataZamani); hataZamani = window.setTimeout(() => { hataMetni = ''; durumuCiz(); }, Math.max(6000, hataMetni.length * 60)); };
   /** Kayıt başarısızsa çekirdek hem 'hata' yayınlar hem istisna fırlatır; mesaj zaten gösterildi. */
   const kaydet = () => { c.kaydet().catch(() => undefined); };
   /** Haritadakiler listesi öğe eklenince/silinince değişir; tür listeleri değişmez. */
@@ -237,6 +252,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   const kutu = h('div', 'dz-yardim-kutu'); yardim.appendChild(kutu);
   kutu.appendChild(h('div', 'dz-baslik', 'Kısayollar'));
   for (const [tus, ac] of KISAYOLLAR) { const s = h('div', 'dz-kisayol'); s.append(h('kbd', '', tus), h('span', '', ac)); kutu.appendChild(s); }
+  kutu.append(h('div', 'dz-baslik', 'Değişiklikler oyuna nasıl yansır'), ...YANSIMA_YARDIMI.map((m) => h('div', '', m)));
   const kapat = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); kapat.onclick = () => yardim.classList.remove('acik'); kutu.appendChild(kapat);
   yardim.onclick = (e) => { if (e.target === yardim) yardim.classList.remove('acik'); };
 
@@ -257,7 +273,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   };
   window.addEventListener('keydown', tus); window.addEventListener('mousedown', fare, true); window.addEventListener('mouseup', fare, true); window.addEventListener('blur', odakKaybi);
 
-  abonelik.push(c.ac('secimDegisti', ozelligiCiz), c.ac('degisti', degisti), c.ac('aracDegisti', durumuCiz), c.ac('kaydedildi', durumuCiz), c.ac('hata', hataGoster));
+  abonelik.push(c.ac('secimDegisti', ozelligiCiz), c.ac('degisti', degisti), c.ac('aracDegisti', durumuCiz), c.ac('kaydedildi', () => { kayitYapildi = true; durumuCiz(); }), c.ac('hata', hataGoster));
   listeyiCiz(); ozelligiCiz(); durumuCiz();
   return () => {
     window.removeEventListener('keydown', tus); window.removeEventListener('mousedown', fare, true); window.removeEventListener('mouseup', fare, true); window.removeEventListener('blur', odakKaybi);

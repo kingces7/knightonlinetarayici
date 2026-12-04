@@ -37,6 +37,8 @@ export interface DuzenleyiciCekirdegi {
   readonly yinelenebilir: boolean;
   /** Son hata iletisi (Türkçe); 'hata' olayı gelince gösterilir (geçersiz sayı, kayıt başarısız, henüz olmayan özellik). */
   readonly sonHata?: string;
+  /** Kayıtlı düzenleme dosyasında sunucuya henüz uygulanmamış NPC / canavar işlem sayıları (dosyanın `npc` ve `canavar` dizi uzunlukları; yükleme ve kayıttan sonra güncel). */
+  readonly bekleyen?: { npc: number; canavar: number };
   /** Çarpışma gösterimi (veri yüklüyse): hiçbir nesneye ait olmayan duvarlar gri gösteriliyor mu; açıp kapatmak için `sahipsizGoster`. `sahipsizYuz` = o duvarların yüz sayıları (s sunucu, o client). */
   readonly sahipsizAcik?: boolean;
   readonly sahipsizYuz?: { s: number; o: number };
