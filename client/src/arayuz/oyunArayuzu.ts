@@ -29,6 +29,7 @@ import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { PartiPanosu, type PanoIstekleri, type PanoListesi } from './partiPanosu';
 import { KlanPenceresi, type KlanIstekleri, type KlanListesi } from './klanPenceresi';
 import { MektupPenceresi, type Mektup, type MektupIstekleri } from './mektupPenceresi';
+import { PazarSistemi, type PazarIstekleri } from './pazarPenceresi';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
@@ -93,6 +94,8 @@ export interface ArayuzBaglami {
   klan?: KlanIstekleri;
   /** Mektup istekleri (mektupPenceresi.ts); verilmezse pencere boş açılır, düğmeler "henüz hazır değil" der. */
   mektup?: MektupIstekleri;
+  /** Satıcı pazarı (WIZ_MERCHANT); bağlı değilse "henüz hazır değil". */
+  pazar?: PazarIstekleri;
   /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
   dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
@@ -261,6 +264,10 @@ export class OyunArayuzu {
     this.genel.davranis.set('re_el_clan_window', (p) => { this.sekmeDugmeleriBagla(p, 'klan'); this.klanPenceresi().bagla(p); });
     this.genel.acildi.set('re_el_clan_window', () => this.klanPenceresi().acildi()); // her açılışta üye listesi yenilenir
     this.genel.davranis.set('re_mailsystem', (p) => this.mektupPenceresi().bagla(p));
+    this.genel.davranis.set('re_el_store_select', (p) => {
+      p.tikla.set('btn_sell', () => { this.genel.kapat('re_el_store_select'); this.pazar().baslat(); });
+      p.tikla.set('btn_buy', () => this.yok()); // alıcı pazarı yapılmadı
+    });
     this.genel.acildi.set('re_mailsystem', () => this.mektupPenceresi().acildi());
     this.genel.davranis.set('re_mailsystem_read', (p) => this.mektupPenceresi().okumaBagla(p));
     this.genel.davranis.set('re_mailsystem_alarm', (p) => { p.gizle('group_Mail'); for (const e of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (e.textContent?.startsWith('Press L')) e.style.fontSize = '9px'; }); // gönderen adı bildirimde yok; uzun satır kırpılıyordu
@@ -441,6 +448,7 @@ export class OyunArayuzu {
       this.ac(son, false); return true;
     }
     if (kod === 'Escape' && this.takas) return true; // takasta Esc çıkış menüsünü açmasın; iptal yalnız penceredeki X ile
+    if (kod === 'Escape' && this.pazarNesnesi?.mesgul && !this.pazarNesnesi.acik) return true; // pazar hazırlığında da aynı
     return false;
   }
 
@@ -944,6 +952,28 @@ export class OyunArayuzu {
   }
   /** Oyun sırasında yeni mektup bildirimi: orijinal uyarı penceresi ve zarf simgesi. */
   mektupGeldi(): void { this.mektupOkunmamis(1); void this.genel.ac('re_mailsystem_alarm'); }
+
+  // ---------------------------------------------------------------- satıcı pazarı (pazarPenceresi.ts); main.ts aşağıdaki yöntemleri paket geldikçe çağırır
+  private pazarNesnesi: PazarSistemi | null = null;
+  private pazar(): PazarSistemi {
+    return (this.pazarNesnesi ??= new PazarSistemi({
+      kok: this.b.kok, istek: () => this.b.pazar, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
+      ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m), yok: () => this.yok(),
+      onayla: (soru, evet) => void onayKutusu(document.body, soru, 'Yes', 'No', (e) => { if (e) evet(); }),
+      olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
+      hazirlaniyor: () => { for (const a of [...this.acik]) this.ac(a, false); this.genel.kapat('re_el_cmdlist'); this.genel.kapat('re_el_store_select'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); },
+    }));
+  }
+  /** Command > Merchant: "Merchant Menu"; pazar açıkken doğrudan kapatma sorusu. */
+  private pazarMenusu(): void { if (this.pazarNesnesi?.acik) this.pazarNesnesi.baslat(); else void this.genel.ac('re_el_store_select'); }
+  /** MERCHANT_OPEN cevabı (1 = tamam, 30 = seviye yetmiyor, eksi = diğer retler). */
+  pazarAcSonucu(kod: number): void { this.pazarNesnesi?.acSonucu(kod); }
+  pazarKoySonucu(basarili: boolean): void { this.pazarNesnesi?.koySonucu(basarili); }
+  pazarCikarSonucu(pazarYuvasi: number | null): void { this.pazarNesnesi?.cikarSonucu(pazarYuvasi); }
+  pazarKuruldu(): void { this.pazarNesnesi?.kuruldu(); }
+  pazarKapandi(): void { this.pazarNesnesi?.kapandi(); }
+  /** Satış penceresi hazırlanıyor ya da pazar açık: main.ts yürümeyi ve saldırıyı kapatmalı. */
+  pazarMesgul(): boolean { return !!this.pazarNesnesi?.mesgul; }
   private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
   /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */
   partiPanosuGoster(liste: PanoListesi): void {
@@ -1697,7 +1727,7 @@ export class OyunArayuzu {
       ['Trade', () => (b.takas ? b.takas.iste() : this.yok())],
       ['Block Trade', () => { this.takasEngelli = true; b.mesaj('Has blocked trade requests.'); }],
       ['Allow Trade', () => { this.takasEngelli = false; b.mesaj('Allow all Trade Requests.'); }],
-      ['Merchant', () => this.yok()], // pazar kurma (WIZ_MERCHANT) client'ta yok
+      ['Merchant', () => this.pazarMenusu()],
     ];
     if (ust === 'Party') return [
       ['Party', () => b.partiDavet()],

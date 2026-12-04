@@ -144,7 +144,7 @@ export class MektupPenceresi {
     p.gizle('scroll');
     p.metin('str_mailmoney', `Postage: ${POSTA_UCRETI}coins`); p.metin('str_count', '');
     const ek = p.alan('group_mailsend')?.querySelector<HTMLElement>(':scope > [data-id="area_item"]');
-    if (ek) { Object.assign(ek.style, { pointerEvents: 'auto', cursor: 'pointer' }); ek.addEventListener('click', () => this.b.yok()); } // eşya eklemek sunucuda kapalı
+    if (ek) { Object.assign(ek.style, { pointerEvents: 'auto', cursor: 'pointer' }); ek.addEventListener('click', () => this.b.mesaj('You cannot send this item. ')); } // eşya eklemek sunucuda kalıcı olarak kapalı (Texts_us 12421)
   }
 
   private yolla(): void {
