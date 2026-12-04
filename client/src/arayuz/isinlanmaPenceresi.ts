@@ -74,7 +74,7 @@ export class IsinlanmaPenceresi {
 
   onayla(): void {
     const s = this.satirlar[this.secili]; if (!this.acikMi || !s) return;
-    if (s.pasif) { this.bilgi('This zone is not available yet.'); return; }
+    if (s.pasif) { this.bilgi('Bu bölge henüz açık değil.'); return; }
     this.kapat(); s.sec();
   }
   kapat(): void { if (!this.acikMi) return; this.acikMi = false; this.p.el.style.display = 'none'; }

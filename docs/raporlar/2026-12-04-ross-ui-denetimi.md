@@ -60,3 +60,13 @@ Ganimet penceresi 3+3 ve sabit diziliş · alt çubuk Trade·Party·Command·Exi
 
 ## Bakılmayanlar
 Işınlanma listesi gerçek sunucu verisiyle; karakter oluşturma ve ulus seçimi (taht salonu düzeltmesiyle birlikte bakılacak); puan sıfırlama penceresi (bugger'ın yeni penceresi); parti penceresi (yakın zamanda elden geçti).
+
+## Durum (2026-12-04, ross)
+- **1 Taht salonu:** yapıldı (tamamen orijinal; kullanıcı onayı).
+- **2 F10 yardım:** yapıldı (orijinal `Co_Help_us`).
+- **3 Mini harita:** yapıldı (oyuncuyu izler, yakınlık 1–6, başlangıç 6, ×1,1).
+- **4 Skill çubuğu:** yapıldı (çubuk artık oynamaz; harita gerekirse çubuğun sağında açılır).
+- **5 Depo şeridi:** yapıldı (üstteki ve alttaki taşma).
+- **6 Canavar adları:** değişiklik yok. Ad, orijinaldeki gibi model boyunun üstünde; kümelenme canavarlar birbirine yakın durduğu için.
+- **9 Klan "users" kırpılması:** yazı kısaldı ("Çevrimiçi: 0"), kırpılma gitti.
+- **7, 8, 10–14:** açık (8: dost listesi bölümü şu anda bugger'da).

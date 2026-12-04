@@ -283,6 +283,6 @@ Not: tarama satır bazlıdır; çok parçalı birleştirilen iletiler eksik kalm
 
 **Orijinaldeki yazım hataları aynen korundu:** "Invaild Password…", "Hm.. You can't create a can right now…".
 
-**Karşılığı olmadığı hâlde İngilizce duranlar** (ilk turda "benzer" diye bırakılmıştı; kurala göre Türkçe olmalı mı, karar bekliyor): "You are not in a party.", "You cannot equip this item.", "You have been revived.", "Your warehouse is full.", "This zone is not available yet.", "Are you sure you want to destroy …?", "… has been defeated.", "The party is full.", "Party request failed (…).".
+**Karşılığı olmayan 9 ileti de Türkçeye çevrildi** (partide değilsin, kuşanamazsın, yeniden doğdun, depo dolu, bölge açık değil, yok etme onayı, canavar yenildi, parti dolu, parti isteği başarısız).
 
 **Türkçe kalan örnekler** (karşılığı yok): sunucu bağlantısı gerekiyor, yükleme yazıları, kuşandın/çıkardın, satın aldın, banka yatır/çek, skill çubuğu ve pencere kilidi ipuçları, sohbet karşılaması, `kopru/protokol/duyuru.ts` durum iletileri.

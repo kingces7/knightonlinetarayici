@@ -9,7 +9,7 @@ import * as THREE from 'three';
 // Pencere düzenleri ve dokular araclar/arayuz ile oyunun kendi dosyalarından çıkarılır (docs/formatlar/uif.md).
 import { GenelPencereler } from './genelPencereler';
 import { SerbestPencere } from './serbestPencere';
-import { MesajListesi } from './mesajListesi';
+import { MesajListesi, cubukParcalari } from './mesajListesi';
 import { SOHBET_ON_EKLERI, shoutManaBedeli } from './sohbetKurallari';
 import { ustCerceveEkle } from './pencereCercevesi';
 import { YamaNotlari } from './yamaNotlari';
@@ -28,6 +28,7 @@ export interface DuzSecenek { yazi: string; sec: () => void; pasif?: boolean }
 import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
+import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, kurallar } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
@@ -78,7 +79,9 @@ export interface ArayuzBaglami {
   /** Oyuncu animasyonu numarasını oynat (selamlama, savaş çığlığı). */
   emote: (animNo: number) => void;
   /** Seçili oyuncuya parti daveti gönder (görev çubuğundaki Party düğmesi). */
-  partiDavet: () => void;
+  partiDavet: (ad?: string) => void;
+  /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
+  dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
   seciliOyuncu?: () => number | null;
   /** Otur / kalk (görev çubuğu düğmesi ve C tuşu). */
@@ -106,10 +109,10 @@ export interface ArayuzBaglami {
 /** Eşya simgeleri 64×64 dokunun sol üst 45×45'ine çizilir; yuvayı tam doldurmak için büyütülür. */
 /**
  * Mini harita (M) ekrandaki SABİT yeri: sol üst; görünen resmin sol ve üst kenarı bu değerlerde (ekran pikseli). Konum ces'ten gelince yalnız bu değerler değişir.
- * `CUBUK_HARITA_KONUMU`: harita açıkken skill çubuğunun gideceği (sol, üst) konum; null ise çubuk haritayla çakışıyorsa otomatik olarak haritanın altına alınır (çakışmıyorsa yerinde kalır).
  */
 const MINIHARITA_KONUMU = { sol: 45, ust: 105 }; // sol-üst, karakter çubuğunun (HP/MP) hemen altı (ces'in fotoğrafı)
-const CUBUK_HARITA_KONUMU: { x: number; y: number } | null = null;
+/** Depo resminin üstündeki (kapatma düğmesi hizası) ve altındaki saydam paylar: koyu zemin bunların arasında kalır. */
+const DEPO_UST_PAYI = 40, DEPO_ALT_PAYI = 13;
 /** Haritanın görünür çerçevesinin iç kenarı (kutuya oranla): NPC noktaları bunun dışına taşınca (çerçeve/kenar üstünde) gizlenir. */
 const MINIHARITA_IC_PAYI = 0.12;
 
@@ -251,9 +254,9 @@ export class OyunArayuzu {
       for (let i = 0; i < 12; i++) p.metin(`str_NpcName_${i}`, adlar[i] ?? '');
       p.tikla.set('btn_NpcListopen', () => p.goster('Group_NpcList', true));
       p.tikla.set('btn_Listminimize', () => p.gizle('Group_NpcList'));
-      let yakin = 1;
-      p.tikla.set('Btn_ZoomIn', () => { yakin = Math.min(4, yakin * 2); });
-      p.tikla.set('Btn_ZoomOut', () => { yakin = Math.max(1, yakin / 2); });
+      let yakin = 6; // orijinal UIStateBar::ZoomSet: 1–6, başlangıç 6, düğme başına ×1,1 / ×0,9; harita oyuncuyu izler
+      p.tikla.set('Btn_ZoomIn', () => { yakin = Math.min(6, yakin * 1.1); });
+      p.tikla.set('Btn_ZoomOut', () => { yakin = Math.max(1, yakin * 0.9); });
       this.minimapCiz = () => {
         const o = this.b.oyuncu, w = kutu.clientWidth, h = kutu.clientHeight; if (!w) return;
         const px = o.konum.x / hb.genislik, py = 1 - o.konum.y / hb.genislik; // kuzey yukarıda (z büyüdükçe yukarı)
@@ -269,18 +272,16 @@ export class OyunArayuzu {
         p.metin('Text_Position', `${Math.round(o.konum.x)} ${Math.round(o.konum.y)}`);
       };
     });
-    // Mini harita her açılışta sabit yere oturur; skill çubuğu haritayı engelliyorsa kenara kayar, harita kapanınca kullanıcının yerine döner
-    let cubukOnceki: { l: string; t: string } | null = null;
+    // Mini harita her açılışta sabit yere oturur; sol kenardaki skill çubuğuyla çakışıyorsa harita çubuğun hemen sağında açılır (çubuk yerinden oynamaz, sohbetin üstüne itilmez)
     this.genel.acildi.set('re_minimap', (p) => {
-      const ol = p.olcek || 1, [sl, st] = p.sinir();
-      const [x, y] = p.ekranIcinde(MINIHARITA_KONUMU.sol - sl * ol, MINIHARITA_KONUMU.ust - st * ol);
+      const ol = p.olcek || 1, [sl, st, sr, sb] = p.sinir(), c = this.cubuk, [cl, ct, cr, cb] = c.sinir(), co = c.olcek || 1, k = c.el.getBoundingClientRect();
+      // sinir() görünen resmi verir: saydam kutu boşlukları çakışma sayılmaz
+      let sol = MINIHARITA_KONUMU.sol;
+      const ust = MINIHARITA_KONUMU.ust, cubukSag = k.left + cr * co;
+      if (k.left + cl * co < sol + (sr - sl) * ol && cubukSag > sol && k.top + ct * co < ust + (sb - st) * ol && k.top + cb * co > ust) sol = cubukSag + 4;
+      const [x, y] = p.ekranIcinde(sol - sl * ol, ust - st * ol);
       p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
-      const c = this.cubuk.el, cr = c.getBoundingClientRect(), pr = p.el.getBoundingClientRect();
-      if (!cubukOnceki) cubukOnceki = { l: c.style.left, t: c.style.top };
-      if (CUBUK_HARITA_KONUMU) { c.style.left = `${CUBUK_HARITA_KONUMU.x}px`; c.style.top = `${CUBUK_HARITA_KONUMU.y}px`; }
-      else if (cr.left < pr.right && cr.right > pr.left && cr.top < pr.bottom && cr.bottom > pr.top) c.style.top = `${Math.min(innerHeight - cr.height, pr.bottom + 6)}px`; // haritanın altına in
     });
-    this.genel.kapaninca.set('re_minimap', () => { if (cubukOnceki) { this.cubuk.el.style.left = cubukOnceki.l; this.cubuk.el.style.top = cubukOnceki.t; cubukOnceki = null; } });
     this.genel.davranis.set('usko_co_help_us', (p) => this.yardimKur(p));
     this.genel.acildi.set('usko_co_help_us', (p) => { const [l, t, r, b] = p.sinir(), o = p.olcek; p.el.style.left = `${(innerWidth - (r - l) * o) / 2 - l * o}px`; p.el.style.top = `${(innerHeight - (b - t) * o) / 2 - t * o}px`; }); // orijinal: ekranın ortası
     this.genel.davranis.set('re_el_cmdlist', (p) => this.komutListesi(p));
@@ -292,6 +293,7 @@ export class OyunArayuzu {
     this.genel.kapaninca.set('re_el_party', () => { this.partiDolu = false; });
     this.genel.acilista.set('re_el_page_quest', (p) => void this.gorevSayfasiDoldur(p));
     this.genel.davranis.set('re_el_page_friend', (p) => { ustCerceveEkle(p, () => this.genel.kapat('re_el_page_friend')); this.sekmeSeridi(p, 'dost', 44); this.dostBagla(p); });
+    this.genel.acildi.set('re_el_page_friend', () => { this.b.dost?.({ tur: 'liste' }); }); // her açılışta liste ve durumlar yenilenir
     this.genel.davranis.set('re_exitmenu', (p, kapat) => {
       p.tikla.set('btn_exit', () => { kapat(); if (this.b.oyundanCik) this.b.oyundanCik(); else this.b.mesaj('Oyundan çıkmak için bu tarayıcı sekmesini kapat.'); });
       p.tikla.set('btn_option', () => { kapat(); void this.genel.ac('re_new_looting_option'); });
@@ -578,7 +580,7 @@ export class OyunArayuzu {
     const [sl, st, sr, sb] = p.sinir(), altBos = this.gorev.boyut[1] * this.gorevOlcegi() + 14;
     if (!p.el.querySelector(':scope > .depo-zemin')) { // üst (depo) bölümünün dokusu yarı saydam: arkadaki oyun görünüyordu; envanterle aynı koyu zemin
       const z = document.createElement('div'); z.className = 'depo-zemin';
-      Object.assign(z.style, { position: 'absolute', left: `${sl}px`, top: `${st}px`, width: `${sr - sl}px`, height: `${sb - st}px`, background: '#14100c', zIndex: '-1', pointerEvents: 'none' });
+      Object.assign(z.style, { position: 'absolute', left: `${sl}px`, top: `${st + DEPO_UST_PAYI}px`, width: `${sr - sl}px`, height: `${sb - st - DEPO_UST_PAYI - DEPO_ALT_PAYI}px`, background: '#14100c', zIndex: '-1', pointerEvents: 'none' });
       p.el.style.isolation = 'isolate'; p.el.insertBefore(z, p.el.firstChild);
     }
     const ol = Math.max(0.4, Math.min(arayuzOlcegi(), (innerWidth - 16) / (sr - sl), (innerHeight - altBos - 14) / (sb - st)));
@@ -666,7 +668,7 @@ export class OyunArayuzu {
       if (k.yer === 'canta' && (!h || h.yer === 'depo')) { // çantadan bankaya
         let hedef = bankadaAyniYigin(e); // bankada aynı eşyanın yığını varsa, hangi yuvaya bırakılırsa bırakılsın üstüne yığılır
         if (hedef < 0) hedef = h ? h.i : bankaBosYuva();
-        if (hedef < 0) { this.b.mesaj('Your warehouse is full.'); return; }
+        if (hedef < 0) { this.b.mesaj('Deponda yer yok.'); return; }
         adetliAktar(k, hedef);
       } else if (k.yer === 'depo' && (!h || h.yer === 'canta')) { // bankadan çantaya
         let hedef = e.sayilabilir ? o.envanter.findIndex((x) => !!x && x.no === e.no) : -1; // çantada aynı yığın varsa üstüne yığılır
@@ -1697,12 +1699,24 @@ export class OyunArayuzu {
     if (kaynak === this.pencereler.durum) this.ac('durum', false); else this.genel.kapat(kaynak.ad);
   }
 
-  // ---------------------------------------------------------------- dost listesi (re_el_page_friend)
-  /** Dost listesi şimdilik yereldir (sunucu yok): ad + durum. Renk: partide kırmızı, çevrimiçi yeşil, çevrimdışı gri. */
-  private dostlar: { ad: string; durum: 'parti' | 'cevrimici' | 'cevrimdisi' }[] = [];
-  private dostSecili = -1;
+  // ---------------------------------------------------------------- dost listesi (re_el_page_friend): liste sunucuda, her karakterin kendi listesi (en çok 24)
+  private dostlar: Dost[] = [];
+  private dostSecili: string | null = null;
+  private dostSayfa = 0;
+  private dostCiz: () => void = () => {};
+  private dostBekleyen = 0;
+  /** Sunucunun dost cevabı (liste, ekleme ve silme sonucu). */
+  dostPaketi(p: DostPaketi): void {
+    if (p.alt === DOST.DURUM) this.dostlar = p.dostlar;
+    else if (p.alt === DOST.EKLE) {
+      clearTimeout(this.dostBekleyen);
+      if (p.sonuc === 0) { this.dostlar.push(p.dost); this.b.mesaj(`${p.dost.ad} arkadaş listene eklendi.`); }
+      else this.b.mesaj(p.sonuc === 2 ? 'There are too many buddies on your buddy list.' : 'Failed to add a buddy.');
+    } else if (p.sonuc === 0) this.dostlar = this.dostlar.filter((d) => d.ad !== p.dost.ad);
+    else this.b.mesaj('Failed to delete a buddy.');
+    this.dostCiz();
+  }
   private dostBagla(p: UiPencere): void {
-    try { const k = JSON.parse(localStorage.getItem('ke_dostlar') ?? '[]'); if (Array.isArray(k)) this.dostlar = k; } catch { /* kayıt yok */ }
     const RENK = { parti: '#ff5a5a', cevrimici: '#5adf5a', cevrimdisi: '#9a9a9a' } as const;
     // Açıklama satırları (Green/Blue/Grey) kullanıcının renk düzenine göre
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) {
@@ -1719,27 +1733,43 @@ export class OyunArayuzu {
       }
       else if (m.startsWith('Grey')) el.style.color = RENK.cevrimdisi;
     }
-    const ciz = () => {
-      for (let i = 0; i < 11; i++) {
+    const SATIR = 11;
+    const ciz = this.dostCiz = () => {
+      this.dostSayfa = Math.max(0, Math.min(this.dostSayfa, Math.ceil(this.dostlar.length / SATIR) - 1));
+      if (!this.dostlar.some((f) => f.ad === this.dostSecili)) this.dostSecili = null;
+      p.metin('string_page', this.dostSayfa + 1);
+      for (let i = 0; i < SATIR; i++) {
         const satir = p.alan(`base_friend${i}`); if (!satir) continue;
-        const f = this.dostlar[i];
+        const f = this.dostlar[this.dostSayfa * SATIR + i];
         satir.style.pointerEvents = 'auto'; satir.style.cursor = f ? 'pointer' : 'default';
-        satir.style.background = i === this.dostSecili && f ? '#ffffff22' : '';
+        satir.style.background = f && f.ad === this.dostSecili ? '#ffffff22' : '';
         satir.replaceChildren();
-        if (f) { const t = document.createElement('span'); t.textContent = f.ad; Object.assign(t.style, { position: 'absolute', left: '6px', top: '1px', font: 'bold 12px Segoe UI, Tahoma, sans-serif', color: RENK[f.durum], textShadow: '0 1px 1px #000' }); satir.appendChild(t); }
-        satir.onclick = () => { this.dostSecili = i; ciz(); };
+        if (f) { const t = document.createElement('span'); t.textContent = f.ad; Object.assign(t.style, { position: 'absolute', left: '6px', top: '1px', font: 'bold 12px Segoe UI, Tahoma, sans-serif', color: RENK[f.durum === 0 ? 'cevrimdisi' : f.durum === 3 ? 'parti' : 'cevrimici'], textShadow: '0 1px 1px #000' }); satir.appendChild(t); }
+        satir.onclick = () => { this.dostSecili = f?.ad ?? null; ciz(); };
       }
     };
-    const kaydet = () => { try { localStorage.setItem('ke_dostlar', JSON.stringify(this.dostlar)); } catch { /* depolama kapalı */ } };
-    p.tikla.set('btn_add', () => void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Eklenecek arkadaşın adını yaz.', maks: 20, sonuc: (metin) => { // oyunun kendi mesaj kutusu (tarayıcı prompt() yerine)
-      const ad = (metin ?? '').slice(0, 20);
+    const sayfa = cubukParcalari(p.alan('scrollbar_list'));
+    for (const [dugme, yon] of [[sayfa?.yukari, -1], [sayfa?.asagi, 1]] as const) if (dugme) { dugme.style.pointerEvents = 'auto'; dugme.style.cursor = 'pointer'; dugme.addEventListener('click', () => { this.dostSayfa += yon; ciz(); }); }
+    const baglantiYok = () => this.b.mesaj('Arkadaş listesi için sunucu bağlantısı gerekiyor.');
+    const ekle = (ad: string) => {
+      const kucuk = ad.toLowerCase();
       if (!ad) return;
-      if (this.dostlar.length >= 11) { this.b.mesaj('There are too many buddies on your buddy list.'); return; }
-      if (this.dostlar.some((f) => f.ad.toLowerCase() === ad.toLowerCase())) { this.b.mesaj(`${ad} zaten arkadaş listende.`); return; }
-      this.dostlar.push({ ad, durum: 'cevrimdisi' }); kaydet(); ciz(); // sunucu olmadığı için herkes çevrimdışı görünür
-    } }));
-    p.tikla.set('Btn_Delete', () => { if (this.dostSecili >= 0 && this.dostlar[this.dostSecili]) { this.dostlar.splice(this.dostSecili, 1); this.dostSecili = -1; kaydet(); ciz(); } });
-    p.tikla.set('btn_refresh', ciz);
+      if (kucuk === this.b.oyuncu.ad.toLowerCase()) { this.b.mesaj('Kendini arkadaş listene ekleyemezsin.'); return; }
+      if (this.dostlar.some((f) => f.ad.toLowerCase() === kucuk)) { this.b.mesaj(`${ad} zaten arkadaş listende.`); return; } // sunucu yinelemeyi denetlemez
+      if (this.dostlar.length >= DOST_SINIRI) { this.b.mesaj('There are too many buddies on your buddy list.'); return; }
+      if (!this.b.dost?.({ tur: 'ekle', ad })) { baglantiYok(); return; }
+      clearTimeout(this.dostBekleyen); // sunucu oyunda olmayan ad için hiç cevap vermez
+      this.dostBekleyen = window.setTimeout(() => this.b.mesaj(`${ad} oyunda değil: arkadaş eklenemedi.`), 3000);
+    };
+    p.tikla.set('btn_add', () => { // orijinal: seçili oyuncu eklenir; kimse seçili değilse adı sorulur
+      const hedef = this.b.hedefOyuncu?.();
+      if (hedef) ekle(hedef.ad);
+      else void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Eklenecek arkadaşın adını yaz.', maks: 20, sonuc: (metin) => ekle((metin ?? '').slice(0, 20)) });
+    });
+    p.tikla.set('Btn_Delete', () => { if (this.dostSecili && !this.b.dost?.({ tur: 'sil', ad: this.dostSecili })) baglantiYok(); });
+    p.tikla.set('btn_refresh', () => { if (!this.b.dost?.({ tur: 'liste' })) baglantiYok(); });
+    p.tikla.set('btn_whisper', () => { if (this.dostSecili && this.sohbetGiris) { this.katla('sohbet', false); this.sohbetGiris.value = `/${this.dostSecili} `; this.sohbetGiris.focus(); } });
+    p.tikla.set('btn_party', () => { if (this.dostSecili) this.b.partiDavet(this.dostSecili); });
     ciz();
   }
 
@@ -1939,7 +1969,7 @@ export class OyunArayuzu {
     this.copHedefleri = hedefler;
     this.copaBirak = (k) => {
       const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : this.b.oyuncu.ekipman[k.i]; if (!e) return;
-      bekleyen = k; p.metin('string_Destroy', `Are you sure you want to destroy ${e.ad}?`); goster(true);
+      bekleyen = k; p.metin('string_Destroy', `${e.ad} yok edilsin mi?`); goster(true);
     };
     p.tikla.set('btn_Destroy_ok', () => { goster(false); if (bekleyen) this.b.esyaAt?.(bekleyen); bekleyen = null; });
     p.tikla.set('btn_Destroy_cancel', () => { goster(false); bekleyen = null; });

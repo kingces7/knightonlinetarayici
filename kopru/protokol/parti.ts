@@ -26,7 +26,7 @@ export function partiDavetCevabi(kabul: boolean): Uint8Array {
 
 /** Davet reddi/hata kodları (`PartyHandler.cpp` başındaki açıklamadan; sunucu `i16` eksi değer yollar). */
 export const PARTI_HATALARI: Record<number, string> = {
-  [-1]: 'The party is full.',
+  [-1]: 'Parti dolu.',
   [-2]: 'You cannot form a party because of the level difference.',
   [-3]: 'You cannot form a party with a user from the other nation.',
   [-4]: 'A clan party cannot invite users from a different clan.',
@@ -62,7 +62,7 @@ export function partiPaketi(govde: Uint8Array): PartiPaketi {
   if (alt === PARTI.DAVET_IZNI) return { tur: 'davet', kimlik: o.u16(), ad: o.yazi() };
   if (alt === PARTI.EKLE && o.kalan >= 2) {
     const kod = o.i16();
-    if (kod < 0) return { tur: 'hata', kod, metin: PARTI_HATALARI[kod] ?? `Party request failed (${kod}).` };
+    if (kod < 0) return { tur: 'hata', kod, metin: PARTI_HATALARI[kod] ?? `Parti isteği başarısız oldu (${kod}).` };
     // Başarı: üye bilgisi — `i16 soket, u8 1, string ad, i16 en çok can, i16 can, u8 seviye, u16 sınıf, i16 en çok mana, i16 mana, u8 ulus, u8 0, i16 hedef no, u8 tür, u8 sıra` (gerçek sunucu paketleriyle doğrulandı)
     try {
       const u = new PaketOkuyucu(govde); u.u8(); const id = u.i16(); const konum = u.u8(); const ad = u.yazi();
