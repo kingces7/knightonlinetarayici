@@ -385,7 +385,6 @@ export class OyunArayuzu {
     if (fSayfa) { this.cubukSayfa = Number(fSayfa[1]) - 1; this.cubukSayfaDegistir(0); return true; }
     const rakam = /^Digit([1-8])$/.exec(kod);
     if (rakam) { this.cubukKullan(Number(rakam[1]) - 1); return true; }
-    const genelTus = GENEL_TUSLAR[kod]; if (genelTus) { void this.genel.degistir(genelTus); return true; }
     if (kod === 'Escape' && this.magazaYeni?.acik) { this.magazaYeni.kapat(); return true; }
     if (kod === 'Escape' && this.tamirModu) { this.tamirModuDegistir(false); this.ac('envanter', false); return true; } // tamir modundan çık: imleç normale döner
     if (kod === 'Escape' && this.isinlanma?.acik) { this.isinlanma.kapat(); return true; }
