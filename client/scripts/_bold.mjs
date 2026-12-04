@@ -10,7 +10,8 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 
 export async function edgeAc({ en = 1600, boy = 900 } = {}) {
   // Port 0: Edge boş bir port seçer (sabit portta ikinci ajan birincinin tarayıcısına bağlanıyordu); eski çağrılardaki `port` yok sayılır.
-  const bayraklar = ['--headless=new', '--remote-debugging-port=0', '--use-angle=d3d11', '--mute-audio', '--enable-precise-memory-info', `--window-size=${en},${boy}`];
+  // --disable-gpu-vsync: onsuz görünmez Edge 30-130 sn sonra (oyundan bağımsız, boş sayfada bile) saniyede 1 kareye düşüyordu; kare sınırı yerinde kalır.
+  const bayraklar = ['--headless=new', '--remote-debugging-port=0', '--use-angle=d3d11', '--disable-gpu-vsync', '--mute-audio', '--enable-precise-memory-info', `--window-size=${en},${boy}`];
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'bold-edge-'));
   const edge = spawn(EDGE, [...bayraklar, `--user-data-dir=${profil}`, 'about:blank'], { stdio: 'ignore' });
   // Güvence: kapat() çağrılmadan süreç biterse (hata, process.exit, Ctrl+C) bu profilin Edge'i yine kapanır. Zorla öldürülen node'da (zaman aşımı) çalışamaz.
