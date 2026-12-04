@@ -113,8 +113,6 @@ const CUBUK_HARITA_KONUMU: { x: number; y: number } | null = null;
 /** Haritanın görünür çerçevesinin iç kenarı (kutuya oranla): NPC noktaları bunun dışına taşınca (çerçeve/kenar üstünde) gizlenir. */
 const MINIHARITA_IC_PAYI = 0.12;
 
-/** Kısayol tuşu → pencere (P/F/L/N istek üzerine eklendi; orijinal kaynakta yalnız M/H/F10 pencere tuşudur, bkz. tus()). */
-const GENEL_TUSLAR: Record<string, string> = { KeyL: 're_el_clan_window', }; // F (Friend) kaldırıldı: Friend listesine yalnız U sekmesinden gidilir; N = yama notları
 /** Görev çubuğu düğmesi → orijinal pencere (eşleşme pencerenin metinlerinden tahmin edildi). */
 const GOREV_PENCERELERI: Record<string, string> = {
   btn_map: 're_minimap', btn_exit: 're_exitmenu', btn_command: 're_el_cmdlist', btn_option: 're_el_various_frame',
@@ -785,6 +783,12 @@ export class OyunArayuzu {
   private partiPenceresi: UiPencere | null = null; private partiSecili = -1; private partiDolu = false;
   private partiKur(p: UiPencere): void {
     this.partiPenceresi = p; p.goster('Base_menu', false);
+    // Pencere hep üstte kaldığı için boş alanı oyun tıklamalarını yutmasın: kök tıklanmaz; yalnız başlık (sürükleme), üye satırları ve düğmeler tıklanır
+    p.el.style.pointerEvents = 'none';
+    const tutamak = document.createElement('div'); tutamak.className = 'ui-dugum parti-baslik';
+    Object.assign(tutamak.style, { left: '17px', top: '0px', width: '114px', height: '25px', pointerEvents: 'auto' }); // UIF taşıma bölgesi
+    p.el.prepend(tutamak);
+    p.tikla.set('btn_party', () => this.genel.kapat('re_el_party')); // başlıktaki ✕ (kimliği "btn_party"; ad deseniyle kapatma düğmesi sayılmıyordu)
     for (let i = 0; i < 8; i++) for (const satir of p.bul(`Base_Party${i}`)) for (const x of satir.querySelectorAll<HTMLElement>('*')) if (!x.closest(`[data-id="base_choice${i}"]`)) x.style.pointerEvents = 'none'; // can/mana çubukları ve yazılar satır tıklamasını yutuyordu: satırın her yerine tıklayınca üye seçilir
     for (let i = 0; i < 8; i++) {
       for (const e of p.bul(`base_choice${i}`)) { e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.addEventListener('click', () => { this.partiSecili = i; const u = this.b.parti?.().uyeler[i]; if (u) this.b.partiSec?.(u.id); this.partiCiz(p); }); }
@@ -816,8 +820,11 @@ export class OyunArayuzu {
       for (const e of p.bul(`base_choice${i}`)) for (const x of e.querySelectorAll<HTMLElement>(':scope > .ui-t4')) x.style.visibility = i === this.partiSecili ? '' : 'hidden';
     }
     const benLider = !!pt && uyeler[0]?.id === pt.benimId, sec = uyeler[this.partiSecili];
-    p.goster('Base_menu', !!sec && (benLider || sec.id === pt?.benimId));
+    const menu = !!sec && (benLider || sec.id === pt?.benimId);
+    p.goster('Base_menu', menu);
     p.goster('btn_chief', !!sec && benLider && sec.id !== pt?.benimId);
+    // kutu görünen içerik kadar: üye sayısına göre yükseklik, menü yoksa dar
+    p.el.style.height = `${uyeler.length ? 68 + 44 * (uyeler.length - 1) : 25}px`; p.el.style.width = menu ? '257px' : '157px';
   }
 
   // ---------------------------------------------------------------- görev sayfası (re_el_page_quest)
