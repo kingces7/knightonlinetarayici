@@ -6,8 +6,7 @@
  * İstemci haritası → sunucu haritası (.smd) eşleşmesi. İstemci adıyla aynı olmayanlar burada (anahtar küçük harf).
  * Burada olmayan harita `<ad>.smd` varsayılır (bulunamazsa ya da uyuşmazsa sunucu verisi yazılmaz).
  * Her satır `ZONE_INFO1098.strZoneSmdName` (bölgenin gerçekten kullandığı dosya) ile client `Zones.csv`'deki `.gtd`
- * eşleştirilip yükseklik benzerliğiyle ölçüldü (2026-11-19). `eslantzone` yok: bölgeye göre `k_eslant.smd` ya da
- * `e_eslant.smd` (yükseklikleri aynı, kapı listeleri farklı); hangisi olacağı karar bekliyor.
+ * eşleştirilip yükseklik benzerliğiyle ölçüldü (2026-11-19).
  */
 export const SUNUCU_HARITASI: Record<string, string> = {
   karus2004: '1098karus2004.smd', // %81,9
@@ -24,7 +23,7 @@ export const SUNUCU_HARITASI: Record<string, string> = {
   freezone_new: 'itemzone_a.smd', // %100 (sonraki aday %88)
   clanfight_c: 'clanfight_b.smd', // %100
   clanfight: 'clanfight_b.smd', // %98,9
-  // Eslant: iki .smd'nin yükseklikleri aynı (%80,6), kapı listeleri farklı; bölge 11/13/14 k_eslant, 12/15/16 e_eslant kullanır. Tek klasör olduğundan Karus'unki seçildi (karar bekliyor).
+  // Eslant: sunucu iki ulusun Eslant kapısını da bölge 11'e (k_eslant) yönlendirir (UserObjectSystem.cpp SelectWarpList); e_eslant yalnız 8 baytta (çıkış karosu olay no 1231) farklıdır, kullanılmaz.
   eslantzone: 'k_eslant.smd',
 };
 

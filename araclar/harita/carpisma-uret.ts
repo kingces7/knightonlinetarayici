@@ -73,6 +73,8 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
   const uyarilar = new Set<string>();
   const parcalar: NesneParcasi[] = [];
   const sYuz = (t: number): number[] => Array.from(k.s.yuzler.subarray(t * 9, t * 9 + 9));
+  // Sunucu dosyası client yerleşiminden farklı haritalarda (karus2004, eslantzone) nesnenin sunucu duvarı yoktur: yürünebilirlik ızgarası için oyuncunun gördüğü client duvarı kullanılır
+  const oYuz = (t: number): number[] => Array.from(k.o.slice(t * 9, t * 9 + 9));
 
   /** opd sırası; sonradan eklenen görsel nesnede (ek_N) null. */
   const opdSirasi = (id: unknown): number | null => {
@@ -95,7 +97,7 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
     silinen.add(id);
     const x = sahipOlunan(id);
     for (const t of x.s) sIslem.silinen.add(t);
-    parcalar.push({ eski: x.s.map(sYuz), yeni: [] });
+    parcalar.push({ eski: x.s.length ? x.s.map(sYuz) : x.o.map(oYuz), yeni: [] });
     for (const t of x.o) oIslem.silinen.add(t);
   }
   for (const d of nesneler.degisti) {
@@ -107,8 +109,8 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
     // fark dönüşümü (yeni × eski⁻¹): eski yerel uzaya al, yeni dönüşümle dünyaya koy
     const eski = matris(n.konum, n.donus, n.olcek), yeni = matris(d.konum, d.donus, d.olcek);
     for (const t of x.s) sIslem.degisen.set(t, dunyaYuz(yeni, yerelYuz(eski, k.s.yuzler, t)));
-    parcalar.push({ eski: x.s.map(sYuz), yeni: x.s.map((t) => sIslem.degisen.get(t)!) });
     for (const t of x.o) oIslem.degisen.set(t, dunyaYuz(yeni, yerelYuz(eski, k.o, t)));
+    parcalar.push(x.s.length ? { eski: x.s.map(sYuz), yeni: x.s.map((t) => sIslem.degisen.get(t)!) } : { eski: x.o.map(oYuz), yeni: x.o.map((t) => oIslem.degisen.get(t)!) });
   }
   for (const e of nesneler.eklendi) {
     const ornekler = k.nesneler.flatMap((n, i) => (n.ad === e.ornek ? [i] : []));

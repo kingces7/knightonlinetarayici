@@ -83,3 +83,14 @@ test('yedekleYaz: eski içerik yedekte kalır, dosya yenisiyle değişir', () =>
     assert.ok(!fs.existsSync(`${f}.tmp`));
   } finally { fs.rmSync(k, { recursive: true, force: true }); }
 });
+
+test('eslantzone: sunucu duvarı olmayan nesnede client duvarı ızgarayı günceller', { skip: !fs.existsSync(path.join(SUNUCU_HARITA_DIZINI, 'k_eslant.smd')) && 'sunucu haritası yok' }, () => {
+  const k = carpismaKaynagi('eslantzone');
+  const id = Number(Object.entries(k.sahiplik.nesneler).filter(([, v]) => !v.s.length && v.o.length).sort((a, b) => b[1].o.length - a[1].o.length)[0][0]);
+  const n = k.nesneler[id];
+  const r = carpismaUret('eslantzone', { degisti: [{ id, konum: [n.konum[0] + 40, n.konum[1], n.konum[2] + 40], donus: n.donus, olcek: n.olcek }], silindi: [], eklendi: [] });
+  assert.ok(r.parcalar![0].eski.length > 0 && r.parcalar![0].yeni.length === r.parcalar![0].eski.length);
+  const g = karoGuncelle(k.s.karoOlay, k.s.boyut, k.s.birim, smdOku(r.smd).yuzler, r.parcalar!);
+  assert.ok(g.kapanan.length > 0);
+  assert.ok([...k.s.karoOlay].every((v, i) => v < 2 || g.karo[i] === v), 'çıkış karoları korunur');
+});
