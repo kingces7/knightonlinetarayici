@@ -51,3 +51,6 @@ Ross ve bugger arasındaki sınır: çekirdek bir olay/komut arayüzü sunar (`s
 5. Denetim (bold) ve kullanıcı testi.
 
 Başvuru: orijinal düzenleyicinin kaynağı `E:\Knight Online Browser Project\OPENKO SRC - V1299\MapEditor` (yalnız oku; depoya kod kopyalanmaz).
+
+## Çarpışma kararı (2026-12-04)
+GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüşü MapTile ızgarası: `IsMovable` → `GetEventID`). Bu yüzden düzenleme uygulanırken **yalnız client `carpisma.bin`** güncellenir (yedekli); sunucu .smd'sine çarpışma yazılmaz. Üretim: `araclar/harita/carpisma-uret.ts`, uygulama: `carpisma-uygula.ts` / `duzenleme-uygula.ts`. MapTile ızgarası şimdilik değişmez (YAPILACAKLAR).
