@@ -2,7 +2,7 @@
 - [Bilgi deposu](project_bilgi_deposu.md) — Windows yeniden kuruldu; kalıcı bilgi docs/bilgi/ ve docs/kurulum.md'de
 - [Hafıza GitHub'da](feedback_hafiza_github.md) — hafiza/ depoda, herkese açık; şifre/kişisel bilgi yazma
 - [Ajan pencereleri](feedback_ajan_pencereleri.md) — ekip işleri kendi pencerelerine SendMessage ile, arka plan alt ajanı değil
-- [Oyun içi Türkçe](feedback_oyun_ici_turkce.md) — bizim eklediğimiz yeni oyun metinleri Türkçe; orijinal adlar çevrilmez
+- [Oyun içi Türkçe](feedback_oyun_ici_turkce.md) — bizim icadımız metinler Türkçe; orijinalde karşılığı olan ileti orijinal İngilizce kalır
 - [Moradon adları](project_moradon_adlari.md) — "1098 Moradon" = 14th_oldmoradon (bölge 21); "yeni Moradon" = moradon haritası
 - [King sistemi](feedback_king_sistemi.md) — King'e dokunma, YAPILACAKLAR'a yazma; kullanıcı sonra konuşacak
 - [Kullanıcı hesapları](project_kullanici_hesaplari.md) — admin ve admin2 gerçek hesaplar; karakterlerine dokunma, şifreler yerel git dışı dosyada
