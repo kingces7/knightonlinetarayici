@@ -2,12 +2,12 @@
   "surum": 1,
   "harita": "14th_oldmoradon",
   "npcTaban": {
-    "sayi": 27,
-    "ozet": "5747930d"
+    "sayi": 24,
+    "ozet": "36b8cafb"
   },
   "canavarTaban": {
-    "sayi": 78,
-    "ozet": "bdc747b7"
+    "sayi": 79,
+    "ozet": "292a78b5"
   },
   "uygulamaNo": 1,
   "bolge": 21,
@@ -19,5 +19,222 @@
     "eklendi": []
   },
   "npc": [],
-  "canavar": []
+  "canavar": [
+    {
+      "islem": "degistir",
+      "sid": 153,
+      "x": 139,
+      "z": 43,
+      "alan": 4,
+      "adet": 5,
+      "dogus": 30,
+      "kayit": 8,
+      "eski": {
+        "sid": 153,
+        "x": 132,
+        "z": 52,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 30
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 254,
+      "x": 296,
+      "z": 85,
+      "alan": 4,
+      "adet": 5,
+      "dogus": 30,
+      "kayit": 30,
+      "eski": {
+        "sid": 254,
+        "x": 309,
+        "z": 97,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 30
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 257,
+      "x": 83,
+      "z": 118,
+      "alan": 4,
+      "adet": 5,
+      "dogus": 30,
+      "kayit": 34,
+      "eski": {
+        "sid": 257,
+        "x": 92,
+        "z": 106,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 30
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 257,
+      "x": 117,
+      "z": 90,
+      "alan": 4,
+      "adet": 5,
+      "dogus": 30,
+      "kayit": 35,
+      "eski": {
+        "sid": 257,
+        "x": 110,
+        "z": 82,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 30
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 450,
+      "x": 218,
+      "z": 152,
+      "alan": 5,
+      "adet": 1,
+      "dogus": 3600,
+      "kayit": 44,
+      "eski": {
+        "sid": 450,
+        "x": 236,
+        "z": 168,
+        "alan": 5,
+        "adet": 1,
+        "dogus": 3600
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 751,
+      "x": 251,
+      "z": 275,
+      "alan": 7,
+      "adet": 5,
+      "dogus": 20,
+      "kayit": 53,
+      "eski": {
+        "sid": 751,
+        "x": 232,
+        "z": 294,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 20
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 752,
+      "x": 282,
+      "z": 258,
+      "alan": 7,
+      "adet": 5,
+      "dogus": 20,
+      "kayit": 54,
+      "eski": {
+        "sid": 752,
+        "x": 249,
+        "z": 280,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 20
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 850,
+      "x": 172,
+      "z": 343,
+      "alan": 4,
+      "adet": 5,
+      "dogus": 20,
+      "kayit": 60,
+      "eski": {
+        "sid": 850,
+        "x": 162,
+        "z": 348,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 20
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 1671,
+      "x": 64,
+      "z": 201,
+      "alan": 9,
+      "adet": 5,
+      "dogus": 20,
+      "kayit": 73,
+      "eski": {
+        "sid": 1671,
+        "x": 55,
+        "z": 212,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 20
+      }
+    },
+    {
+      "islem": "sil",
+      "sid": 1671,
+      "x": 56,
+      "z": 196,
+      "alan": 3,
+      "adet": 5,
+      "dogus": 20,
+      "kayit": 74,
+      "eski": {
+        "sid": 1671,
+        "x": 56,
+        "z": 196,
+        "alan": 3,
+        "adet": 5,
+        "dogus": 20
+      }
+    },
+    {
+      "islem": "degistir",
+      "sid": 1671,
+      "x": 120,
+      "z": 60,
+      "alan": 4,
+      "adet": 5,
+      "dogus": 20,
+      "kayit": 75,
+      "eski": {
+        "sid": 1671,
+        "x": 77,
+        "z": 98,
+        "alan": 4,
+        "adet": 5,
+        "dogus": 20
+      }
+    },
+    {
+      "islem": "ekle",
+      "sid": 500,
+      "x": 22,
+      "z": 81,
+      "alan": 10,
+      "adet": 5,
+      "dogus": 30
+    },
+    {
+      "islem": "ekle",
+      "sid": 751,
+      "x": 228,
+      "z": 300,
+      "alan": 10,
+      "adet": 5,
+      "dogus": 30
+    }
+  ]
 }
