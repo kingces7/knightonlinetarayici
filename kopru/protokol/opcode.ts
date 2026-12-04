@@ -57,6 +57,8 @@ export const WIZ = {
   DAYANIM: 0x38,
   /** Client → sunucu: eşya tamir isteği; cevap ESYA_TAMIR_SONUCU. */
   ESYA_TAMIR: 0x3b,
+  /** Sunucu → client: premium durumu (kişisel ve klan). */
+  PREMIUM: 0x71,
   PARTI: 0x2f,
   BECERI: 0x31,
   MANA_DEGISTI: 0x18,

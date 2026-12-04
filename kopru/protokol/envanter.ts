@@ -70,3 +70,21 @@ export function tamirUcreti(fiyat: number, azami: number, simdiki: number): numb
   const taban = f(f(f((fiyat - 10) >>> 0) / 10000) + f(Math.pow(f(fiyat), 0.75)));
   return Math.floor(f(taban * (azami - simdiki)) / azami);
 }
+
+/**
+ * PREMIUM_ITEM.RepairDiscountPercent (LILITH_MYKO): premium varken ÖDENEN yüzde (adı "indirim" olsa da sunucu ücret × yüzde / 100 yapar).
+ * Tabloda 0 olan türler (1, 2, 6, 8, 9) ücreti değiştirmez. Veritabanı değişirse burası da güncellenmeli.
+ */
+const PREMIUM_TAMIR_YUZDESI: Record<number, number> = { 3: 20, 4: 25, 5: 50, 7: 50, 10: 50, 11: 50, 12: 50, 13: 50 };
+/** Sunucu ItemRepair ile aynı sıra: önce kişisel premium, sonra klan premium'u (tür 13); her adım aşağı yuvarlanır. */
+export function premiumTamirUcreti(ucret: number, premium: number, klan: boolean): number {
+  for (const tur of [premium, klan ? 13 : 0]) { const y = PREMIUM_TAMIR_YUZDESI[tur]; if (y) ucret = Math.floor((ucret * y) / 100); }
+  return ucret;
+}
+
+/** `WIZ_PREMIUM (0x71)` (PremiumSystem.cpp): alt 1 = kişisel premium listesi + kullanılan tür; alt 2 = klan premium'u (4 etkin, 0 bitti). Diğer alt kodlar boş. */
+export function premiumPaketi(govde: Uint8Array): { tur?: number; klan?: boolean } {
+  const o = new PaketOkuyucu(govde); const alt = o.u8();
+  if (alt === 1) { const n = o.u8(); for (let i = 0; i < n; i++) { o.u8(); o.u16(); } return { tur: o.u8() }; }
+  return alt === 2 ? { klan: o.u8() === 4 } : {};
+}

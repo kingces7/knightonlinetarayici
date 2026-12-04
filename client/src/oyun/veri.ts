@@ -1,7 +1,7 @@
 // Tek oyunculu mod verileri (canavar türleri, eşya listesi, seviye tablosu).
 // Not: Gerçek değerler sunucu veritabanında; sunucu bağlandığında oradan gelecek.
 
-import { tamirUcreti } from '../../../kopru/protokol/envanter.ts';
+import { premiumTamirUcreti, tamirUcreti } from '../../../kopru/protokol/envanter.ts';
 
 export interface EsyaTanimi {
   /** Şimdiki dayanıklılık (sunucu: giyili/çanta yuvası kaydı ve WIZ_DURATION); yoksa azami (`dayanim`) sayılır. */ suru?: number;
@@ -141,10 +141,12 @@ export function esyaDegeriUygula<T extends { no: number; sunucuNo?: number; savu
   const no = e.sunucuNo ?? e.no, d = ekDeger.get(no), t = ekTamir.get(no); if (!d && !t) return e;
   return { ...e, ...(d ? { savunma: d[0], hasar: d[1], dayanim: d[2], gerekGuc: d[3], gerekSta: d[4], gerekCev: d[5], gerekZeka: d[6], gerekBuyu: d[7], gerekSeviye: d[8], ...(d[9] !== undefined ? { fiyat: d[9] } : {}) } : {}), ...(t ? { fiyat: t[0], dayanim: t[1] } : {}) }; // d[9] = sunucu alış fiyatı (taban fiyat × +N çarpanı)
 }
-/** Eşyanın şu anki tamir ücreti (ipucu ve ödenen aynı). */
+/** Oyuncunun premium'u: girişte karakter bilgisinden (ag/sunucu.ts), sonra WIZ_PREMIUM paketlerinden (sunucuDunyasi.ts). Tamir ücretini değiştirir. */
+export const premiumDurumu = { tur: 0, klan: false };
+/** Eşyanın şu anki tamir ücreti (ipucu ve ödenen aynı; premium indirimi dahil). */
 export function esyaTamirUcreti(e: EsyaTanimi): number {
   const g = esyaDegeriUygula(e), azami = g.dayanim ?? 0;
-  return tamirUcreti(g.fiyat, azami, e.suru ?? azami);
+  return premiumTamirUcreti(tamirUcreti(g.fiyat, azami, e.suru ?? azami), premiumDurumu.tur, premiumDurumu.klan);
 }
 /** Türkçe/bozuk eşya adlarını İngilizceye çevirir (tablo değişmez). */
 export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.NL.K\]?/g, (_, n) => `[${n} ${n === '1' ? 'DAY' : 'DAYS'}]`).replace(/\bHazir Paket\b/g, 'Ready Pack').replace(/\((\d+) Adet\)/g, '($1 pcs)');

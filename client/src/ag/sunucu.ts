@@ -5,6 +5,7 @@ import { PaketKanali, type Paket } from '../../../kopru/protokol/kanal.ts';
 import { PaketOkuyucu, PaketYazici } from '../../../kopru/protokol/ikili.ts';
 import { type YeniKarakter, irkUlusu, ulusSecIstegi, yeniKarakterIstegi } from '../../../kopru/protokol/olustur.ts';
 import { LS, WIZ, GIRIS_SONUCU } from '../../../kopru/protokol/opcode.ts';
+import { premiumDurumu } from '../oyun/veri';
 import {
   benimBilgim, karakterListesi, karakterSecCevabi, oyunGirisCevabi, oyunHavasi, oyunSaati,
   type BenimBilgim, type KarakterOzeti,
@@ -187,6 +188,7 @@ export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSA
 
     b.gonder(WIZ.OYUN_BASLAT, new PaketYazici().u8(1).yazi(karakter.ad, false).baytlar());
     const benim = benimBilgim((await b.bekle(WIZ.BENIM_BILGIM)).govde);
+    Object.assign(premiumDurumu, { tur: benim.kullanilanPremium, klan: false }); // klan premium'u (varsa) ardından WIZ_PREMIUM ile gelir
     const saatPaketi = await b.bekle(WIZ.SAAT, 3000).catch(() => null);
     const havaPaketi = await b.bekle(WIZ.HAVA, 3000).catch(() => null);
     const karsilamaPaketi = await b.bekle(0xc4, 3000).catch(() => null); // karşılama mesajı

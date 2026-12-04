@@ -5,7 +5,7 @@
 // Sunucu canavarında hasar/ölüm henüz sunucuya bağlı değil (saldırı paketleri sonraki adım).
 import * as THREE from 'three';
 import { Canavar, DigerOyuncu, type Oyuncu, YON_OFSET } from './varliklar';
-import { YAY_TURLERI, canavarTuruSid, esyaKaynagi, esyaTablo, irkModeli } from './veri';
+import { YAY_TURLERI, canavarTuruSid, esyaKaynagi, esyaTablo, irkModeli, premiumDurumu } from './veri';
 import type { Hud } from '../arayuz/hud';
 import type { Paket } from '../ag/sunucu';
 import {
@@ -28,7 +28,7 @@ import { altinDegisti, sinifDegisti, ulusPuaniDegisti } from '../../../kopru/pro
 import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol/oldurme.ts';
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
-import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
+import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
 import { almaCevabi, kutuIcerigi, type AlmaCevabi, type KutuIcerigi } from '../../../kopru/protokol/ganimet.ts';
 import {
   SALDIRI_SONUCU, esyaDustu, canDegisti, deneyimDegisti, hedefCan, olum, saldiriSonucu, seviyeDegisti, yenidenDogusCevabi, agirlikDegisti,
@@ -145,6 +145,7 @@ export class SunucuDunyasi {
       case WIZ.ESYA_AL: this.kancalar.almaCevabi?.(almaCevabi(p.govde)); break;
       case WIZ.DAYANIM: { const d = dayanimDegisti(p.govde); this.kancalar.dayanim?.(d.yuva, d.dayanim); break; }
       case WIZ.ESYA_TAMIR: this.kancalar.tamirCevabi?.(esyaTamirCevabi(p.govde)); break;
+      case WIZ.PREMIUM: Object.assign(premiumDurumu, premiumPaketi(p.govde)); break; // tamir ücreti ipucu premium indirimini gösterir
       case WIZ.ESYA_ADEDI: this.kancalar.esyaAdedi?.(esyaAdediDegisti(p.govde)); break;
       case WIZ.ESYA_SIL: this.kancalar.esyaSilindi?.(esyaSilmeCevabi(p.govde)); break;
       case WIZ.ESYA_TASI: this.kancalar.tasimaCevabi?.(esyaTasimaCevabi(p.govde)); break;

@@ -43,3 +43,16 @@ test('dayanıklılık paketi, tamir isteği/cevabı ve ücret formülü', () => 
   assert.equal(tamirUcreti(1532, 10000, 1000), 220); // Dagger(+5): kendi BuyPrice ve azami dayanıklılığıyla
   assert.equal(tamirUcreti(383, 6000, 1000), 72); // taban Dagger ile aynı eksik farklı ücret
 });
+
+import { premiumPaketi, premiumTamirUcreti } from './envanter.ts';
+test('premium tamir ücreti: sunucudaki yüzde ve yuvarlama; WIZ_PREMIUM çözümü', () => {
+  assert.equal(premiumTamirUcreti(221, 0, false), 221);
+  assert.equal(premiumTamirUcreti(221, 7, false), 110); // Platinum: %50 ödenir
+  assert.equal(premiumTamirUcreti(221, 3, false), 44); // Bronze: %20 ödenir
+  assert.equal(premiumTamirUcreti(221, 7, true), 55); // sonra klan premium'u: 110 → 55
+  assert.equal(premiumTamirUcreti(221, 1, false), 221); // tabloda 0
+  assert.deepEqual(premiumPaketi(bayt('01' + '02' + '07' + '1800' + '0b' + '0100' + '0b' + '00000000')), { tur: 11 });
+  assert.deepEqual(premiumPaketi(bayt('02' + '04' + '10270000' + '0000' + '02')), { klan: true });
+  assert.deepEqual(premiumPaketi(bayt('02' + '00' + '00000000' + '0000' + '02')), { klan: false });
+  assert.deepEqual(premiumPaketi(bayt('04' + '00' + 'ffff')), {});
+});
