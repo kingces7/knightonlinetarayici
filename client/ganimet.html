@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightEmpire — Ganimet Düzenleyici</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #1b2028; color: #e4e4e4; font: 14px 'Segoe UI', Tahoma, sans-serif; }
+    header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; background: #11151b; }
+    header h1 { font-size: 16px; margin: 0 auto 0 0; color: #ffe9a8; }
+    main { flex: 1; display: flex; min-height: 0; }
+    aside { width: 320px; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-right: 1px solid #333c48; }
+    #liste { flex: 1; overflow: auto; }
+    .satir { padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+    .satir:hover { background: #2a323d; } .satir.secili { background: #3a4a62; }
+    .kucuk, small { color: #9aa4b2; font-size: 12px; }
+    #detay { flex: 1; overflow: auto; padding: 12px 20px 40px; }
+    h2 { margin: 0 0 4px; } h3 { margin: 22px 0 8px; color: #ffe9a8; }
+    table { border-collapse: collapse; width: 100%; max-width: 1000px; }
+    td, th { text-align: left; padding: 5px 8px; border-bottom: 1px solid #2c343f; vertical-align: top; }
+    input, select, button { font: inherit; color: inherit; background: #262d37; border: 1px solid #46515f; border-radius: 4px; padding: 4px 8px; }
+    button, a.dugme { cursor: pointer; }
+    a.dugme { color: inherit; text-decoration: none; background: #262d37; border: 1px solid #46515f; border-radius: 4px; padding: 4px 8px; }
+    button:disabled { opacity: .4; cursor: default; }
+    button.ana { background: #2f6b3a; border-color: #4b9a5a; } button.tehlike { background: #6b2f2f; border-color: #9a4b4b; }
+    input.kisa { width: 90px; } input.hatali { border-color: #e66; background: #3a2226; }
+    img.ikon { width: 32px; height: 32px; vertical-align: middle; margin-right: 8px; }
+    .uyari { color: #ffb454; font-size: 12px; } .mor { color: #d9a8ff; } .sari { color: #ffe27a; }
+    .kutu { max-width: 1000px; margin: 8px 0; padding: 8px 12px; border-radius: 6px; background: #3a2f1c; border: 1px solid #7a6130; }
+    .kutu.tamam { background: #1f3324; border-color: #3f7a4c; }
+    .dugmeler { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    dialog { color: inherit; background: #20262e; border: 1px solid #56616f; border-radius: 8px; width: min(820px, 94vw); max-height: 86vh; }
+    dialog::backdrop { background: rgba(0,0,0,.6); }
+    button.sag { margin-left: auto; }
+    .sonuclar { overflow: auto; max-height: 55vh; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KnightEmpire — Ganimet Düzenleyici</h1>
+    <button id="gecmisDugme">Değişiklik geçmişi</button>
+    <a class="dugme" href="/__ganimet/csv" download="ganimet.csv">CSV indir</a>
+  </header>
+  <main>
+    <aside>
+      <input id="ara" placeholder="Canavar adı ya da numarası" autocomplete="off" />
+      <label class="kucuk"><input type="checkbox" id="sahada" checked /> yalnız sahadakiler</label>
+      <div class="kucuk" id="sayac"></div>
+      <div id="liste">Yükleniyor…</div>
+    </aside>
+    <section id="detay"><p class="kucuk">Soldan bir canavar seçin.</p></section>
+  </main>
+  <dialog id="pencere"></dialog>
+  <script type="module" src="/src/ganimet/giris.ts"></script>
+</body>
+</html>

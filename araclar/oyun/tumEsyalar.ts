@@ -11,6 +11,7 @@ import { pngKodla } from '../ortak/png.ts';
 import { simgeYolu } from './esyalar.ts';
 const SIMGE_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simge-duzeltme.json'), 'utf8')) as Record<string, number>; // yanlış client simgeleri
 import { execFileSync } from 'node:child_process';
+import { sqlSorgu } from '../tarama/sql.ts';
 // client tablosunda Türkçe kalan ve client'ın (esyaAciklama.ts) çevirmediği ad/açıklamaların İngilizcesi; orijinal .tbl değişmez
 const METIN_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'aciklama-duzeltme.json'), 'utf8')) as Record<string, { ad?: string; aciklama?: string }>;
 
@@ -19,6 +20,12 @@ const YEDEK_SIMGE = 'ikon/37915400.png';
 const SILAH = new Set([11, 21, 22, 31, 32, 41, 42, 51, 52, 61, 62, 70, 71, 110]);
 const ZIRH = new Set([210, 220, 230, 240]);
 const KALKAN = 60; // sol el yuvası (sunucu ItemSlot1HLeftHand); modeli .n3cplug, kolun üstüne takılır
+
+/** Zar düşüşü ödülleri (ZAR_DUSUSU) K_MONSTER_ITEM'de geçmez; tablo yoksa boş döner (sorgu patlamasın). */
+function zarOdulleri(): string {
+  if (!sqlSorgu("SELECT 1 WHERE OBJECT_ID('ZAR_DUSUSU') IS NOT NULL").length) return '';
+  return ' OR Num IN (' + Array.from({ length: 8 }, (_, i) => `SELECT iEsya${i + 1} FROM ZAR_DUSUSU`).join(' UNION ') + ')';
+}
 
 function main(): number {
   const od = new OyunDosyalari();
@@ -52,7 +59,7 @@ function main(): number {
   try {
     const ayrac = String.fromCharCode(30);
     const alanlar = ['Num', 'strName', 'Description', 'ItemIconID1', 'Kind', 'Slot', 'Race', 'Class', 'Damage', 'Delay', 'Range', 'Weight', 'Duration', 'BuyPrice', 'Ac', 'Countable', 'ReqLevel', 'ReqStr', 'ReqSta', 'ReqDex', 'ReqIntel', 'ReqCha', 'ItemClass', 'ItemIconID2'];
-    const sorgu = 'SET NOCOUNT ON; SELECT ' + alanlar.map((a) => (a === 'strName' || a === 'Description' ? `REPLACE(REPLACE(CAST(ISNULL(${a},'') AS NVARCHAR(400)),CHAR(13),' '),CHAR(10),' ')` : `CAST(ISNULL(${a},0) AS NVARCHAR(40))`)).join(`+CHAR(30)+`) + ' FROM ITEM WHERE Num % 1000 = 0 OR Num IN (' + Array.from({ length: 12 }, (_, i) => `SELECT iItem${String(i + 1).padStart(2, '0')} FROM K_MONSTER_ITEM WHERE iItem${String(i + 1).padStart(2, '0')} >= 100000000`).join(' UNION ') + ') OR Num IN (110610008,125310008,140210008,180110008)'; // temel kayıtlar + canavar ganimetinde geçen yükseltmeli/özel kayıtlar (ör. Kekuri Ring 330310014) + werewolf zar ödülleri (sunucu yaması ekler, K_MONSTER_ITEM'de yoklar)
+    const sorgu = 'SET NOCOUNT ON; SELECT ' + alanlar.map((a) => (a === 'strName' || a === 'Description' ? `REPLACE(REPLACE(CAST(ISNULL(${a},'') AS NVARCHAR(400)),CHAR(13),' '),CHAR(10),' ')` : `CAST(ISNULL(${a},0) AS NVARCHAR(40))`)).join(`+CHAR(30)+`) + ' FROM ITEM WHERE Num % 1000 = 0 OR Num IN (' + Array.from({ length: 12 }, (_, i) => `SELECT iItem${String(i + 1).padStart(2, '0')} FROM K_MONSTER_ITEM WHERE iItem${String(i + 1).padStart(2, '0')} >= 100000000`).join(' UNION ') + ')' + zarOdulleri(); // temel kayıtlar + canavar ganimetinde geçen yükseltmeli/özel kayıtlar (ör. Kekuri Ring 330310014) + zar düşüşü ödülleri
     const cikti = execFileSync('sqlcmd', ['-S', '.' + String.fromCharCode(92) + 'SQLEXPRESS', '-E', '-d', 'LILITH_MYKO', '-h', '-1', '-f', '65001', '-Q', sorgu], { encoding: 'utf8', maxBuffer: 1 << 26 });
     for (const satir of cikti.split(/\r?\n/)) {
       const a = satir.split(ayrac); if (a.length < alanlar.length) continue;
