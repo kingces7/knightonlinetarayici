@@ -996,7 +996,7 @@ async function basla(): Promise<void> {
     // B: yanındaki en yakın NPC'yi seçer (sol tıkla aynı: yalnız hedef halkası; menzil 5 m)
     if (!e.repeat && e.code === 'KeyB' && !oyuncu.olu) {
       const n = npcler.filter((x) => x.konum.distanceTo(oyuncu.konum) < 5).sort((p, q) => p.konum.distanceTo(oyuncu.konum) - q.konum.distanceTo(oyuncu.konum))[0];
-      if (n) { e.preventDefault(); secilenNpc = n; oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null; }
+      if (n) { e.preventDefault(); secilenNpc = n; oyuncu.hedef = null; oyuncu.saldiriyor = false; } // yürüme sürer
       else hud.mesaj('There is no NPC nearby.', 'sistem');
     }
     if (e.code === 'KeyS') oyuncu.saldiriyor = false; // S: temel saldırıyı durdurur (hedef seçili kalır)
@@ -1346,7 +1346,8 @@ async function basla(): Promise<void> {
     if (npcVurus) {
       const n = npcler.find((x) => x.secimKutusu === npcVurus.object)!;
       // Sol tık NPC'ye yalnızca onu seçer (hedef halkası); alışveriş/konuşma SAĞ tıkla açılır.
-      secilenNpc = n; oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null;
+      // Kullanıcı kararı: hedef seçmek yürümeyi/koşuyu kesmez (orijinal, tıklayarak yürürken seçince durur; burada bilerek ayrılıyoruz).
+      secilenNpc = n; oyuncu.hedef = null; oyuncu.saldiriyor = false;
       return;
     }
     const tiklananKutu = tiklananGanimetKutusu();
@@ -1367,7 +1368,7 @@ async function basla(): Promise<void> {
     if (oyuncuVurus) {
       secilenOyuncu = digerOyuncular.find((d) => d.secimKutusu === oyuncuVurus.object) ?? null;
       if (secilenOyuncu) hud.mesaj(`Selected player: ${secilenOyuncu.ad} (Lv ${secilenOyuncu.seviye}).`, 'sistem');
-      oyuncu.hedef = null; oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null;
+      oyuncu.hedef = null; // yürüme sürer
       return;
     }
     const zemin = isin.intersectObject(arazi.mesh)[0];
@@ -1714,8 +1715,8 @@ async function basla(): Promise<void> {
     kamera.kamera.updateMatrixWorld(); // etiketler bu karenin kamera konumuna göre hesaplanır (gecikme/kayma olmasın)
     hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
     hud.npcEtiketGuncelle(npcler, izdusum);
-    hud.digerEtiketGuncelle(digerOyuncular, izdusum);
-    oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken sarı
+    oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken kendimizin ve parti üyelerinin adı sarı (kullanıcı kararı)
+    hud.digerEtiketGuncelle(digerOyuncular, izdusum, new Set(oyuncu.partide ? partiListesi().map((u) => u.id) : []));
     hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide);
     // Hedef (agro) halkası: oyunun kendi yeşil halka resmi (Misc/target_symbol_plane), seçili canavarın ayağında
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar

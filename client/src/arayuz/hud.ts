@@ -186,12 +186,13 @@ export class Hud {
   }
 
   private digerEtiketleri = new Map<DigerOyuncu, HTMLDivElement>();
-  /** Sunucudaki diğer oyuncuların ad etiketleri (oyuncu adlarını açıp kapatan O tuşuna uyar). */
-  digerEtiketGuncelle(oyuncular: DigerOyuncu[], izdusum: (o: DigerOyuncu) => { x: number; y: number; gorunur: boolean }): void {
+  /** Sunucudaki diğer oyuncuların ad etiketleri (oyuncu adlarını açıp kapatan O tuşuna uyar). `partidekiler`: partimizdeki üye kimlikleri (adları sarı). */
+  digerEtiketGuncelle(oyuncular: DigerOyuncu[], izdusum: (o: DigerOyuncu) => { x: number; y: number; gorunur: boolean }, partidekiler: Set<number>): void {
     for (const o of oyuncular) {
       let el = this.digerEtiketleri.get(o);
       if (!el) { el = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(el); this.digerEtiketleri.set(o, el); }
       const span = el.querySelector('span')!; if (span.textContent !== o.ad) span.textContent = o.ad;
+      el.classList.toggle('parti', partidekiler.has(o.kimlik));
       const p = izdusum(o);
       el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
       if (this.nickAcik && p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
