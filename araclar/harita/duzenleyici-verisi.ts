@@ -1,59 +1,31 @@
-// Düzenleyici için veri JSON'ları: NPC/canavar türleri (bugger çekirdeğine veri)
+// Düzenleyici için tür listeleri (bugger çekirdeği okur): donusturulmus/duzenleyici/npc-turleri.json ve canavar-turleri.json
+//   npm run duzenleyici-verisi      (SQL Server'da K_NPC ve K_MONSTER okunur; yalnız okuma)
+// model = sPid, boyut = sSize (yüzde): oyunda görünen değerler veritabanındakilerdir. NPC listesi ve İngilizce adlar client tablosundan (K_NPC_us.tbl).
 import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { tbldenOku } from '../tbl/tablo.ts';
 import { varsayilanKodSayfasi } from '../tbl/kodlama.ts';
+import { sqlSorgu } from '../tarama/sql.ts';
 
-const od = new OyunDosyalari();
 const klasor = path.join(CIKTI_DIZINI, 'duzenleyici');
 oyunDisindaOlmali(klasor);
-fs.mkdirSync(klasor, { recursive: true });
 
-// NPC türleri (K_NPC: sid, ad, model, tur, seviye) — düzenleyicide konabilir türler
-const npcTbl = tbldenOku(od.oku('Data/K_NPC_us.tbl'), varsayilanKodSayfasi('K_NPC_us.tbl'));
+const npcDb = new Map(sqlSorgu('SELECT sSid, sPid, sSize FROM K_NPC').map((r) => [Number(r[0]), { model: Number(r[1]), boyut: Number(r[2]) }]));
+const npcTbl = tbldenOku(new OyunDosyalari().oku('Data/K_NPC_us.tbl'), varsayilanKodSayfasi('K_NPC_us.tbl'));
 const npcTurleri = npcTbl.satirlar
-  .map((s) => ({ sid: s[0], ad: s[1] || '', model: s[2], tur: s[3], seviye: s[4] }))
+  .map((s) => {
+    const db = npcDb.get(Number(s[0]));
+    return { sid: s[0], ad: s[1] || '', model: db?.model ?? s[2], tur: s[3], seviye: s[4], boyut: db?.boyut };
+  })
   .filter((x) => x.sid && x.ad && x.model);
+
+const canavarTurleri = sqlSorgu('SELECT sSid, strName, sLevel, sPid, sSize FROM K_MONSTER ORDER BY sSid')
+  .map((r) => ({ sid: Number(r[0]), ad: r[1].trim(), seviye: Number(r[2]), model: Number(r[3]), boyut: Number(r[4]) }));
+if (!canavarTurleri.length) throw new Error('K_MONSTER boş döndü; dosyalar yazılmadı');
+
+fs.mkdirSync(klasor, { recursive: true });
 fs.writeFileSync(path.join(klasor, 'npc-turleri.json'), JSON.stringify(npcTurleri, null, 2) + '\n');
-console.log(`NPC türleri: ${npcTurleri.length} tür`);
-
-// Canavar türleri: K_MONSTER tablosunun tamamı (2.167 kayıt beklenir)
-// Fallback: oyuncu.json'dan (eğer tablo okunamazsa)
-let canavarTurleri: { sid: number; ad: string; seviye: number; model: number }[] = [];
-let tabloKaynagi = '';
-
-try {
-  // Denemeler: K_MONSTER_us, Monster_us
-  const dosyaAdlari = ['Data/K_MONSTER_us.tbl', 'Data/Monster_us.tbl'];
-  for (const dosya of dosyaAdlari) {
-    try {
-      const mobTbl = tbldenOku(od.oku(dosya), varsayilanKodSayfasi(dosya));
-      canavarTurleri = mobTbl.satirlar
-        .map((s) => ({ sid: s[0] as number, ad: s[1] as string || '', seviye: s[2] as number, model: s[3] as number }))
-        .filter((x) => x.sid && x.ad);
-      tabloKaynagi = dosya;
-      break;
-    } catch {}
-  }
-} catch (e) {}
-
-if (!canavarTurleri.length) {
-  console.warn('K_MONSTER tablosu okunamadı; fallback: oyuncu.json');
-  try {
-    const oyuncu = JSON.parse(fs.readFileSync(path.join(CIKTI_DIZINI, 'web/oyun/oyuncu.json'), 'utf-8'));
-    if (oyuncu.canavar) {
-      canavarTurleri = oyuncu.canavar.map((c: { sid: number; ad: string; seviye: number; model: number }) => c);
-      tabloKaynagi = 'oyuncu.json (fallback)';
-    }
-  } catch {}
-}
-
 fs.writeFileSync(path.join(klasor, 'canavar-turleri.json'), JSON.stringify(canavarTurleri, null, 2) + '\n');
-console.log(`Canavar türleri: ${canavarTurleri.length} tür (${tabloKaynagi})`);
-
-console.log('Yazıldı:');
-console.log(`  - ${path.relative('.', path.join(klasor, 'npc-turleri.json'))}`);
-console.log(`  - ${path.relative('.', path.join(klasor, 'canavar-turleri.json'))}`);
-console.log('Bugger bunu duzenleyici çekirdeğinde kullanabilir.');
+console.log(`NPC türleri: ${npcTurleri.length} (veritabanında olmayan ${npcTurleri.filter((x) => x.boyut === undefined).length}) · canavar türleri: ${canavarTurleri.length}`);

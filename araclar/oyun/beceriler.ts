@@ -23,6 +23,19 @@ export function simgeAdaylari(simgeNo: number, sayfa: number): string[] {
   return [`UI/skillicon_${nn}_${sayfa}.dxt`, `UI/skillicon_${nn}_${kendi}.dxt`, `UI/skillicon_${nn}_1010.dxt`];
 }
 
+/**
+ * Skill'in elde silah şartı: orijinal client CMagicSkillMng::CheckValidSkillMagic (tablo sütunu 19 = dwNeedItem = sunucu MAGIC.ItemGroup; sütun 26/27 = Type1/Type2).
+ * 'yok' şart yok · 'yakin' ellerden birinde yakın dövüş silahı (eşya Kind 11, 21, 22, 31, 32, 41, 42, 51, 52; Myko'da ayrıca 181 = rahip topuzu, sunucu isMace) · 'grup:N' ellerden birinde Kind/10 = N olan eşya (1 hançer, 7 yay, 11 asa)
+ * 'ikiTek' İKİ elde de tek elli kılıç/balta/topuz (21, 31, 41) · 'ciftElli' sağ elde 22, 32, 42 ya da 52
+ */
+export function silahKurali(sayfa: number, esyaGrubu: number, tip1: number, tip2: number): string {
+  if (sayfa === 1055 || sayfa === 2055) return 'ikiTek';
+  if (sayfa === 1056 || sayfa === 2056) return 'ciftElli';
+  if (esyaGrubu === 9) return 'yok';
+  if (esyaGrubu !== 0) return `grup:${esyaGrubu}`;
+  return tip1 === 1 || tip2 === 1 ? 'yakin' : 'yok';
+}
+
 function main(): number {
   const od = new OyunDosyalari();
   const satirlar = tbldenOku(od.oku('Data/SkillMagicTable_us.tbl'), 'windows-1252').satirlar;
@@ -50,7 +63,7 @@ function main(): number {
       } catch { /* sonraki aday */ }
     }
     const ad = String(s[2] || s[1]).trim();
-    liste.push({ no, ad: ad.charAt(0).toUpperCase() + ad.slice(1), aciklama: String(s[3]).replace(/\|\s*/g, ' ').trim(), seviye: Number(s[15]), msp: Number(s[17]), sayfa: SAYFA, sira: simgeNo % 100, anim: Number(s[21]) === 0 && tip1.has(no) ? tip1.get(no) : Number(s[4]), vurusAnim: tip1.get(no), kombo: (kombolar.get(no)?.length ?? 0) > 1 ? kombolar.get(no) : undefined, efektKendi: Number(s[7]) || null, efektHedef: Number(s[12]) || null, efektUcan: Number(s[11]) || null, simge });
+    liste.push({ no, ad: ad.charAt(0).toUpperCase() + ad.slice(1), aciklama: String(s[3]).replace(/\|\s*/g, ' ').trim(), seviye: Number(s[15]), msp: Number(s[17]), sayfa: SAYFA, sira: simgeNo % 100, anim: Number(s[21]) === 0 && tip1.has(no) ? tip1.get(no) : Number(s[4]), vurusAnim: tip1.get(no), kombo: (kombolar.get(no)?.length ?? 0) > 1 ? kombolar.get(no) : undefined, efektKendi: Number(s[7]) || null, efektHedef: Number(s[12]) || null, efektUcan: Number(s[11]) || null, simge, silah: silahKurali(SAYFA, Number(s[19]), Number(s[26]), Number(s[27])), tuketim: Number(s[20]) || undefined });
   }
   // Kullanıcı kararı: yakın dövüş skill'lerinde (Stroke, Slash, Crash, Piercing — tüm sınıflar) kendinde parıltı yok; tablodaki 2601 heal_cast yalnızca iyileştirme skill'lerinde kalır.
   for (const b of liste) if (tip1.has(Number(b.no)) && b.efektKendi === 2601) b.efektKendi = null;
@@ -63,4 +76,4 @@ function main(): number {
   return 0;
 }
 
-try { process.exit(main()); } catch (e) { console.log('HATA: ' + (e as Error).stack); process.exit(1); }
+if (process.argv[1]?.endsWith('beceriler.ts')) { try { process.exit(main()); } catch (e) { console.log('HATA: ' + (e as Error).stack); process.exit(1); } }
