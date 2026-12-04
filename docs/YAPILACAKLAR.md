@@ -385,7 +385,10 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 
 ## NPC konuşma menüleri, boss ganimeti (2026-11-18)
 - [x] Inn Hostess ve [Sundries] için orijinal görünümlü konuşma menüsü (önce `duzDiyalog.ts` ile kendi çizimimizdi; 2026-11-19'da kaldırıldı, şimdi orijinal `re_Quest_Npc_Menu` penceresi). Test: `client/scripts/npcDiyalogTesti.mjs` (eski çizime göre yazılmıştı, güncellenmeli).
-- [ ] Inn Hostess: "Create a Clan" ve "Power Up Store" henüz işlevsiz (mesaj verir). Sundries: "I want to exchange." gri (işlevsiz). Diğer tüccarlar (Armor/Weapon/Potion…) hâlâ mağazayı doğrudan açar; istenirse aynı menü verilir.
+- [x] Inn Hostess "Create a Clan": orijinal ad penceresi (`re_creat_clan`) + ücret onayı → `b.klanKur(ad)` (2026-12-04, ross).
+- [ ] Klan kurma protokolü (WIZ_KNIGHTS_PROCESS; bugger). Sunucu seviye 30 + 500.000 Coin ister (orijinal client 20 der).
+- [ ] Power Up Store: pencere açılıyor, içi boş (2026-12-04). Ne satılacağı ve para birimi: kullanıcı sonra karar verecek.
+- [ ] Sundries: "I want to exchange." gri (işlevsiz).
 - [x] Dragon tooth Mentor ganimeti oyunda doğrulandı (`client/scripts/bossGanimetTesti.mjs`; test için geçici HP=1 ve %100 oran kullanıldı, sonra geri alındı).
 
 ## Işınlanma kapıları (2026-11-18)
@@ -407,7 +410,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] `[Item Master] GM Market` (K_NPC 29990, satis grubu 999000): ITEM tablosundaki 3005 esya (126 sayfa), Moradon (268,308), Luferson (447,1630), El Morad (1601,417). Yalniz GM ucretsiz ve agirliksiz alir (`araclar/sunucu/yamalar/gm-esya-dukkani.patch`; sunucu normalde sayfa<12 sinirini uygular, bu grupta 255). SQL: `araclar/sunucu/gm-dukkani.sql`. Test: `client/scripts/gmDukkanTesti.mjs`.
 - [x] GM kapi yetkisi: irk ayrimi yok (`gm-isinlanma-kapilari.patch`) ve rakip irkin sehrinde yeniden giriste Moradon'a atilmaz (`gm-giriste-rakip-bolge.patch`). El Morad GM test hesabi Karus kapisindan Luferson'a gidip orada kaldi (dogrulandi).
 - [ ] Dukkanda 56 sunucuya ozel esyanin simge/bilgisi yok (Item_Org_us.tbl'de yok): gorunmuyor.
-- [ ] Magaza listesinde esya sirasi yalnizca numaraya gore (silah/zirh/taki ayrimi yok); istenirse kategori sayfalari.
+- [x] Mağazada kategori sekmeleri (Tümü/Silah/Zırh/Takı/Diğer, ITEM.Kind; en az iki tür varsa görünür; GM Market dahil) (2026-12-04, ross; `magazaPenceresi.ts`).
 
 ## Luferson tüccarları (2026-11-18)
 - [x] Luferson ana şehrine Accessory Merchant Hera (13001, grup 203002) ve Scrolls Charon (22301, 254000) / Amon (23400, 281000) eklendi: (421,1644), (428,1651), (435,1644). `araclar/sunucu/luferson-tuccarlar.sql`; sunucuda doğrulandı (alım çalışıyor).

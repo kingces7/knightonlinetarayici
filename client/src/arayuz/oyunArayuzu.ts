@@ -875,6 +875,9 @@ export class OyunArayuzu {
     p.goster('btn_chief', !!sec && benLider && sec.id !== pt?.benimId);
     // kutu görünen içerik kadar: üye sayısına göre yükseklik, menü yoksa dar
     p.el.style.height = `${uyeler.length ? 68 + 44 * (uyeler.length - 1) : 25}px`; p.el.style.width = menu ? '257px' : '157px';
+    // Pencere sağ kenara yaslı açılır: lider menüsü (x 163-256) ekrana sığmıyorsa listenin soluna alınır
+    const sigmaz = (parseFloat(p.el.style.left) || 0) + 256 * (p.olcek || 1) > innerWidth;
+    for (const e of p.bul('Base_menu')) e.style.translate = sigmaz ? '-256px 0' : '';
   }
 
   // ---------------------------------------------------------------- "Seeking party" panosu (partiPanosu.ts)

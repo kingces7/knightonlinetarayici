@@ -30,8 +30,14 @@ export interface MagazaKancalari {
   mesaj: (m: string) => void; altBos: () => number; olcek: () => number; kapandi: () => void;
 }
 
+/** Kategori sekmeleri (orijinal mağazada yok; kullanıcı kararı 2026-12-04). Tür ITEM.Kind'dır (`tip`); mağazada en az iki tür varsa görünür. */
+const KATEGORILER = ['Tümü', 'Silah', 'Zırh', 'Takı', 'Diğer'];
+const SILAH_TURLERI = [11, 21, 22, 31, 32, 41, 42, 51, 52, 70, 71, 110, 181];
+const kategorisi = (tip: number): number => (SILAH_TURLERI.includes(tip) ? 1 : tip === 60 || (tip >= 210 && tip <= 240) ? 2 : tip >= 91 && tip <= 94 ? 3 : 4); // 60 = kalkan → Zırh
+
 export class MagazaPenceresi {
   acik = false;
+  private kategori = 0; private kaynak: EsyaTanimi[][] = []; private kategoriSeridi = document.createElement('div');
   private magaza: HTMLElement[] = []; private fiyat: HTMLElement[] = [];
   private canta: HTMLElement[] = []; private cantaAdet: HTMLElement[] = [];
   private agirlikYazi = document.createElement('div'); private altinYazi = document.createElement('div');
@@ -80,6 +86,15 @@ export class MagazaPenceresi {
     // GM dükkanı (GM Market) sekmesi: Normal → Upgrade +1…+9 → Unique (tıkla = sonraki, sağ tık = önceki); +N ve unique eşyalar orijinal renkleriyle (mor / sarı) görünür
     Object.assign(this.sekmeDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '112px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 12px Segoe UI, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px', userSelect: 'none' });
     this.sekmeDugme.addEventListener('click', () => this.sekmeDegistir(1)); this.sekmeDugme.addEventListener('contextmenu', (ev) => { ev.preventDefault(); this.sekmeDegistir(-1); }); p.el.appendChild(this.sekmeDugme);
+    // Kategori sekmeleri: "Store" başlığı ile mağaza ızgarasının arasında
+    Object.assign(this.kategoriSeridi.style, { position: 'absolute', left: '22px', width: '296px', top: '71px', height: '22px', display: 'none', gap: '3px', zIndex: '2' });
+    KATEGORILER.forEach((ad, i) => {
+      const d = document.createElement('div'); d.textContent = ad; d.dataset.kategori = String(i);
+      Object.assign(d.style, { flex: '1', font: '700 11px Segoe UI, sans-serif', lineHeight: '20px', textAlign: 'center', border: '1px solid #8f6128', borderRadius: '3px', cursor: 'pointer', userSelect: 'none', pointerEvents: 'auto' });
+      d.addEventListener('click', () => { this.soruKapat(); this.k.ipucuGizle(); this.kategori = i; this.sayfalariKur(this.kaynak); });
+      this.kategoriSeridi.appendChild(d);
+    });
+    p.el.appendChild(this.kategoriSeridi);
     // Fare tekerleği (Mouse3 topu): aşağı çevirince sonraki sayfa, yukarı çevirince önceki sayfa
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); ev.stopPropagation(); const n = this.sayfalar.length || 1, yeni = Math.max(0, Math.min(n - 1, this.sayfa + (ev.deltaY > 0 ? 1 : ev.deltaY < 0 ? -1 : 0))); if (yeni !== this.sayfa) { this.sayfa = yeni; this.imza = ''; this.ciz(); } }, { passive: false });
     this.baglantilar();
@@ -174,12 +189,29 @@ export class MagazaPenceresi {
   private sekmeDegistir(d: number): void {
     const n = MagazaPenceresi.SEKMELER.length; this.sekme = (this.sekme + d + n) % n; this.soruKapat(); this.k.ipucuGizle();
     const s = MagazaPenceresi.SEKMELER[this.sekme];
-    this.sayfalar = s === 'n' ? this.normalSayfalar : (this.k.sekmeSayfalari?.(s) ?? []); this.sayfa = 0; this.imza = ''; this.sekmeYazisi(); this.ciz();
+    this.sekmeYazisi(); this.sayfalariKur(s === 'n' ? this.normalSayfalar : (this.k.sekmeSayfalari?.(s) ?? []));
+  }
+  /** Kaynak sayfalara seçili kategoriyi uygular: "Tümü" orijinal sayfa düzenidir; diğerlerinde süzülen eşyalar 24'lük sayfalara dizilir. Satın alma eşya numarasıyla yapıldığı için sıra değişebilir. */
+  private sayfalariKur(kaynak: EsyaTanimi[][]): void {
+    this.kaynak = kaynak;
+    const hepsi = kaynak.flat(), turler = new Set(hepsi.map((e) => kategorisi(e.tip)));
+    if (this.kategori && !turler.has(this.kategori)) this.kategori = 0;
+    if (!this.kategori) this.sayfalar = kaynak;
+    else {
+      const l = hepsi.filter((e) => kategorisi(e.tip) === this.kategori);
+      this.sayfalar = Array.from({ length: Math.ceil(l.length / 24) }, (_, i) => l.slice(i * 24, i * 24 + 24));
+    }
+    this.kategoriSeridi.style.display = turler.size >= 2 ? 'flex' : 'none';
+    Array.from(this.kategoriSeridi.children as HTMLCollectionOf<HTMLElement>).forEach((d, i) => {
+      d.style.display = !i || turler.has(i) ? '' : 'none';
+      d.style.color = i === this.kategori ? '#1a1208' : '#ffe9a8'; d.style.background = i === this.kategori ? '#d8a94e' : 'rgba(40,30,18,.9)';
+    });
+    this.sayfa = 0; this.imza = ''; this.ciz();
   }
   private sekmeYazisi(): void { const s = MagazaPenceresi.SEKMELER[this.sekme]; this.sekmeDugme.textContent = s === 'n' ? 'Normal' : s === 'u' ? 'Unique' : `Upgrade +${s}`; this.sekmeDugme.style.color = s === 'u' ? '#ffe03a' : s === 'n' ? '#ffe9a8' : '#c98be0'; }
   /** Mağazayı açar. `tamirci`: NPC aynı zamanda tamir ediyor mu. */
   ac(npcAdi: string, sayfalar: EsyaTanimi[][], tamirci: boolean): void {
-    this.soruKapat(); this.normalSayfalar = sayfalar; this.sekme = 0; this.sayfalar = sayfalar; this.sayfa = 0;
+    this.soruKapat(); this.normalSayfalar = sayfalar; this.sekme = 0; this.kategori = 0; this.sayfalariKur(sayfalar);
     const gm = !!this.k.ucretsiz?.() && !!this.k.sekmeSayfalari; this.sekmeDugme.style.display = gm ? '' : 'none'; if (gm) this.sekmeYazisi(); this.tamirModu = false; this.imza = '';
     this.p.metin('text_title', 'Store'); // NPC adı yerine yalnız "Store" this.tamirDugme.style.display = tamirci ? '' : 'none';
     this.acik = true; this.p.el.style.display = ''; this.yerlestir(); this.ciz();
