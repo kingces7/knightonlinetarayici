@@ -475,7 +475,9 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Ganimet kutusunda para adı **Coin** (ganimet penceresi satırı ve "You obtained N Coin." mesajları).
 - [ ] **Sonra bakılacak: ganimette olmayan `8888` grubu** (haritada duran 43 mobun ganimet slotu, şansı %0,01–%1; 44 satır). **Kullanıcı, bunu "daha detaylı ve kendi anlayacağı dilde" anlatmamı isteyecek; o zaman şunlar sade dille anlatılmalı:** ganimet tablosu/grup nedir, 8888 grubunun neden "boş" olduğu, bu mobların bugün ne düşürdüğü, seçenekler (dokunma / slotları boşalt / kendi eşya havuzunu oluştur) ve her birinin sonucu.
   - **Düzeltme (fast, 2026-12-04): 8888 boş DEĞİL.** Sunucu `MAKE_ITEM_GROUP_RANDOM` tablosundan okuyor (`Npc.cpp` `GiveNpcHaveItem`): 10.468 büyülü/nadir +1…+6 eşya. Ayrıntı: `docs/raporlar/2026-12-04-fast-ganimet-denetimi.md`.
-- [ ] **Ganimet denetimi kararları (kullanıcı):** hiç düşürmeyen boss'lar, Wood Staff(+6) oranı, solucanların +5/+6'sı, Werewolf'un adsız silahları, Monster Stone / 1 TL Voucher, iki ikiz farkı, Giant golem çift satırı, "Hunter? Bow" adı. Rapor: `docs/raporlar/2026-12-04-fast-ganimet-denetimi.md`.
+- [x] **Ganimet denetimi kararları (kullanıcı, 2026-12-04) uygulandı:** Wood Staff(+6) Lycan/Dark eyes/Dire wolf'tan, 1 TL Voucher ve Monster Stone bütün düşüşlerden çıkarıldı; Werewolf'ta grup 9101 yerine Upgrade Scroll %1; Smilodon #600 Potion of Sagacity %5; "Hunter's Bow" adı. Solucanlar aynen. SQL `araclar/sunucu/ganimet-kararlari-2026-12-04.sql`.
+- [ ] **Hiç eşya düşürmeyen canavarlar** (attila, Manticore, Centaur, Antares, Hyde, Ganesa): kullanıcı kararı bekliyor. Rapor: `docs/raporlar/2026-12-04-fast-ganimet-denetimi.md` (madde 1).
+- [ ] Düşük öncelik: grup 500, 1002, 9004, 10001 boş ama sahada olmayan düşüş listelerinde geçiyor; `item adı` bozuk "Punishment?Stick", "Master? Teaching" (düşüşte yok).
 - [ ] Düşük öncelik (tarama): 940 eşya adında NBSP/sekme, 183 adsız eşya, 15 adda Türkçe harf, 80 ölü doğuş kaydı (tanımsız bölgeler 26, 91…), kullanılmayan 20 mob adı bozuk, 104 yerleşik olmayan mobun ganimet tablosu yok.
 
 ## Admin yetkileri, pelerin ve düzeltmeler (2026-11-19, üçüncü)

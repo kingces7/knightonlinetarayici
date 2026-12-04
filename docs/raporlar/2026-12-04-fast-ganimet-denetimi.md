@@ -1,6 +1,8 @@
 # Ganimet denetimi: oynanabilir 7 bölge (2026-12-04)
 
-Moradon, Luferson, El Morad, Eslant, Delos, Desperation Abyss ve Ronark Land'de sahada duran **205 canavar türüne** bakıldı. **Hiçbir şey değiştirilmedi.**
+Moradon, Luferson, El Morad, Eslant, Delos, Desperation Abyss ve Ronark Land'de sahada duran **205 canavar türüne** bakıldı. Bu rapor yazılırken hiçbir şey değiştirilmemişti.
+
+> **Kararlar uygulandı (2026-12-04):** 2 (Wood Staff kaldırıldı), 4 (Werewolf: Upgrade Scroll %1), 5 (Monster Stone ve 1 TL Voucher bütün düşüşlerden çıktı), 6'dan yalnız Smilodon, 8 (ad düzeltildi). 3 (solucanlar) olduğu gibi kaldı; Harpy ve Giant golem'e dokunulmadı (Giant golem'den yalnız Monster Stone çıktı). **1. madde (hiç düşürmeyenler) açık.** Aşağıdaki metin, değişiklikten önceki durumu anlatır.
 
 **Düzeltmek için:** `http://localhost:5173/ganimet.html` → canavarı numarasıyla ara → değiştir → **Kaydet** → GM karakterle sohbete `+reloaddrops`. Toplu işleri (aşağıda "ben yaparım" yazanlar) söylemen yeterli.
 
