@@ -29,7 +29,7 @@ import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
 import { dostPaketi, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
-import { klanKurmaPaketi, type KlanKurmaPaketi } from '../../../kopru/protokol/klan.ts';
+import { klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
@@ -107,6 +107,8 @@ export interface SavasKancalari {
   partiPanosu?: (l: PanoListesi) => void;
   /** Klan kurma sonucu (yalnız kendimizinki). */
   klanKuruldu?: (p: KlanKurmaPaketi) => void;
+  /** Klan üyeliği: liste, davet, katılma, ayrılma, görev, retler. */
+  klan?: (p: KlanPaketi) => void;
   ozelHedef?: (bulundu: boolean) => void;
   /** Işınlanma kapısı: kapı listesi / sonuç (WIZ_WARP_LIST), bölge değişimi (WIZ_ZONE_CHANGE), nesne olayı reddi (WIZ_OBJECT_EVENT). */
   isinlanma?: (p: IsinlanmaPaketi) => void; bolgeDegisimi?: (govde: Uint8Array) => void; nesneOlayi?: (govde: Uint8Array) => void;
@@ -227,7 +229,13 @@ export class SunucuDunyasi {
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
       case WIZ.DUYURU: this.duyuru(duyuruPaketi(p.govde)); break;
       case WIZ.BOLGE_YETENEGI: this.bolgeYetenegi(bolgePaketi(p.govde)); break;
-      case WIZ.KLAN: { const k = klanKurmaPaketi(p.govde); if (k && (k.id === undefined || k.id === this.benimSoketNo)) this.kancalar.klanKuruldu?.(k); break; } // başarı paketi bölgedeki herkese gider
+      case WIZ.KLAN: {
+        const k = klanKurmaPaketi(p.govde);
+        if (k) { if (k.id === undefined || k.id === this.benimSoketNo) this.kancalar.klanKuruldu?.(k); } // başarı paketi bölgedeki herkese gider
+        else { const u = klanPaketi(p.govde); if (u) this.kancalar.klan?.(u); }
+        break;
+      }
+      case WIZ.YETKI: { const u = yetkiDegisti(p.govde); if (u) this.kancalar.klan?.(u); break; }
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
       case WIZ.ETKINLIK: { const e = etkinlikPaketi(p.govde); if (e) this.kancalar.etkinlik?.(e.ad, e.kalanSn); break; }

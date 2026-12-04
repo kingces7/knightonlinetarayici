@@ -34,7 +34,7 @@ import { sunucuVerisiniUygula } from './oyun/sunucuVerisi';
 import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
-import { KLAN_KURMA_ILETI, klanKurIstegi } from '../../kopru/protokol/klan.ts';
+import { KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
@@ -169,7 +169,20 @@ async function basla(): Promise<void> {
   /** Arayüze verilen parti listesi: lider başta. */
   const partiListesi = (): PartiUyesi[] => parti.liste(benKaydi());
   /** `ad` verilirse (dost listesi) o oyuncu, yoksa seçili oyuncu davet edilir. */
-  /** Orijinal 'O K' kutusu (klan kurma sonuçları). */
+  /** Atma/atama/devirde sunucu cevap yollamaz: üye listesi biraz sonra yeniden istenir. */
+  const klanYenile = () => setTimeout(() => { if (klanim) sunucuOturumu?.gonder(WIZ.KLAN, klanListesiIstegi()); }, 700);
+  const klanSunucudan = (p: KlanPaketi) => {
+    const benim = 'id' in p && p.id === benimSoketNo;
+    if (p.tur === 'liste') arayuz?.klanListesiGoster(p.liste);
+    else if (p.tur === 'davet') arayuz?.klanDaveti(p.klanAdi, (kabul) => sunucuOturumu?.gonder(WIZ.KLAN, klanDavetCevabi(kabul, p.davetci, p.klanNo)));
+    else if (p.tur === 'hata') klanIletisi(klanHataIletisi(p.alt, p.kod));
+    else if (p.tur === 'devredildi') klanYenile();
+    else if (p.tur === 'dagitildi' || (p.tur === 'ayrildi' && benim)) { klanim = null; arayuz?.klanDegisti(); hud.mesaj('Successfully quitted the clan. ', 'sistem'); }
+    else if (p.tur === 'katildi' && benim) { klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; arayuz?.klanDegisti(); hud.mesaj('Successfully joined the clan. ', 'sistem'); }
+    else if (p.tur === 'katildi' && p.klanNo === klanim?.no) klanYenile(); // klanıma biri katıldı (duyurusunu sunucu klan sohbetine yazar)
+    else if (p.tur === 'gorev' && benim) { klanim = p.klanNo === 0 ? null : klanim && { ...klanim, gorev: p.gorev }; arayuz?.klanDegisti(); }
+  };
+  /** Orijinal 'O K' kutusu (klan kurma sonuçları ve retler). */
   const klanIletisi = (m: string) => { let kapat: (() => void) | undefined; void tamamKutusu(document.body, '', m, () => kapat?.()).then((k) => { kapat = k; }); };
   const partiDavetEt = (ad?: string) => {
     if (!sunucuOturumu) { hud.mesaj('Parti daveti için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
@@ -180,6 +193,8 @@ async function basla(): Promise<void> {
     hud.mesaj(`Sent invitation to join the party to ${kime}.`, 'sistem');
     parti.davetGonderildi();
   };
+  /** Kendi klanım (giriş bilgisi; kurma, katılma, ayrılma ve görev paketleriyle güncellenir). */
+  let klanim: { no: number; ad: string; derece: number; gorev: number } | null = null;
   let sonCanIstegi = 0;
   let sonIstenenHedef: Canavar | null = null; // sunucudan can bilgisi istenen son hedef
   let hareketGonderici: HareketGonderici | null = null; // sunucu bağlıyken oyuncu hareketini bildirir
@@ -645,6 +660,19 @@ async function basla(): Promise<void> {
       ipucuGoster: (e, ev, satin, tamir) => hud.ipucuGoster(e, ev, satin, tamir), tamirEt: (k) => tamirEt(k), tamirmi: () => !!aktifMagaza && aktifMagaza.npc.tanim.tur === 22, gmDukkani: () => aktifMagaza?.grup === 999000, ipucuGizle: () => hud.ipucuGizle(),
       mesaj: (t) => hud.mesaj(t, 'sistem'), statDegisti: () => {},
       partiDavet: (ad) => partiDavetEt(ad),
+      klan: {
+        bilgi: () => klanim,
+        liste: () => sunucuOturumu?.gonder(WIZ.KLAN, klanListesiIstegi()),
+        davet: () => {
+          const h = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
+          if (!h) { hud.mesaj('Önce davet edeceğin oyuncuya tıkla.', 'sistem'); return; }
+          sunucuOturumu?.gonder(WIZ.KLAN, klanDavetIstegi(h.kimlik)); hud.mesaj(`${h.ad} klana davet edildi.`, 'sistem');
+        },
+        ayril: () => sunucuOturumu?.gonder(WIZ.KLAN, klanAyrilIstegi()),
+        at: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanAtIstegi(ad)); klanYenile(); },
+        yardimci: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanYardimciIstegi(ad)); klanYenile(); },
+        devret: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanDevretIstegi(ad)); klanYenile(); },
+      },
       klanKur: (ad) => { if (!/^[A-Za-z0-9_]+$/.test(ad) || adYasakli(ad)) arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); else if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
       dost: (i) => { if (!sunucuOturumu) return false; sunucuOturumu.gonder(WIZ.DOST, i.tur === 'liste' ? dostListesiIstegi() : i.tur === 'ekle' ? dostEkleIstegi(i.ad) : dostSilIstegi(i.ad)); return true; },
       seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
@@ -1870,6 +1898,7 @@ async function basla(): Promise<void> {
       const ozet = sunucuVerisiniUygula(oyuncu, s.benim, arazi, s.bolge, HARITA);
       (window as unknown as { ke: Record<string, unknown> }).ke.benimBilgi = s.benim; // geliştirme: giriş paketindeki ham karakter bilgisi
       oyuncu.ad = s.benim.ad; hud.adAyarla(s.benim.ad);
+      klanim = s.benim.klan ? { no: s.benim.klanNo, ad: s.benim.klan.ad, derece: s.benim.klan.derece, gorev: s.benim.fame } : null; arayuz?.klanDegisti();
       arayuz?.sinifAyarla(oyuncu.sinif); // sınıfa göre skill listesi ve çubuğu
       await oyuncu.modelDegistir(irkModeli(s.benim.irk)).catch((e) => console.warn('Irk modeli yüklenemedi', s.benim.irk, e)); // kadın/barbar/Karus görünümü
       void oyuncu.model?.pelerinTak(s.benim.irk, s.benim.pelerinNo); // sunucu kral pelerini (ör. 99 = beyaz kral pelerini, admin) gönderdiyse giydirilir
@@ -1909,7 +1938,7 @@ async function basla(): Promise<void> {
         // Duyurular Recent Notices sekmesine; klan/etkinlik başlıkları sohbete de (giriş duyurusu her girişte sohbeti doldurmasın)
         duyuru: (satirlar, sohbette) => { for (const s of satirlar) { arayuz?.duyuruYaz(s); if (sohbette) arayuz?.sohbetYaz(s, '#ffe066'); } },
         bolgeUyarisi: (m) => hud.mesaj(m, 'sistem'),
-        etkinlik: (ad, sn) => hud.mesaj(`${ad} etkinliği başlıyor (kayıt süresi ${Math.ceil(sn / 60)} dk). Tarayıcıdan henüz katılınamıyor.`, 'sistem'),
+        etkinlik: (ad, sn) => hud.mesaj(`${ad} etkinliği başlıyor${sn ? ` (kayıt süresi ${Math.ceil(sn / 60)} dk)` : ''}. Tarayıcıdan henüz katılınamıyor.`, 'sistem'),
         durumDegisti: (durum, basladi, aktif) => {
           const m = DURUM_METNI[durum]; if (m) hud.mesaj(m[basladi ? 0 : 1], 'sistem');
           arayuz?.canRengi(aktif.has(DURUM.ZEHIR) ? 'zehir' : aktif.has(DURUM.HASTALIK) ? 'hastalik' : 'normal');
@@ -1920,9 +1949,10 @@ async function basla(): Promise<void> {
         takas: takasSunucudan,
         dost: (p) => arayuz?.dostPaketi(p),
         partiPanosu: (l) => arayuz?.partiPanosuGoster(l),
+        klan: klanSunucudan,
         klanKuruldu: (p) => {
           if (p.kod === 3) { arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); return; } // ad kullanılıyor: yeniden sorulur (orijinal)
-          if (p.kod === 1) oyuncu.altin = p.altin!;
+          if (p.kod === 1) { oyuncu.altin = p.altin!; klanim = { no: p.klanNo!, ad: p.ad!, derece: p.derece!, gorev: KLAN_LIDER }; arayuz?.klanDegisti(); }
           klanIletisi(KLAN_KURMA_ILETI[p.kod] ?? KLAN_KURMA_ILETI[6]);
         },
         parti: (p) => {
@@ -1970,7 +2000,7 @@ async function basla(): Promise<void> {
       if (ozet.esyaEslesmeyen.length) hud.mesaj(`${ozet.esyaEslesmeyen.length} eşya henüz client eşya listesinde yok.`, 'sistem');
       return { ad: s.benim.ad, seviye: s.benim.seviye, altin: s.benim.altin, can: s.benim.can, bolge: s.bolge, ...ozet };
     },
-    sunucudanAyril: () => { hareketGonderici = null; sunucuDunyasi?.tumunuKaldir(); sunucuDunyasi = null; sunucuOturumu?.kapat(); sunucuOturumu = null; },
+    sunucudanAyril: () => { klanim = null; hareketGonderici = null; sunucuDunyasi?.tumunuKaldir(); sunucuDunyasi = null; sunucuOturumu?.kapat(); sunucuOturumu = null; },
     /** Hata ayıklama: sunucu dünyasındaki canavar sayısı ve gelen paket sayaçları. */
     sunucuDurumu: () => sunucuDunyasi ? { canavar: sunucuDunyasi.canavarlar.size, oyuncu: sunucuDunyasi.oyuncular.size, sayac: { ...sunucuDunyasi.sayac }, bilinmeyenTurler: [...sunucuDunyasi.bilinmeyenTurler] } : null };
 }

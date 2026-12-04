@@ -107,6 +107,8 @@ export const WIZ = {
   DOST: 0x49,
   /** Klan işlemleri (klan.ts: yalnız kurma). */
   KLAN: 0x3c,
+  /** Görev (yetki) değişimi: liderlik devri. */
+  YETKI: 0x58,
   OZEL_XSAFE: 0xe9,
 } as const;
 

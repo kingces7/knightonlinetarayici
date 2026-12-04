@@ -358,3 +358,17 @@ Kaynak: `GameServer/KnightsManager.cpp` CreateKnights, `CREATE_KNIGHTS` yordamı
 - Başarı (bölgedeki herkese): `u8 1, u8 1, u16 soket, u16 klan no, ad, u8 derece, u8 sıra, u32 kalan Coin`. Ret: `u8 1, u8 kod` (2 seviye, 3 ad geçersiz/kullanılıyor, 4 Coin, 5 zaten klanda, 6 olmadı, 8 sunucu grubu, 9 bölge). İletiler Texts_us 6500–6529.
 - Sunucu ad denetimini klan denetiminden önce yapar.
 - Klan penceresi (üye listesi, katılma, ayrılma) henüz yok.
+
+## Klan üyeliği (`WIZ_KNIGHTS_PROCESS` 0x3C; kurma yukarıda)
+Kaynak: `KnightsManager.cpp`, `KnightsDatabaseHandler.cpp`, `Knights.cpp`; kod `kopru/protokol/klan.ts`, client `main.ts` + `arayuz/klanPenceresi.ts`. Gerçek sunucuda iki GM olmayan karakterle doğrulandı (2026-12-05): kurma, liste, davet (ret/kabul), yardımcı atama, devir, atma, ayrılma, dağıtma.
+
+| İş | Client → sunucu | Sunucu → client |
+|---|---|---|
+| Üye listesi (13) | `u8 13` | `13, u8 sonuç, u16 boy, u16 2, u16 azami, duyuru, u16 n, n × (ad, u8 görev, u8 0, u8 seviye, u16 sınıf, u8 çevrimiçi, not, i32 saat)` |
+| Davet (2) | `u8 2, u16 hedef soket` | hedefe `17, 1, u16 davetçi, u16 klan, ad`; ret `2, kod` |
+| Davet cevabı (17) | `u8 17, u8 kabul, u16 davetçi, u16 klan` | katılınca bölgeye `2, 1, soket, klan, görev, bayrak, ittifak, 6 bayt pelerin, i16 işaret, ad, derece, sıra` |
+| Ayrıl (3) / dağıt | `u8 3` (lider yollarsa dağıtılır) | `3, 1, soket, klan, görev`; lidere `5, 1` |
+| At (4), yardımcı (10), devir (63) | `u8 alt, ad` | başarıda doğrudan cevap yok (client listeyi yeniden ister); ret `alt, kod` |
+| Görev değişimi | — | `16, 1, soket, klan (0 = çıkarıldı), görev`; devirde `WIZ_AUTHORITY_CHANGE 0x58: 1, soket, görev`, klana `79, eski, yeni` |
+
+Görevler: 1 lider, 2 yardımcı, 3 üye, 4 subay, 5 çırak. GM karakterler başkalarına görünmez: davet testi GM olmayanlarla yapılır.

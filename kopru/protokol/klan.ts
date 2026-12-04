@@ -19,8 +19,8 @@ export const KLAN_KURMA_ILETI: Record<number, string> = {
 
 export interface KlanKurmaPaketi {
   kod: number;
-  /** Yalnız başarıda (kod 1): kuran oyuncunun soket numarası (paket bölgedeki herkese gider), klan ve kuranın kalan parası. */
-  id?: number; klanNo?: number; ad?: string; altin?: number;
+  /** Yalnız başarıda (kod 1): kuran oyuncunun soket numarası (paket bölgedeki herkese gider), klan, derecesi ve kuranın kalan parası. */
+  id?: number; klanNo?: number; ad?: string; derece?: number; altin?: number;
 }
 /** Sunucu → client. Başka alt komutlarda `null`. Başarı: `u8 1, u8 1, u16 soket, u16 klan, ad, u8 derece, u8 sıra, u32 Coin`; ret: `u8 1, u8 kod`. */
 export function klanKurmaPaketi(govde: Uint8Array): KlanKurmaPaketi | null {
@@ -28,6 +28,81 @@ export function klanKurmaPaketi(govde: Uint8Array): KlanKurmaPaketi | null {
   if (o.u8() !== KUR) return null;
   const kod = o.u8();
   if (kod !== 1) return { kod };
-  const id = o.u16(), klanNo = o.u16(), ad = o.yazi(); o.u8(); o.u8();
-  return { kod, id, klanNo, ad, altin: o.u32() };
+  const id = o.u16(), klanNo = o.u16(), ad = o.yazi(), derece = o.u8(); o.u8();
+  return { kod, id, klanNo, ad, derece, altin: o.u32() };
+}
+
+// ---------------------------------------------------------------- üyelik (KnightsManager.cpp, KnightsDatabaseHandler.cpp, Knights.cpp)
+/** Alt komutlar (`KnightsPacket`). 79 = liderlik devri bildirimi (istek 63). */
+export const KLAN = { KATIL: 2, AYRIL: 3, AT: 4, DAGIT: 5, YARDIMCI: 10, LISTE: 13, GOREV: 16, DAVET: 17, DEVRET_ISTEK: 63, DEVRET: 79 } as const;
+/** Sunucu görev numaraları: 1 lider, 2 yardımcı, 3 üye, 4 subay, 5 çırak. */
+export const KLAN_LIDER = 1;
+
+export const klanDavetIstegi = (hedefSoket: number): Uint8Array => new PaketYazici().u8(KLAN.KATIL).u16(hedefSoket).baytlar();
+export const klanDavetCevabi = (kabul: boolean, davetci: number, klanNo: number): Uint8Array => new PaketYazici().u8(KLAN.DAVET).u8(kabul ? 1 : 0).u16(davetci).u16(klanNo).baytlar();
+export const klanListesiIstegi = (): Uint8Array => Uint8Array.of(KLAN.LISTE);
+/** Lider ayrılırsa sunucu klanı dağıtır. */
+export const klanAyrilIstegi = (): Uint8Array => Uint8Array.of(KLAN.AYRIL);
+const adli = (altKomut: number) => (ad: string): Uint8Array => new PaketYazici().u8(altKomut).yazi(ad).baytlar();
+export const klanAtIstegi = adli(KLAN.AT);
+export const klanYardimciIstegi = adli(KLAN.YARDIMCI);
+export const klanDevretIstegi = adli(KLAN.DEVRET_ISTEK);
+
+export interface KlanUyeKaydi { ad: string; gorev: number; seviye: number; sinif: number; cevrimici: boolean; saat: number }
+export type KlanPaketi =
+  | { tur: 'liste'; liste: { azami: number; uyeler: KlanUyeKaydi[] } | null }
+  | { tur: 'davet'; davetci: number; klanNo: number; klanAdi: string }
+  | { tur: 'katildi'; id: number; klanNo: number; gorev: number; ad: string; derece: number } // bölgedeki herkese gider
+  | { tur: 'ayrildi'; id: number }
+  | { tur: 'dagitildi' }                                        // yalnız lidere
+  | { tur: 'gorev'; id: number; klanNo: number; gorev: number } // klanNo 0: klandan çıkarıldı
+  | { tur: 'devredildi'; eski: string; yeni: string }          // klan üyelerine
+  | { tur: 'hata'; alt: number; kod: number };
+
+/** Sunucu → client 0x3C (kurma dışındakiler). Tanınmayanlar (çevrimiçi bildirimi, pelerin…) `null`. */
+export function klanPaketi(govde: Uint8Array): KlanPaketi | null {
+  const o = new PaketOkuyucu(govde);
+  const alt = o.u8();
+  if (alt === KLAN.LISTE) {
+    if (o.u8() !== 1) return { tur: 'liste', liste: null };
+    o.u16(); o.u16(); const azami = o.u16(); o.yazi(); // boy, 2, üye sınırı, klan duyurusu
+    const uyeler = Array.from({ length: o.u16() }, (): KlanUyeKaydi => {
+      const ad = o.yazi(), gorev = o.u8(); o.u8();
+      const seviye = o.u8(), sinif = o.u16(), cevrimici = o.u8() === 1; o.yazi(); // not
+      return { ad, gorev, seviye, sinif, cevrimici, saat: o.i32() }; // son girişten bu yana saat
+    });
+    return { tur: 'liste', liste: { azami, uyeler } };
+  }
+  if (alt === KLAN.DEVRET && o.kalan > 1) return { tur: 'devredildi', eski: o.yazi(), yeni: o.yazi() };
+  if (alt !== KLAN.KATIL && alt !== KLAN.AYRIL && alt !== KLAN.AT && alt !== KLAN.DAGIT && alt !== KLAN.YARDIMCI && alt !== KLAN.GOREV && alt !== KLAN.DAVET && alt !== KLAN.DEVRET && alt !== KLAN.DEVRET_ISTEK) return null;
+  const kod = o.u8();
+  if (alt === KLAN.DAVET) return kod === 1 ? { tur: 'davet', davetci: o.u16(), klanNo: o.u16(), klanAdi: o.yazi() } : null;
+  if (alt === KLAN.GOREV) return kod === 1 ? { tur: 'gorev', id: o.u16(), klanNo: o.u16(), gorev: o.u8() } : null;
+  if (kod !== 1 || alt === KLAN.DEVRET || alt === KLAN.DEVRET_ISTEK) return { tur: 'hata', alt, kod };
+  if (alt === KLAN.DAGIT) return { tur: 'dagitildi' };
+  if (alt === KLAN.AYRIL) return { tur: 'ayrildi', id: o.u16() };
+  if (alt !== KLAN.KATIL) return null;
+  // katılma: soket, klan, görev, bayrak, ittifak, 6 bayt pelerin, işaret sürümü, ad, derece, sıra
+  const id = o.u16(), klanNo = o.u16(), gorev = o.u8(); o.u8(); o.u16(); o.ham(6); o.i16();
+  return { tur: 'katildi', id, klanNo, gorev, ad: o.yazi(), derece: o.u8() };
+}
+
+/** `WIZ_AUTHORITY_CHANGE (0x58)`: `u8 1, u16 soket, u8 görev` (liderlik devrinde iki tarafa). */
+export function yetkiDegisti(govde: Uint8Array): KlanPaketi | null {
+  const o = new PaketOkuyucu(govde);
+  return o.u8() === 1 ? { tur: 'gorev', id: o.u16(), klanNo: -1, gorev: o.u8() } : null; // klanNo -1: klan değişmedi
+}
+
+/** Ret kodu → ileti (Texts_us 6509-6523, 2721-2731; karşılığı olmayanlar Türkçe). */
+export function klanHataIletisi(alt: number, kod: number): string {
+  if (alt === KLAN.DEVRET_ISTEK && kod === 3) return 'Liderlik yalnız oyundaki bir yardımcı lidere devredilebilir.';
+  const genel: Record<number, string> = {
+    3: 'This user is dead. ', 4: 'This user is from a different nation. ', 6: 'You do not have the authority. ', 7: 'This clan is not valid. ',
+    8: 'Failed because the clan has reached the maximum number of people allowed.', 9: 'You cannot choose yourself. ', 11: 'The user has declined. ',
+    12: 'It is not allowed in this zone. ', 23: 'Bu üye zaten yardımcı lider.', 24: 'Yardımcı lider yeri dolu.',
+  };
+  if (alt === KLAN.AYRIL || alt === KLAN.DAGIT) return genel[kod] ?? 'Failed quitting the clan. ';
+  if (kod === 2) return 'This user does not exist. ';
+  if (kod === 5) return alt === KLAN.KATIL ? 'This user is already in a clan. ' : 'This user is not in the clan. ';
+  return genel[kod] ?? (alt === KLAN.KATIL ? 'Failed to join the Knights' : alt === KLAN.AT ? 'Failed to ban a member of the Knights' : "Hm.. You can't create a can right now.  Please come back later. ");
 }
