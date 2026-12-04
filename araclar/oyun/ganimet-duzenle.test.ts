@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sqlSorgu } from '../tarama/sql.ts';
-import { ayar, canavarListesi, canavarOku, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, type Yuva } from './ganimet-duzenle.ts';
+import { ayar, canavarListesi, canavarOku, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, type Yuva } from './ganimet-duzenle.ts';
 
 const bos = (): Yuva[] => Array.from({ length: 12 }, () => ({ no: 0, oran: 0 }));
 const var_ = () => true, yok = () => false;
@@ -21,11 +21,19 @@ test('denetim: yalnız tam sayılar, sınırlar ve var olan eşyalar kabul edili
   assert.throws(() => yuvaDenetle(liste, null, yok, yok));
   assert.deepEqual(yuvaDenetle(liste, liste, yok, yok), liste, 'veritabanında zaten duran değer değişmiyorsa engellenmez');
   assert.throws(() => yuvaDenetle(liste.slice(1), null, var_, var_));
-  const z = { esik: 50, oran: 2500, esyalar: [180110008, 0, 0, 0, 0, 0, 0, 0] };
-  assert.deepEqual(zarDenetle(z, var_), z);
-  assert.throws(() => zarDenetle({ ...z, esik: 0 }, var_));
-  assert.throws(() => zarDenetle({ ...z, esyalar: Array(8).fill(0) }, var_));
-  assert.throws(() => zarDenetle(z, yok));
+  const z = { sira: 1, esik: 50, oran: 2500, esyalar: [180110008, 0, 0, 0, 0, 0, 0, 0] };
+  assert.deepEqual(zarDenetle([z], var_), [z]);
+  assert.deepEqual(zarDenetle([{ ...z, sira: 2 }, z], var_).map((x) => x.sira), [1, 2], 'sira düzenine konur');
+  assert.deepEqual(zarDenetle([], var_), [], 'boş liste = zar yok');
+  assert.throws(() => zarDenetle([{ ...z, esik: 0 }], var_));
+  assert.throws(() => zarDenetle([{ ...z, esyalar: Array(8).fill(0) }], var_));
+  assert.throws(() => zarDenetle([z, z], var_), /yineleniyor/);
+  assert.throws(() => zarDenetle([{ ...z, sira: 0 }], var_));
+  assert.throws(() => zarDenetle(Array.from({ length: 9 }, (_, i) => ({ ...z, sira: i + 1 })), var_), /en çok 8/);
+  assert.throws(() => zarDenetle(z, var_), 'tek nesne kabul edilmez');
+  assert.throws(() => zarDenetle([z], yok));
+  assert.deepEqual(zarNormal({ esik: 5, oran: 100, esyalar: z.esyalar }), [{ sira: 1, esik: 5, oran: 100, esyalar: z.esyalar }], 'eski geçmiş kaydı');
+  assert.deepEqual(zarNormal(null), []);
 });
 
 test('uyarılar: beyaz eşya ve +6 üstü', () => {
@@ -53,15 +61,24 @@ test('veritabanı: kaydet, bayat kayıt reddi, geri al', { skip: !sql && 'SQL Se
     assert.deepEqual(canavarOku(sid).yuvalar, liste);
     assert.throws(() => dususKaydet(sid, null, liste), { kod: 409 });
     assert.equal(dususKaydet(sid, liste, liste), null, 'değişiklik yoksa yazılmaz');
-    const zar = { esik: 5, oran: 2500, esyalar: [110610008, 0, 0, 0, 0, 0, 0, 0] };
-    const k2 = zarKaydet(sid, null, zar)!;
-    assert.deepEqual(canavarOku(sid).zar, zar);
-    geriAl(k2.no);
-    assert.equal(canavarOku(sid).zar, null);
+    const zar = { sira: 1, esik: 5, oran: 2500, esyalar: [110610008, 0, 0, 0, 0, 0, 0, 0] };
+    const zar2 = { sira: 2, esik: 20, oran: 10000, esyalar: [379016000, 0, 0, 0, 0, 0, 0, 0] };
+    const k2 = zarKaydet(sid, [], [zar])!;
+    assert.deepEqual(canavarOku(sid).zarlar, [zar]);
+    assert.throws(() => zarKaydet(sid, [], [zar2]), { kod: 409 });
+    const k2b = zarKaydet(sid, [zar], [zar, zar2])!;
+    assert.deepEqual(canavarOku(sid).zarlar, [zar, zar2]);
+    geriAl(k2b.no);
+    assert.deepEqual(canavarOku(sid).zarlar, [zar]);
+    // tek zarlı dönemden kalan geçmiş kaydı (once/sonra tek nesne ya da null) hâlâ geri alınabilir
+    const { sira: _, ...eskiZar } = zar;
+    fs.appendFileSync(ayar.gecmis, JSON.stringify({ ...k2, no: 'eski-1', once: null, sonra: eskiZar }) + '\n');
+    geriAl('eski-1');
+    assert.deepEqual(canavarOku(sid).zarlar, []);
     geriAl(k1.no);
     assert.equal(canavarOku(sid).yuvalar, null);
     assert.throws(() => geriAl(k1.no), { kod: 409 });
-    assert.equal(gecmisOku().length, 4);
+    assert.equal(gecmisOku().length, 7);
 
     // aynı sIndex'li iki FARKLI satır: geri alma ikisini de kendi eski içeriğine döndürür
     const sutun = 'sIndex, iItem01, sPersent01';

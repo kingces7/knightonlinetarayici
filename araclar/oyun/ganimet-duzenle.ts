@@ -8,11 +8,18 @@ import { sqlSorgu } from '../tarama/sql.ts';
 import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
 import { ALANLAR } from './esya-ek.ts';
 
-export const YUVA = 12, ZAR_ODUL = 8, GRUP_SINIRI = 100_000_000;
+export const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000;
 export interface Yuva { no: number; oran: number }
-export interface Zar { esik: number; oran: number; esyalar: number[] }
+/** Bir canavarın zar düşüşlerinden biri; sira = ZAR_DUSUSU.sSira (sunucu sayacı canavar + sira başına). */
+export interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 export interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
-export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar'; once: Yuva[] | Zar | null; sonra: Yuva[] | Zar | null; geriAlinan?: string; onceSatirlar?: Yuva[][] }
+/** tur 'zar': once/sonra canavarın bütün zar listesi. Tek zarlı dönemden kalan kayıtlarda tek nesne ya da null'dur (zarNormal). */
+export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar'; once: Yuva[] | Zar[] | Zar | null; sonra: Yuva[] | Zar[] | Zar | null; geriAlinan?: string; onceSatirlar?: Yuva[][] }
+
+export function zarNormal(d: unknown): Zar[] {
+  const liste = d == null ? [] : Array.isArray(d) ? d : [d];
+  return (liste as Partial<Zar>[]).map((z) => ({ sira: z.sira ?? 1, esik: z.esik!, oran: z.oran!, esyalar: z.esyalar! }));
+}
 
 export const ayar = { gecmis: path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'gecmis.jsonl') };
 
@@ -116,25 +123,28 @@ function dususOku(sIndex: number): { yuvalar: Yuva[] | null; satir: number; sati
   return { yuvalar: satirlar[0] ?? null, satir: r.length, satirlar };
 }
 
-/** sid verilmezse bütün zar satırları. */
-function zarlar(sid?: number): Map<number, Zar> {
-  const sutun = Array.from({ length: ZAR_ODUL }, (_, i) => `iEsya${i + 1}`).join(', ');
-  const r = sqlSorgu(`IF OBJECT_ID('ZAR_DUSUSU') IS NOT NULL SELECT sSid, sEsik, sOran, ${sutun} FROM ZAR_DUSUSU${sid === undefined ? '' : ` WHERE sSid = ${sid}`}`);
-  return new Map(r.map((s) => [Number(s[0]), { esik: Number(s[1]), oran: Number(s[2]), esyalar: s.slice(3).map(Number) }]));
+const ZAR_SUTUNLARI = ['sEsik', 'sOran', ...Array.from({ length: ZAR_ODUL }, (_, i) => `iEsya${i + 1}`)];
+
+/** sid verilmezse bütün zar satırları (canavar numarası -> sira düzeninde zar listesi). */
+function zarlar(sid?: number): Map<number, Zar[]> {
+  const r = sqlSorgu(`IF OBJECT_ID('ZAR_DUSUSU') IS NOT NULL SELECT sSid, sSira, ${ZAR_SUTUNLARI.join(', ')} FROM ZAR_DUSUSU${sid === undefined ? '' : ` WHERE sSid = ${sid}`} ORDER BY sSid, sSira`);
+  const m = new Map<number, Zar[]>();
+  for (const s of r) m.set(Number(s[0]), [...(m.get(Number(s[0])) ?? []), { sira: Number(s[1]), esik: Number(s[2]), oran: Number(s[3]), esyalar: s.slice(4).map(Number) }]);
+  return m;
 }
-const zarOku = (sid: number): Zar | null => zarlar(sid).get(sid) ?? null;
+const zarOku = (sid: number): Zar[] => zarlar(sid).get(sid) ?? [];
 
 export function canavarOku(sid: unknown) {
   const c = canavarTemel(sid);
-  const { yuvalar, satir } = dususOku(c.sIndex), zar = zarOku(c.sid);
+  const { yuvalar, satir } = dususOku(c.sIndex), zarListesi = zarOku(c.sid);
   const paylasan = sqlSorgu(`SELECT DISTINCT sSid, ISNULL(strName, '') FROM K_MONSTER WHERE sItem = ${c.sIndex} AND sSid <> ${c.sid}`).map((r) => ({ sid: Number(r[0]), ad: r[1].trim() }));
   const k = esyaKatalogu(), grup = grupTablosu(), esyalar: Record<number, Esya> = {}, grupIcerik: Record<number, number[]> = {};
-  const nolar = [...(yuvalar ?? []).map((y) => y.no), ...(zar?.esyalar ?? [])].filter(Boolean);
+  const nolar = [...(yuvalar ?? []).map((y) => y.no), ...zarListesi.flatMap((z) => z.esyalar)].filter(Boolean);
   for (const no of nolar) if (no < GRUP_SINIRI) grupIcerik[no] = grup.get(no) ?? [];
   for (const no of [...nolar, ...Object.values(grupIcerik).flat()]) { const e = k.get(no); if (e) esyalar[no] = e; }
   const tum = tumJson(); // +N eşya client listesinde yoksa oyunda düz adla görünür
-  const gorunumEksik = nolar.filter((no) => no >= GRUP_SINIRI && no % 1000 !== 0 && !tum.has(no));
-  return { ...c, yuvalar, satir, zar, paylasan, esyalar, gruplar: grupIcerik, gorunumEksik };
+  const gorunumEksik = [...new Set(nolar.filter((no) => no >= GRUP_SINIRI && no % 1000 !== 0 && !tum.has(no)))];
+  return { ...c, yuvalar, satir, zarlar: zarListesi, paylasan, esyalar, gruplar: grupIcerik, gorunumEksik };
 }
 
 // ---- Denetim ----
@@ -148,14 +158,21 @@ export function yuvaDenetle(yeni: unknown, eski: Yuva[] | null, esyaVar: (no: nu
   });
 }
 
-export function zarDenetle(zar: unknown, esyaVar: (no: number) => boolean): Zar {
-  const z = zar as Partial<Zar> | null;
-  if (!z || !Array.isArray(z.esyalar) || z.esyalar.length !== ZAR_ODUL) throw hata(400, `Zar düşüşünde ${ZAR_ODUL} ödül yuvası olmalı`);
-  const esik = tam(z.esik, 1, 1_000_000, 'Kaç kesimde bir'), oran = tam(z.oran, 0, 10000, 'Zar oranı');
-  const esyalar = z.esyalar.map((no) => tam(no, 0, 2_147_483_647, 'Ödül eşyası'));
-  for (const no of esyalar) if (no && !esyaVar(no)) throw hata(400, `Eşya ${no} veritabanında yok`);
-  if (!esyalar.some(Boolean)) throw hata(400, 'En az bir ödül eşyası gerekli (hepsini kaldırmak için "Zar düşüşünü sil")');
-  return { esik, oran, esyalar };
+/** Canavarın bütün zar listesini denetler (boş liste = zar yok). */
+export function zarDenetle(liste: unknown, esyaVar: (no: number) => boolean): Zar[] {
+  if (!Array.isArray(liste) || liste.length > ZAR_AZAMI) throw hata(400, `Bir canavarda en çok ${ZAR_AZAMI} zar düşüşü olabilir`);
+  const siralar = new Set<number>();
+  return liste.map((z: Partial<Zar> | null, i) => {
+    const ad = `${i + 1}. zar`;
+    if (!z || !Array.isArray(z.esyalar) || z.esyalar.length !== ZAR_ODUL) throw hata(400, `${ad}: ${ZAR_ODUL} ödül yuvası olmalı`);
+    const sira = tam(z.sira, 1, 255, `${ad} sırası`), esik = tam(z.esik, 1, 1_000_000, `${ad}: kaç kesimde bir`), oran = tam(z.oran, 0, 10000, `${ad} oranı`);
+    if (siralar.has(sira)) throw hata(400, `${ad}: sıra numarası yineleniyor`);
+    siralar.add(sira);
+    const esyalar = z.esyalar.map((no) => tam(no, 0, 2_147_483_647, `${ad} ödül eşyası`));
+    for (const no of esyalar) if (no && !esyaVar(no)) throw hata(400, `Eşya ${no} veritabanında yok`);
+    if (!esyalar.some(Boolean)) throw hata(400, `${ad}: en az bir ödül eşyası gerekli (zarı kaldırmak için "Bu zarı sil")`);
+    return { sira, esik, oran, esyalar };
+  }).sort((a, b) => a.sira - b.sira);
 }
 
 // ---- Yazma ----
@@ -170,26 +187,34 @@ function satirlariYaz(sIndex: number, satirlar: Yuva[][]): void {
     COMMIT`);
 }
 
-function yaz(tur: 'dusus' | 'zar', sid: number, sIndex: number, deger: Yuva[] | Zar | null): void {
-  const tablo = tur === 'dusus' ? 'K_MONSTER_ITEM' : 'ZAR_DUSUSU';
-  const anahtar = tur === 'dusus' ? 'sIndex' : 'sSid', no = tur === 'dusus' ? sIndex : sid;
-  sqlSorgu(`IF OBJECT_ID('${tablo}_EDITOR_YEDEK') IS NULL SELECT * INTO ${tablo}_EDITOR_YEDEK FROM ${tablo}`); // ilk yazmadan önceki tam kopya
-  if (!deger) { sqlSorgu(`DELETE FROM ${tablo} WHERE ${anahtar} = ${no}`); return; }
-  const sutunlar = tur === 'dusus' ? SUTUNLAR : ['sEsik', 'sOran', ...Array.from({ length: ZAR_ODUL }, (_, i) => `iEsya${i + 1}`)];
-  const degerler = sayilar(Array.isArray(deger) ? deger.flatMap((y) => [y.no, y.oran]) : [deger.esik, deger.oran, ...deger.esyalar]);
+const ilkYedek = (tablo: string) => sqlSorgu(`IF OBJECT_ID('${tablo}_EDITOR_YEDEK') IS NULL SELECT * INTO ${tablo}_EDITOR_YEDEK FROM ${tablo}`); // ilk yazmadan önceki tam kopya
+
+function dususYaz(sIndex: number, deger: Yuva[] | null): void {
+  ilkYedek('K_MONSTER_ITEM');
+  if (!deger) { sqlSorgu(`DELETE FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}`); return; }
+  const degerler = sayilar(deger.flatMap((y) => [y.no, y.oran]));
   sqlSorgu(`SET XACT_ABORT ON; BEGIN TRAN;
-    IF EXISTS (SELECT 1 FROM ${tablo} WHERE ${anahtar} = ${no}) UPDATE ${tablo} SET ${sutunlar.map((s, i) => `${s} = ${degerler[i]}`).join(', ')} WHERE ${anahtar} = ${no}
-    ELSE INSERT INTO ${tablo} (${anahtar}, ${sutunlar.join(', ')}) VALUES (${no}, ${degerler.join(', ')});
+    IF EXISTS (SELECT 1 FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}) UPDATE K_MONSTER_ITEM SET ${SUTUNLAR.map((s, i) => `${s} = ${degerler[i]}`).join(', ')} WHERE sIndex = ${sIndex}
+    ELSE INSERT INTO K_MONSTER_ITEM (sIndex, ${SUTUNLAR.join(', ')}) VALUES (${sIndex}, ${degerler.join(', ')});
+    COMMIT`);
+}
+
+/** Canavarın zar satırlarını verilen listeyle değiştirir. */
+function zarYaz(sid: number, liste: Zar[]): void {
+  ilkYedek('ZAR_DUSUSU');
+  const ekle = liste.map((z) => `INSERT INTO ZAR_DUSUSU (sSid, sSira, ${ZAR_SUTUNLARI.join(', ')}) VALUES (${sayilar([sid, z.sira, z.esik, z.oran, ...z.esyalar]).join(', ')});`);
+  sqlSorgu(`SET XACT_ABORT ON; BEGIN TRAN; DELETE FROM ZAR_DUSUSU WHERE sSid = ${sayilar([sid])[0]};
+    ${ekle.join('\n    ')}
     COMMIT`);
 }
 
 /** Önce geçmişe yazar (eski değer kaybolmasın), sonra veritabanına; veritabanı hata verirse geçmiş satırı geri alınır. */
-function kaydet(tur: 'dusus' | 'zar', c: { sid: number; sIndex: number; ad: string }, once: Yuva[] | Zar | null, sonra: Yuva[] | Zar | null, ek: { geriAlinan?: string; onceSatirlar?: Yuva[][]; geriYazilacak?: Yuva[][] } = {}): Kayit {
+function kaydet(tur: 'dusus' | 'zar', c: { sid: number; sIndex: number; ad: string }, once: Kayit['once'], sonra: Kayit['sonra'], ek: { geriAlinan?: string; onceSatirlar?: Yuva[][]; geriYazilacak?: Yuva[][] } = {}): Kayit {
   const k: Kayit = { no: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, zaman: new Date().toISOString(), sid: c.sid, sIndex: c.sIndex, ad: c.ad, tur, once, sonra, ...(ek.geriAlinan ? { geriAlinan: ek.geriAlinan } : {}), ...(ek.onceSatirlar && ek.onceSatirlar.length > 1 ? { onceSatirlar: ek.onceSatirlar } : {}) };
   fs.mkdirSync(path.dirname(ayar.gecmis), { recursive: true });
   const boy = fs.existsSync(ayar.gecmis) ? fs.statSync(ayar.gecmis).size : 0;
   fs.appendFileSync(ayar.gecmis, JSON.stringify(k) + '\n', 'utf8');
-  try { if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else yaz(tur, c.sid, c.sIndex, sonra); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
+  try { if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
   return k;
 }
 
@@ -205,12 +230,12 @@ export function dususKaydet(sid: unknown, onceki: unknown, yeni: unknown): Kayit
   return ayni(simdiki, sonra) ? null : kaydet('dusus', c, simdiki, sonra, { onceSatirlar: satirlar });
 }
 
-/** yeni = null: zar düşüşünü siler. */
+/** onceki/yeni: canavarın bütün zar listesi; yeni = [] zarların hepsini siler. */
 export function zarKaydet(sid: unknown, onceki: unknown, yeni: unknown): Kayit | null {
   const c = canavarTemel(sid), simdiki = zarOku(c.sid);
   if (!ayni(simdiki, onceki)) throw hata(409, BAYAT);
   const k = esyaKatalogu();
-  const sonra = yeni === null ? null : zarDenetle(yeni, (no) => k.has(no));
+  const sonra = zarDenetle(yeni, (no) => k.has(no));
   return ayni(simdiki, sonra) ? null : kaydet('zar', c, simdiki, sonra);
 }
 
@@ -220,19 +245,22 @@ export function gecmisOku(): Kayit[] {
 }
 
 /** Geçmişin okunur hâli (adlarla). */
-export function gecmisOzet(adet = 200) {
+export function gecmisOzet(adet = 1000) {
   const k = esyaKatalogu();
   const ad = (no: number) => (no < GRUP_SINIRI ? `Grup ${no}` : (k.get(no)?.ad ?? String(no)));
-  const yazi = (d: Yuva[] | Zar | null) => (!d ? 'yok' : Array.isArray(d) ? d.filter((y) => y.no).map((y) => `${ad(y.no)} %${(y.oran / 100).toLocaleString('tr-TR')}`).join(', ') || 'boş' : `her ${d.esik}. kesim %${(d.oran / 100).toLocaleString('tr-TR')}: ${d.esyalar.filter(Boolean).map(ad).join(', ')}`);
-  return gecmisOku().slice(0, adet).map((x) => ({ no: x.no, zaman: x.zaman, sid: x.sid, ad: x.ad, tur: x.tur, geriAlma: !!x.geriAlinan, once: yazi(x.once), sonra: yazi(x.sonra) }));
+  const yuzde = (o: number) => `%${(o / 100).toLocaleString('tr-TR')}`;
+  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'zar'
+    ? zarNormal(d).map((z) => `her ${z.esik}. kesim ${yuzde(z.oran)}: ${z.esyalar.filter(Boolean).map(ad).join(', ')}`).join(' | ') || 'yok'
+    : !d ? 'yok' : (d as Yuva[]).filter((y) => y.no).map((y) => `${ad(y.no)} ${yuzde(y.oran)}`).join(', ') || 'boş');
+  return gecmisOku().slice(0, adet).map((x) => ({ no: x.no, zaman: x.zaman, sid: x.sid, ad: x.ad, tur: x.tur, geriAlma: !!x.geriAlinan, once: yazi(x.tur, x.once), sonra: yazi(x.tur, x.sonra) }));
 }
 
 export function geriAl(no: unknown): Kayit {
   const k = gecmisOku().find((x) => x.no === no);
   if (!k) throw hata(404, 'Geçmiş kaydı bulunamadı');
   const dusus = k.tur === 'dusus' ? dususOku(k.sIndex) : null, simdiki = dusus ? dusus.yuvalar : zarOku(k.sid);
-  if (!ayni(simdiki, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı liste yeniden değişmiş: önce daha yeni değişikliği geri alın.');
-  return kaydet(k.tur, k, simdiki, k.once, { geriAlinan: k.no, onceSatirlar: dusus?.satirlar, geriYazilacak: k.onceSatirlar });
+  if (!ayni(simdiki, dusus ? k.sonra : zarNormal(k.sonra))) throw hata(409, 'Bu kayıttan sonra aynı liste yeniden değişmiş: önce daha yeni değişikliği geri alın.');
+  return kaydet(k.tur, k, simdiki, dusus ? k.once : zarNormal(k.once), { geriAlinan: k.no, onceSatirlar: dusus?.satirlar, geriYazilacak: k.onceSatirlar });
 }
 
 // ---- CSV ----
@@ -245,14 +273,13 @@ export function csv(): string {
   const satirlar: (string | number)[][] = [['sid', 'canavar', 'seviye', 'haritalar', 'tur', 'sira', 'esya_veya_grup_no', 'ad', 'yuzde', 'ortalama_kac_kesimde_bir']];
   for (const c of canavarListesi()) {
     if (!c.saha.length) continue;
-    const zar = tumZar.get(c.sid);
     const bas = [c.sid, c.ad, c.seviye, c.saha.map((s) => `${s.ad} (${s.bolge}): ${s.adet}`).join('; ')];
     const r = dusus.get(sIndex.get(c.sid) ?? 0) ?? [];
     for (let i = 0; i < r.length / 2; i++) {
       const no = Number(r[i * 2]), oran = Number(r[i * 2 + 1]);
       if (no) satirlar.push([...bas, 'normal', i + 1, no, no < GRUP_SINIRI ? `Grup ${no}` : (k.get(no)?.ad ?? ''), oran / 100, oran ? Math.round(10000 / oran) : '']);
     }
-    zar?.esyalar.forEach((no, i) => { if (no) satirlar.push([...bas, `zar (her ${zar.esik}. kesim)`, i + 1, no, k.get(no)?.ad ?? '', zar.oran / 100, zar.oran ? Math.round((zar.esik * 10000) / zar.oran) : '']); });
+    (tumZar.get(c.sid) ?? []).forEach((zar, n) => zar.esyalar.forEach((no, i) => { if (no) satirlar.push([...bas, `zar ${n + 1} (her ${zar.esik}. kesim)`, i + 1, no, k.get(no)?.ad ?? '', zar.oran / 100, zar.oran ? Math.round((zar.esik * 10000) / zar.oran) : '']); }));
   }
   return satirlar.map((s) => s.map((h) => `"${String(h).replaceAll('"', '""')}"`).join(',')).join('\r\n') + '\r\n';
 }

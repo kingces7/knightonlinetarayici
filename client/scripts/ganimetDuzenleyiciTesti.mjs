@@ -1,4 +1,4 @@
-// Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya/zar ekle, kaydet, kopyala, geçmişten geri al.
+// Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya ve birden çok zar ekle, katla, eşya ipucu, kaydet, kopyala, geçmişten geri al.
 // Yazma yalnız sahada olmayan, düşüşü olmayan iki canavarda yapılır ve sonunda geri alınır.
 //   cd client && npx vite --port 5194 --strictPort   sonra: node scripts/ganimetDuzenleyiciTesti.mjs [görüntü klasörü]
 import assert from 'node:assert/strict';
@@ -10,7 +10,6 @@ import { edgeAc } from './_bold.mjs';
 const ADRES = process.env.KE_ADRES ?? 'http://localhost:5194';
 const KLASOR = process.argv[2] ?? os.tmpdir();
 const GECMIS = path.resolve(import.meta.dirname, '../../ganimet-duzenlemeleri/gecmis.jsonl');
-const gecmisOnce = fs.existsSync(GECMIS) ? fs.readFileSync(GECMIS) : null;
 
 const al = async (yol) => (await fetch(`${ADRES}/__ganimet/${yol}`)).json();
 const yolla = async (yol, govde) => (await fetch(`${ADRES}/__ganimet/${yol}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) })).json();
@@ -18,7 +17,7 @@ const yolla = async (yol, govde) => (await fetch(`${ADRES}/__ganimet/${yol}`, { 
 const bosCanavarlar = [];
 for (const c of (await al('liste')).filter((c) => !c.saha.length).reverse()) {
   const d = await al(`canavar?sid=${c.sid}`);
-  if (d.yuvalar === null && d.zar === null && d.sIndex > 0 && !d.paylasan.length) bosCanavarlar.push(c.sid);
+  if (d.yuvalar === null && !d.zarlar.length && d.sIndex > 0 && !d.paylasan.length) bosCanavarlar.push(c.sid);
   if (bosCanavarlar.length === 2) break;
 }
 const [A, B] = bosCanavarlar;
@@ -45,6 +44,10 @@ try {
   await sec(550);
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-werewolf.png') });
   await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 8);
+  await s.locator('#pencere .sonuclar .satir .esya').first().hover();
+  await s.locator('#pencere #ipucu .esya-bilgi').waitFor({ timeout: 15000 });
+  assert.match(await s.locator('#ipucu .baslik').innerText(), /Stiletto.*[+]8/, 'seçicide eşya ipucu yok');
+  assert.ok((await s.locator('#pencere img.ikon').first().boundingBox()).width >= 48, 'simge küçük');
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-esya-secici.png') });
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
 
@@ -57,18 +60,34 @@ try {
   await s.locator('.kutu.tamam').waitFor({ timeout: 30000 });
   assert.equal((await al(`canavar?sid=${A}`)).yuvalar[0].oran, 250);
 
-  await dugme('+ Zar düşüşü ekle').click();
-  await s.locator('#detay input[type=number]').fill('5');
-  await dugme('+ Ödül ekle').click(); await esyaSec('stiletto', 6);
-  await s.locator('#pencere .sonuclar .satir').first().click();
-  await s.locator('#zarKaydet').click();
-  await s.waitForFunction(() => !!document.querySelector('.kutu.tamam') && document.getElementById('zarKaydet')?.disabled, null, { timeout: 30000 });
-  assert.equal((await al(`canavar?sid=${A}`)).zar.esik, 5);
-
+  const zarlar = async (sid) => (await al(`canavar?sid=${sid}`)).zarlar;
+  const sonZar = s.locator('#detay details.katlanir details.katlanir').last();
+  const zarKaydet = async () => { await s.locator('#zarKaydet').click(); await s.waitForFunction(() => !!document.querySelector('.kutu.tamam') && document.getElementById('zarKaydet')?.disabled, null, { timeout: 30000 }); };
+  const zarEkle = async (esik, arti) => {
+    await dugme('+ Zar düşüşü ekle').click();
+    assert.ok(await s.locator('#zarKaydet').isDisabled(), 'ödülsüz zar kaydedilebiliyor');
+    await sonZar.locator('input[type=number]').fill(String(esik));
+    await sonZar.locator('button', { hasText: '+ Ödül ekle' }).click(); await esyaSec('stiletto', arti);
+    await s.locator('#pencere .sonuclar .satir').first().click();
+    await zarKaydet();
+  };
+  await zarEkle(5, 6); await zarEkle(20, 5);
+  assert.deepEqual((await zarlar(A)).map((z) => [z.sira, z.esik]), [[1, 5], [2, 20]]);
+  // katlama: bölüm ve tek zar ayrı ayrı daralıp açılır; yeniden çizimde durum korunur
+  const ekleDugmesi = dugme('+ Zar düşüşü ekle'), bolumBasligi = s.locator('#detay details.katlanir > summary').first();
+  await bolumBasligi.click(); assert.ok(!(await ekleDugmesi.isVisible()), 'zar bölümü daralmadı');
+  await dugme('+ Eşya ekle').click(); await esyaSec('upgrade scroll'); await s.locator('#pencere .sonuclar .satir').first().click();
+  assert.ok(!(await ekleDugmesi.isVisible()), 'yeniden çizimde daraltılmış bölüm açıldı');
+  await bolumBasligi.click(); await ekleDugmesi.waitFor();
+  await dugme('Vazgeç').click();
+  await sonZar.locator('summary').click(); assert.ok(!(await sonZar.locator('input[type=number]').isVisible()), 'zar satırı daralmadı');
+  await sonZar.locator('summary').click(); await sonZar.locator('input[type=number]').waitFor();
+  await sonZar.locator('.esya').first().hover(); await s.locator('#ipucu .esya-bilgi').waitFor({ timeout: 15000 });
+  await s.screenshot({ path: path.join(KLASOR, 'ganimet-zar-ipucu.png') });
   await dugme('+ Grup ekle').click();
   await s.locator('#pencere .sonuclar .satir').first().click();
-  await s.locator('#detay details summary').first().waitFor({ timeout: 30000 });
-  await s.locator('#detay details summary').first().click();
+  await s.locator('#detay details:not(.katlanir) summary').first().waitFor({ timeout: 30000 });
+  await s.locator('#detay details:not(.katlanir) summary').first().click();
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-duzenleme.png') });
   await dugme('Vazgeç').click();
 
@@ -77,18 +96,19 @@ try {
   await s.locator('#pencere button', { hasText: 'Kopyala' }).click();
   await s.locator('#detay h2', { hasText: `#${B} ` }).waitFor({ timeout: 30000 });
   const [a, b] = [await al(`canavar?sid=${A}`), await al(`canavar?sid=${B}`)];
-  assert.deepEqual([b.yuvalar, b.zar], [a.yuvalar, a.zar], 'kopya farklı');
+  assert.deepEqual([b.yuvalar, b.zarlar], [a.yuvalar, a.zarlar], 'kopya farklı');
 
   await s.locator('#gecmisDugme').click();
-  await s.locator('#pencere .satir').nth(3).waitFor({ timeout: 30000 });
+  await s.locator('#pencere .satir').nth(4).waitFor({ timeout: 30000 });
   await s.screenshot({ path: path.join(KLASOR, 'ganimet-gecmis.png') });
-  // En yeniden eskiye dört kayıt: her geri alma üste yeni satır ekler, sıradaki asıl kayıt iki satır aşağı kayar.
-  for (let i = 0; i < 4; i++) {
-    const once = (await al('gecmis')).length;
+  // En yeniden eskiye beş kayıt: her geri alma üste yeni satır ekler, sıradaki asıl kayıt iki satır aşağı kayar.
+  for (let i = 0; i < 5; i++) {
+    // geri alma bitince sayfa geçmişi yeniden ister (satır sayısı liste sınırında büyümeyebilir)
+    const yenilendi = s.waitForResponse((r) => r.url().endsWith('/__ganimet/gecmis'), { timeout: 30000 });
     await s.locator('#pencere .satir button', { hasText: 'Geri al' }).nth(i * 2).click();
-    await s.waitForFunction((n) => document.querySelectorAll('#pencere .satir').length > n, once, { timeout: 30000 });
+    await yenilendi; await s.waitForTimeout(500);
   }
-  for (const sid of [A, B]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zar], [null, null], `${sid} eski hâline dönmedi`); }
+  for (const sid of [A, B]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [null, []], `${sid} eski hâline dönmedi`); }
   assert.deepEqual(hatalar, []);
   console.log(`GECTI (deneme canavarları ${A}, ${B}); görüntüler: ${KLASOR}`);
 } finally {
@@ -96,8 +116,9 @@ try {
   // Test yarıda kalsa da deneme canavarlarında satır kalmasın
   for (const sid of [A, B]) {
     const d = await al(`canavar?sid=${sid}`);
-    if (d.zar) await yolla('zar', { sid, onceki: d.zar, yeni: null });
+    if (d.zarlar.length) await yolla('zar', { sid, onceki: d.zarlar, yeni: [] });
     if (d.yuvalar) { for (const k of (await al('gecmis')).filter((k) => k.sid === sid && k.tur === 'dusus' && k.once === 'yok')) { await yolla('geri-al', { no: k.no }); break; } }
   }
-  if (gecmisOnce) fs.writeFileSync(GECMIS, gecmisOnce); else fs.rmSync(path.dirname(GECMIS), { recursive: true, force: true });
+  // Geçmişten yalnız deneme canavarlarının satırları silinir: test sürerken kullanıcı kayıt yaparsa kaybolmaz.
+  if (fs.existsSync(GECMIS)) fs.writeFileSync(GECMIS, fs.readFileSync(GECMIS, 'utf8').split('\n').filter((x) => !x || ![A, B].includes(JSON.parse(x).sid)).join('\n'));
 }

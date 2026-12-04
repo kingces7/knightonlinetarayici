@@ -26,7 +26,18 @@
     button:disabled { opacity: .4; cursor: default; }
     button.ana { background: #2f6b3a; border-color: #4b9a5a; } button.tehlike { background: #6b2f2f; border-color: #9a4b4b; }
     input.kisa { width: 90px; } input.hatali { border-color: #e66; background: #3a2226; }
-    img.ikon { width: 32px; height: 32px; vertical-align: middle; margin-right: 8px; }
+    .esya { display: flex; align-items: center; gap: 10px; }
+    img.ikon { width: 52px; height: 52px; flex: none; }
+    /* katlanır zar bölümleri: + açar, − daraltır */
+    details.katlanir > summary { list-style: none; cursor: pointer; user-select: none; }
+    details.katlanir > summary::-webkit-details-marker { display: none; }
+    details.katlanir > summary::before { content: '+'; display: inline-block; width: 20px; height: 20px; margin-right: 8px; line-height: 17px; text-align: center; border: 1px solid #6b7787; border-radius: 4px; background: #262d37; font-weight: 700; }
+    details.katlanir[open] > summary::before { content: '−'; }
+    details.katlanir > summary h3 { display: inline-block; }
+    details.katlanir details.katlanir { max-width: 1000px; margin: 8px 0; padding: 6px 10px; border: 1px solid #333c48; border-radius: 6px; }
+    /* oyundaki eşya ipucunun görünümü (src/arayuz/stil.css .ipucu) */
+    .ipucu { position: fixed; z-index: 10; pointer-events: none; padding: 6px 14px 8px; min-width: 200px; max-width: 320px; border: 1px solid #56616f; border-radius: 2px; background: linear-gradient(#1b1f27, #0f1217); font: 700 15px/1.32 'Segoe UI', Verdana, sans-serif; text-shadow: 0 1px 2px #000; }
+    .esya-bilgi .aciklama { font-size: 13px; margin-top: 3px; }
     .uyari { color: #ffb454; font-size: 12px; } .mor { color: #d9a8ff; } .sari { color: #ffe27a; }
     .kutu { max-width: 1000px; margin: 8px 0; padding: 8px 12px; border-radius: 6px; background: #3a2f1c; border: 1px solid #7a6130; }
     .kutu.tamam { background: #1f3324; border-color: #3f7a4c; }
