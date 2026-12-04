@@ -28,10 +28,11 @@ export interface DuzSecenek { yazi: string; sec: () => void; pasif?: boolean }
 import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { PartiPanosu, type PanoIstekleri, type PanoListesi } from './partiPanosu';
 import { KlanPenceresi, type KlanIstekleri, type KlanListesi } from './klanPenceresi';
+import { MektupPenceresi, type Mektup, type MektupIstekleri } from './mektupPenceresi';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
-import { esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar } from '../oyun/veri';
+import { esyaTablo, esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar, premiumDurumu } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
 export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string }
@@ -90,6 +91,8 @@ export interface ArayuzBaglami {
   klanKur?: (ad: string) => void;
   /** Klan bilgisi ve üye işlemleri (klanPenceresi.ts); verilmezse pencere "No Clan" kalır, düğmeler "henüz hazır değil" der. */
   klan?: KlanIstekleri;
+  /** Mektup istekleri (mektupPenceresi.ts); verilmezse pencere boş açılır, düğmeler "henüz hazır değil" der. */
+  mektup?: MektupIstekleri;
   /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
   dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
@@ -257,6 +260,10 @@ export class OyunArayuzu {
     this.genel = new GenelPencereler({ sagUst: () => { const e = this.pencereler.envanter; return (parseFloat(e.el.style.top) || 0) + e.sinir()[1] * e.olcek; }, kok: this.b.kok, altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14, mesaj: (m) => this.b.mesaj(m), acilirken: (ad) => { if (ad === 're_el_cmdlist') for (const o of ['envanter', 'beceri'] as Ad[]) if (this.acik.has(o)) this.ac(o, false); } });
     this.genel.davranis.set('re_el_clan_window', (p) => { this.sekmeDugmeleriBagla(p, 'klan'); this.klanPenceresi().bagla(p); });
     this.genel.acildi.set('re_el_clan_window', () => this.klanPenceresi().acildi()); // her açılışta üye listesi yenilenir
+    this.genel.davranis.set('re_mailsystem', (p) => this.mektupPenceresi().bagla(p));
+    this.genel.acildi.set('re_mailsystem', () => this.mektupPenceresi().acildi());
+    this.genel.davranis.set('re_mailsystem_read', (p) => this.mektupPenceresi().okumaBagla(p));
+    this.genel.davranis.set('re_mailsystem_alarm', (p) => { p.gizle('group_Mail'); for (const e of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (e.textContent?.startsWith('Press L')) e.style.fontSize = '9px'; }); // gönderen adı bildirimde yok; uzun satır kırpılıyordu
     // Mini harita (re_minimap): oyunun kendi mini harita resmi (Zones/<harita>.dxt → harita/<ad>/minimap.png), oyuncu noktası, koordinat ve yakınlaştırma
     this.genel.davranis.set('re_minimap', (p) => {
       p.gizleDesen(/^(Group_NpcList|Group_Battle|Group_Toggle|Group_Note|Group_WarMap|scroll_Alpah_line|btn_battle_[apn]|Btn_WarMap|btn_paper|Btn_globalmap|area_note)$/);
@@ -412,6 +419,7 @@ export class OyunArayuzu {
     // Orijinal tuş tablosu (GameDef.h eKeyMap): M mini harita, H komut listesi, F10 yardım, PageUp/PageDown skill çubuğu sayfası
     if (kod === 'KeyM') { void this.genel.degistir('re_minimap'); return true; }
     if (kod === 'KeyH') { void this.genel.degistir('re_el_cmdlist'); return true; }
+    if (kod === 'KeyL') { void this.genel.degistir('re_mailsystem'); return true; } // orijinal: "Press L or the mail icon"
     if (kod === 'F10') { void this.genel.degistir('usko_co_help_us'); return true; }
     if ((kod === 'PageUp' || kod === 'PageDown') && this.genel.acik('usko_co_help_us')) { this.yardimSayfa(kod === 'PageUp' ? -1 : 1); return true; } // yardım açıkken tuşlar onundur (UIHelp::OnKeyPress)
     if (kod === 'PageUp') { if (this.cubukSayfa > 0) this.cubukSayfaDegistir(-1); return true; }
@@ -912,6 +920,30 @@ export class OyunArayuzu {
   klanDegisti(): void { if (this.genel.acik('re_el_clan_window')) this.klanPenceresi().acildi(); }
   /** Başkasından gelen klana katılma daveti (alt 17); `cevap` seçimi sunucuya yollar. */
   klanDaveti(klanAdi: string, cevap: (kabul: boolean) => void): void { void onayKutusu(document.body, `Will you join the clan ${klanAdi} ? `, 'Yes', 'No', cevap); }
+  // ---------------------------------------------------------------- mektup (mektupPenceresi.ts)
+  private mektupP: MektupPenceresi | null = null;
+  private mektupPenceresi(): MektupPenceresi {
+    return (this.mektupP ??= new MektupPenceresi({
+      istek: () => this.b.mektup, benimAd: () => this.b.oyuncu.ad, azami: () => (premiumDurumu.tur ? 20 : 10),
+      esya: (no) => esyaTablo(no),
+      okumaAc: () => void this.genel.ac('re_mailsystem_read'), okumaKapat: () => this.genel.kapat('re_mailsystem_read'), anaAc: () => void this.genel.ac('re_mailsystem'),
+      onayla: (soru, evet) => void onayKutusu(document.body, soru, 'Yes', 'No', (e) => { if (e) evet(); }),
+      mesaj: (m) => this.b.mesaj(m), yok: () => this.yok(),
+    }));
+  }
+  /** Mektup cevapları (WIZ_SHOPPING_MALL / STORE_LETTER); main.ts çağırır. */
+  mektupListesi(eski: boolean, liste: Mektup[] | null): void { this.mektupPenceresi().listeGeldi(eski, liste); }
+  mektupMetni(no: number, metin: string | null): void { this.mektupPenceresi().metinGeldi(no, metin); }
+  mektupGonderildi(sonuc: number): void { this.mektupPenceresi().gonderildi(sonuc); }
+  mektupEsyaSonucu(sonuc: number): void { this.mektupPenceresi().esyaSonucu(sonuc); }
+  mektupSilindi(nolar: number[] | null): void { this.mektupPenceresi().silindi(nolar); }
+  /** Okunmamış mektup sayısı (alt 1): karakter çubuğundaki zarf simgesi görünür, tıklayınca kutu açılır. */
+  mektupOkunmamis(adet: number): void {
+    this.hpbar.goster('img_mail_on', adet > 0);
+    for (const e of this.hpbar.bul('img_mail_on')) { Object.assign(e.style, { pointerEvents: 'auto', cursor: 'pointer' }); e.title = 'A new mail has arrived.'; e.onclick = () => void this.genel.ac('re_mailsystem'); e.onpointerdown = (ev) => ev.stopPropagation(); }
+  }
+  /** Oyun sırasında yeni mektup bildirimi: orijinal uyarı penceresi ve zarf simgesi. */
+  mektupGeldi(): void { this.mektupOkunmamis(1); void this.genel.ac('re_mailsystem_alarm'); }
   private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
   /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */
   partiPanosuGoster(liste: PanoListesi): void {
