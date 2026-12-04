@@ -127,6 +127,17 @@ const SISTEM_SARI = '#e8e84a';
 const ESYA_SIMGE = '142.22% 142.22%';
 type Ad = 'durum' | 'beceri' | 'envanter' | 'magaza' | 'depo';
 
+/** Bir UIF düğmesini `x`e taşıyıp `genislik`e daraltır: içindeki resimler ve yazı kutuları yatayda aynı oranda küçülür, yazı boyu değişmez. */
+function yatayDaralt(el: HTMLElement, x: number, genislik: number): void {
+  const k = genislik / parseFloat(el.style.width);
+  el.style.left = `${x}px`; el.style.width = `${genislik}px`;
+  const carp = (s: string) => s.replace(/^-?[\d.]+px/, (v) => `${parseFloat(v) * k}px`); // yalnız ilk (yatay) değer
+  for (const c of el.querySelectorAll<HTMLElement>('.ui-dugum')) {
+    c.style.left = carp(c.style.left); c.style.width = carp(c.style.width);
+    if (c.style.backgroundSize) { c.style.backgroundSize = carp(c.style.backgroundSize); c.style.backgroundPosition = carp(c.style.backgroundPosition); }
+  }
+}
+
 /** Eşyanın tamir ücreti (sunucu formülü); tamir gerekmiyorsa 0. */
 
 export class OyunArayuzu {
@@ -1435,15 +1446,18 @@ export class OyunArayuzu {
   // ---------------------------------------------------------------- görev çubuğu
   private gorevKur(): void {
     const g = this.gorev;
-    g.gizleDesen(/^(base_menu|base_TaskBar|btn_option[12]|btn_uishow|btn_change|btn_close|btn_disband|btn_rank|img_backboard|btn_seed|btn_powerup|btn_question|btn_menu)/);
+    g.gizleDesen(/^(base_menu|base_TaskBar|btn_option[12]|btn_uishow|btn_change|btn_close|btn_rank|img_backboard|btn_seed|btn_powerup|btn_question|btn_menu)/);
     g.tikla.set('btn_inventory', () => this.degistir('envanter'));
     g.tikla.set('btn_character', () => this.degistir('durum'));
     g.tikla.set('btn_skill', () => this.degistir('beceri'));
     g.tikla.set('btn_camera', () => this.b.kamera.arkayaDon());
     for (const [id, pencere] of Object.entries(GOREV_PENCERELERI)) g.tikla.set(id, () => { void this.genel.degistir(pencere); });
-    // Invite'ın solundaki Trade düğmesi Party olur: seçili oyuncuya parti daveti yollar (alış-veriş ayrı bir iş).
-    for (const el of g.bul('btn_trade')) for (const s of el.querySelectorAll('span')) if (s.textContent === 'Trade') s.textContent = 'Party';
-    g.tikla.set('btn_trade', () => this.b.partiDavet());
+    // Party (kullanılmayan "Disband" düğmesinin görseli, yazısı Party) ve yanında orijinal Trade: ikisi de seçili oyuncuya istek yollar.
+    for (const el of g.bul('btn_disband')) for (const s of el.querySelectorAll('span')) if (s.textContent?.trim() === 'Disband') s.textContent = 'Party';
+    g.tikla.set('btn_disband', () => this.b.partiDavet());
+    g.tikla.set('btn_trade', () => (this.b.takas ? this.b.takas.iste() : this.yok()));
+    // Dört düğme, eski üçünün yerine (634..922) sığar: yalnız yatayda daraltılır, yazı boyu aynı kalır
+    for (const [id, x] of [['btn_disband', 634], ['btn_trade', 707], ['btn_invite', 780], ['btn_command', 853]] as const) for (const el of g.bul(id)) yatayDaralt(el, x, 69);
     // Her çift aynı yerde durur; durumun simgesi gösterilir (guncelle → simgeleriUygula).
     for (const id of ['btn_stand', 'btn_sit']) g.tikla.set(id, () => this.b.otur());
     for (const id of ['btn_run', 'btn_walk']) g.tikla.set(id, () => this.b.yuruKos());
