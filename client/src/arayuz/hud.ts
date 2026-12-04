@@ -181,7 +181,7 @@ export class Hud {
       }
       const p = izdusum(n);
       el.style.display = p.gorunur ? '' : 'none';
-      if (p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+      if (p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
     }
   }
 

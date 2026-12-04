@@ -232,6 +232,46 @@ export class KarakterModeli {
     if (!this.basKemigi) return false;
     this.basKemigi.getWorldPosition(hedef); return true;
   }
+  /**
+   * Ad etiketinin bağlandığı sabit yükseklik (model yerel y): baş kemiğine (ve alt kemiklerine) bağlı köşelerin bağlama pozundaki en yükseği.
+   * Kask/giysi parçaları ve silahlar sayılmaz, animasyonla oynamaz; bir kez hesaplanır. Baş kemiği yoksa null (çağıran model kutusunu kullanır).
+   */
+  basTepesi(): number | null {
+    if (this.basUst !== undefined) return this.basUst;
+    let bas: THREE.Object3D | null = null, ciplakVar = false;
+    this.kok.traverse((o) => { if (!bas && (o as THREE.Bone).isBone && /head$/i.test(o.name)) bas = o; if (/_ciplak$/.test(o.name)) ciplakVar = true; });
+    if (!bas) return (this.basUst = null);
+    const aile = new Set<THREE.Object3D>(); (bas as THREE.Object3D).traverse((o) => { aile.add(o); });
+    let ust = -Infinity, bagY: number | null = null; const v = new THREE.Vector3();
+    this.kok.traverse((o) => {
+      const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.name.startsWith('giyim_') || (ciplakVar && /_giyili/.test(`${m.name} ${m.parent?.name ?? ''}`))) return;
+      const kemikler = m.skeleton.bones, p = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+      const bi = kemikler.indexOf(bas as unknown as THREE.Bone); if (bi >= 0) bagY ??= new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[bi].clone().invert()).y;
+      for (let i = 0; i < p.count; i++) {
+        let w = 0;
+        for (const [k, a] of [[si.getX(i), sw.getX(i)], [si.getY(i), sw.getY(i)], [si.getZ(i), sw.getZ(i)], [si.getW(i), sw.getW(i)]]) if (aile.has(kemikler[k])) w += a;
+        if (w >= 0.5) ust = Math.max(ust, v.fromBufferAttribute(p, i).applyMatrix4(m.bindMatrix).y);
+      }
+    });
+    if (!Number.isFinite(ust)) { if (bagY === null) return (this.basUst = null); ust = bagY + 0.25; } // başa bağlı köşe yok (ör. Heppa): kemiğin üstüne tipik baş boyu
+    // Oyunda görünen duruş bekleme pozudur (kambur modellerde baş bağlama pozundan aşağıda): baş kemiğinin "bekle" ilk karesindeki yüksekliği + başın kemik üstündeki boyu
+    const bekleBas = this.beklemedekiY(bas);
+    return (this.basUst = bekleBas === null || bagY === null ? ust : bekleBas + (ust - bagY));
+  }
+  /** Bir düğümün "bekle" animasyonunun ilk karesindeki model yerel yüksekliği (sahneye dokunmadan, izlerden hesaplanır). */
+  private beklemedekiY(dugum: THREE.Object3D): number | null {
+    const klip = this.klipler.get('bekle'); if (!klip) return null;
+    const ilk = (ad: string) => klip.tracks.find((t) => t.name === ad)?.values;
+    const toplam = new THREE.Matrix4(), yerel = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    for (let n: THREE.Object3D | null = dugum; n && n !== this.kok; n = n.parent) {
+      const vp = ilk(`${n.name}.position`), vq = ilk(`${n.name}.quaternion`), vs = ilk(`${n.name}.scale`);
+      p.copy(n.position); q.copy(n.quaternion); s.copy(n.scale);
+      if (vp) p.fromArray(vp); if (vq) q.fromArray(vq); if (vs) s.fromArray(vs);
+      toplam.premultiply(yerel.compose(p, q, s));
+    }
+    return new THREE.Vector3().setFromMatrixPosition(toplam).y;
+  }
+  private basUst: number | null | undefined;
   /** İlk 18 animasyon numarası standart adlarla saklanır (karakterGlb ROLLER); skill tablosu bunlardan büyü hazırlık hareketlerini (16, 17 = ANI_SPELLMAGIC0_A/B) numarayla ister. */
   private static readonly ADLI_NUMARALAR: Record<number, string> = { 16: 'buyu0', 17: 'buyu1' };
   private klipNo(no: number): string | undefined {
