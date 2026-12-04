@@ -28,7 +28,7 @@ try {
   /** Giriş ekranını (varsa eskisini kapatıp) sahte bağlantıyla açar ve taht salonuna kadar ilerler. ulus: 1 Karus, 2 El Morad. */
   const ac = async (ulus = 2) => {
     await s.evaluate(async (ulus) => {
-      window.__ekran?.kapat();
+      if (window.__ekran) { window.__ekran.sunucuKarari = null; window.__ekran.kapat(); } // açık kalmış sunucu listesinin dinleyicisi yeni ekranın Enter'ını yutmasın
       const { GirisEkrani } = await import('/src/arayuz/girisEkrani.ts');
       const k = (ad, seviye, irk, sinif) => ({ ad, seviye, irk, sinif, yuz: 1, sac: 1, esyalar: [] });
       const bos = () => k('', 0, 0, 0);
@@ -54,6 +54,12 @@ try {
     await s.mouse.move(100, 100); await bekle(1500);
   };
   const goruntu = (ad) => KLASOR ? s.screenshot({ path: `${KLASOR}/${ad}.png` }) : undefined;
+  // Görünmez tarayıcı ara sıra oyundan bağımsız olarak saniyede 1 kareye düşüyor (boş sayfada da). O durumda animasyon adımları anlamsız kalır (kalkış 90 sn sürer): sonuç verilmez.
+  const hizKontrol = async () => {
+    const hiz = await s.evaluate(() => new Promise((c) => { let n = 0; const t0 = performance.now(); const g = () => { n++; const t = performance.now() - t0; if (t < 2000) requestAnimationFrame(g); else c(Math.round((1000 * n) / t)); }; requestAnimationFrame(g); }));
+    if (hiz < 30) throw new Error(`ORTAM: tarayıcı saniyede ${hiz} kare veriyor; testi sonra yeniden çalıştır (oyun hatası sayılmaz)`);
+  };
+  await hizKontrol();
 
   // ---- ekran ve düğmeler (El Morad)
   await ac(2);
@@ -87,6 +93,7 @@ try {
   bak('3k Exit → Yes → giriş ekranı', await s.locator('input[type=password]:visible').count() > 0, 'şifre kutusu görünür');
 
   // ---- oyuna giriş ve atlama (iki ulus)
+  await hizKontrol();
   let dogalSure = 0;
   for (const [ulus, ad] of [[1, 'Karus'], [2, 'El Morad']]) {
     await ac(ulus);
@@ -103,6 +110,7 @@ try {
   bak('3n çift tık: kalkar ve hemen girer', cift >= 0 && cift < 700, `${cift} ms`);
 
   // ---- kalkış sırasında araya giren işlemler
+  await hizKontrol();
   await ac(2); await s.keyboard.press('Enter'); await bekle(300);
   await s.keyboard.press('ArrowRight'); await bekle(100); await s.keyboard.press('ArrowRight'); await bekle(100); await s.keyboard.press('Enter'); await bekle(2500);
   bak('3o kalkışta ▶ ▶ + Enter: atlar, oluşturma ekranı açmaz', (await girisler()) === 1 && !(await gorunen('btn_create')), `giriş=${await girisler()} oluşturma açık=${await gorunen('btn_create')}`);
@@ -116,8 +124,10 @@ try {
   bak('3p kalkışta Exit → Yes, sonra yeniden giriş: salon sağlam', girisEkraninda && g.saydamlik === '1' && g.klip === 'sec_bos' && !g.kalkis && !o1 && (await girisler()) === 0, `girişe döndü=${girisEkraninda} saydamlık=${g.saydamlik} klip=${g.klip} yükleme örtüsü=${o1}`);
 
   await s.evaluate(() => { for (const e of [...document.body.children]) if (e.style.zIndex === '10000') e.remove(); });
-  await ac(2); await s.evaluate(() => { window.__girisHatasi = true; }); await s.keyboard.press('Enter'); await girisBekle(); await bekle(2000);
-  await s.keyboard.press('Enter'); await bekle(800); // hata kutusunu kapat
+  await ac(2); await s.evaluate(() => { window.__girisHatasi = true; }); await s.keyboard.press('Enter');
+  // hata kutusu GÖRÜNMEDEN Enter basılmaz (erken Enter kalkışı atlar, sıradaki Enter kutuya gider ve sunucu listesi açılmaz)
+  const hataKutusu = s.locator('[data-id=btn_ok]:visible');
+  await hataKutusu.last().waitFor({ timeout: 30000 }); await s.keyboard.press('Enter'); await s.waitForFunction(() => ![...document.querySelectorAll('[data-id=btn_ok]')].some((e) => e.offsetWidth > 0), null, { timeout: 10000 });
   await girisYap(); g = await saglam(); await goruntu('t3_hata_donus');
   bak('3q oyuna giriş hata verirse yeniden giriş: salon sağlam', g.saydamlik === '1' && g.klip === 'sec_bos' && !(await ortu()), `saydamlık=${g.saydamlik} klip=${g.klip}`);
 } catch (e) { kalan++; console.log('HATA', e.message.slice(0, 600)); }
