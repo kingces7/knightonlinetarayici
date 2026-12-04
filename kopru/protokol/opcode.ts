@@ -109,6 +109,11 @@ export const WIZ = {
   KLAN: 0x3c,
   /** Alışveriş merkezi (0x6A): alt 6 mektup (mektup.ts). */
   ALISVERIS_MERKEZI: 0x6a,
+  /** Satıcı pazarı (pazar.ts). */
+  PAZAR: 0x68,
+  PAZAR_GIRIS_CIKIS: 0x69,
+  /** KnightEmpire: "Traveller" eşya değişimi (degisim.ts). */
+  DEGISIM: 0xf1,
   /** Görev (yetki) değişimi: liderlik devri. */
   YETKI: 0x58,
   OZEL_XSAFE: 0xe9,

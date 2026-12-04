@@ -29,6 +29,8 @@ import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
 import { dostPaketi, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { mektupPaketi, type MektupPaketi } from '../../../kopru/protokol/mektup.ts';
+import { pazarPaketi, pazarYenilenecekler, type PazarPaketi } from '../../../kopru/protokol/pazar.ts';
+import { degisimPaketi, type DegisimPaketi } from '../../../kopru/protokol/degisim.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
 import { klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
@@ -110,6 +112,12 @@ export interface SavasKancalari {
   klanKuruldu?: (p: KlanKurmaPaketi) => void;
   /** Mektup cevapları ve "yeni mektup" bildirimi (0x6A alt 6). */
   mektup?: (p: MektupPaketi) => void;
+  /** Satıcı pazarı cevapları ve bölgedeki pazar açılış/kapanışları (0x68). */
+  pazar?: (p: PazarPaketi) => void;
+  /** Bu satıcıların tabelası (yeniden) istenmeli (0x69). */
+  pazarYenile?: (kimlikler: number[]) => void;
+  /** "Traveller" eşya değişimi: liste ve sonuç (0xF1). */
+  degisim?: (p: DegisimPaketi) => void;
   /** Klan üyeliği: liste, davet, katılma, ayrılma, görev, retler. */
   klan?: (p: KlanPaketi) => void;
   ozelHedef?: (bulundu: boolean) => void;
@@ -239,6 +247,9 @@ export class SunucuDunyasi {
         break;
       }
       case WIZ.ALISVERIS_MERKEZI: { const m = mektupPaketi(p.govde); if (m) this.kancalar.mektup?.(m); break; }
+      case WIZ.PAZAR_GIRIS_CIKIS: this.kancalar.pazarYenile?.(pazarYenilenecekler(p.govde)); break;
+      case WIZ.PAZAR: { const z = pazarPaketi(p.govde); if (z) this.kancalar.pazar?.(z); break; }
+      case WIZ.DEGISIM: { const d = degisimPaketi(p.govde); if (d) this.kancalar.degisim?.(d); break; }
       case WIZ.YETKI: { const u = yetkiDegisti(p.govde); if (u) this.kancalar.klan?.(u); break; }
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
@@ -322,6 +333,9 @@ export class SunucuDunyasi {
   }
 
   // ---------------------------------------------------------------- diğer oyuncular
+  /** Satıcının üstündeki pazar tabelası (null: kaldır). */
+  pazarTabelasiAyarla(id: number, tabela: DigerOyuncu['pazarTabela']): void { const o = this.oyuncular.get(id); if (o) o.pazarTabela = tabela; }
+
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);

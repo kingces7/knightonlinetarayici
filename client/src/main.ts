@@ -35,6 +35,7 @@ import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
+import { pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
 import { KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
@@ -186,6 +187,50 @@ async function basla(): Promise<void> {
   /** Sayı isteğinin cevabıyla "yeni mektup geldi" bildirimi aynı pakettir: beklenen cevap bayrakla ayrılır. */
   let mektupSayisiBekleniyor = false, okunanMektup = 0;
   const mektupGonder = (govde: Uint8Array) => sunucuOturumu?.gonder(WIZ.ALISVERIS_MERKEZI, govde);
+  const pazarGonder = (govde: Uint8Array) => sunucuOturumu?.gonder(WIZ.PAZAR, govde);
+  /** Satış penceresi hazırlanıyor ya da pazarım açık: yürüme, saldırı, skill/iksir, NPC ve takas kapalı. */
+  const pazarda = () => !!arayuz?.pazarMesgul();
+  /** Eşya listesine baktığım satıcı (-1: yok). */
+  let bakilanPazar = -1;
+  // shortcut: alış pazarının (durum 1) tabelası gösterilmez; alış pazarı yapılınca açılır.
+  const tabela = (esyalar: number[], premium: boolean) => ({ alis: false, premium, esyalar: esyalar.filter(Boolean) });
+  const pazarSunucudan = (p: PazarPaketi) => {
+    switch (p.tur) {
+      case 'ac': arayuz?.pazarAcSonucu(p.kod); return;
+      case 'ekle': arayuz?.pazarKoySonucu(p.basarili); return;
+      case 'cikar': arayuz?.pazarCikarSonucu(p.yuva); return;
+      case 'kuruldu':
+        if (p.kimlik === benimSoketNo) arayuz?.pazarKuruldu();
+        else sunucuDunyasi?.pazarTabelasiAyarla(p.kimlik, tabela(p.esyalar, p.premium));
+        return;
+      case 'kapandi':
+        if (p.kimlik === benimSoketNo) { arayuz?.pazarKapandi(); return; }
+        sunucuDunyasi?.pazarTabelasiAyarla(p.kimlik, null);
+        if (p.kimlik === bakilanPazar) { bakilanPazar = -1; arayuz?.pazarBakisKapandi(); }
+        return;
+      case 'tabela':
+        if (p.kimlik !== benimSoketNo) sunucuDunyasi?.pazarTabelasiAyarla(p.kimlik, p.durum === 0 ? tabela(p.esyalar, p.premium) : null);
+        else if (pazarda()) oyuncu.pazarTabela = tabela(p.esyalar, p.premium); // satıştan sonra kendi tabelam
+        return;
+      case 'liste':
+        if (!p.yuvalar) { hud.mesaj('Bu pazar listelenemedi.', 'sistem'); pazarGonder(pazarBirakIstegi()); return; }
+        arayuz?.pazarListesi(p.yuvalar); bakilanPazar = p.kimlik; return; // sıra önemli: eski pencere kapanırken birak() bunu sıfırlar
+      case 'dolu': arayuz?.pazarDolu(p.bakan); return;
+      case 'al': arayuz?.pazarAlSonucu(p.basarili, p.yuva, p.kalan); return;
+      case 'satildi': arayuz?.pazarSatildi(p.no, p.alici); return;
+    }
+  };
+  const PAZAR_BAKMA_MESAFESI = 18; // sunucu: MAX_NPC_RANGE; uzaktan istenirse hiç cevap gelmez
+  let sonPazarBak = 0;
+  const pazarBak = (o: DigerOyuncu) => {
+    if (performance.now() - sonPazarBak < 1000) return; // çift istek: eski pencerenin "bıraktım"ı yenisini de iptal ettirirdi
+    if (!sunucuOturumu || oyuncu.olu || pazarda() || takas.asama !== 'yok') return;
+    if (oyuncu.konum.distanceTo(o.konum) > PAZAR_BAKMA_MESAFESI) { hud.mesaj('Satıcıya yaklaşmalısın.', 'sistem'); return; }
+    arayuz?.pazarBakisKapandi(); // başka bir satıcının listesi açıksa kapanır ("bıraktım" gider; yoksa o satıcı meşgul kalır)
+    if (arayuz?.npcPencereAcik()) return;
+    sonPazarBak = performance.now(); pazarGonder(pazarMalIstegi(o.kimlik));
+  };
+  hud.pazarTik = pazarBak;
   const mektupSunucudan = (p: MektupPaketi) => {
     if (p.tur === 'sayi') { if (mektupSayisiBekleniyor) { mektupSayisiBekleniyor = false; arayuz?.mektupOkunmamis(p.adet); } else arayuz?.mektupGeldi(); }
     else if (p.tur === 'liste') { arayuz?.mektupListesi(p.eski, p.liste); if (!p.eski && p.liste) arayuz?.mektupOkunmamis(p.liste.length); }
@@ -579,7 +624,7 @@ async function basla(): Promise<void> {
     return isin.intersectObject(arazi.mesh)[0]?.point ?? null;
   };
   const beceriKullan = (no: number) => {
-    if (takas.asama === 'acik') return; // orijinal: takas penceresi açıkken kısayollar çalışmaz (sunucu da reddeder)
+    if (takas.asama === 'acik' || pazarda()) return; // orijinal: takas penceresi (ve pazar) açıkken kısayollar çalışmaz (sunucu da reddeder)
     const iksir = iksirBeceri.get(no); if (iksir) { iksirKullan(iksir); return; } // çubuktaki iksir (orijinalde de çubuğa iksirin skill'i konur: UIHotKeyDlg dwEffectID1)
     const v = kurallar?.beceri[String(no)];
     if (!v && !oyuncu.olu) { hud.mesaj("Bu skill sunucuda henüz yok.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
@@ -686,6 +731,15 @@ async function basla(): Promise<void> {
         devret: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanDevretIstegi(ad)); klanYenile(); },
       },
       klanKur: (ad) => { if (!/^[A-Za-z0-9_]+$/.test(ad) || adYasakli(ad)) arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); else if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
+      pazar: {
+        ac: () => pazarGonder(pazarAcIstegi()),
+        koy: (canta, yuva, no, adet, fiyat) => sunucuOturumu?.gonder(WIZ.OZEL_XSAFE, pazarEkleIstegi(canta, yuva, no, adet, fiyat)),
+        cikar: (yuva) => pazarGonder(pazarCikarIstegi(yuva)),
+        kur: (mesaj) => pazarGonder(pazarKurIstegi(mesaj)),
+        kapat: () => pazarGonder(pazarKapatIstegi()),
+        al: (yuva, no, adet, canta) => pazarGonder(pazarAlIstegi(yuva, no, adet, canta)),
+        birak: () => { bakilanPazar = -1; pazarGonder(pazarBirakIstegi()); },
+      },
       mektup: {
         liste: (eski) => mektupGonder(mektupListesiIstegi(eski)),
         oku: (no) => { okunanMektup = no; mektupGonder(mektupOkuIstegi(no)); },
@@ -841,6 +895,7 @@ async function basla(): Promise<void> {
   const takasIste = () => {
     if (!sunucuOturumu) { hud.mesaj('Takas için sunucuya bağlı olmalısın.', 'sistem'); return; }
     if (takas.asama !== 'yok') { hud.mesaj('Zaten bir takastasın.', 'sistem'); return; }
+    if (pazarda()) { hud.mesaj('Pazar açıkken takas yapılamaz.', 'sistem'); return; }
     if (partiDavetiAcik) { hud.mesaj('Önce parti davetine cevap ver.', 'sistem'); return; }
     const h = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
     if (!h) { hud.mesaj('Önce takas yapacağın oyuncuya tıkla.', 'sistem'); return; }
@@ -868,7 +923,7 @@ async function basla(): Promise<void> {
     if (p.komut === TAKAS_KOMUTU.ISTEK) { // engelliyse, meşgulse ya da bir NPC penceresi açıksa hemen ret (cevapsız kalırsa iki taraf kilitlenir)
       // Açık parti daveti kutusu takas kutusunu sessizce reddetmesin: takas reddedilir ve oyuncuya söylenir
       if (partiDavetiAcik) hud.mesaj(`${digerOyuncular.find((d) => d.kimlik === p.isteyen)?.ad ?? 'Bir oyuncu'} takas istedi; parti daveti açıkken reddedildi.`, 'sistem');
-      if (!arayuz || arayuz.takasEngelliMi() || partiDavetiAcik || takas.asama !== 'yok' || oyuncu.olu || arayuz.npcPencereAcik()) { takasGonder(takasCevabi(false)); return; }
+      if (!arayuz || arayuz.takasEngelliMi() || pazarda() || partiDavetiAcik || takas.asama !== 'yok' || oyuncu.olu || arayuz.npcPencereAcik()) { takasGonder(takasCevabi(false)); return; }
       takas.baslat('davet', p.isteyen); takasKarsiGorundu = !!takasKarsisi(); arayuz.takasIstegi(takasKarsiAdi()); return;
     }
     if (takas.asama === 'yok') return;
@@ -1261,7 +1316,7 @@ async function basla(): Promise<void> {
       { yazi: 'Walk away.', sec: () => undefined }]);
   };
   const npcEtkilesim = (n: Npc) => {
-    if (takas.asama === 'acik') return; // orijinal: takas sürerken NPC penceresi açılmaz
+    if (takas.asama === 'acik' || pazarda()) return; // orijinal: takas sürerken (ve pazarda) NPC penceresi açılmaz
     if (arayuz?.npcPencereAcik()) return; // açık bir NPC penceresi varken yenisi açılmaz
     if (n.tanim.sid === KUNABARL_SID && sunucuOturumu && arayuz) {
       if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
@@ -1439,6 +1494,8 @@ async function basla(): Promise<void> {
     const k = tiklananGanimetKutusu(); if (k) { kutuyaGit(k); return; }
     const kapiVurus = isin.intersectObjects(kapilar.map((x) => x.kutu))[0]; // ışınlanma kapısı
     if (kapiVurus) { const k = kapilar.find((x) => x.kutu === kapiVurus.object)!; kapiyaGit(k); return; }
+    const saticiVurus = isin.intersectObjects(digerOyuncular.filter((d) => d.pazarTabela).map((d) => d.secimKutusu))[0];
+    if (saticiVurus) { const s = digerOyuncular.find((d) => d.secimKutusu === saticiVurus.object); if (s) pazarBak(s); return; }
     // Sağ tık NPC'ye: yanına gider ve dükkânını/konuşmasını açar (sol tık yalnızca seçer)
     const npcVurus = isin.intersectObjects(npcler.map((x) => x.secimKutusu))[0];
     if (npcVurus) {
@@ -1557,7 +1614,7 @@ async function basla(): Promise<void> {
         oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null; ikiTus = true;
       } else if (z) { oyuncu.yuruHedef = new THREE.Vector2(z.point.x, -z.point.z); acilacakKutu = null; acilacakNpc = null; } // seçili canavar/otomatik saldırı korunur (yürürken Z/R/skill kullanılabilir)
     }
-    const takasta = takas.asama === 'acik'; // orijinal: takas penceresi açıkken yürünmez ve saldırılmaz
+    const takasta = takas.asama === 'acik' || pazarda(); // orijinal: takas penceresi (ve pazar) açıkken yürünmez ve saldırılmaz
     if (takasta) { otoIleri = false; oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; }
     const donusHam = takasta ? 0 : (tuslar.has('KeyA') ? 1 : 0) - (tuslar.has('KeyD') ? 1 : 0);
     // Sol + sağ tuş birlikteyken karakter kamerayla BİRLİKTE döner (WoW gibi): A/D kamerayı çevirir, karakter her kare kameranın baktığı yöne bakar.
@@ -1964,10 +2021,12 @@ async function basla(): Promise<void> {
         },
         oyuncuOldu: (id) => { if (sonPvpHedefi?.id === id && simdiSn() - sonPvpHedefi.t < 5) { sonPvpHedefi = null; pvpSeri = simdiSn() - pvpSonOldurme < 30 ? pvpSeri + 1 : 1; pvpSonOldurme = simdiSn(); oldurmeSayaci.ekle(pvpSeri); } },
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
-        diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } else if (g.yeni && g.adet > 0 && g.yuva < oyuncu.envanter.length) { const t = esyaBulSunucu(g.no); oyuncu.envanter[g.yuva] = { ...t, sunucuNo: g.no, suru: g.dayanim, ...(t.sayilabilir ? { adet: g.adet } : {}) }; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
+        diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (!g.no && !g.adet) { if (e) oyuncu.envanter[g.yuva] = null; } else if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } else if (g.yeni && g.adet > 0 && g.yuva < oyuncu.envanter.length) { const t = esyaBulSunucu(g.no); oyuncu.envanter[g.yuva] = { ...t, sunucuNo: g.no, suru: g.dayanim, ...(t.sayilabilir ? { adet: g.adet } : {}) }; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
         takas: takasSunucudan,
         dost: (p) => arayuz?.dostPaketi(p),
         mektup: mektupSunucudan,
+        pazar: pazarSunucudan,
+        pazarYenile: (idler) => { for (const id of idler) pazarGonder(pazarTabelaIstegi(id)); },
         partiPanosu: (l) => arayuz?.partiPanosuGoster(l),
         klan: klanSunucudan,
         klanKuruldu: (p) => {

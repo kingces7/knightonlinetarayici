@@ -1,0 +1,70 @@
+--- GameServer/MerchantHandler.cpp.orig
++++ GameServer/MerchantHandler.cpp
+@@ -247,7 +247,7 @@
+ 	_MERCH_DATA* pMerch = &m_arMerchantItems[bSrcPos];
+ 	if (pMerch == nullptr || !pMerch->nNum
+ 		|| !pMerch->sCount || pMerch->sCount > ITEMCOUNT_MAX
+-		|| pMerch->bOriginalSlot >= HAVE_MAX) {
++		|| pMerch->bOriginalSlot >= SLOT_MAX + HAVE_MAX) {
+ 		result << int16(-3);
+ 		Send(&result);
+ 		return;
+@@ -643,21 +643,18 @@
+ 			return;
+ 		}
+ 
+-		req_gold = pMerch->nPrice * item_count;
+-		
+-		if (pMerch->isKC)
+-		{
++		// KE: fiyat x adet uint32'de tasiyordu (4,5 milyar -> 205 milyon)
++		if (uint64(pMerch->nPrice) * item_count > COIN_MAX) {
+ 			result << uint8(6) << uint16(-18);
+ 			Send(&result);
+-			if (m_nKnightCash < req_gold)
+-				return;
++			return;
+ 		}
+-		else
+-		{
++		req_gold = pMerch->nPrice * item_count;
++
++		if (pMerch->isKC ? m_nKnightCash < req_gold : m_iGold < req_gold) {
+ 			result << uint8(6) << uint16(-18);
+ 			Send(&result);
+-			if (m_iGold < req_gold)
+-				return;
++			return;
+ 		}
+ 
+ 		if (pBuyerItem->nNum != 0 && (pBuyerItem->nNum != itemid || !pSellingItem.m_bCountable)) {
+@@ -877,6 +874,12 @@
+ 	}
+ 
+ 	// Do we have enough coins?
++	// KE: fiyat x adet uint32'de tasiyordu (4,5 milyar -> 205 milyon)
++	if (uint64(pMerch->nPrice) * item_count > COIN_MAX) {
++		result << uint8(6) << uint16(-18);
++		Send(&result);
++		return;
++	}
+ 	req_gold = pMerch->nPrice * item_count;
+ 	if (pMerch->isKC) {
+ 		if (m_nKnightCash < req_gold) {
+@@ -922,8 +925,6 @@
+ 	leftover_count = pMerch->sCount - item_count;
+ 	pBuyerItem->sCount += item_count;
+ 
+-	SendStackChange(itemid, pBuyerItem->sCount, pBuyerItem->sDuration, dest_slot, (pBuyerItem->sCount == item_count)); // is it a new item?
+-
+ 	pMerch->sCount -= item_count;
+ 	pSellerItem->sCount -= item_count;
+ 
+@@ -945,6 +946,7 @@
+ 	if (!pSellingItem.isStackable() || item_count == pMerch->sCount) pBuyerItem->nSerialNum = pSellerItem->nSerialNum;
+ 	if (!pSellingItem.isStackable() && pBuyerItem->nSerialNum == 0) pBuyerItem->nSerialNum = g_pMain->GenerateItemSerial();
+ 	pBuyerItem->MerchItem = false;
++	SendStackChange(itemid, pBuyerItem->sCount, pBuyerItem->sDuration, dest_slot, (pBuyerItem->sCount == item_count)); // is it a new item?
+ 
+ 	MerchantShoppingDetailInsertLog(false, 1, itemid, item_count, pMerch->nPrice, pMerchUser);
+ 

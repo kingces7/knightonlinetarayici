@@ -23,13 +23,23 @@ export interface PazarIstekleri {
   kur(mesaj: string): void;
   /** MERCHANT_CLOSE. */
   kapat(): void;
+  /** MERCHANT_ITEM_BUY (başkasının pazarı): `cantaYuvasi` 0–27. Cevap: pazarAlSonucu. */
+  al(pazarYuvasi: number, no: number, adet: number, cantaYuvasi: number): void;
+  /** MERCHANT_TRADE_CANCEL: başkasının pazarına bakmayı bıraktım. */
+  birak(): void;
 }
+
+/** MERCHANT_ITEM_LIST satırı. `kc`: Knight Cash ile satılıyor (client alamaz). */
+export interface PazarMali { no: number; adet: number; dayanim: number; fiyat: number; kc: boolean }
 
 export interface PazarKancalari {
   kok: HTMLElement;
   istek: () => PazarIstekleri | undefined;
   envanter: () => (EsyaTanimi | null)[]; altin: () => number;
-  ipucu: (e: EsyaTanimi, ev: MouseEvent) => void; ipucuGizle: () => void;
+  /** `satin`: bilgi kutusunda alış fiyatı yazılsın. */
+  ipucu: (e: EsyaTanimi, ev: MouseEvent, satin?: boolean) => void; ipucuGizle: () => void;
+  /** Sunucu eşya numarasından tanım. */
+  esya: (no: number) => EsyaTanimi;
   mesaj: (m: string) => void; yok: () => void;
   onayla: (soru: string, evet: () => void) => void;
   olcek: () => number; altBos: () => number;
@@ -57,6 +67,8 @@ export class PazarSistemi {
   /** Satış penceresi hazırlanıyor ya da pazar açık: yürüme, saldırı vb. kapalı olmalı. */
   get mesgul(): boolean { return this.durum === 'hazirlik' || this.durum === 'kuruluyor' || this.durum === 'acik'; }
   get acik(): boolean { return this.durum === 'acik'; }
+  /** Kendi tabelamda görünen ilk 4 eşya (sunucu gibi boş yuvalar atlanır). */
+  get tabela(): number[] { return this.yuvalar.flatMap((s) => (s ? [s.e.sunucuNo ?? s.e.no] : [])).slice(0, 4); }
 
   /** "Selling Merchant" düğmesi; pazar açıkken kapatma sorusu. */
   baslat(): void {
@@ -201,20 +213,14 @@ export class PazarSistemi {
 
   private ciz(): void {
     const p = this.p; if (!p) return;
-    const yuvaCiz = (el: HTMLElement | undefined, e: EsyaTanimi | null) => {
-      if (!el) return;
-      el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0'; el.style.cursor = e ? 'pointer' : 'default';
-      el.onmouseenter = e ? (ev) => this.k.ipucu(e, ev) : null; el.onmouseleave = () => this.k.ipucuGizle();
-    };
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.yuvalar[i];
-      yuvaCiz(p.alan(`at${i}`), s?.e ?? null);
-      p.metin(`st${i}`, s ? yuvaFiyati(s.fiyat) : '');
-      const yazi = p.alan(`st${i}`); if (yazi) Object.assign(yazi.style, { zIndex: '2', fontSize: '8px', textShadow: '0 0 2px #000, 0 0 2px #000' }); // dosyada yuvanın altında kalıyor
+      yuvaCiz(this.k, p.alan(`at${i}`), s?.e ?? null);
+      fiyatYaz(p, `st${i}`, s ? yuvaFiyati(s.fiyat) : '');
     }
     for (let i = 0; i < 28; i++) {
       const e = this.cantadaki(i);
-      yuvaCiz(p.alan(`a${i}`), e);
+      yuvaCiz(this.k, p.alan(`a${i}`), e);
       p.metin(String(200 + i), e && (e.adet ?? 1) > 1 ? (e.adet ?? 1).toLocaleString('en-US') : '');
     }
     p.metin('text_money', this.k.altin().toLocaleString('en-US'));
@@ -222,6 +228,114 @@ export class PazarSistemi {
     p.metin('text_sell_KnightCash', '0');
     p.dugmePasif('btn_ok', this.durum !== 'hazirlik');
   }
+}
+
+/**
+ * Başkasının pazarı: orijinal `co_tradebuyinventory` (üstte satıcının 12 yuvası, altta çantam, Coin'im, "O K" = bırak).
+ * Satıcının eşyasına sağ tıkla ya da çantana sürükle → adet → "Will you buy this item?" → MERCHANT_ITEM_BUY.
+ */
+export class PazarAlisveris {
+  private p: UiPencere | null = null;
+  private kapandi = false;
+  private bekleyen: number | null = null;
+  private soruKapat: () => void = () => {};
+
+  constructor(private k: PazarKancalari, private mallar: (PazarMali | null)[], private bitti: () => void) {
+    void UiPencere.yukle('co_tradebuyinventory').then((p) => this.kur(p)).catch((e) => { console.warn('Pazar alışveriş penceresi açılamadı', e); this.k.mesaj('Pazar açılamadı.'); this.kapat(); });
+  }
+
+  private kur(p: UiPencere): void {
+    if (this.kapandi) return;
+    this.p = p; p.el.style.zIndex = '7500'; p.el.dataset.pazaralis = '1';
+    p.el.querySelectorAll<HTMLElement>('.ui-yazi').forEach((y) => { if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none'; });
+    p.tikla.set('btn_ok', () => this.kapat());
+    const mal = Array.from({ length: PAZAR_YUVASI }, (_, i) => p.alan(`at${i}`)), canta = Array.from({ length: 28 }, (_, i) => p.alan(`a${i}`));
+    mal.forEach((el, i) => { if (el) el.oncontextmenu = (ev) => { ev.preventDefault(); this.k.ipucuGizle(); this.satinAl(i); }; });
+    yuvaSurukle<Yuva>(p.el, {
+      yuvaBul: (hedef) => {
+        const el = (hedef as HTMLElement | null)?.closest?.('.ui-t9') as HTMLElement | null; if (!el) return null;
+        const s = mal.indexOf(el); if (s >= 0) return { k: 'pazar', i: s };
+        const c = canta.indexOf(el); return c >= 0 ? { k: 'canta', i: c } : null;
+      },
+      kaynakEleman: (y) => (y.k === 'pazar' && this.mallar[y.i] ? mal[y.i]! : null),
+      birak: (y, h) => { if (y.k === 'pazar' && h?.k === 'canta') this.satinAl(y.i, h.i); },
+    });
+    p.surukle(); this.k.kok.appendChild(p.el);
+    const [sl, st, sr, sb] = p.sinir();
+    p.olcekAyarla(Math.max(0.4, Math.min(this.k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - this.k.altBos() - 14) / (sb - st))));
+    const [, t2, r2] = p.sinir();
+    p.el.style.left = `${innerWidth - r2 * p.olcek - 2}px`; p.el.style.top = `${10 - t2 * p.olcek}px`;
+    this.ciz();
+  }
+
+  private satinAl(yuva: number, hedef?: number): void {
+    const m = this.mallar[yuva]; if (!m || this.bekleyen !== null) return;
+    if (m.kc) { this.k.yok(); return; } // Knight Cash yok
+    const tanim = this.k.esya(m.no), env = this.k.envanter();
+    const ayni = (x: EsyaTanimi | null | undefined) => !!x && !!tanim.sayilabilir && (x.sunucuNo ?? x.no) === m.no;
+    // çanta yuvası: sürüklenen uygunsa o; yoksa aynı yığın; yoksa ilk boş
+    let yer = hedef !== undefined && (!env[hedef] || ayni(env[hedef])) ? hedef : Array.from({ length: 28 }, (_, i) => env[i]).findIndex(ayni);
+    if (yer < 0) yer = Array.from({ length: 28 }, (_, i) => env[i]).findIndex((x) => !x);
+    if (yer < 0) { this.k.mesaj('Your inventory is full. '); return; }
+    const sor = (adet: number) => {
+      const toplam = adet * m.fiyat;
+      if (toplam > this.k.altin()) { this.k.mesaj('Not enough coins.'); return; }
+      this.k.onayla(`[Price: ${toplam.toLocaleString('en-US')} ] Will you buy this item? Please double check the price!`, () => {
+        const i = this.k.istek();
+        if (!i || this.kapandi || this.bekleyen !== null || this.mallar[yuva] !== m) return; // soru açıkken pencere/satır değiştiyse
+        this.bekleyen = yuva; i.al(yuva, m.no, adet, yer);
+      });
+    };
+    if (tanim.sayilabilir && m.adet > 1) {
+      this.soruKapat();
+      this.soruKapat = adetKutusu(this.p!.el, { ad: tanim.ad, soru: 'Please enter the quantity.', maks: Math.min(m.adet, Math.max(1, Math.floor(this.k.altin() / m.fiyat))), onayYazisi: 'Buy', birimFiyat: m.fiyat, onay: sor });
+    } else sor(m.adet);
+  }
+
+  /** MERCHANT_ITEM_BUY cevabı: `kalanAdet` satıcıda kalan. Envanter güncellendikten SONRA çağrılmalı. */
+  alSonucu(basarili: boolean, pazarYuvasi: number, kalanAdet: number): void {
+    this.bekleyen = null;
+    if (!basarili) this.k.mesaj('Failed trading. ');
+    else { const m = this.mallar[pazarYuvasi]; if (m) this.mallar[pazarYuvasi] = kalanAdet > 0 ? { ...m, adet: kalanAdet } : null; }
+    this.ciz();
+  }
+
+  /** Pencere kapanır; `haber`: sunucuya "bakmayı bıraktım" gider (yerine yeni pazar listesi geldiyse gitmez: yeni bakışı siler). */
+  kapat(haber = true): void {
+    if (this.kapandi) return;
+    this.kapandi = true; this.soruKapat(); this.k.ipucuGizle(); this.p?.el.remove(); this.p = null;
+    if (haber) this.k.istek()?.birak();
+    this.bitti();
+  }
+
+  private ciz(): void {
+    const p = this.p; if (!p) return;
+    const env = this.k.envanter();
+    for (let i = 0; i < PAZAR_YUVASI; i++) {
+      const m = this.mallar[i];
+      const e = m ? { ...this.k.esya(m.no), sunucuNo: m.no, adet: m.adet, suru: m.dayanim, fiyat: m.fiyat } : null;
+      yuvaCiz(this.k, p.alan(`at${i}`), e, true);
+      fiyatYaz(p, `st${i}`, m ? yuvaFiyati(m.fiyat) + (m.kc ? ' KC' : '') : '');
+    }
+    for (let i = 0; i < 28; i++) {
+      const e = env[i] ?? null;
+      yuvaCiz(this.k, p.alan(`a${i}`), e);
+      p.metin(String(200 + i), e && (e.adet ?? 1) > 1 ? (e.adet ?? 1).toLocaleString('en-US') : '');
+    }
+    p.metin('text_money', this.k.altin().toLocaleString('en-US'));
+  }
+}
+
+function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {
+  if (!el) return;
+  el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0'; el.style.cursor = e ? 'pointer' : 'default';
+  el.onmouseenter = e ? (ev) => k.ipucu(e, ev, satin) : null; el.onmouseleave = () => k.ipucuGizle();
+}
+
+/** Yuva altındaki fiyat yazısı (pencere dosyasında yuvanın altında kaldığı için öne alınır). */
+function fiyatYaz(p: UiPencere, id: string, metin: string): void {
+  p.metin(id, metin);
+  const el = p.alan(id); if (el) Object.assign(el.style, { zIndex: '2', fontSize: '8px', textShadow: '0 0 2px #000, 0 0 2px #000' });
 }
 
 /** Pencere dosyasındaki yazma alanının üstüne gerçek bir girdi koyar (alanın kendi zemin resmi kalır); yazarken oyun tuşları çalışmaz. */

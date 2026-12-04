@@ -1,10 +1,11 @@
 // Oyun arayüzü (HTML katmanı): can/mana çubukları, hedef penceresi, mesaj kutusu, envanter, ganimet penceresi.
 // Oyun içeriği İngilizce olduğu için arayüz yazıları da İngilizce.
 import type { EsyaTanimi } from '../oyun/veri';
-import { gerekenDeneyim, esyaTablo } from '../oyun/veri';
+import { gerekenDeneyim, esyaTablo, esyaBulSunucu } from '../oyun/veri';
 import { olumKutusuAc } from './davetPenceresi';
 import { esyaBilgisiOlustur, type OyuncuOzeti } from './esyaBilgisi';
-import type { Canavar, DigerOyuncu, GanimetKutusu, Npc, Oyuncu } from '../oyun/varliklar';
+import { UiPencere } from './orijinal';
+import type { Canavar, DigerOyuncu, GanimetKutusu, Npc, Oyuncu, PazarTabelasi } from '../oyun/varliklar';
 
 const $ = <T extends HTMLElement>(html: string): T => {
   const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T;
@@ -39,7 +40,8 @@ export class Hud {
   /** O tuşu: oyuncu adlarını (kendimiz ve diğer oyuncular) açar/kapatır; yeni durumu döndürür. */
   nickDegistir(): boolean { this.nickAcik = !this.nickAcik; return this.nickAcik; }
   /** Karakterin üstündeki ad: partideyse sarı, değilse oyundaki ad rengi (beyaz; re_el_hpbar text_Nick). */
-  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number }): void {
+  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number; pazarTabela?: PazarTabelasi | null }): void {
+    this.tabelaGuncelle(arayan, arayan.pazarTabela ?? null, p);
     if (!this.oyuncuEtiketi) { this.oyuncuEtiketi = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(this.oyuncuEtiketi); }
     const el = this.oyuncuEtiketi;
     const span = el.querySelector('span')!; if (span.textContent !== ad) span.textContent = ad;
@@ -205,9 +207,41 @@ export class Hud {
       const p = izdusum(o);
       el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
       if (this.nickAcik && p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
+      this.tabelaGuncelle(o, o.pazarTabela, p, () => this.pazarTik?.(o)); // ad gizliyken de tabela görünür
     }
   }
-  digerEtiketKaldir(o: DigerOyuncu): void { const el = this.digerEtiketleri.get(o); if (el) { el.remove(); this.digerEtiketleri.delete(o); } }
+  digerEtiketKaldir(o: DigerOyuncu): void { const el = this.digerEtiketleri.get(o); if (el) { el.remove(); this.digerEtiketleri.delete(o); } this.tabelalar.get(o)?.el.remove(); this.tabelalar.delete(o); }
+
+  // ---------------------------------------------------------------- pazar tabelası: satıcının üstünde orijinal re_tradeitemdisplay (4 eşya) / …special (premium, 8)
+  /** Başkasının tabelasına tıklanınca (main.ts: satıcının eşya listesini ister). */
+  pazarTik: ((o: DigerOyuncu) => void) | null = null;
+  private tabelalar = new Map<object, { el: HTMLElement; imza: string }>();
+  private tabelaSablonu: HTMLElement[] = [];
+  private tabelaYuklemesi: Promise<void> | null = null;
+  private tabelaGuncelle(sahip: object, t: PazarTabelasi | null, p: { x: number; y: number; gorunur: boolean }, tikla?: () => void): void {
+    const imza = t ? `${t.alis}|${t.premium}|${t.esyalar.join()}` : '';
+    let k = this.tabelalar.get(sahip);
+    if (k && k.imza !== imza) { k.el.remove(); this.tabelalar.delete(sahip); k = undefined; }
+    if (!t) return;
+    if (!k) {
+      this.tabelaYuklemesi ??= Promise.all(['re_tradeitemdisplay', 're_tradeitemdisplayspecial'].map((a) => UiPencere.yukle(a)))
+        .then((l) => { this.tabelaSablonu = l.map((u) => u.el); }).catch((e) => console.warn('Pazar tabelası yüklenemedi', e));
+      const sablon = this.tabelaSablonu[t.premium ? 1 : 0]; if (!sablon) return;
+      const el = sablon.cloneNode(true) as HTMLElement; el.classList.add('pazar-tabela');
+      const bul = (id: string) => el.querySelector<HTMLElement>(`[data-id="${id}"]`);
+      const resim = (id: string, acik: boolean) => { const e = bul(id); if (e) e.style.display = acik ? '' : 'none'; };
+      resim('img_sell', !t.alis); resim('img_buy', t.alis);
+      for (let i = 0; i < (t.premium ? 8 : 4); i++) {
+        const yuva = bul(String(i)), no = t.esyalar[i]; if (!yuva || !no) continue;
+        Object.assign(yuva.style, { backgroundImage: `url(${esyaBulSunucu(no).simge})`, backgroundSize: '142.22% 142.22%', backgroundPosition: '0 0' });
+      }
+      Object.assign(el.style, { left: '0', top: '0', pointerEvents: tikla ? 'auto' : 'none', cursor: tikla ? 'pointer' : '' });
+      if (tikla) { el.addEventListener('click', tikla); el.addEventListener('pointerdown', (ev) => ev.stopPropagation()); }
+      this.etiketler.appendChild(el); k = { el, imza }; this.tabelalar.set(sahip, k);
+    }
+    k.el.style.display = p.gorunur ? '' : 'none';
+    if (p.gorunur) k.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-30px)`;
+  }
   /** Sahneden kalkan canavarın ad etiketini siler. */
   etiketKaldir(c: Canavar): void { const el = this.etiketHaritasi.get(c); if (el) { el.remove(); this.etiketHaritasi.delete(c); } }
   etiketGuncelle(canavarlar: Canavar[], izdusum: (c: Canavar) => { x: number; y: number; gorunur: boolean }, hedef: Canavar | null): void {

@@ -214,7 +214,7 @@ Salt okunur tarama (2026-11-30). Sayılar `wc -l` ile alındı; "~" = yuvarlak. 
 
 Opcode listesi: `shared/packets.h` (`WIZ_*`, 0x01–0x84+, `LS_*` `LoginSession.h`); client tarafı karşılığı `kopru/protokol/opcode.ts`.
 
-### 2.4 Yamalar: `araclar/sunucu/yamalar/*.patch` (14 dosya)
+### 2.4 Yamalar: `araclar/sunucu/yamalar/*.patch` 
 
 Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameServer`) uygulanır; orijinal kaynak değişmez. "Uygulandı" = kopyadaki dosyada yamanın eklediği kod görüldü; çalışan exe 21 Kas 23:57'de derlendi, yani bu tarihe kadar yapılan yamalar exe'dedir.
 
@@ -242,7 +242,9 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `sifirlama-fiyat` (4 Ara) | NPCHandler.cpp | Sıfırlama fiyat sorgusu = alınan ücret (`getskillpointreqmoney`; `FreeSkillandStat` = 1 iken 0) | Uygulandı; gerçek sunucuda doğrulandı (4 Ara: stat ve skill sorgusu 0) |
 | `herkes-sprint` (4 Ara) | MagicInstance.cpp | Warrior Sprint'i (101002/201002) bütün sınıflar kullanabilir (yalnız iki sınıf denetimi atlanır; veritabanı değişmez) | Uygulandı; gerçek sunucuda büyücü ve rahiple doğrulandı (4 Ara) |
 | `zar-coklu` (4 Ara) | GameDefine.h, GameServerDlg.h, LoadServerData.cpp, Npc.cpp, BundleSystem.cpp | Canavar başına en çok 8 zar (`ZAR_DUSUSU` anahtarı `sSid, sSira`); sayaç satır başına; tutan her zar kutuda ayrı yer. ÖNCE `zar-coklu-2026-12-04.sql` | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
-| `mektup-turkce` (5 Ara) | DBAgent.cpp, shared/database/OdbcParameter.cpp | Mektup konusu/metni `SQL_WVARCHAR` bağlanır: Türkçe harfler veritabanında korunur. ÖNCE `mektup-turkce.sql` (uygulandı; yedek `MAIL_BOX_YEDEK_20261205`) | Derlenmeyi bekliyor; bağlama küçük ODBC programıyla doğrulandı |
+| `mektup-turkce` (5 Ara) | DBAgent.cpp, shared/database/OdbcParameter.cpp | Mektup konusu/metni `SQL_WVARCHAR` bağlanır: Türkçe harfler veritabanında korunur. ÖNCE `mektup-turkce.sql` (uygulandı; yedek `MAIL_BOX_YEDEK_20261205`) | Uygulandı (5 Ara, müdür); mektupta Türkçe harf canlıda doğrulandı |
+| `degisim` (5 Ara) | shared/packets.h, GameDefine.h, GameServerDlg.h/.cpp, ChatHandler.cpp, LoadServerData.cpp, User.h/.cpp, ItemHandler.cpp | "Traveller" eşya değişimi (0xF1): `DEGISIM_LISTESI` yüklenir (`+reloaddrops`), tek istek tek değişim, silmeden önce her şey denetlenir | Derlenmeyi bekliyor; yalnız derleme denetimi yapıldı |
+| `pazar` (5 Ara) | MerchantHandler.cpp | Satıcı pazarı: çantanın ikinci yarısındaki eşya geri çıkarılabilir; fiyat × adet taşması reddedilir (4,5 milyarlık alım 205 milyona geçiyordu); alıcıya çanta bildirimi eşya yazıldıktan sonra (dayanıklılık 0 görünüyordu); GM bot pazarında fazladan "ret" yok | Derlenmeyi bekliyor; ilk üç hata bugünkü sunucuda canlı gösterildi (`donusturulmus/test-bugger/pazar-paket.mjs`) |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 

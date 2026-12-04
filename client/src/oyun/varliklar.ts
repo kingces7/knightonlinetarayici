@@ -361,7 +361,11 @@ export class Npc extends Varlik {
 
 // ---------------------------------------------------------------- Diğer oyuncular (canlı mod)
 /** Sunucudaki başka bir oyuncu: konum ve hareket sunucudan gelir (WIZ_USER_INOUT / WIZ_MOVE). Eşyalar şimdilik görünmez (tek oyuncu modeli kullanılır). */
+/** Satıcının üstündeki pazar tabelası: `esyalar` sunucu eşya numaraları (0 = boş), normalde 4, premium 8. */
+export interface PazarTabelasi { alis: boolean; premium: boolean; esyalar: number[] }
+
 export class DigerOyuncu extends Varlik {
+  pazarTabela: PazarTabelasi | null = null;
   /** Sunucudaki soket numarası. */
   readonly kimlik: number;
   ad: string; seviye: number; ulus: number;
@@ -437,6 +441,7 @@ export class DigerOyuncu extends Varlik {
 
 // ---------------------------------------------------------------- Oyuncu
 export class Oyuncu extends Varlik {
+  pazarTabela: PazarTabelasi | null = null;
   seviye = 1;
   deneyim = 0;
   /** Sunucu bağlıyken sunucunun bildirdiği bu seviyedeki azami deneyim (yoksa istemci tablosu kullanılır). */

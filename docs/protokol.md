@@ -392,6 +392,27 @@ Her paket `u8 6, u8 alt` ile başlar. Yazılar 1 bayt uzunluklu.
 - Coin üst sınırını (2.100.000.000) aşacak ek alınamaz.
 - Sunucu girişte sayıyı kendisi yollamaz: client oyuna girince alt 1 ister.
 
+## Satıcı pazarı (`WIZ_MERCHANT` 0x68, `WIZ_MERCHANT_INOUT` 0x69)
+
+Kaynak: `GameServer/MerchantHandler.cpp`, `XGuard.cpp` (`XSafe_Merchant`). Client: `kopru/protokol/pazar.ts`. Gerçek sunucuda doğrulandı (2026-12-05).
+Paket `u8 alt` ile başlar. **Eşya ekleme 0x68 ile değil** (sunucu `HOOKACTIVE`): `0xE9: u8 0xB5, u8 3, u32 eşya, u16 adet, u32 tane fiyatı, u8 çanta, u8 pazar yuvası, u8 0, u8 0`.
+
+| alt | İstek | Cevap |
+|---|---|---|
+| 1 aç | — | `i16 kod` (1 tamam, 30 seviye, -2 ölü, -3 takasta, -4 zaten pazarda) |
+| 2 kapat | — | bölgeye `u16 satıcı` |
+| 3 ekle | (0xE9, yukarıda) | `u16 sonuç, u32 eşya, u16 adet, …` |
+| 4 çıkar | `u8 pazar yuvası` | `i16 1, u8 yuva` ya da `i16 -2/-3` |
+| 7 kur | `yazı (≤40)` | bölgeye `u16 1, yazı, u16 satıcı, u8 premium, 12 × u32 eşya`. Eşyasız yollanırsa oyuncu ATILIR. GM'de pazar bir bota açılır, GM'ye alt 2 gelir |
+| 5 mallar | `u16 satıcı` (≤18 m; uzaksa cevap yok) | `i16 1, u16 satıcı, 12 × (u32 eşya, u16 adet, u16 dayanım, u32 fiyat, u32 ek), 12 × u8 KC`; meşgulse `i16 -7, kısa yazı (bakan)` |
+| 6 al | `u32 eşya, u16 adet, u8 pazar yuvası, u8 çanta` | `u16 1, u32 eşya, u16 kalan, u8 pazar, u8 çanta` ya da `i16 -18` |
+| 8 bıraktım | — | `u16 1`. Yollanmazsa satıcı "meşgul" kalır ve bakanın eşya taşıması reddedilir |
+| 9 satıldı | — | satıcıya `u32 eşya, yazı (alıcı)` |
+| 0x31 tabela | `u16 satıcı` | `u8 1, u16 satıcı, u8 durum (0 satış, 1 alış), u8 premium, 4 ya da 8 × u32`; `u8 4` yok. Ayrıca 0x32 (fiyatlar; client yok sayar) |
+
+- `0x69`: `1, u16 sayı, sayı × (u16 satıcı, u8 durum, u8 premium)` (bölgeye girişte); `2, u16 satıcı, …` (bir yuva tükendi). Client ikisinde de 0x31 ister.
+- Satılan eşyanın satıcıdaki yuvası `0x3D` ile "eşya 0, adet 0" olarak boşaltılır.
+
 ## Metin kodlaması (2026-12-05, ölçüldü)
 
 Paketlerdeki yazılar **Windows-1254** (`kopru/protokol/ikili.ts`): sunucunun çalıştığı Windows kod sayfası. 1252'den yalnız 8 baytta ayrılır (`Ğ İ Ş ğ ı ş`, 0x8E, 0x9E).

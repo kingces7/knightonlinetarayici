@@ -29,11 +29,11 @@ import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { PartiPanosu, type PanoIstekleri, type PanoListesi } from './partiPanosu';
 import { KlanPenceresi, type KlanIstekleri, type KlanListesi } from './klanPenceresi';
 import { MektupPenceresi, type Mektup, type MektupIstekleri } from './mektupPenceresi';
-import { PazarSistemi, type PazarIstekleri } from './pazarPenceresi';
+import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
-import { esyaTablo, esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar, premiumDurumu } from '../oyun/veri';
+import { esyaBulSunucu, esyaTablo, esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar, premiumDurumu } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
 export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string }
@@ -437,6 +437,7 @@ export class OyunArayuzu {
     if (fSayfa) { this.cubukSayfa = Number(fSayfa[1]) - 1; this.cubukSayfaDegistir(0); return true; }
     const rakam = /^Digit([1-8])$/.exec(kod);
     if (rakam) { this.cubukKullan(Number(rakam[1]) - 1); return true; }
+    if (kod === 'Escape' && this.pazarAlis) { this.pazarAlis.kapat(); return true; }
     if (kod === 'Escape' && this.magazaYeni?.acik) { this.magazaYeni.kapat(); return true; }
     if (kod === 'Escape' && this.tamirModu) { this.tamirModuDegistir(false); this.ac('envanter', false); return true; } // tamir modundan çık: imleç normale döner
     if (kod === 'Escape' && this.isinlanma?.acik) { this.isinlanma.kapat(); return true; }
@@ -801,7 +802,7 @@ export class OyunArayuzu {
   }
   private npcPencereAcilis = 0;
   /** Mağaza ya da banka (NPC penceresi) açık mı? */
-  npcPencereAcik(): boolean { return !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
+  npcPencereAcik(): boolean { return !!this.pazarAlis || !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
   private diyalog: DiyalogPenceresi | null = null;
   /** NPC diyalog menüsü (sunucudan gelen SelectMsg): pencere ilk kullanımda yüklenir. */
   diyalogGoster(npcAdi: string, konusmaNo: number, dugmeler: number[]): void {
@@ -955,14 +956,15 @@ export class OyunArayuzu {
 
   // ---------------------------------------------------------------- satıcı pazarı (pazarPenceresi.ts); main.ts aşağıdaki yöntemleri paket geldikçe çağırır
   private pazarNesnesi: PazarSistemi | null = null;
-  private pazar(): PazarSistemi {
-    return (this.pazarNesnesi ??= new PazarSistemi({
-      kok: this.b.kok, istek: () => this.b.pazar, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
-      ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m), yok: () => this.yok(),
+  private pazar(): PazarSistemi { return (this.pazarNesnesi ??= new PazarSistemi(this.pazarKancalari())); }
+  private pazarKancalari(): PazarKancalari {
+    return {
+      kok: this.b.kok, istek: () => this.b.pazar, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin, esya: esyaBulSunucu,
+      ipucu: (e, ev, satin) => this.b.ipucuGoster(e, ev, satin), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m), yok: () => this.yok(),
       onayla: (soru, evet) => void onayKutusu(document.body, soru, 'Yes', 'No', (e) => { if (e) evet(); }),
       olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
       hazirlaniyor: () => { for (const a of [...this.acik]) this.ac(a, false); this.genel.kapat('re_el_cmdlist'); this.genel.kapat('re_el_store_select'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); },
-    }));
+    };
   }
   /** Command > Merchant: "Merchant Menu"; pazar açıkken doğrudan kapatma sorusu. */
   private pazarMenusu(): void { if (this.pazarNesnesi?.acik) this.pazarNesnesi.baslat(); else void this.genel.ac('re_el_store_select'); }
@@ -970,8 +972,29 @@ export class OyunArayuzu {
   pazarAcSonucu(kod: number): void { this.pazarNesnesi?.acSonucu(kod); }
   pazarKoySonucu(basarili: boolean): void { this.pazarNesnesi?.koySonucu(basarili); }
   pazarCikarSonucu(pazarYuvasi: number | null): void { this.pazarNesnesi?.cikarSonucu(pazarYuvasi); }
-  pazarKuruldu(): void { this.pazarNesnesi?.kuruldu(); }
-  pazarKapandi(): void { this.pazarNesnesi?.kapandi(); }
+  pazarKuruldu(): void {
+    this.pazarNesnesi?.kuruldu();
+    if (this.pazarNesnesi?.acik) this.b.oyuncu.pazarTabela = { alis: false, premium: false, esyalar: this.pazarNesnesi.tabela };
+  }
+  pazarKapandi(): void { this.pazarNesnesi?.kapandi(); this.b.oyuncu.pazarTabela = null; }
+  // başkasının pazarı (tabelaya / satıcıya tıklanınca main.ts MERCHANT_ITEM_LIST yollar)
+  private pazarAlis: PazarAlisveris | null = null;
+  /** MERCHANT_ITEM_LIST cevabı: satıcının 12 yuvası. */
+  pazarListesi(yuvalar: (PazarMali | null)[]): void {
+    if (this.pazarMesgul()) return;
+    this.pazarAlis?.kapat(false);
+    const k = this.pazarKancalari(); k.hazirlaniyor();
+    this.npcPencereAcilis = performance.now();
+    this.pazarAlis = new PazarAlisveris(k, yuvalar, () => { this.pazarAlis = null; });
+  }
+  /** Satıcıya o an başkası bakıyor (MERCHANT_ITEM_LIST, -7). */
+  pazarDolu(bakanAd: string): void { this.b.mesaj(`This user is trading with : ${bakanAd}`); }
+  /** MERCHANT_ITEM_BUY cevabı; envanter güncellendikten SONRA çağrılmalı. */
+  pazarAlSonucu(basarili: boolean, pazarYuvasi: number, kalanAdet: number): void { this.pazarAlis?.alSonucu(basarili, pazarYuvasi, kalanAdet); }
+  /** Baktığım pazar kapandı. Sunucu bakan kaydını kendisi silmez (silinmezse eşya işlemleri reddedilir): yine "bıraktım" gider. */
+  pazarBakisKapandi(): void { this.pazarAlis?.kapat(); }
+  /** Kendi pazarımdan satış oldu (MERCHANT_ITEM_PURCHASED). */
+  pazarSatildi(no: number, alici: string): void { const t = new Date(); this.b.mesaj(`Item Sold : ${t.getHours()}h : ${t.getMinutes()}m Buyer: ${alici} Item: ${esyaBulSunucu(no).ad}`); }
   /** Satış penceresi hazırlanıyor ya da pazar açık: main.ts yürümeyi ve saldırıyı kapatmalı. */
   pazarMesgul(): boolean { return !!this.pazarNesnesi?.mesgul; }
   private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
@@ -1048,6 +1071,7 @@ export class OyunArayuzu {
   /** Oyun alanına (pencere dışına) tıklanınca: envanter, skill, karakter, mağaza, banka, diyalog ve bütün genel pencereler kapanır. */
   tumPencereleriKapat(): void {
     for (const a of [...this.acik]) this.ac(a, false);
+    this.pazarAlis?.kapat();
     if (this.magazaYeni?.acik) this.magazaYeni.kapat();
     if (this.diyalog?.acik) this.diyalog.kapat();
     this.isinlanma?.kapat();
@@ -1056,6 +1080,7 @@ export class OyunArayuzu {
   }
   npcPencereleriniKapat(): void {
     if (performance.now() - this.npcPencereAcilis < 400) return;
+    this.pazarAlis?.kapat();
     if (this.magazaYeni?.acik) this.magazaYeni.kapat();
     if (this.acik.has('depo')) this.ac('depo', false);
     if (this.diyalog?.acik) this.diyalog.kapat();
