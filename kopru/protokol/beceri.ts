@@ -8,6 +8,21 @@ export const BECERI_KOMUTU = { HAZIRLAMA: 1, UCUS: 2, ETKI: 3, BASARISIZ: 4, BUF
 export const BECERI_HATALARI: Record<number, string> = { [-100]: 'Casting failed.', [-101]: 'The skill was cancelled.', [-102]: 'The combo ended.', [-103]: 'The skill failed.', [-104]: 'The skill missed.' };
 
 /**
+ * Skill'in elde silah şartı (beceriler.json `silah`; orijinal client CMagicSkillMng::CheckValidSkillMagic). Sunucuda genel silah denetimi yok: client uygular.
+ * `sag`/`sol`: eldeki eşyaların türü (ITEM.Kind; boş el 0). Kalkan (60) hiçbir şarta sayılmaz. Temel saldırı skill değildir, etkilenmez.
+ * Dönüş: skill kullanılabiliyorsa null, yoksa oyuncuya gösterilecek ileti. 'yok' (büyü, buff…) ve bilinmeyen değer şart koymaz.
+ */
+export function silahEngeli(sart: string | undefined, sag: number, sol: number): string | null {
+  const eller = [sag, sol], tekEl = [21, 31, 41], grup = Number(sart?.startsWith('grup:') ? sart.slice(5) : NaN);
+  // orijinal: Kind 10-59 (herhangi bir elde) ya da SAĞ elde asa (Kind/10 = 11); 181 = Myko rahip topuzu
+  if (sart === 'yakin') return eller.some((t) => (t >= 10 && t < 60) || t === 181) || Math.floor(sag / 10) === 11 ? null : 'Bu beceri için elinde bir yakın dövüş silahı olmalı.';
+  if (sart === 'ikiTek') return eller.every((t) => tekEl.includes(t)) ? null : 'Bu beceri için iki elinde de tek elli kılıç, balta ya da gürz olmalı.';
+  if (sart === 'ciftElli') return [22, 32, 42, 52].includes(sag) ? null : 'Bu beceri için elinde çift elli bir silah olmalı.';
+  if (!Number.isNaN(grup)) return eller.some((t) => Math.floor(t / 10) === grup) ? null : `Bu beceri için elinde ${grup === 1 ? 'bir hançer' : grup === 7 ? 'bir yay ya da arbalet' : grup === 11 ? 'bir asa' : 'uygun bir silah'} olmalı.`;
+  return null;
+}
+
+/**
  * Skill isteği (client → sunucu): `u8 komut, u32 skill no, u16 kullanan, u16 hedef, 7 × u16 veri`.
  * Bekleme süresi (`CastTime`) 0 olan skill'lerde doğrudan `ETKI` (3) yollanır; kullanan ve hedef soket numarası/canavar kimliğidir (kendine buff'ta ikisi aynı).
  */

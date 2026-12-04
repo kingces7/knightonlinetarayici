@@ -487,6 +487,7 @@ async function basla(): Promise<void> {
     if (!v || oyuncu.olu) return;
     if (beceriKilidi > simdiSn() && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir
     if (oyuncu.blinkli) { hud.mesaj('You cannot use skills while blinking.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
+    const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'sistem'); return; } // sunucuda genel silah denetimi yok
     if (v.seviye > 70) { hud.mesaj(`${v.ad} is not available.`, 'sistem'); return; } // oyunda skill'ler 70'e kadar
     const agac = (v.sayfa ?? 0) % 10; // terfi ağaçlarında (5–8) gereken, karakter seviyesi değil o ağaca verilen skill puanıdır
     if (agac >= 5 && agac <= 8 ? oyuncu.skillPuanlari[agac] < v.seviye : oyuncu.seviye < v.seviye) { hud.mesaj(agac >= 5 && agac <= 8 ? `${v.ad} requires ${v.seviye} skill points in this tree.` : `${v.ad} requires level ${v.seviye}.`, 'sistem'); return; }

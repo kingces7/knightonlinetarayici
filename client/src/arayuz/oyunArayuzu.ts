@@ -27,10 +27,11 @@ export interface DuzSecenek { yazi: string; sec: () => void; pasif?: boolean }
 import { diyalogVerisi } from '../oyun/diyalogVeri';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { tamirUcreti } from '../../../kopru/protokol/envanter.ts';
+import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, kurallar } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
-export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null }
+export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string }
 
 export interface ArayuzBaglami {
   kok: HTMLElement;
@@ -193,7 +194,8 @@ export class OyunArayuzu {
       UiPencere.yukle('el_chat_small_us'), UiPencere.yukle('el_msgoutput_small_us'),
     ]);
     this.sohbetKucuk = sohbetKucuk; this.bilgiKucuk = bilgiKucuk;
-    this.hpbar = hp; this.gorev = gorev; this.sohbet = sohbet; this.bilgi = bilgi; this.cubuk = cubuk; this.hedefCubugu = hedefCubugu; this.ganimetPencere = ganimetPencere; this.tumBeceriler = Array.isArray(bec) ? bec.filter((b: Beceri) => b.seviye <= BECERI_EN_YUKSEK && b.ad !== 'Dribble' && b.ad !== 'Shoot') : []; // oyunda skill'ler en çok 70'e kadar; üstündekiler kullanım dışı (veritabanında durur, gösterilmez) this.beceriler = this.tumBeceriler.filter((b) => b.sayfa === 2010);
+    this.hpbar = hp; this.gorev = gorev; this.sohbet = sohbet; this.bilgi = bilgi; this.cubuk = cubuk; this.hedefCubugu = hedefCubugu; this.ganimetPencere = ganimetPencere; this.tumBeceriler = Array.isArray(bec) ? bec.filter((b: Beceri) => b.seviye <= BECERI_EN_YUKSEK && b.ad !== 'Dribble' && b.ad !== 'Shoot') : []; // oyunda skill'ler en çok 70'e kadar; üstündekiler kullanım dışı (veritabanında durur, gösterilmez)
+    this.beceriler = this.tumBeceriler.filter((b) => b.sayfa === 2010); // sunucusuz kipte temel Warrior skill'leri; sunucuda sinifAyarla değiştirir
     this.pencereler = { durum, beceri, envanter: env, magaza, depo };
     this.b.kok.classList.add('orijinal-arayuz');
 
@@ -762,6 +764,8 @@ export class OyunArayuzu {
   private static readonly GOREV_DURUMU: Record<number, string> = { 1: 'In progress', 2: 'Completed', 3: 'Complete it', 4: 'Finished' };
   /** Sayfa tekerleği ve satır seçimi: pencere açıldıkça Quest_Npc_Desc adlarıyla gerçek görev durumları listelenir. */
   private gorevSayfasiKur(p: UiPencere): void {
+    // `quest_rewards` (seçili görev ayrıntısı, "Reward of Winner") orijinal Quest sekmesinde görünmez; kök de daraltılır ki boş alan haritaya tıklamayı yutmasın
+    const odul = p.bul('quest_rewards')[0]; if (odul) { p.el.style.width = odul.style.left; p.goster('quest_rewards', false); }
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); this.gorevSayfa = Math.max(0, this.gorevSayfa + (ev.deltaY > 0 ? 1 : -1)); void this.gorevSayfasiDoldur(p); }, { passive: false });
     for (let i = 0; i < OyunArayuzu.GOREV_SATIRI; i++) p.tikla.set(`btn_selectquest${String(i).padStart(2, '0')}`, () => { this.gorevSecili = i; void this.gorevSayfasiDoldur(p); });
     p.tikla.set('btn_right', () => { this.gorevSayfa++; void this.gorevSayfasiDoldur(p); });
@@ -779,10 +783,6 @@ export class OyunArayuzu {
       g.style.outline = s && i === this.gorevSecili ? '1px solid #f0d48a' : '';
     }
     p.metin('text_page', this.gorevSayfa + 1);
-    const sec = liste[this.gorevSayfa * N + this.gorevSecili];
-    p.metin('text_quest_name', sec ? v.gorev[String(sec[0])][0] : ''); p.metin('text_zone', sec ? v.gorev[String(sec[0])][1].slice(0, 60) : '');
-    p.metin('text_hunt_name', ''); p.metin('text_hunt_count', '');
-    for (const id of ['Reward1', 'Reward2', 'Reward3', 'Reward4']) { const r = p.bul(id)[0]; if (r) for (const y of r.querySelectorAll<HTMLElement>('.ui-yazi span')) y.textContent = ''; }
   }
 
   /** Oyun alanına (pencere dışına) tıklanınca: envanter, skill, karakter, mağaza, banka, diyalog ve bütün genel pencereler kapanır. */
@@ -1001,6 +1001,8 @@ export class OyunArayuzu {
   /** Skill'in client tablosundaki adı (sunucu tablosunda adı boş olan skill'ler için). */
   beceriAdi(no: number): string | undefined { return this.beceriBul(no)?.ad; }
   beceriAnimNo(no: number): number | undefined { return this.beceriBul(no)?.anim; }
+  /** Skill'in elde silah şartı sağlanmıyorsa ileti, sağlanıyorsa null (çubukta soluk gösterim ve kullanım engeli). */
+  beceriSilahEngeli(no: number): string | null { const e = this.b.oyuncu.ekipman; return silahEngeli(this.beceriBul(no)?.silah, e[6]?.tip ?? 0, e[8]?.tip ?? 0); }
   beceriVurusAnim(no: number): number | undefined { return this.beceriBul(no)?.vurusAnim; }
   beceriKombo(no: number): number[] | undefined { return this.beceriBul(no)?.kombo; }
   /** Skill'in efekt numaraları (fx.tbl): kendinde ve hedefte oynayan. */
@@ -1140,12 +1142,13 @@ export class OyunArayuzu {
       const i = this.cubukSira(alan);
       const no = this.cubukBeceri[this.cubukSayfa * 8 + i], b = this.sinifBecerileri.find((x) => x.no === no);
       const ik = !b && no ? this.b.iksir?.(no) ?? null : null, ikVar = !!ik && o.envanter.some((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
-      const imza = `${no}|${b && this.beceriAcik(b)}|${b ? o.skillPuanlari[(b.sayfa ?? 0) % 10] : 0}|${ikVar}`;
+      const silahsiz = !!b && this.beceriSilahEngeli(b.no) !== null;
+      const imza = `${no}|${b && this.beceriAcik(b)}|${b ? o.skillPuanlari[(b.sayfa ?? 0) % 10] : 0}|${ikVar}|${silahsiz}`;
       if (alan.dataset.imza !== imza) {
         alan.dataset.imza = imza;
         alan.style.backgroundImage = b?.simge ? `url(/beceri/${b.simge})` : ik?.simge ? `url(${ik.simge})` : '';
         alan.style.backgroundSize = ik ? ESYA_SIMGE : '100% 100%'; alan.style.backgroundPosition = '0 0'; // eşya simgesi dokusunun yalnız sol-üst kısmı dolu (envanterle aynı ölçek)
-        alan.style.opacity = (b && o.seviye < b.seviye) || (ik && !ikVar) ? '0.45' : '1'; // iksir çantada kalmadıysa soluk (orijinal UpdateDisableCheck)
+        alan.style.opacity = (b && o.seviye < b.seviye) || silahsiz || (ik && !ikVar) ? '0.45' : '1'; // silah şartı sağlanmıyorsa ya da iksir çantada kalmadıysa soluk (orijinal UpdateDisableCheck)
         alan.removeAttribute('title');
       }
       alan.style.boxShadow = no && this.cubukSecili === this.cubukSayfa * 8 + i ? 'inset 0 0 0 2px #3dff3d' : '';
@@ -1788,7 +1791,7 @@ export class OyunArayuzu {
     this.envanterSurukleKur(p);
     // Karakter alanı: animasyonlu oyuncu önizlemesi
     const kap = p.bul('area_char')[0];
-    if (kap && this.b.oyuncu.modelNo) { this.onizleme = new KarakterOnizleme(kap, this.b.oyuncu.modelNo); void this.onizleme.baslat(); }
+    if (kap && this.b.oyuncu.modelNo) { this.onizleme = new KarakterOnizleme(kap, this.b.oyuncu.modelNo).envanterKadraji(); void this.onizleme.baslat(); }
   }
 
   /**
@@ -1913,7 +1916,7 @@ export class OyunArayuzu {
       // Önizleme, oyuncunun şu anki ırk/cinsiyet modelini gösterir: sunucudan ırk gelip oyun içi model değişince (ya da karakter değişince) önizleme de değişir.
       const mn = this.b.oyuncu.modelNo;
       if (mn) {
-        if (!this.onizleme) { const kap = this.pencereler.envanter.bul('area_char')[0]; if (kap) { this.onizleme = new KarakterOnizleme(kap, mn); void this.onizleme.baslat(); } }
+        if (!this.onizleme) { const kap = this.pencereler.envanter.bul('area_char')[0]; if (kap) { this.onizleme = new KarakterOnizleme(kap, mn).envanterKadraji(); void this.onizleme.baslat(); } }
         else if (this.onizleme.modelNo !== mn) void this.onizleme.modelDegistir(mn);
       }
       this.envanterCiz(); this.onizleme?.ciz(dt, this.b.oyuncu.ekipman[6]?.no ?? 0, this.b.oyuncu.ekipman[8]?.no ?? 0, giyimEkipmani(this.b.oyuncu.ekipman)); }

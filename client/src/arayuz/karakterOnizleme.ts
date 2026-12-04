@@ -7,12 +7,16 @@ import { elSilahiTipi, modeldenIrk, solSilahTipi } from '../oyun/veri';
 export class KarakterOnizleme {
   private cizici: THREE.WebGLRenderer;
   private sahne = new THREE.Scene();
-  private kamera: THREE.PerspectiveCamera;
+  private kamera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   private model: KarakterModeli | null = null;
   private donus = Math.PI; // model -z'ye baktığı için kameraya çevrilir
   private surukleniyor = false;
+  private envanter = false;
+  private readonly oran: number;
 
-  constructor(private kap: HTMLElement, public modelNo: number, genislik = 170, yukseklik = 257) {
+  // varsayılan boy: kabın (envanterde UIF `area_char` kutusunun) boyu
+  constructor(private kap: HTMLElement, public modelNo: number, genislik = parseFloat(kap.style.width) || 170, yukseklik = parseFloat(kap.style.height) || 257) {
+    this.oran = genislik / yukseklik;
     this.cizici = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     this.cizici.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.cizici.setSize(genislik, yukseklik);
@@ -40,6 +44,23 @@ export class KarakterOnizleme {
     return new Promise((coz) => { this.yuruBitti = coz; });
   }
 
+  /** Envanter kadrajı (orijinal PlayerBase::RenderChrInRect): düz (ortografik) kamera, görünen yükseklik = karakter boyu + 20 cm, 10 m önden 2 m yukarıdan, model 18° dönük. Kutudan taşan silah kırpılır. */
+  envanterKadraji(): this {
+    this.envanter = true; this.donus = Math.PI - THREE.MathUtils.degToRad(18);
+    this.kamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+    return this;
+  }
+  /** Görünen alanı yüklenen modelin boyuna göre ayarlar (silah/pelerin boya sayılmaz). */
+  private boyaGoreAyarla(): void {
+    const k = this.kamera; if (!this.model || !(k instanceof THREE.OrthographicCamera)) return;
+    this.model.guncelle(0); this.model.kok.updateMatrixWorld(true);
+    const kutu = new THREE.Box3();
+    this.model.kok.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh && o.visible) kutu.expandByObject(o, true); });
+    const h = (kutu.isEmpty() ? 1.9 : kutu.max.y) + 0.2, w = h * this.oran;
+    k.left = -w / 2; k.right = w / 2; k.top = h / 2; k.bottom = -h / 2; k.updateProjectionMatrix();
+    k.position.set(0, h / 2 + 2, 10); k.lookAt(0, h / 2, 0);
+  }
+
   /** Kamerayı geri çeker/yükseltir (uzun modeller, ör. Karus ırkları, sığsın diye). */
   kameraAyarla(uzaklik: number, bakisY: number): void { this.kamera.position.set(0, bakisY + 0.1, uzaklik); this.kamera.lookAt(0, bakisY, 0); }
 
@@ -58,6 +79,7 @@ export class KarakterOnizleme {
       this.model = await KarakterModeli.olustur(`/karakter/${this.modelNo}.glb`);
       this.model.oynat('bekle');
       this.sahne.add(this.model.kok);
+      if (this.envanter) this.boyaGoreAyarla();
     } catch (e) { console.warn('Karakter önizlemesi yüklenemedi', e); }
   }
 

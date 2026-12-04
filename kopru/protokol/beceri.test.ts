@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriIstegi, beceriPaketi, manaDegisti, BECERI_KOMUTU } from './beceri.ts';
+import { beceriIstegi, beceriPaketi, manaDegisti, silahEngeli, BECERI_KOMUTU } from './beceri.ts';
+
+test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
+  const KALKAN = 60;
+  for (const sart of ['yakin', 'grup:1', 'grup:7', 'grup:11', 'ikiTek', 'ciftElli']) for (const sol of [0, KALKAN]) assert.ok(silahEngeli(sart, 0, sol), `${sart} boş el`);
+  assert.equal(silahEngeli('yakin', 21, KALKAN), null); assert.equal(silahEngeli('yakin', 181, 0), null); assert.ok(silahEngeli('yakin', 70, 0), 'yay yakın dövüş silahı değil');
+  assert.equal(silahEngeli('yakin', 110, 0), null, 'sağ elde asa sayılır'); assert.ok(silahEngeli('yakin', 0, 110), 'sol elde asa sayılmaz');
+  assert.equal(silahEngeli('grup:1', 0, 11), null, 'hançer sol elde de sayılır'); assert.ok(silahEngeli('grup:1', 110, 0), 'asa (110) hançer grubu değil');
+  assert.equal(silahEngeli('grup:7', 0, 70), null); assert.equal(silahEngeli('grup:7', 0, 71), null); assert.equal(silahEngeli('grup:11', 110, 0), null);
+  assert.equal(silahEngeli('ikiTek', 21, 31), null); assert.ok(silahEngeli('ikiTek', 21, KALKAN)); assert.ok(silahEngeli('ikiTek', 22, 0));
+  assert.equal(silahEngeli('ciftElli', 22, 0), null); assert.ok(silahEngeli('ciftElli', 21, 0));
+  assert.equal(silahEngeli('yok', 0, 0), null); assert.equal(silahEngeli(undefined, 0, 0), null);
+});
 
 const bayt = (h: string) => Uint8Array.from(h.match(/../g)!.map((x) => parseInt(x, 16)));
 
