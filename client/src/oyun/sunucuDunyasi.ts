@@ -28,6 +28,7 @@ import { altinDegisti, sinifDegisti, ulusPuaniDegisti } from '../../../kopru/pro
 import { oldurmeBildirimi, type OldurmeBildirimi } from '../../../kopru/protokol/oldurme.ts';
 import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts';
 import { dostPaketi, type DostPaketi } from '../../../kopru/protokol/dost.ts';
+import { mektupPaketi, type MektupPaketi } from '../../../kopru/protokol/mektup.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
 import { klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
@@ -64,7 +65,7 @@ export interface SavasKancalari {
   tasimaCevabi?: (c: TasimaCevabi) => void;
   esyaSilindi?: (tamam: boolean) => void;
   /** Yığın adedi değişti (ok atınca…): çanta yuvası, eşya, yeni adet. */
-  esyaAdedi?: (l: { yuva: number; no: number; adet: number }[]) => void;
+  esyaAdedi?: (l: { yuva: number; no: number; adet: number; dayanim: number; yeni: boolean }[]) => void;
   /** Dayanıklılık değişti (yuva 0-13 giyili, 14+ çanta). */
   dayanim?: (yuva: number, dayanim: number) => void;
   /** Tamir cevabı. */
@@ -107,6 +108,8 @@ export interface SavasKancalari {
   partiPanosu?: (l: PanoListesi) => void;
   /** Klan kurma sonucu (yalnız kendimizinki). */
   klanKuruldu?: (p: KlanKurmaPaketi) => void;
+  /** Mektup cevapları ve "yeni mektup" bildirimi (0x6A alt 6). */
+  mektup?: (p: MektupPaketi) => void;
   /** Klan üyeliği: liste, davet, katılma, ayrılma, görev, retler. */
   klan?: (p: KlanPaketi) => void;
   ozelHedef?: (bulundu: boolean) => void;
@@ -235,6 +238,7 @@ export class SunucuDunyasi {
         else { const u = klanPaketi(p.govde); if (u) this.kancalar.klan?.(u); }
         break;
       }
+      case WIZ.ALISVERIS_MERKEZI: { const m = mektupPaketi(p.govde); if (m) this.kancalar.mektup?.(m); break; }
       case WIZ.YETKI: { const u = yetkiDegisti(p.govde); if (u) this.kancalar.klan?.(u); break; }
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }

@@ -34,6 +34,7 @@ import { sunucuVerisiniUygula } from './oyun/sunucuVerisi';
 import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
+import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
 import { KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
@@ -181,6 +182,17 @@ async function basla(): Promise<void> {
     else if (p.tur === 'katildi' && benim) { klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; arayuz?.klanDegisti(); hud.mesaj('Successfully joined the clan. ', 'sistem'); }
     else if (p.tur === 'katildi' && p.klanNo === klanim?.no) klanYenile(); // klanıma biri katıldı (duyurusunu sunucu klan sohbetine yazar)
     else if (p.tur === 'gorev' && benim) { klanim = p.klanNo === 0 ? null : klanim && { ...klanim, gorev: p.gorev }; arayuz?.klanDegisti(); }
+  };
+  /** Sayı isteğinin cevabıyla "yeni mektup geldi" bildirimi aynı pakettir: beklenen cevap bayrakla ayrılır. */
+  let mektupSayisiBekleniyor = false, okunanMektup = 0;
+  const mektupGonder = (govde: Uint8Array) => sunucuOturumu?.gonder(WIZ.ALISVERIS_MERKEZI, govde);
+  const mektupSunucudan = (p: MektupPaketi) => {
+    if (p.tur === 'sayi') { if (mektupSayisiBekleniyor) { mektupSayisiBekleniyor = false; arayuz?.mektupOkunmamis(p.adet); } else arayuz?.mektupGeldi(); }
+    else if (p.tur === 'liste') { arayuz?.mektupListesi(p.eski, p.liste); if (!p.eski && p.liste) arayuz?.mektupOkunmamis(p.liste.length); }
+    else if (p.tur === 'metin') arayuz?.mektupMetni(p.no ?? okunanMektup, p.metin);
+    else if (p.tur === 'gonderildi') arayuz?.mektupGonderildi(p.sonuc);
+    else if (p.tur === 'esya') arayuz?.mektupEsyaSonucu(p.sonuc);
+    else arayuz?.mektupSilindi(p.nolar);
   };
   /** Orijinal 'O K' kutusu (klan kurma sonuçları ve retler). */
   const klanIletisi = (m: string) => { let kapat: (() => void) | undefined; void tamamKutusu(document.body, '', m, () => kapat?.()).then((k) => { kapat = k; }); };
@@ -674,6 +686,13 @@ async function basla(): Promise<void> {
         devret: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanDevretIstegi(ad)); klanYenile(); },
       },
       klanKur: (ad) => { if (!/^[A-Za-z0-9_]+$/.test(ad) || adYasakli(ad)) arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); else if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
+      mektup: {
+        liste: (eski) => mektupGonder(mektupListesiIstegi(eski)),
+        oku: (no) => { okunanMektup = no; mektupGonder(mektupOkuIstegi(no)); },
+        esyaAl: (no) => mektupGonder(mektupEsyaIstegi(no)),
+        sil: (nolar) => mektupGonder(mektupSilIstegi(nolar)),
+        yolla: (alici, konu, metin) => mektupGonder(mektupGonderIstegi(alici, konu, metin)),
+      },
       dost: (i) => { if (!sunucuOturumu) return false; sunucuOturumu.gonder(WIZ.DOST, i.tur === 'liste' ? dostListesiIstegi() : i.tur === 'ekle' ? dostEkleIstegi(i.ad) : dostSilIstegi(i.ad)); return true; },
       seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
       // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
@@ -1945,9 +1964,10 @@ async function basla(): Promise<void> {
         },
         oyuncuOldu: (id) => { if (sonPvpHedefi?.id === id && simdiSn() - sonPvpHedefi.t < 5) { sonPvpHedefi = null; pvpSeri = simdiSn() - pvpSonOldurme < 30 ? pvpSeri + 1 : 1; pvpSonOldurme = simdiSn(); oldurmeSayaci.ekle(pvpSeri); } },
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
-        diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
+        diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } else if (g.yeni && g.adet > 0 && g.yuva < oyuncu.envanter.length) { const t = esyaBulSunucu(g.no); oyuncu.envanter[g.yuva] = { ...t, sunucuNo: g.no, suru: g.dayanim, ...(t.sayilabilir ? { adet: g.adet } : {}) }; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
         takas: takasSunucudan,
         dost: (p) => arayuz?.dostPaketi(p),
+        mektup: mektupSunucudan,
         partiPanosu: (l) => arayuz?.partiPanosuGoster(l),
         klan: klanSunucudan,
         klanKuruldu: (p) => {
@@ -1995,6 +2015,7 @@ async function basla(): Promise<void> {
       });
       const dunya = sunucuDunyasi;
       s.akisaGec((p) => dunya.paketIsle(p));
+      mektupSayisiBekleniyor = true; mektupGonder(mektupSayisiIstegi()); // okunmamış mektup varsa zarf simgesi
       // Hareketi sunucuya bildir. Sunucu hız sınırı (User.cpp SpeedHackUser): haydut 9,0 m/sn, savaşçı/büyücü/rahip 6,7; sınır yalnız hız buff'ında (Sprint) dolar.
       hareketGonderici = new HareketGonderici((govde) => s.gonder(WIZ.HAREKET, govde), oyuncu.gm ? 400 : [2, 7, 8].includes(oyuncu.sinif % 100) ? 90 : 67); // GM: sunucu hız sınırı uygulamaz
       if (ozet.esyaEslesmeyen.length) hud.mesaj(`${ozet.esyaEslesmeyen.length} eşya henüz client eşya listesinde yok.`, 'sistem');

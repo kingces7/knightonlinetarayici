@@ -42,9 +42,9 @@ export function esyaSilmeCevabi(govde: Uint8Array): boolean { return new PaketOk
  * Tür 255 (tüketilen "kâğıt"/premium iksir) eşyalarda sunucu kullanım hakkını ADET yerine DAYANIKLILIKTA tutar (CUser::RobItem); client bunu gösterir.
  * Gerçek Myko sunucusuyla doğrulandı (Archery: 200 → 199 ok; iksir: Potion of soul 9 → 8).
  */
-export function esyaAdediDegisti(govde: Uint8Array): { yuva: number; no: number; adet: number; dayanim: number }[] {
-  const o = new PaketOkuyucu(govde); const n = o.u16(); const sonuc: { yuva: number; no: number; adet: number; dayanim: number }[] = [];
-  for (let i = 0; i < n && o.kalan >= 23; i++) { o.u8(); const yuva = o.u8(), no = o.u32(), adet = o.u32(); o.u8(); const dayanim = o.u16(); o.u32(); o.u32(); o.u16(); sonuc.push({ yuva, no, adet, dayanim }); }
+export function esyaAdediDegisti(govde: Uint8Array): { yuva: number; no: number; adet: number; dayanim: number; yeni: boolean }[] {
+  const o = new PaketOkuyucu(govde); const n = o.u16(); const sonuc: { yuva: number; no: number; adet: number; dayanim: number; yeni: boolean }[] = [];
+  for (let i = 0; i < n && o.kalan >= 23; i++) { o.u8(); const yuva = o.u8(), no = o.u32(), adet = o.u32(), yeni = o.u8() === 100, dayanim = o.u16(); o.u32(); o.u32(); o.u16(); sonuc.push({ yuva, no, adet, dayanim, yeni }); }
   return sonuc;
 }
 

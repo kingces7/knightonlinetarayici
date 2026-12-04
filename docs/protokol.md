@@ -372,3 +372,22 @@ Kaynak: `KnightsManager.cpp`, `KnightsDatabaseHandler.cpp`, `Knights.cpp`; kod `
 | Görev değişimi | — | `16, 1, soket, klan (0 = çıkarıldı), görev`; devirde `WIZ_AUTHORITY_CHANGE 0x58: 1, soket, görev`, klana `79, eski, yeni` |
 
 Görevler: 1 lider, 2 yardımcı, 3 üye, 4 subay, 5 çırak. GM karakterler başkalarına görünmez: davet testi GM olmayanlarla yapılır.
+
+## Mektup (`WIZ_SHOPPING_MALL` 0x6A, alt 6 `STORE_LETTER`)
+
+Kaynak: `GameServer/LetterHandler.cpp`, `DBAgent.cpp` (`GetLetterList`), `MAIL_BOX_*` yordamları. Client: `kopru/protokol/mektup.ts`. Gerçek sunucuda doğrulandı (2026-12-05).
+Her paket `u8 6, u8 alt` ile başlar. Yazılar 1 bayt uzunluklu.
+
+| alt | İstek | Cevap |
+|---|---|---|
+| 1 okunmamış sayısı | — | `u8 adet`. Çevrimiçi alıcıya "yeni mektup" bildirimi de aynı paket (`u8 1`) |
+| 2 yeni / 3 kayıtlı liste | — | `u8 1, u8 sayı`, her satır: `u32 no, u8 durum, konu, gönderen, u8 tür, [tür 2: u32 eşya, u16 adet, u32 Coin], u32 tarih, u16 gün`; hata `i8 -1`. Satırlar paket sonuna kadar okunur |
+| 4 eki al | `u32 no` | `i8`: 1 alındı, -2 çanta dolu, -5 ağırlık, -1 olmadı. Eşya `0x3D` (yeni eşya bayrağı 100), para `0x4A` ile gelir |
+| 5 oku | `u32 no` | `u8 1, u32 no, metin` ya da `u8 0` |
+| 6 gönder | `alıcı, konu (≤31), u8 1, metin (≤128)` | `i8`: 1 gitti, -1 olmadı (ör. alıcı yok), -3 Coin yetmiyor, -6 kendine. Ücret 1000 Coin |
+| 7 sil | `u8 adet (≤5), adet × u32 no` | aynısı geri gelir; 5'ten fazlaysa `i8 -3` |
+
+- Liste "yeni": okunmamış yazılı mektuplar ve eki alınmamış mektuplar (7 gün sayacı). "Kayıtlı": okunanlar / eki alınanlar (gün = okunalı kaç gün).
+- Tür 2 (ekli) **gönderme sunucuda kapalı**; ekli mektuplar yalnız sunucunun kendisinden gelir (hediye, ödül).
+- Coin üst sınırını (2.100.000.000) aşacak ek alınamaz.
+- Sunucu girişte sayıyı kendisi yollamaz: client oyuna girince alt 1 ister.
