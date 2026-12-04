@@ -55,8 +55,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiket.oyuncu { color: #5aa9ff; font-size: 15px; font-weight: 600; }
 .etiket.oyuncu.parti { color: #ffe84a; }
 /* Sahnedeki ad etiketleri (kullanıcı isteği): biraz daha büyük ve ince; orijinal client'ın ad yazı tipi Arial (IDS_FONT_ID, CDFont). "KILLS" sayacı bu kurallara girmez. */
-.etiketler .etiket { font-family: Arial, 'Segoe UI', sans-serif; font-weight: 400; font-size: 14px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
-.etiketler .etiket.oyuncu { font-size: 17px; }
+.etiketler .etiket { font-family: Arial, 'Segoe UI', sans-serif; font-weight: 400; font-size: 18px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
+.etiketler .etiket.oyuncu { font-size: 22px; }
 
 /* ---- Orijinal arayüz (UIF pencereleri) ---- */
 .ui-pencere { position: absolute; pointer-events: auto; user-select: none; }
