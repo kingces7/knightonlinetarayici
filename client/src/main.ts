@@ -730,7 +730,7 @@ async function basla(): Promise<void> {
     if (ozel) { ozelBekleyen = { ad: ozel[1], mesaj: ozel[2] }; sunucuOturumu.gonder(WIZ.SOHBET_HEDEFI, ozelHedefIstegi(ozel[1])); return true; }
     if (mesaj.trim().startsWith('/') && !/^\/king(\s|$)/i.test(mesaj.trim())) { hud.mesaj('Özel mesaj için: /ad mesaj', 'sistem'); return true; } // eksik komut genel sohbete düşmesin
     const tur = mod === 'shout' ? SOHBET_TURU.BAGIRMA : mod === 'party' ? SOHBET_TURU.PARTI : mod === 'clan' ? SOHBET_TURU.KLAN : SOHBET_TURU.GENEL;
-    if (tur === SOHBET_TURU.PARTI && !parti.partide) { hud.mesaj('You are not in a party.', 'sistem'); return true; }
+    if (tur === SOHBET_TURU.PARTI && !parti.partide) { hud.mesaj('Bir partide değilsin.', 'sistem'); return true; }
     sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(tur, mesaj)); return true;
   };
   const DUYURU_TURLERI = new Set([7, 8, 11, 17, 24, 25, 26, 27, 28, 29]); // PUBLIC, WAR_SYSTEM, MONUMENT, ANNOUNCEMENT, CLAN/KROWAZ/DEATH/CHAOS duyuruları, ANNOUNCEMENT_WHITE
@@ -864,7 +864,7 @@ async function basla(): Promise<void> {
     if (env && iksirEsya.has(env.sunucuNo ?? env.no)) return; // iksir yalnız skill çubuğundan içilir (envanterde sağ tık işlemez)
     if (sunucuOturumu) { // sunucu modu
       const e = oyuncu.envanter[i]; if (!e) return;
-      const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('You cannot equip this item.', 'sistem'); return; }
+      const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('Bu eşyayı kuşanamazsın.', 'sistem'); return; }
       const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; }
       if (!eliHazirla(e, p)) return;
       if (sunucuTasi({ tur: 'c', i }, { tur: 'e', i: p }, `${e.ad} kuşanıldı.`)) envanterYenile();
@@ -872,7 +872,7 @@ async function basla(): Promise<void> {
     }
     { const a = oyuncu.envanter[i]; if (a) { const neden = giyilemezNedeni(a); if (neden) { hud.mesaj(neden, 'sistem'); return; } const p = oyuncu.ekipmanYuvasiBen(a); if (p >= 0 && !eliHazirla(a, a.yuva === 0 && !oyuncu.yonetici ? 6 : p)) return; } }
     const e = oyuncu.esyaKusan(i);
-    if (!e) { hud.mesaj('You cannot equip this item.', 'sistem'); return; }
+    if (!e) { hud.mesaj('Bu eşyayı kuşanamazsın.', 'sistem'); return; }
     hud.mesaj(`${e.ad} kuşanıldı.`, 'sistem');
     envanterYenile();
   };
@@ -978,7 +978,7 @@ async function basla(): Promise<void> {
     oyuncu.isinla(baslangic.x + Math.floor(Math.random() * 4), baslangic.y + Math.floor(Math.random() * 4), arazi); oyuncu.can = oyuncu.enCok;
     oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle');
     oyuncu.blinkBitis = simdiSn() + 10;
-    hud.mesaj('You have been revived.', 'sistem');
+    hud.mesaj('Yeniden doğdun.', 'sistem');
   };
 
   const tuslar = new Set<string>();
@@ -1129,7 +1129,7 @@ async function basla(): Promise<void> {
       const e = o.envanter[i.canta]; if (!e) return true;
       const j = i.hedef ?? o.depo.indexOf(null), n = Math.max(1, Math.min(i.adet ?? e.adet ?? 1, e.adet ?? 1));
       const mevcut = j >= 0 ? o.depo[j] : null, ayni = !!mevcut && !!e.sayilabilir && mevcut.no === e.no; // aynı yığına ekleme
-      if (j < 0 || (mevcut && !ayni)) { hud.mesaj('Your warehouse is full.', 'sistem'); return true; }
+      if (j < 0 || (mevcut && !ayni)) { hud.mesaj('Deponda yer yok.', 'sistem'); return true; }
       sunucuOturumu.gonder(WIZ.BANKA, bankaIslemIstegi(BANKA_ISLEMI.YATIR, id, e.sunucuNo ?? e.no, Math.floor(j / SAYFA_YUVASI), i.canta, j % SAYFA_YUVASI, n));
       bankaBekleyen.push(() => {
         if (mevcut && ayni) mevcut.adet = (mevcut.adet ?? 1) + n; else o.depo[j] = e.sayilabilir ? { ...e, adet: n } : e;
@@ -1630,7 +1630,7 @@ async function basla(): Promise<void> {
         hud.mesaj(`${v.hedef.tur.ad} received ${hasar} damage`, 'bilgi');
       }
       if (v.hedef.olu) {
-        hud.mesaj(`${v.hedef.tur.ad} has been defeated.`, 'sistem');
+        hud.mesaj(`${v.hedef.tur.ad} yenildi.`, 'sistem');
         deneyimKazan(v.hedef.tur.exp); // sunucu iExp (tek başına: tamamı, seviye çarpanı 1)
       }
     }
@@ -1828,7 +1828,8 @@ async function basla(): Promise<void> {
       arayuz?.sinifAyarla(oyuncu.sinif); // sınıfa göre skill listesi ve çubuğu
       await oyuncu.modelDegistir(irkModeli(s.benim.irk)).catch((e) => console.warn('Irk modeli yüklenemedi', s.benim.irk, e)); // kadın/barbar/Karus görünümü
       void oyuncu.model?.pelerinTak(s.benim.irk, s.benim.pelerinNo); // sunucu kral pelerini (ör. 99 = beyaz kral pelerini, admin) gönderdiyse giydirilir
-      hud.mesaj(`${s.sunucuAdi} sunucusuna ${s.benim.ad} olarak bağlandın (Lv ${s.benim.seviye}).`, 'sistem');
+      // Sunucunun kendi adı (DiabloKO) değil, sunucu listesinde gösterdiğimiz ad (CLAUDE.md: client'ta oyunun adı KnightEmpire)
+      hud.mesaj(`ATAKUM sunucusuna ${s.benim.ad} olarak bağlandın (Lv ${s.benim.seviye}).`, 'sistem');
       if (s.karsilama) hud.mesaj(s.karsilama, 'sistem');
       // Canlı dünya: yerel (tek oyunculu) canavarlar kaldırılır; canavarlar artık sunucudan gelir.
       yonetici = null;
@@ -1908,7 +1909,7 @@ async function basla(): Promise<void> {
           }
         },
         isinlandi: (x, z) => { takasIptalEt(); oyuncu.isinla(x, z, arazi);oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; kalk(); oyuncu.model?.oynat('bekle'); }, // orijinal WIZ_WARP → InitPlayerPosition (kaldır, temel duruş)
-        yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); hud.mesaj('You have been revived.', 'sistem'); },
+        yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); hud.mesaj('Yeniden doğdun.', 'sistem'); },
       });
       const dunya = sunucuDunyasi;
       s.akisaGec((p) => dunya.paketIsle(p));
