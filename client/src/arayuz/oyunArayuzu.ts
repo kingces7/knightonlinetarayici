@@ -1720,8 +1720,9 @@ export class OyunArayuzu {
     p.metin('Text_Strength', o.stat.str); p.metin('Text_Stamina', o.stat.sta); p.metin('Text_Dexterity', o.stat.dex);
     { // sınıfın baskın statları (etiket ve değer) pastel okyanus mavisi
       const baskin = baskinStatlar(sinifMesleki(o.sinif)) as string[];
-      const idler: [string, string[]][] = [['str', ['img_str', 'text_13', 'Text_Strength']], ['sta', ['Text_Stamina']], ['dex', ['img_dex', 'text_15', 'Text_Dexterity']], ['int', ['img_int', 'text_16', 'Text_Intelligence']], ['cha', ['img_map', 'Text_MagicAttack']]]; // cha = Magic Power (MP etiketi ve değeri)
+      const idler: [string, string[]][] = [['str', ['img_str', 'text_13', 'Text_Strength']], ['sta', ['text_14', 'Text_Stamina']], ['dex', ['img_dex', 'text_15', 'Text_Dexterity']], ['int', ['img_int', 'text_16', 'Text_Intelligence']], ['cha', ['img_map', 'text_17', 'Text_MagicAttack']]]; // cha = Magic Power (MP etiketi ve değeri)
       for (const [s, ids] of idler) for (const id of ids) for (const e of p.bul(id)) statRengiUygula(e, baskin.includes(s));
+      p.gizle('img_sta'); // HP adının 1 px kayık mavi alt kopyası (diğer adların kopyaları tam altta kalıp görünmez)
     }
     p.metin('Text_Intelligence', o.stat.int); p.metin('Text_MagicAttack', Math.max(0, o.stat.int - 30));
     p.metin('Text_Manner', 0);

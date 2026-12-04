@@ -646,6 +646,8 @@ export class Oyuncu extends Varlik {
 // ---------------------------------------------------------------- Ganimet kutusu
 /** Orijinal client (PlayerBase.h): ceset (ve içindeki ganimet) TIME_CORPSE_REMAIN = 90 sn kalır; son TIME_CORPSE_REMOVE = 10 sn'de yavaşça (saydamlaşarak) kaybolur. Sunucu ganimeti kendisi silmez. */
 export const KUTU_KALMA_SURESI = 90, KUTU_SOLMA_SURESI = 10;
+/** Ganimet kutusunun görünmez tıklama küpünün kenarı (m). Kullanıcı isteğiyle 1,2 m'nin %70'i; görüntü ve yürüme menzili etkilenmez. */
+export const KUTU_TIKLAMA_BOYU = 0.84;
 export class GanimetKutusu {
   readonly grup = new THREE.Group();
   readonly konum: THREE.Vector2;
@@ -677,7 +679,7 @@ export class GanimetKutusu {
       const m = GanimetKutusu.model.clone(true);
       m.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { const mat = (me.material as THREE.MeshStandardMaterial).clone(); mat.emissive = new THREE.Color(0x553300); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.6; me.material = mat; } });
       this.grup.add(m);
-      this.secimKutusu = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+      this.secimKutusu = new THREE.Mesh(new THREE.BoxGeometry(KUTU_TIKLAMA_BOYU, KUTU_TIKLAMA_BOYU, KUTU_TIKLAMA_BOYU), new THREE.MeshBasicMaterial({ visible: false }));
       this.secimKutusu.position.y = 0.5; this.grup.add(this.secimKutusu);
       return;
     }
@@ -690,7 +692,7 @@ export class GanimetKutusu {
     const kilit = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.04), metal); kilit.position.set(0, 0.38, 0.29);
     const isik = new THREE.PointLight(0xffd36b, 2.5, 4); isik.position.y = 1;
     this.grup.add(govde, kapak, serit, kilit, isik);
-    this.secimKutusu = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+    this.secimKutusu = new THREE.Mesh(new THREE.BoxGeometry(KUTU_TIKLAMA_BOYU, KUTU_TIKLAMA_BOYU, KUTU_TIKLAMA_BOYU), new THREE.MeshBasicMaterial({ visible: false }));
     this.secimKutusu.position.y = 0.5;
     this.grup.add(this.secimKutusu);
   }

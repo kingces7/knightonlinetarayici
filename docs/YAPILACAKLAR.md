@@ -549,7 +549,7 @@ Kullanıcı: "haritada hâlâ bozuk karolar var, özellikle yollarda". Rapor: `d
 
 ## devnotes 7-10 (2026-11-20)
 - [x] **10. Başlangıç National Point:** `USERDATA.Loyalty` sütun varsayılanı 501 → **500** (`araclar/sunucu/baslangic-np-500.sql`); yeni karakterler 500 ile başlar, mevcut karakterlere dokunulmadı. Gerçek karakter oluşturmayla uçtan uca denenmedi (varsayılan kısıt + `CREATE_NEW_CHAR` USERDATA.Loyalty'yi yazmıyor).
-- [ ] 7 (parti listesi/P kısayolu), 8 (HP etiketi mavilik), 9 (Mage baskın stat Int + Magic Power): ross'a verildi.
+- [x] 7 (parti listesi/P kısayolu), 8 (HP etiketi mavilik), 9 (Mage baskın stat Int + Magic Power): 20 Kasım'da yapılmıştı (yukarıda). 2026-12-04 denetimi (ross): HP adının mavi alt gölgesi hâlâ vardı ve HP/MP adları baskınken maviye dönmüyordu; ikisi de düzeltildi.
 
 ## Admin karakterine giriş (2026-11-20)
 - Neden: admin karakterinde veri/sunucu hatası yok (admin USERDATA satırı bir test karakterine kopyalanıp giriş denendi: sorunsuz). Sunucu **aynı hesabın ikinci oturumunu reddediyor** ("This account is already in the game"): `admin` hesabı hem `kingces` hem `admin` karakterini taşıyor; `kingces` oturumu açıkken (başka sekme ya da `/swap`/portal yenilemesinde eski oturum henüz kapanmamışken) `admin`e giriş bu hatayla düşüyor.
