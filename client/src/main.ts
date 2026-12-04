@@ -23,6 +23,8 @@ import { Su } from './dunya/su';
 import { EfektDeneme, type Tanecik } from './dunya/efektDeneme';
 import { EfektYoneticisi } from './dunya/efekt';
 import { sunucuyaBaglan, IpSiniriHatasi, type SunucuOturumu } from './ag/sunucu';
+import { SifirlamaPenceresi } from './arayuz/sifirlamaPenceresi';
+import { sifirlamaFiyatIstegi, sifirlamaIstegi } from '../../kopru/protokol/sinif.ts';
 import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI } from './arayuz/girisEkrani';
 import { duyguDegeri, duyguIstegi } from '../../kopru/protokol/komut.ts';
 import { TAKAS_COIN, TAKAS_KOMUTU, takasCevabi, takasEkleIstegi, takasIptalIstegi, takasIstegi, takasOnayIstegi, type TakasPaketi } from '../../kopru/protokol/takas.ts';
@@ -342,8 +344,13 @@ async function basla(): Promise<void> {
     bastirilanTuslar.clear(); for (const k of ['KeyW', 'KeyS']) if (tuslar.has(k)) bastirilanTuslar.add(k);
     hareketGonderici?.durdur(oyuncu.konum.x, oyuncu.konum.y, oyuncu.yuksek ?? 0);
   };
-  /** Skill sıfırlama ve terfide ayağın altında parlayan efekt: Priest "Superior healing" (sv 45, 111545/211545) hedef efekti 603 (devnotes 31). Yalnız görsel, yalnız kendi ekranımızda. */
+  /** Stat/skill sıfırlama ve terfide ayağın altında parlayan efekt: Priest "Superior healing" (sv 45, 111545/211545) hedef efekti 603 (devnotes 31). Yalnız görsel, yalnız kendi ekranımızda. */
   const parlama = () => void efektler.oynat(603, oyuncu.grup, { sure: 1.2 });
+  const sifirlamaPenceresi = new SifirlamaPenceresi(document.getElementById('arayuz') ?? document.body, {
+    giyiliVar: () => oyuncu.ekipman.some(Boolean), mesaj: (m) => hud.mesaj(m, 'sistem'),
+    fiyatSor: (tur) => sunucuOturumu?.gonder(WIZ.SINIF_DEGISTI, sifirlamaFiyatIstegi(tur)),
+    onayla: (tur) => sunucuOturumu?.gonder(WIZ.SINIF_DEGISTI, sifirlamaIstegi(tur)),
+  });
   /** Uçan efektler (kaynaktan hedefe giden küre): kaynak noktası, varış noktası, geçen süre. */
   const ucanEfektler: { nesne: THREE.Object3D; bas: THREE.Vector3; bit: THREE.Vector3; t: number; sure: number }[] = [];
   /** Uçan efekti oynatır; merminin hedefe varma süresini (sn) döndürür, uçan efekt yoksa 0. */
@@ -710,16 +717,8 @@ async function basla(): Promise<void> {
       setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 800);
       return true;
     }
-    const kmt = /^\/(stats[ıiİI]f[ıiİI]rla|skills[ıiİI]f[ıiİI]rla)\s*$/i.exec(mesaj.trim()); // GM: kendi stat/skill puanlarını ücretsiz sıfırlar (sunucu +statsifirla / +skillsifirla); sonra karakter yeniden yüklenir
-    if (kmt) {
-      const stat = /^stat/i.test(kmt[1]);
-      sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.GENEL, stat ? '+statsifirla' : '+skillsifirla'));
-      if (stat) { // skill sıfırlamada yeniden yükleme gerekmez: sunucunun cevabı puanları günceller (skillSifirlandi)
-        hud.mesaj('Resetting your stat points… the game will reload.', 'sistem');
-        setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 1200);
-      }
-      return true;
-    }
+    const kmt = /^\/(stats[ıiİI]f[ıiİI]rla|skills[ıiİI]f[ıiİI]rla)\s*$/i.exec(mesaj.trim()); // kendi stat/skill puanlarını ücretsiz sıfırlar (sunucu +statsifirla / +skillsifirla); sonucu sunucunun cevabı günceller (statSifirlandi / skillSifirlandi)
+    if (kmt) { sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.GENEL, /^stat/i.test(kmt[1]) ? '+statsifirla' : '+skillsifirla')); return true; }
     const esyaKmt = /^\/item\s+(\d{6,9})(?:\s+(\d{1,4}))?\s*$/i.exec(mesaj.trim()); // GM: "/item <eşya numarası> [adet]" → sunucu "+item" (her eşya: +N'liler ve unique'ler dahil; unique listesi docs/unique-esyalar.csv)
     if (esyaKmt) { sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.GENEL, `+item ${esyaKmt[1]}${esyaKmt[2] ? ' ' + esyaKmt[2] : ''}`)); return true; }
     // Command üst satırları sohbete "/private " gibi ön ek yazar: bunlar oyuncu adı değil. "/private ad mesaj" ve "/ad mesaj" fısıltıdır.
@@ -1681,12 +1680,19 @@ async function basla(): Promise<void> {
   const izdusumP = new THREE.Vector3(), izdusumB = new THREE.Vector3(); // performans (bold): her çağrıda yeni Vector3 üretilmez (çöp toplayıcı baskısı)
   const izdusumSonuc = { x: 0, y: 0, gorunur: false }; // tekrar kullanılır: çağıran sonucu hemen kullanır, saklamaz
   const izdusumYok = { x: 0, y: 0, gorunur: false }; // ekran dışı varlık: etiketi zaten görünmez (görüş küresi etiketi de içerir) — konum hesabı ve DOM yazımı atlanır (bold)
+  const AD_PAYI = 0.15; // ad etiketi ile başın tepesi arasındaki boşluk (m)
   const izdusum = (c: Canavar | Npc | Oyuncu | DigerOyuncu) => {
     if (c.model?.ekranDisi) return izdusumYok;
     const p = izdusumP.copy(c.grup.position);
     // Oyuncu adları baş kemiğinin hizasına oturur: model grubun orijininden yana kaydığında (yakın zumda) ad karakterin soluna/sağına kaymasın.
     if ((c instanceof Oyuncu || c instanceof DigerOyuncu) && c.model) { const b = izdusumB; if (c.model.basKonumu(b)) { p.x = b.x; p.z = b.z; } }
-    p.y += c instanceof Npc ? Math.max(c.boy, c.etiketY) + 0.1 : c instanceof Oyuncu || c instanceof DigerOyuncu ? 2.1 : Math.max(c.boy, c.etiketY) + 0.1; // canavar adı isabet alanının hemen üstünde
+    // Oyuncu ve NPC adı: başın tepesinin hemen üstünde, sabit payla (kullanıcı isteği; model kutusu/silah/animasyon saymaz). Baş kemiği yoksa ve canavarda model kutusu.
+    const m = c.model, tepe = c instanceof Canavar ? null : m?.basTepesi() ?? null;
+    if (tepe !== null && m) {
+      let y = tepe * m.kok.scale.y;
+      if (m.oturuyor && (c instanceof Oyuncu || c instanceof DigerOyuncu) && m.basKonumu(izdusumB)) y = Math.min(y, izdusumB.y - c.grup.position.y + 0.3); // otururken başla birlikte iner
+      p.y += y + AD_PAYI;
+    } else p.y += c instanceof Oyuncu || c instanceof DigerOyuncu ? 2.1 : Math.max(c.boy, c.etiketY) + 0.1; // canavar adı isabet alanının hemen üstünde
     const ekran = p.project(kamera.kamera); // kamera matrisi etiketlerden önce kare başı bir kez güncellenir (oyunAdimi)
     const r = izdusumSonuc; r.x = (ekran.x * 0.5 + 0.5) * innerWidth; r.y = (-ekran.y * 0.5 + 0.5) * innerHeight; r.gorunur = ekran.z < 1 && c.konum.distanceTo(oyuncu.konum) < (c instanceof Npc ? 60 : 45);
     return r;
@@ -1822,9 +1828,17 @@ async function basla(): Promise<void> {
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('You cannot add a skill point there.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Congratulations! You have been promoted.', 'odul'); parlama(); },
         skillSifirlandi: (sonuc) => {
+          sifirlamaPenceresi.kapat(); // premium/jeton varsa sunucu fiyat sormadan sıfırlar
           if (sonuc === 1) { hud.mesaj('Skill puanların sıfırlandı.', 'odul'); parlama(); }
           else hud.mesaj(sonuc === 2 ? 'Sıfırlanacak skill puanın yok.' : 'Skill sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
         },
+        statSifirlandi: (sonuc) => {
+          sifirlamaPenceresi.kapat();
+          if (sonuc === 1) { hud.mesaj('Stat puanların sıfırlandı.', 'odul'); parlama(); }
+          else hud.mesaj(sonuc === 4 ? 'Stat sıfırlamak için üzerindeki bütün eşyaları çıkarmalısın.' : sonuc === 2 ? 'Statların zaten sıfır.' : 'Stat sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
+        },
+        sifirlamaPenceresi: () => sifirlamaPenceresi.ac(),
+        sifirlamaFiyati: (f) => sifirlamaPenceresi.fiyat(f),
         oyuncuOldu: (id) => { if (sonPvpHedefi?.id === id && simdiSn() - sonPvpHedefi.t < 5) { sonPvpHedefi = null; pvpSeri = simdiSn() - pvpSonOldurme < 30 ? pvpSeri + 1 : 1; pvpSonOldurme = simdiSn(); oldurmeSayaci.ekle(pvpSeri); } },
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
         diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,

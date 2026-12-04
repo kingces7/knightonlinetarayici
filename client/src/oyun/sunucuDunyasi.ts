@@ -81,6 +81,11 @@ export interface SavasKancalari {
   sinifDegisti?: (sinif: number) => void;
   /** Skill sıfırlama cevabı: 1 başarılı (puanlar güncellendi), 2 sıfırlanacak puan yok, 0 olmadı. */
   skillSifirlandi?: (sonuc: number) => void;
+  /** Stat sıfırlama cevabı: 1 başarılı (statlar güncellendi), 2 zaten sıfır, 4 üzerinde eşya var, 0 olmadı. */
+  statSifirlandi?: (sonuc: number) => void;
+  /** Sunucu sıfırlama penceresini açtırdı / sorulan sıfırlamanın fiyatını bildirdi. */
+  sifirlamaPenceresi?: () => void;
+  sifirlamaFiyati?: (fiyat: number) => void;
   /** Sunucu skill puanı dağıtımını reddetti (ağaç, o ağaçtaki gerçek puan). */
   skillPuaniReddedildi?: (agac: number, puan: number) => void;
   sohbet?: (s: SohbetPaketi) => void;
@@ -158,7 +163,12 @@ export class SunucuDunyasi {
         else if (s.alt === 4 && this.oyuncu) { // skill sıfırlama cevabı (yalnız bize gelir)
           if (s.sonuc === 1) { this.oyuncu.altin = s.altin!; this.oyuncu.skillPuanlari = this.oyuncu.skillPuanlari.map((_, i) => (i === 0 ? s.skillPuani! : 0)); }
           this.kancalar.skillSifirlandi?.(s.sonuc!);
-        }
+        } else if (s.alt === 3 && this.oyuncu) { // stat sıfırlama cevabı
+          const o = this.oyuncu;
+          if (s.sonuc === 1) { o.altin = s.altin!; o.stat = s.stat!; o.bonusPuan = s.puan!; o.enCok = s.enCokCan!; o.enCokMana = s.enCokMana!; o.can = Math.min(o.can, o.enCok); o.mana = Math.min(o.mana, o.enCokMana); o.azamiAgirlik = s.azamiAgirlik!; }
+          this.kancalar.statSifirlandi?.(s.sonuc!);
+        } else if (s.alt === 1) this.kancalar.sifirlamaPenceresi?.();
+        else if (s.alt === 5) this.kancalar.sifirlamaFiyati?.(s.fiyat!);
         break;
       }
       case WIZ.ULUS_PUANI: { const u = ulusPuaniDegisti(p.govde); if (u && this.oyuncu) this.oyuncu.ulusPuani = u.puan; break; }
