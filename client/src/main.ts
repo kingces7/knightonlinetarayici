@@ -37,6 +37,7 @@ import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
 import { pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
+import { degisimListesiIstegi, degisimUygulaIstegi, GEZGIN_SSID } from '../../kopru/protokol/degisim.ts';
 import { KLAN, KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
@@ -747,6 +748,10 @@ async function basla(): Promise<void> {
         devret: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanDevretIstegi(ad)); klanYenile(); },
       },
       klanKur: (ad) => { if (!/^[A-Za-z0-9_]+$/.test(ad) || adYasakli(ad)) arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); else if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
+      degisim: { // "Traveller" eşya değişimi (0xF1); pencere degisimPenceresi.ts
+        listeIste: () => sunucuOturumu?.gonder(WIZ.DEGISIM, degisimListesiIstegi()),
+        uygula: (npcKimligi, kayit) => sunucuOturumu?.gonder(WIZ.DEGISIM, degisimUygulaIstegi(npcKimligi, kayit)),
+      },
       pazar: {
         ac: () => pazarGonder(pazarAcIstegi()),
         koy: (canta, yuva, no, adet, fiyat) => sunucuOturumu?.gonder(WIZ.OZEL_XSAFE, pazarEkleIstegi(canta, yuva, no, adet, fiyat)),
@@ -1328,15 +1333,20 @@ async function basla(): Promise<void> {
       if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
       kunabarlMenusu(n); return;
     }
+    if (n.tanim.sid === GEZGIN_SSID && sunucuOturumu && arayuz) {
+      if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
+      const id = npcSunucuKimligi(n);
+      if (id) arayuz.gezginAc(n.ad, id); else hud.mesaj(`${n.ad}: (bu NPC sunucuda yok)`, 'bilgi');
+      return;
+    }
     const sayfalar = n.tanim.satis > 0 ? magazaSayfalari(n.tanim.satis) : null;
     if (sayfalar) magazaSimgeleriniOnYukle(n.tanim.satis); // henüz inmediyse hemen (konuşma menüsü okunurken inerler)
-    if (sayfalar && arayuz) { // mağazası olan her NPC (Inn Hostess hariç: o ayrı menü): önce orijinal konuşma menüsü (alışveriş / tamir / takas / ayrıl)
+    if (sayfalar && arayuz) { // mağazası olan her NPC (Inn Hostess hariç: o ayrı menü): önce orijinal konuşma menüsü (alışveriş / tamir / ayrıl)
       const magazaAc = (tamir: boolean) => { arayuz.diyalogKapat(); aktifMagaza = { npc: n, grup: n.tanim.satis }; if (tamir) { arayuz.tamirBaslat(); return; } arayuz.magazaAc(n.ad, sayfalar); }; // tamir: mağaza açılmaz; envanter açılır, imleç çekiç olur (sağ tıkla tamir)
       const selam = /Accessory/i.test(n.ad) ? 'I have many items. Would you like to take a look at them?' : 'A great blacksmith like me is hard to find. Tell me if you need anything...'; // orijinal UINPCEvent: satıcı 3302, tamirci 3301
       arayuz.diyalogDuz(n.ad, selam, [
         { yazi: 'I want to trade.', sec: () => magazaAc(false) },
         { yazi: 'I want to repair.', sec: () => magazaAc(true) },
-        { yazi: 'I want to exchange.', sec: () => undefined, pasif: true },
         { yazi: 'Walk away.', sec: () => arayuz.diyalogKapat() }]);
       return;
     }
@@ -2032,6 +2042,7 @@ async function basla(): Promise<void> {
         dost: (p) => arayuz?.dostPaketi(p),
         mektup: mektupSunucudan,
         pazar: pazarSunucudan,
+        degisim: (d) => { if (d.tur === 'liste') arayuz?.degisimListesi(d.kayitlar); else arayuz?.degisimSonucu(d.sonuc, d.no); }, // sunucu çanta paketlerini sonuçtan önce yollar
         pazarYenile: (idler) => { for (const id of idler) pazarGonder(pazarTabelaIstegi(id)); },
         partiPanosu: (l) => arayuz?.partiPanosuGoster(l),
         klan: klanSunucudan,
