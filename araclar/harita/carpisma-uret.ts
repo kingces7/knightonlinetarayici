@@ -10,6 +10,7 @@ import { gtdOku } from './arazi.ts';
 import { vmeshUcgenleri } from './vmesh.ts';
 import { carpismaBinYaz, smdOku, smdYaz } from './smd.ts';
 import { bosIslem, smdDegistir, yuzDizisiDegistir } from './smd-duzenle.ts';
+import type { NesneParcasi } from './karo-guncelle.ts';
 import { CARPISMA_OPD, SUNUCU_HARITASI, eslesmeGuvenilir, eslesmeNedeni, yukseklikEslesmesi } from './eslesme.ts';
 import { dunyaYuz, matris, sahiplikBul, shapeDizini, yerelYuz } from './carpisma-sahiplik.ts';
 import { duzenlemeDenetle, haritaGenisligi, type HaritaDuzenlemesi, type NesneDonusumu } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
@@ -21,6 +22,8 @@ export interface CarpismaCiktisi {
   bin: Buffer;
   yuz: { sunucu: [once: number, sonra: number]; istemci: [once: number, sonra: number] };
   uyarilar: string[];
+  /** değişen her nesnenin sunucu yüzleri (eski ve yeni yer); sunucu yürünebilirlik ızgarası için (karo-guncelle.ts) */
+  parcalar?: NesneParcasi[];
 }
 
 export const sunucuSmdAdi = (harita: string): string => SUNUCU_HARITASI[harita] ?? `${harita}.smd`;
@@ -68,6 +71,8 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
   const k = carpismaKaynagi(harita);
   const sIslem = bosIslem(), oIslem = bosIslem();
   const uyarilar = new Set<string>();
+  const parcalar: NesneParcasi[] = [];
+  const sYuz = (t: number): number[] => Array.from(k.s.yuzler.subarray(t * 9, t * 9 + 9));
 
   /** opd sırası; sonradan eklenen görsel nesnede (ek_N) null. */
   const opdSirasi = (id: unknown): number | null => {
@@ -90,6 +95,7 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
     silinen.add(id);
     const x = sahipOlunan(id);
     for (const t of x.s) sIslem.silinen.add(t);
+    parcalar.push({ eski: x.s.map(sYuz), yeni: [] });
     for (const t of x.o) oIslem.silinen.add(t);
   }
   for (const d of nesneler.degisti) {
@@ -101,6 +107,7 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
     // fark dönüşümü (yeni × eski⁻¹): eski yerel uzaya al, yeni dönüşümle dünyaya koy
     const eski = matris(n.konum, n.donus, n.olcek), yeni = matris(d.konum, d.donus, d.olcek);
     for (const t of x.s) sIslem.degisen.set(t, dunyaYuz(yeni, yerelYuz(eski, k.s.yuzler, t)));
+    parcalar.push({ eski: x.s.map(sYuz), yeni: x.s.map((t) => sIslem.degisen.get(t)!) });
     for (const t of x.o) oIslem.degisen.set(t, dunyaYuz(yeni, yerelYuz(eski, k.o, t)));
   }
   for (const e of nesneler.eklendi) {
@@ -119,7 +126,9 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
     if (!s.length) { s = o; uyarilar.add(`${e.ornek}: sunucuda şablon yok, sunucu için client şablonu kullanıldı`); }
     if (!o.length) uyarilar.add(`${e.ornek}: client şablonu yok, eklenen nesne tarayıcıda duvarsız`);
     const m = matris(e.konum, e.donus, e.olcek);
-    for (const y of s) sIslem.eklenen.push(dunyaYuz(m, y));
+    const yeniS = s.map((y) => dunyaYuz(m, y));
+    sIslem.eklenen.push(...yeniS);
+    parcalar.push({ eski: [], yeni: yeniS });
     for (const y of o) oIslem.eklenen.push(dunyaYuz(m, y));
   }
 
@@ -132,6 +141,7 @@ export function carpismaUret(harita: string, nesneler: HaritaDuzenlemesi['nesnel
     smd: smdYaz(smd), bin: sonra,
     yuz: { sunucu: [k.s.yuzler.length / 9, smd.yuzler.length / 9], istemci: [once.length / 36, sonra.length / 36] },
     uyarilar: [...uyarilar],
+    parcalar,
   };
 }
 

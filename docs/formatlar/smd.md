@@ -51,5 +51,9 @@ Bu bölgeler oyuna alınırken doğru `.smd` aranmalı ya da çarpışma `.opd`'
 `1098freezone_a`, `freezone`, `freezone_a`, `freezone_a_event2012` ve `freezone_b_2012event` dosyalarında **11.319 üçgenin 1586'sı bozuktur** (56'sı NaN/sonsuz, 1530'u |değer| > 1e5, en büyüğü ≈ 3,4e38; dizinin 648–2270 aralığında, 32 ardışık blok). Dosya bozulması mı yanlış okunan bir yapı mı **doğrulanmadı**; bu üçgenlere bağlı yalnızca 2 hücre var, sunucuya etkisi doğrulanmadı.
 `smdOku` bozuk sayısını `bozukYuz` olarak verir (`yuzler` olduğu gibi kalır, çünkü `hucreler` üçgen sırasına göre indeksler); `saglamYuzler()` bozukları atar ve dışa aktarım (`carpisma.bin`) bunu kullanır (`npm run harita -- freezone_a` → "1586 bozuk üçgen atlandı", 9733 üçgen). Klasördeki 61 `.smd`'nin geri kalan 56'sında bozuk üçgen yok (hepsi tarandı; test: `eslesme.test.ts`).
 
+## Yürünebilirlik ızgarası (`karoOlay`, sunucuda MapTile)
+Karo = 4 m, sıra `x*N+z`. **0 = engel, 1 = açık, ≥2 = olay/kapı.** Ölçüm (2026-12-04): canavar yerleşimlerinin %97'si 1 karoda; çarpışma yüzü basan karoların old_moradon'da %99'u, freezone_b'de %100'ü 0. Sunucudaki `IsMovable` (= değer 0) adı yanıltıcıdır: düz yürüyüş denetimi 0 karoda reddeder. Izgara yalnız gezinmeyi ve ilk yol denemesini etkiler; kovalama başarısız olursa canavar ızgarayı yok sayıp düz gider. `moradon` (`1098moradon_0826`) ızgarasının tamamı 0'dır.
+Düzenlenen binalar için güncelleme: `araclar/harita/karo-guncelle.ts` (`duzenleme-uygula.ts` çağırır).
+
 ## Henüz kullanılmayan
-`uint16 sekil[]` (hücredeki nesne numaraları), `karoOlay` (olay karoları), kapılar ve nesne olayları (kapı/kol işlevleri).
+`uint16 sekil[]` (hücredeki nesne numaraları), kapılar ve nesne olayları (kapı/kol işlevleri).

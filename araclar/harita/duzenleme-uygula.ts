@@ -1,6 +1,6 @@
 // Harita düzenleyicisinin NPC/canavar kayıtlarını (harita-duzenlemeleri/<harita>.json: npc[], canavar[]) sunucu veritabanına (K_NPCPOS1098), nesne düzenlemelerinin
-// çarpışmasını (nesneler: değişen/silinen/eklenen) YALNIZ client carpisma.bin'ine uygular (carpisma-uygula.ts; üretim fast'in carpisma-uret.ts'i). Sunucu .smd'si
-// değişmez (sunucu çarpışma üçgenlerini kullanmaz). Çarpışma: --dene/--sina yalnız üretir, doğrular ve yüz farkını gösterir; --uygula .bak alıp yazar ve dosyaya
+// çarpışmasını (nesneler: değişen/silinen/eklenen) client carpisma.bin'ine uygular (carpisma-uygula.ts; üretim fast'in carpisma-uret.ts'i). Sunucu .smd'sinde
+// yalnız yürünebilirlik ızgarası değişir (karo-guncelle.ts; canavarlar taşınan binanın içinden yürümesin). Sunucu çarpışma üçgenlerini kullanmadığından onlar yazılmaz. Çarpışma: --dene/--sina yalnız üretir, doğrular ve yüz farkını gösterir; --uygula .bak alıp yazar ve dosyaya
 // `carpisma` işareti koyar (aynı nesne düzenlemesi ikinci kez uygulanmaz; nesne düzenlemeleri görüntü için dosyada kalır; nesneler.glb değişmez).
 // Kullanım (PowerShell'den; sqlcmd gerekir):  node araclar/harita/duzenleme-uygula.ts <harita> [--dene | --sina | --uygula] [--bolge <no>] [--dosya <yol>]
 //   ÖNEMLİ: --uygula'dan ÖNCE her zaman --sina çalıştırın. --dene ön kontrolü özgün veritabanına göre yapar; işlemler sırayla uygulandığı için birbirine bağlı işlemleri (A'yı B'nin yerine taşıyıp B'yi işlemek gibi) yalnız --sina yakalar.
@@ -21,7 +21,9 @@ import { duzenlemeDenetle, haritaGenisligi, type CanavarDuzenlemesi, type NpcDuz
 import { KOK, sqlCalistir } from '../../botlar/ortak.ts';
 import { canavarTabani, npcTabani, tabanEsit } from '../../client/src/duzenleyici/duzenlemeDenetle.ts';
 import { carpismaDurumu, carpismaHazirla, carpismaYaz, isaretYaz, uygulananlariCikar, type CarpismaPlani } from './carpisma-uygula.ts';
-import { carpismaUret, glbUyumsuzlugu, sunucuSmdAdi } from './carpisma-uret.ts';
+import { carpismaKaynagi, carpismaUret, glbUyumsuzlugu, sunucuSmdAdi } from './carpisma-uret.ts';
+import { izgaraDisiAyni, karoGuncelle, karoYaz, yedekleYaz } from './karo-guncelle.ts';
+import { smdOku } from './smd.ts';
 
 const VT = process.env.KE_VERITABANI ?? 'LILITH_MYKO';
 const sqlCal = (sql: string) => sqlCalistir(sql, VT);
@@ -54,24 +56,62 @@ const carpismaBin = path.join(haritaKlasoru, 'carpisma.bin');
 let carpismaPlani: CarpismaPlani | null = null;
 const carpismaIsi = carpismaDurumu(duzenleme!, carpismaBin);
 if (carpismaIsi === 'uygulanmis') console.log(`Çarpışma: bu nesne düzenlemesi zaten uygulanmış (uygulama no ${duzenleme!.carpisma!.uygulamaNo}); carpisma.bin'e dokunulmayacak.`);
-if (carpismaIsi === 'gerekli') {
+if (carpismaIsi === 'yok') console.log('Nesne düzenlemesi yok: çarpışma ve sunucu yürünebilirlik ızgarası değişmez.');
+if (carpismaIsi !== 'yok') {
   const n = duzenleme!.nesneler;
   if (sunucuSmdAdi(harita).toLowerCase() !== kaynak.toLowerCase()) dur(`Üreticinin sunucu dosyası (${sunucuSmdAdi(harita)}) ile sunucu.json'daki (${kaynak}) farklı`);
   if (n.degisti.length + n.silindi.length + n.eklendi.length) { // kimlikler kaymışsa yanlış nesnenin duvarı taşınır: glb bağı ZORUNLU
     const neden = duzenleme!.kokOzeti === undefined || duzenleme!.kokSayisi === undefined ? 'dosyada kokSayisi/kokOzeti yok' : glbUyumsuzlugu(harita, duzenleme!);
     if (neden) dur(`Veri değişti: ${neden}. Düzenleyicide yeniden kaydedin.`);
   }
+}
+if (carpismaIsi === 'gerekli') {
+  const n = duzenleme!.nesneler;
   console.log('Çarpışma hesaplanıyor (ilk hesap ~20 sn)…');
   try { carpismaPlani = carpismaHazirla(duzenleme!, carpismaUret, carpismaBin); }
   catch (e) { dur(`Çarpışma üretilemedi, hiçbir şey yazılmadı: ${(e as Error).message}`, 1); }
   const [once, sonra] = carpismaPlani!.yuz;
   console.log(`Çarpışma: ${n.degisti.length} değişen, ${n.silindi.length} silinen, ${n.eklendi.length} eklenen nesne; client yüz ${once} → ${sonra} (${sonra >= once ? '+' : ''}${sonra - once})`);
   console.log(`  ${mod === 'uygula' ? 'Yazılacak' : `--${mod}: yazılmayacak, değişecek olan`} dosya: ${carpismaPlani!.degisecek ? carpismaBin : 'yok (içerik aynı)'}`);
-  console.log('  sunucu .smd: değişmez (sunucu çarpışma üçgenlerini kullanmıyor)');
   for (const u of carpismaPlani!.uyarilar) console.log(`  uyarı: ${u}`);
+}
+// ---------------------------------------------------------------- sunucu yürünebilirlik ızgarası (.smd MapTile): önce hesapla ve göster, --uygula'da yaz
+const calisanSmd = path.join(process.env.KE_CALISAN_HARITA_DIZINI ?? path.join(KOK, 'oyun-dosyalari', 'derleme', 'calistir', 'Map'), kaynak);
+let karoPlani: { bayt: Buffer; degisecek: boolean } | null = null;
+if (carpismaIsi !== 'yok') {
+  try {
+    const k = carpismaKaynagi(harita), r = carpismaUret(harita, duzenleme!.nesneler);
+    const g = karoGuncelle(k.s.karoOlay, k.s.boyut, k.s.birim, smdOku(r.smd).yuzler, r.parcalar ?? []);
+    const canli = fs.readFileSync(calisanSmd);
+    if (!izgaraDisiAyni(k.smdBayt, canli)) throw new Error(`${calisanSmd} özgün dosyadan yürünebilirlik ızgarası dışında da farklı; üzerine yazılmadı`);
+    const bayt = karoYaz(k.smdBayt, g.karo), canliKaro = smdOku(canli).karoOlay;
+    let acilacak = 0, kapanacak = 0;
+    for (let i = 0; i < g.karo.length; i++) if (g.karo[i] !== canliKaro[i]) { if (g.karo[i] === 0) kapanacak++; else acilacak++; }
+    karoPlani = { bayt, degisecek: !bayt.equals(canli) };
+    console.log(`Sunucu yürünebilirlik ızgarası (${kaynak}): özgüne göre ${g.acilan.length} karo açık, ${g.kapanan.length} karo kapalı hâle gelir; çalışan dosyaya göre ${acilacak} açılacak, ${kapanacak} kapanacak${karoPlani.degisecek ? '' : ' (zaten güncel)'}.`);
+    if (g.kapanan.length) {
+      const kapali = new Set(g.kapanan);
+      const yerler = sqlCal(`SET NOCOUNT ON; SELECT p.LeftX, p.TopZ FROM K_NPCPOS1098 p JOIN ZONE_INFO1098 z ON z.ZoneNo = p.ZoneID WHERE LOWER(z.strZoneSmdName) = LOWER('${kaynak}') AND z.Status = 1;`).map((x) => x.split('|').map(Number));
+      const icinde = yerler.filter(([x, z]) => kapali.has(Math.floor(x / k.s.birim) * k.s.boyut + Math.floor(z / k.s.birim)));
+      if (icinde.length) console.log(`  uyarı: ${icinde.length} NPC/canavar yeri yeni kapanan karoda (${icinde.slice(0, 5).map(([x, z]) => `${x},${z}`).join(' · ')}); oradaki canavar düz yürüyemez, yerini düzenleyicide kaydırın.`);
+    }
+  } catch (e) { dur(`Sunucu ızgarası hesaplanamadı, hiçbir şey yazılmadı: ${(e as Error).message}`, 1); }
+}
+/** Yedekler ve yalnız ızgarası değişmiş .smd'yi yazar; GameServer yeniden başlatılınca geçerli olur. */
+function karoUygula(): boolean {
+  if (!karoPlani?.degisecek) return true;
+  try {
+    const yedekYolu = yedekleYaz(calisanSmd, karoPlani.bayt, path.join(KOK, 'oyun-dosyalari', 'yedek', 'harita'));
+    console.log(`Sunucu ızgarası yazıldı: ${calisanSmd} (yedek: ${yedekYolu}). GameServer yeniden başlatılınca geçerli olur.`);
+    return true;
+  } catch (e) {
+    console.error(`HATA: sunucu ızgarası yazılamadı: ${(e as Error).message}. --uygula'yı yeniden çalıştırmak güvenlidir.`);
+    return false;
+  }
 }
 /** Yedekle, yaz, işaretle. Hata olursa false; --uygula'yı yeniden çalıştırmak güvenlidir (üretim özgün dosyalardan). */
 function carpismaUygula(): boolean {
+  if (!karoUygula()) return false;
   if (!carpismaPlani) return true;
   try {
     const isaret = carpismaYaz(carpismaPlani, carpismaBin, duzenleme!.carpisma);

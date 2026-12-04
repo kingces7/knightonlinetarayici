@@ -53,4 +53,8 @@ Ross ve bugger arasındaki sınır: çekirdek bir olay/komut arayüzü sunar (`s
 Başvuru: orijinal düzenleyicinin kaynağı `E:\Knight Online Browser Project\OPENKO SRC - V1299\MapEditor` (yalnız oku; depoya kod kopyalanmaz).
 
 ## Çarpışma kararı (2026-12-04)
-GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüşü MapTile ızgarası: `IsMovable` → `GetEventID`). Bu yüzden düzenleme uygulanırken **yalnız client `carpisma.bin`** güncellenir (yedekli); sunucu .smd'sine çarpışma yazılmaz. Üretim: `araclar/harita/carpisma-uret.ts`, uygulama: `carpisma-uygula.ts` / `duzenleme-uygula.ts`. MapTile ızgarası şimdilik değişmez (YAPILACAKLAR).
+GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüşü MapTile ızgarası: `IsMovable` → `GetEventID`). Bu yüzden düzenleme uygulanırken oyuncu çarpışması için **client `carpisma.bin`** güncellenir (yedekli); sunucu .smd'sine çarpışma üçgeni yazılmaz. Üretim: `araclar/harita/carpisma-uret.ts`, uygulama: `carpisma-uygula.ts` / `duzenleme-uygula.ts`. Sunucu .smd'sinde yalnız **MapTile ızgarası** güncellenir (`karo-guncelle.ts`): taşınan/silinen binanın eski yeri açılır, yeni yerde duvarın bastığı karolar kapanır; `--dene` sayıları gösterir, `--uygula` önce `oyun-dosyalari/yedek/harita/` altına yedekler. GameServer yeniden başlatılmalı.
+
+## Ganimet düzenleyici (`/ganimet.html`)
+Canavar düşüşleri (`K_MONSTER_ITEM`) ve zar düşüşü (`ZAR_DUSUSU`). Kod: `araclar/oyun/ganimet-duzenle.ts`, `client/vite.ganimet.ts`, `client/src/ganimet/`.
+Kayıttan sonra oyunda GM sohbete `+reloaddrops` yazar. **Geri alma kaynağı `ganimet-duzenlemeleri/gecmis.jsonl`** (her değişikliğin önceki/sonraki hâli); `*_EDITOR_YEDEK` tabloları yalnız ilk yazmadan önceki hâldir, yenilenmez.

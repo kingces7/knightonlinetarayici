@@ -23,7 +23,7 @@ export function yuzDizisiDegistir(yuzler: Float32Array, i: YuzIslemi): { yuzler:
 }
 
 /** XZ düzleminde üçgen ile kapalı dikdörtgen kesişiyor mu (köşe içeride, dikdörtgen köşesi üçgende ya da kenarlar çaprazlanıyor). */
-function kesisir(p: number[][], x0: number, z0: number, x1: number, z1: number): boolean {
+export function kesisir(p: number[][], x0: number, z0: number, x1: number, z1: number): boolean {
   if (p.some(([x, z]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)) return true;
   const r = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const yon = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);

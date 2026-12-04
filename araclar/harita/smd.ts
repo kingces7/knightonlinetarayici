@@ -5,7 +5,7 @@
 //       int32 sekilSayisi, uint16 sekil[sekilSayisi],
 //       4×4 alt hücre (z dış döngü, x iç): int32 uceSayisi, uint32 koseIndeksi[uceSayisi*3]
 //   int32 nesneOlaySayisi, her biri 24 bayt {int32 sahip, int16 indeks, int16 tur, int16 npc, int16 durum, float x,y,z}
-//   int16 karoOlay[N*N]     (0 = yürünebilir; >=2 = olay/kapı; diğerleri engel)
+//   int16 karoOlay[N*N]     (sıra x*N+z; 0 = ENGEL, 1 = açık, >=2 = olay/kapı)
 //   int32 dogusSayisi, her biri 20 bayt {float x,y,z, alanZ, alanX}   (nokta numarası = sıra)
 //   int32 kapiSayisi, her biri 320 bayt (_WARP_INFO, hizalamasız: id@0 ad@2 duyuru@34 ücret@292 bölge@296 x,y,z,r@300 millet@316)
 export interface SmdDogus { x: number; y: number; z: number; alanZ: number; alanX: number; nokta: number }
