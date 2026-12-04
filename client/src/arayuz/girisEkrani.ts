@@ -334,6 +334,7 @@ export class GirisEkrani {
       };
       ui.tikla.start = () => void baslat();
       ui.tahtTikla = (i) => { if (kalkiyor) return; if (i !== sira) { sira = i; goster(); } else void baslat(); }; // başka tahta tıklanınca kamera oraya döner; seçili tahtın karakterine tıklanınca kalkıp girer
+      if (this.secimTusu) removeEventListener('keydown', this.secimTusu, true); // "Back" sonrası yeniden girişte eski dinleyici kalmasın (Enter boş tahtta karakter oluşturmayı açıyordu)
       this.secimTusu = (e: KeyboardEvent) => { if (e.key === 'Enter' && this.sahne.style.visibility !== 'hidden' && ui.el.style.display !== 'none' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); e.stopPropagation(); void baslat(); } };
       addEventListener('keydown', this.secimTusu, true);
       void araclar.yenile().then((l) => { for (const y of l) if (y.ad) irkler.set(y.ad.toLowerCase(), y.irk); liste = l.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif, irk: y.irk, esyalar: y.esyalar })); goster(); void tumEsyalariYukle().then(goster); }).catch(() => undefined);

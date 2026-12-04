@@ -6,7 +6,7 @@
 // Çıktı: donusturulmus/web/arayuz/<pencere>.json (sadeleştirilmiş ağaç) ve donuşturulmus/web/arayuz/doku/<ad>.png
 import fs from 'node:fs';
 import path from 'node:path';
-import { CIKTI_DIZINI, DEPO_KOKU, OYUN_DIZINI } from '../ortak/yollar.ts';
+import { CIKTI_DIZINI, OYUN_DIZINI, USKO_DIZINI } from '../ortak/yollar.ts';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 import { lilithOku, uifOku, type UiDugum } from './uif.ts';
@@ -41,7 +41,7 @@ function sadeLestir(d: UiDugum, dokular: Set<string>, onek = ''): Sade {
 
 function main(argv: string[]): number {
   const od = new OyunDosyalari();
-  const usko = new OyunDosyalari(path.resolve(DEPO_KOKU, '..', 'Knight All in one', 'Original USKO Client v1298', 'Client v1298'));
+  const usko = new OyunDosyalari(USKO_DIZINI);
   let liste = argv.length ? argv : VARSAYILAN;
   if (argv[0] === 'hepsi') {
     const adlar = new Set<string>();
