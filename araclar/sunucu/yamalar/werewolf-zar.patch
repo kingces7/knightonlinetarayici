@@ -1,0 +1,140 @@
+# Werewolf zari (bugger, 2026-12-04, kullanici istegi). Derlenip GameServer yeniden baslatilinca gecerli.
+# Sunucu genelinde her 50. Werewolf (K_MONSTER 550) kesiminde kutu "zarli" olur; kutuyu ilk acan 1-100 atar, 25 ve alti ise
+# dort +8 silahtan biri kutuya eklenir. Normal ganimet aynen kalir. Esik/oran/numaralar: GameDefine.h WZAR_*. Sayac yeniden baslatinca sifirlanir.
+# Client ile uyum: 0x23 son bayti 13 = zarli kutu; 0x24 cevabinin sonunda 'Z', zar, kazandi.
+# Uygulama: GameServer klasorunde  patch --binary -p0 < werewolf-zar.patch
+--- GameDefine.h.orig
++++ GameDefine.h
+@@ -1565,6 +1565,12 @@
+ 	}
+ };
+ 
++// KnightEmpire Werewolf zari (werewolf-zar.patch). Esik, oran ve numaralar yalniz burada degisir.
++#define WZAR_ESIK 50	// sunucu genelinde her kacinci Werewolf kesiminde kutu zarli olur
++#define WZAR_ORAN 25	// 1-100 zarda bu sayi ve alti kazanir
++static const uint32 WZAR_CANAVARLAR[] = { 550 };	// canavar (K_MONSTER) numaralari: Werewolf
++static const uint32 WZAR_ODULLER[] = { 180110008, 125310008, 110610008, 140210008 };	// +8: Wood Staff, Two-Handed Sword, Stiletto, Maul (kazaninca biri rastgele)
++
+ struct _LOOT_BUNDLE
+ {
+ 	uint32 nBundleID;
+@@ -1575,6 +1581,7 @@
+ 	time_t tDropTime;
+ 
+ 	_LOOT_ITEM Items[NPC_HAVE_ITEM_LIST];
++	bool bZarli;	// Werewolf zari bekliyor (kutu ilk acildiginda atilir)
+ 	_LOOT_BUNDLE() { Initialize(); }
+ 
+ 	void Initialize() {
+@@ -1587,6 +1594,7 @@
+ 		y = 0;
+ 		npcid = 0;
+ 		memset(Items, 0, sizeof(Items));
++		bZarli = false;
+ 	}
+ };
+ 
+--- Npc.cpp.orig
++++ Npc.cpp
+@@ -2,6 +2,8 @@
+ thread_local bool g_bGmTekVurusKapali = false; // Provoke gibi hasar vermemesi gereken GM skill'lerinde GM tek vurus ozelligi kapatilir (MagicInstance.cpp ExecuteType7)
+ #include "MagicInstance.h"
+ #include "../shared/DateTime.h"
++#include <algorithm>
++#include <atomic>
+ 
+ using namespace std;
+ 
+@@ -6467,6 +6469,11 @@
+ 	if ((GetProtoID() == 4301 || GetProtoID() == 4351) && !pUser->VaccuniBoxExp(1)) return;
+ 	if ((GetProtoID() == 616 || GetProtoID() == 666) && !pUser->VaccuniBoxExp(2)) return;
+ 
++	// Werewolf zari: sunucu genelinde sayilir; yeniden baslatinca sifirlanir. NPC is parcaciklari ayri: atomic.
++	static std::atomic<uint32> s_wzarSayac(0);
++	const bool bZarli = isMonster() && std::find(std::begin(WZAR_CANAVARLAR), std::end(WZAR_CANAVARLAR), (uint32)GetProtoID()) != std::end(WZAR_CANAVARLAR)
++		&& (++s_wzarSayac % WZAR_ESIK) == 0;
++
+ 	_NpcGiveItem m_GiveItemList[NPC_HAVE_ITEM_LIST]{};
+ 	int MoneyRandom = myrand(70, 100), nCount = 0, iMakeItemCode = 0;
+ 	int iMoney = m_iMoney * MoneyRandom / 100;
+@@ -6649,7 +6656,7 @@
+ 		}
+ 	}
+ 
+-	if (nCount <= 0) return;
++	if (nCount <= 0 && !bZarli) return; // zarli kutu normal ganimet cikmasa da olusur
+ 
+ 	_LOOT_BUNDLE* pBundle = new _LOOT_BUNDLE;
+ 	pBundle->tDropTime = UNIXTIME;
+@@ -6659,6 +6666,7 @@
+ 	pBundle->ItemsCount = 0;
+ 	pBundle->npcid = GetProtoID();
+ 	pBundle->pLooter = pUser->GetSocketID();
++	pBundle->bZarli = bZarli;
+ 
+ 	for (int i = 0; i < nCount; i++) {
+ 		if (m_GiveItemList[i].sSid) {
+@@ -6677,7 +6685,7 @@
+ 	if (!GetMap()->RegionItemAdd(pBundle)) { delete pBundle; return; }
+ 
+ 	Packet result(WIZ_ITEM_DROP);
+-	result << GetID() << pBundle->nBundleID << uint8(12);
++	result << GetID() << pBundle->nBundleID << uint8(bZarli ? 13 : 12); // 13 = zarli kutu: client icerigi yalniz tiklaninca ister
+ 	if (!pUser->isInParty()) pUser->Send(&result);
+ 	else g_pMain->Send_PartyMember(pUser->GetPartyID(), &result);
+ 
+@@ -6711,7 +6719,7 @@
+ 
+ 	}
+ 
+-	if (robinActive)
++	if (robinActive && !bZarli) // zarli kutu elle acilir
+ 	pUser->AutoLooter(pBundle);
+ }
+ 
+--- BundleSystem.cpp.orig
++++ BundleSystem.cpp
+@@ -1,4 +1,5 @@
+ #include "stdafx.h"
++#include <mutex>
+ 
+ using namespace std;
+ 
+@@ -27,14 +28,36 @@
+ 	if (pBundleUser != this && !pBundleUser->isInParty())return;
+ 	if (pBundleUser != this && !isInSameParty(pBundleUser))return;
+ 
++	// Werewolf zari: zarli kutuyu ilk acan atar. Iki parti uyesi ayni anda acabilir: kilit.
++	uint8 zar = 0;
++	{
++		static std::mutex s_zarKilidi;
++		std::lock_guard<std::mutex> kilit(s_zarKilidi);
++		for (int i = 0; pBundle->bZarli && i < NPC_HAVE_ITEM_LIST; i++) {
++			if (pBundle->Items[i].nItemID) continue; // odul icin bos yer aranir; kutu doluysa zar sonraki acilista atilir
++			pBundle->bZarli = false;
++			zar = (uint8)myrand(1, 100);
++			if (zar > WZAR_ORAN) break;
++			pBundle->Items[i].nItemID = WZAR_ODULLER[myrand(0, (int)(sizeof(WZAR_ODULLER) / sizeof(WZAR_ODULLER[0])) - 1)];
++			pBundle->Items[i].sCount = 1;
++			pBundle->Items[i].slotid = i;
++			pBundle->ItemsCount++;
++		}
++	}
++
+ 	result << uint8(pBundle->ItemsCount > 0 ? 1 : 0);
+-	if (pBundle->ItemsCount < 1) { Send(&result); return; }
++	if (pBundle->ItemsCount < 1) {
++		if (zar) result << uint8(0x5A) << zar << uint8(zar <= WZAR_ORAN); // zar sonucu: cevabin sonunda 'Z', sayi, kazandi
++		Send(&result);
++		return;
++	}
+ 
+ 	uint8 LOOT_ITEMS = 8;
+ 	int count = 0;
+ 	for (int i = 0; i < LOOT_ITEMS; i++) if (pBundle->Items[i].nItemID) count++;
+ 	for (int i = 0; i < LOOT_ITEMS; i++) result << pBundle->Items[i].nItemID << pBundle->Items[i].sCount;
+ 	if (count < LOOT_ITEMS) for (uint32 i = count; i < LOOT_ITEMS; i++) result << uint32(0) << uint16(0);
++	if (zar) result << uint8(0x5A) << zar << uint8(zar <= WZAR_ORAN);
+ 	Send(&result);
+ }
+ #pragma endregion

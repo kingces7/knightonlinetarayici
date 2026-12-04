@@ -876,12 +876,14 @@ async function basla(): Promise<void> {
     const aci = (tohum * 2.399963) % (Math.PI * 2), uzak = 1.6 + yaricap * 0.9;
     return [x + Math.cos(aci) * uzak, z + Math.sin(aci) * uzak];
   };
-  const ganimetDustuSunucudan = (torba: number, konum: { x: number; z: number; yaricap: number } | null, canavar: Canavar | null) => {
+  const ganimetDustuSunucudan = (torba: number, konum: { x: number; z: number; yaricap: number } | null, canavar: Canavar | null, zarli = false) => {
     const [kx, kz] = kutuYani(konum?.x ?? oyuncu.konum.x, konum?.z ?? oyuncu.konum.y, torba, konum?.yaricap);
     const k = new GanimetKutusu(kx, kz, 0, []);
     k.sahip = canavar; k.agTorba = torba; k.icerikGeldi = false; kutular.push(k); sahne.add(k.grup);
-    sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(torba)); // içerik hemen istenir: kutuya tıklanınca simgeler hazır olsun
+    if (!zarli) sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(torba)); // içerik hemen istenir: kutuya tıklanınca simgeler hazır olsun (zarlı kutuda zar ancak tıklayınca atılsın)
   };
+  /** Oyuncu kutuyu açıyor: içeriği henüz gelmemişse (zarlı kutu) şimdi istenir. */
+  const kutuyuAc = (k: GanimetKutusu) => { if (k.agTorba && !k.icerikGeldi) sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(k.agTorba)); hud.ganimetAc(k); };
   const kutuIcerigiSunucudan = (ic: KutuIcerigi) => {
     const k = kutuBul(ic.torbaNo); if (!k) return;
     k.altin = 0; k.esyalar = []; k.agYuvalar = []; k.agAltinYuva = -1;
@@ -892,7 +894,9 @@ async function basla(): Promise<void> {
     }
     k.altinYuvasi = k.altin > 0; k.icerikGeldi = true;
     k.altinSatiri = k.agAltinYuva; k.yerler = k.agYuvalar.map((y) => y.yuva); // pencere satırı = sunucudaki kutu yuvası (alınan eşya diğerlerini kaydırmaz)
+    if (ic.zar) hud.mesaj(ic.zar.kazandi ? `Zar: ${ic.zar.sayi} — kazandın!` : `Zar: ${ic.zar.sayi} — kaybettin.`, ic.zar.kazandi ? 'odul' : 'sistem');
     if (!ic.dolu || k.bos) k.omur = 0;
+    if (hud.acikGanimet === k) hud.ganimetAc(k.omur > 0 ? k : null); // pencere içerik gelmeden açıldıysa yenilenir
   };
   const almaCevabiSunucudan = (a: AlmaCevabi) => {
     if (a.torbaNo === undefined) { const m = GANIMET_HATALARI[a.kod]; if (m) hud.mesaj(m, 'sistem'); return; } // 4: eşya partide başkasına gitti (kutudan 3 ile düşülür)
@@ -1241,7 +1245,7 @@ async function basla(): Promise<void> {
   const KUTU_MENZIL = 6;
   const kutuyaGit = (k: GanimetKutusu) => {
     oyuncu.hedef = null;
-    if (oyuncu.konum.distanceTo(k.konum) <= KUTU_MENZIL) { acilacakKutu = null; oyuncu.yuruHedef = null; hud.ganimetAc(k); return; }
+    if (oyuncu.konum.distanceTo(k.konum) <= KUTU_MENZIL) { acilacakKutu = null; oyuncu.yuruHedef = null; kutuyuAc(k); return; }
     acilacakKutu = k; oyuncu.yuruHedef = k.konum.clone();
   };
   // Sağ tık (sürüklemeden, kısa): kutuyu / ölü canavarı açar; sürüklenirse kamera döner, hiçbir şey açılmaz.
@@ -1484,7 +1488,7 @@ async function basla(): Promise<void> {
     } else if (oyuncu.yuruHedef) {
       if (oyuncu.yuru(oyuncu.yuruHedef, hizAl() * dt, acilacakKutu ? KUTU_MENZIL - 1 : acilacakNpc ? 2.5 : 0)) {
         oyuncu.yuruHedef = null;
-        if (acilacakKutu && kutular.includes(acilacakKutu)) hud.ganimetAc(acilacakKutu);
+        if (acilacakKutu && kutular.includes(acilacakKutu)) kutuyuAc(acilacakKutu);
         acilacakKutu = null;
         if (acilacakNpc) { const n = acilacakNpc; acilacakNpc = null; npcEtkilesim(n); }
         oyuncu.model?.oynat('bekle');
