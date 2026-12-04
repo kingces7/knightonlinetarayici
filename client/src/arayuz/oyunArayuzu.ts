@@ -1109,8 +1109,11 @@ export class OyunArayuzu {
     // Sayfa kodu = sınıf kodu × 10 (201 → 2010 temel, 205 → 2050 novice temel, 206 → 2060 master temel); ağaçlar +5, +6, +7, +8
     const taban = terfili ? sinif * 10 : ulus * 1000 + meslek * 10;
     const sirala = (l: Beceri[]) => l.sort((a, c) => a.seviye - c.seviye || a.no - c.no);
+    const temel = terfili ? sirala(this.tumBeceriler.filter((b) => b.sayfa === taban)) : this.tumBeceriler.filter((b) => b.sayfa === taban && b.seviye <= 30).slice(0, 8);
+    // Kullanıcı kararı: Sprint bütün sınıfların temel skill'i. Büyücü/rahip sayfasında yok → ulusun Warrior Sprint'i (101002/201002; sunucu yaması herkes-sprint.patch)
+    if (meslek >= 3) temel.unshift(...this.tumBeceriler.filter((b) => b.no === ulus * 100000 + 1002));
     this.sekmeBeceriler = [
-      terfili ? sirala(this.tumBeceriler.filter((b) => b.sayfa === taban)) : this.tumBeceriler.filter((b) => b.sayfa === taban && b.seviye <= 30).slice(0, 8),
+      temel,
       ...(terfili ? [5, 6, 7, 8].map((k) => sirala(this.tumBeceriler.filter((b) => b.sayfa === taban + k))) : [[], [], [], []]),
     ];
     this.sinifBecerileri = this.sekmeBeceriler.flat();

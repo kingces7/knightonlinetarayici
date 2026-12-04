@@ -10,7 +10,6 @@ Sayılar bu taramada PowerShell/`wc`/SQL ile ölçüldü. "Doğrulanmadı" yazan
 | **İstemci kaynak kodu VAR**: `E:\Knight Online Browser Project\OPENKO SRC - V1299\Client\` (C++, DirectX 9 + SDL 2, MIT lisanslı, istemci sürümü 1298) | "İstemci kaynağı yok" varsayımı (`docs/istemci-kodu.md`, `docs/KESIF.md`) artık geçerli değil. Çözülmemiş formatlar ve paket yorumları için tahmin yerine koda bakılır. Bölüm 4 |
 | `openko-v1299-masaustu\` = aynı kaynağın birebir kopyası (2902 dosya MD5 aynı, +6 NuGet dosyası) | Ayrı bilgi taşımıyor |
 | Myko sunucusu = tek `GameServer.exe` (AIServer/DBAgent ayrı değil), `__VERSION 2369` | Bölüm 2 |
-| `moradon-fiyat-vergisiz.patch` derleme kopyasında uygulanmamış görünüyor | Bölüm 2.4, 2.6 |
 | Veritabanı bu bilgisayarda yeniden kuruldu (19 Kasım yedeği + `araclar/sunucu/*.sql`); `kotest*` ve 27 Kasım yedeği yok | Bölüm 3 |
 
 Dayanak belgeler: `docs/formatlar/README.md`, `docs/KESIF.md`, `docs/protokol.md`, `docs/sunucu-derleme.md`, `docs/istemci-kodu.md`, `docs/ajanlar/EKIP.md`.
@@ -234,12 +233,13 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `gm-dokunulmaz` (20 Kas) | Unit.cpp | GM karakteri hedef alınamaz (oyuncu/canavar); yalnız GM, GM'yi hedefler | Uygulandı |
 | `gm-canavar-gezinme` (20 Kas) | Npc.cpp, Npc.h | Canavar gezinmesi: rastgele başlangıç/bekleme, 1–4 adım zincir, gezinme yarıçapı (`isInWanderRange`, `m_fWanderDir`); "ışınlanıp fırlama" hatası düzeltildi | Uygulandı |
 | `orijinal-exp-kurallari` (21 Kas) | Npc.cpp, User.cpp | Seviye farkı exp çarpanı geri açıldı (`return 1.0f` kalktı); orijinal parti exp paylaşımı: toplam × (1 + 0,3 × (üye−1)), seviye oranıyla | Uygulandı |
-| `moradon-fiyat-vergisiz` (28 Kas) | GameDefine.h | `sMoradonTariff`/`sDellosTariff` 0 → **10** (10 = vergisiz; 0 = Moradon fiyatları %10 ucuz) | **UYGULANMAMIŞ GÖRÜNÜYOR**: derleme kopyasında `GameDefine.h` orijinalle aynı (tarih 22 Ağu 2023, `sMoradonTariff = 0`), exe 21 Kas'ta derlendi. Ancak `araclar/sunucu/*.sql` ile fiyat DB'den ayrıca ayarlanmış olabilir: doğrulanmadı |
+| `moradon-fiyat-vergisiz` (28 Kas) | GameDefine.h | `sMoradonTariff`/`sDellosTariff` 0 → **10** (10 = vergisiz; 0 = Moradon fiyatları %10 ucuz) | Uygulandı (4 Ara, müdür derledi ve yeniden başlattı) |
 | `takas-aciklari` (4 Ara) | TradeHandler.cpp, CharacterMovementHandler.cpp, User.h | Takas: satır sınırı denetimi düşmeden önce; aynı yığın ikinci yuvadan reddedilir; 13 m mesafe (istek + takas sırasında, hareket dahil); ağırlık adetle çarpılır; takas paketleri tek kilitle sırayla (kilit yalnız paket girişlerinde, `ExchangeCancel` içinde alınmaz: kilitlenme riski) | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
 | `werewolf-zar` (4 Ara) | GameDefine.h, Npc.cpp, BundleSystem.cpp | Her 50. Werewolf (K_MONSTER 550) kutusu zarlı: ilk açan 1-100 atar, ≤25 ise dört +8 silahtan biri eklenir (`WZAR_*` sabitleri); sayaç yeniden başlatmada sıfırlanır; açılmayan zarlı kutu süresi dolunca hak yanar; autoloot zarlı kutuyu almaz | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
 | `zar-genel` (4 Ara) | GameDefine.h, GameServerDlg.h/.cpp, LoadServerData.cpp, ChatHandler.cpp, Npc.cpp, BundleSystem.cpp | `werewolf-zar` üstüne: sabitler yerine `ZAR_DUSUSU` tablosu (tür başına eşik/oran/ödül, `/reloaddrops`), zar 1–10000, normal ganimet yoksa ölüm anında; zar baytları client'a gönderilmez (sütunlar: `docs/protokol.md`) | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
-| `dc-flash` (4 Ara) | Npc.cpp, UserLevelExperienceSystem.cpp | DC Flash düşme bonusu duyurudaki gibi (+%10/kullanım çarpan, en çok %100; eskiden en çok %5); Flash türü değişince kullanım sayacı sıfırlanır. Zar düşüşünü etkilemez. GM `DropTesterHaveItem` eskisi gibi | Henüz derlenmedi |
-| `premium-tamir` (4 Ara) | NPCHandler.cpp | Premium/klan premium tamir yüzdesi indirim sayılır: ücret × (100 − yüzde) / 100 (etkisi Bronze ve Silver; %50 türlerde sonuç aynı); client `premiumTamirUcreti` aynı | Henüz derlenmedi |
+| `dc-flash` (4 Ara) | Npc.cpp, UserLevelExperienceSystem.cpp | DC Flash düşme bonusu duyurudaki gibi (+%10/kullanım çarpan, en çok %100; eskiden en çok %5); Flash türü değişince kullanım sayacı sıfırlanır. Zar düşüşünü etkilemez. GM `DropTesterHaveItem` eskisi gibi | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
+| `premium-tamir` (4 Ara) | NPCHandler.cpp | Premium/klan premium tamir yüzdesi indirim sayılır: ücret × (100 − yüzde) / 100 (etkisi Bronze ve Silver; %50 türlerde sonuç aynı); client `premiumTamirUcreti` aynı | Uygulandı; gerçek sunucuda doğrulandı (4 Ara) |
+| `herkes-sprint` (4 Ara) | MagicInstance.cpp | Warrior Sprint'i (101002/201002) bütün sınıflar kullanabilir (yalnız iki sınıf denetimi atlanır; veritabanı değişmez) | Henüz derlenmedi |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 
@@ -260,7 +260,6 @@ Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlı�
 
 | Soru | Not |
 |---|---|
-| `moradon-fiyat-vergisiz` gerçekten uygulandı mı? | Kopya ve exe'ye göre hayır; uygulanıp yeniden derlenmeli (yeniden derleme + oyuncusuz yeniden başlatma, müdüre haber) ya da fiyat başka yolla ayarlandı mı kontrol edilmeli |
 | `KnightOnline.rar` içindeki `KnightOnline.exe` hangi sürüm? | Tek dosya; `KnightEmpire\KnightOnline.exe` ile aynı mı karşılaştırılmadı |
 | `mykopanel.rar` içeriği | Yalnız ilk 8 giriş görüldü; web paneli + eşya simgeleri. Panel sunucuyu yönetiyorsa hangi tablolara yazdığı incelenmedi |
 | `Depo/Map/WarpGateEditor.exe` (Eylül 2023) | İkili; ne yaptığı/güvenliği doğrulanmadı, çalıştırılmadı |
@@ -545,12 +544,10 @@ Toplam C++ (cpp/h): Client 449 dosya; WarFare + N3Base ≈ **117 bin satır**, S
 | Sunucu opcode | 127 (50'si `docs/protokol.md`'de belgesiz); Myko'ya özgü 37, OpenKO ile ortak 134 (değerler aynı) |
 | Veritabanı LILITH_MYKO | 282 tablo (52 yedek), 196 yordam, 2 tetikleyici, 0 görünüm; ITEM 103.821, NEW_UPGRADE 220.545, K_NPCPOS1098 7.332, MAGIC 2.837 |
 | OPENKO V1299 | 2.902 dosya 285,9 MB; Client 449 cpp/h (~117 bin satır WarFare + N3Base), Server 273 cpp/h (~64 bin) |
-| Yamalar | 14 `.patch`, 13 uygulanmış, `moradon-fiyat-vergisiz` uygulanmamış görünüyor |
 
 ### 5.5 Sıradaki işler (bu taramadan çıkanlar)
 
 1. `docs/istemci-kodu.md` ve `docs/KESIF.md` "istemci kaynağı yok" ifadelerini düzeltmek (müdürün alanı).
 2. Çözülmemiş formatlar için OPENKO `N3*.cpp` yükleyicilerinden okuyucu yazmak (`.n3cplug` kalan, `.n3fxplug`, `.n3scene`, `.n3camera`, `.n3light`, `.opdext/.evt`, `.tlt`); önce Myko dosyalarıyla uyumunu doğrulamak.
-3. `moradon-fiyat-vergisiz.patch`'in gerçekten uygulanıp uygulanmadığına karar vermek (yeniden derleme + oyuncusuz yeniden başlatma).
-4. Belgesiz 50 opcode'u yalnız Myko sunucu kaynağından çözmek (OpenKO'da karşılığı yok).
-5. `openko-v1299-masaustu` kopyasının silinip silinmeyeceği kullanıcıya sorulacak.
+3. Belgesiz 50 opcode'u yalnız Myko sunucu kaynağından çözmek (OpenKO'da karşılığı yok).
+4. `openko-v1299-masaustu` kopyasının silinip silinmeyeceği kullanıcıya sorulacak.

@@ -1,0 +1,35 @@
+herkes-sprint: Warrior'un Sprint skill'i (101002 Karus / 201002 El Morad) butun siniflarca kullanilabilir (kullanici karari, 2026-12-04).
+Veritabani degismez. Yalniz iki sinif denetimi bu iki numarayi atlar (GameServer/MagicInstance.cpp: UserCanCast ve CheckSkillPrerequisites).
+Ulus denetimi, seviye, MP, bekleme suresi ve buff kurallari aynen gecerlidir. Mage/Priest hiz siniri zaten 67 oldugu icin hiz denetimi degismez.
+Uygulama (LILITH_Game-Server kokunde): patch --binary -p0 < herkes-sprint.patch
+
+--- GameServer/MagicInstance.cpp.orig
++++ GameServer/MagicInstance.cpp
+@@ -722,6 +722,9 @@
+ 	return CastCheckType::Success;
+ }
+ 
++// KnightEmpire: Warrior'un Sprint'i (101002/201002) butun siniflarin temel skill'i. Ulus, seviye, MP ve bekleme denetimleri aynen gecerli.
++static inline bool HerkesSprinti(uint32 iNum) { return iNum == 101002 || iNum == 201002; }
++
+ SkillUseResult MagicInstance::UserCanCast()
+ {
+ 	if (pSkill.isnull() || !pSkillCaster)
+@@ -771,7 +774,7 @@
+ 		{
+ 			if (pSkillCaster->GetZoneID() != ZONE_CHAOS_DUNGEON && pSkillCaster->GetZoneID() != ZONE_DUNGEON_DEFENCE && pSkillCaster->GetZoneID() != ZONE_KNIGHT_ROYALE)
+ 			{
+-				if (TO_USER(pSkillCaster)->m_sClass != (pSkill.sSkill / 10) || pSkillCaster &&  pSkillCaster->GetLevel() < pSkill.sSkillLevel)
++				if ((TO_USER(pSkillCaster)->m_sClass != (pSkill.sSkill / 10) && !HerkesSprinti(pSkill.iNum)) || pSkillCaster &&  pSkillCaster->GetLevel() < pSkill.sSkillLevel)
+ 					return SkillUseResult::SkillUseFail;
+ 			}
+ 		}
+@@ -1498,7 +1501,7 @@
+ 				if (bOpcode != (int8)MagicOpcode::MAGIC_CANCEL
+ 					&& bOpcode != (int8)MagicOpcode::MAGIC_CANCEL2
+ 					&& bOpcode != (int8)MagicOpcode::MAGIC_CANCEL_TRANSFORMATION
+-					&& pSkill.sSkill && iclass && !CheckSkillClass(iclass))
++					&& pSkill.sSkill && iclass && !HerkesSprinti(pSkill.iNum) && !CheckSkillClass(iclass))
+ 					return SkillUseResult::SkillUseNoFunction;
+ 			}
+ 
