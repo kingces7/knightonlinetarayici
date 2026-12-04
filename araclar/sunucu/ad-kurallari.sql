@@ -1,5 +1,7 @@
 -- Ad kuralları (bold bulgusu 8, 2026-11-22; bugger 2026-12-05). Yalnız YENİ karakter/klan ve ad değiştirme; mevcut adlara ve girişe dokunmaz.
 --   Karakter adı: 4-20, A-Z a-z 0-9 _. Klan adı: 1-20 (aynı karakterler). Yasaklı sözcük yok. "GM" ile başlayan ad yalnız GM hesabına/karakterine.
+--   Tetikleyicilerin GM yetkisi verdiği adlar ("admin": TR_USERDATA_YONETICI; GM_TANRI_ADLARI: TR_USERDATA_TANRI_GM) da yalnız GM hesabına açık.
+--   Önce gm-tanri-karakterleri.sql çalıştırılmış olmalı (GM_TANRI_ADLARI tablosu).
 --   Liste client'takiyle aynı (kopru/protokol/olustur.ts YASAKLI_SOZCUKLER; birim testi karşılaştırır).
 --   Derleme ve yeniden başlatma GEREKMEZ: yordamlar hemen geçerli. Eski tanımlar KE_YEDEK_AD_YORDAM tablosunda; geri almak için ad-kurallari-geri.sql.
 -- Çalıştırma (depo kökünden):  sqlcmd -S .\SQLEXPRESS -E -C -b -d LILITH_MYKO -f 65001 -i araclar\sunucu\ad-kurallari.sql
@@ -13,6 +15,8 @@ BEGIN
   IF DATALENGTH(@ad) < @enAz OR DATALENGTH(@ad) > 20 OR PATINDEX('%[^A-Za-z0-9_]%', @ad COLLATE Latin1_General_BIN) > 0 RETURN 1;
   DECLARE @n varchar(50) = LOWER(REPLACE(@ad, '_', '') COLLATE Latin1_General_CI_AS); -- Latin1: Turkce harmanlamada I -> ı olmasin
   IF @gmSerbest = 0 AND LEFT(@n, 2) = 'gm' RETURN 1;
+  IF @gmSerbest = 0 AND (@ad COLLATE Latin1_General_CI_AS = 'admin' -- adi GM yapan adlar
+    OR EXISTS (SELECT 1 FROM dbo.GM_TANRI_ADLARI g WHERE g.strAd COLLATE Latin1_General_CI_AS = @ad COLLATE Latin1_General_CI_AS)) RETURN 1;
   SET @n = TRANSLATE(@n, '013457', 'oieast');
   IF EXISTS (SELECT 1 FROM (VALUES
     ('fuck'),('shit'),('bitch'),('cunt'),('nigger'),('nigga'),('faggot'),('whore'),('slut'),('penis'),('vagina'),('pussy'),('porn'),
@@ -21,12 +25,14 @@ BEGIN
   RETURN 0;
 END
 GO
--- Hesap GM sayilir: karakterlerinden biri GM (Authority 0) ise.
+-- Hesap GM sayilir: karakterlerinden biri GM (Authority 0) ise ya da hesap adi GM yapan adlardan biriyse (o karakter silinse de /swap admin calissin).
 CREATE OR ALTER FUNCTION dbo.KE_GM_HESAP(@hesap varchar(21)) RETURNS bit AS
 BEGIN
   RETURN CASE WHEN EXISTS (SELECT 1 FROM ACCOUNT_CHAR a
     CROSS APPLY (VALUES (a.strCharID1), (a.strCharID2), (a.strCharID3), (a.strCharID4)) v(c)
-    JOIN USERDATA u ON u.strUserID = v.c WHERE a.strAccountID = @hesap AND u.Authority = 0) THEN 1 ELSE 0 END;
+    JOIN USERDATA u ON u.strUserID = v.c WHERE a.strAccountID = @hesap AND u.Authority = 0)
+    OR @hesap COLLATE Latin1_General_CI_AS = 'admin' OR EXISTS (SELECT 1 FROM dbo.GM_TANRI_ADLARI g WHERE g.strAd COLLATE Latin1_General_CI_AS = @hesap COLLATE Latin1_General_CI_AS)
+    THEN 1 ELSE 0 END;
 END
 GO
 -- Yordamlarin kendi ad denetiminden hemen once tek satir eklenir (donus kodlari yordamin "bu ad kullanilamaz" kodu).
