@@ -20,6 +20,14 @@ const yerlesik = (sidKolonu: string) => `EXISTS (SELECT 1 FROM K_NPCPOS1098 p WH
 /** Bir satış grubunu, haritada duran bir NPC kullanıyor. */
 const grupKullaniliyor = (grupKolonu: string) => `EXISTS (SELECT 1 FROM K_NPC n WHERE n.iSellingGroup = ${grupKolonu} AND ${yerlesik('n.sSid')})`;
 
+/** Ganimet grup kodunun hiçbir kaynağı yok. Sunucu (Npc.cpp GiveNpcHaveItem) önce MAKE_ITEM_GROUP_RANDOM'a (ItemID ≠ 0), yoksa MAKE_ITEM_GROUP'a bakar. */
+export const grupYok = (kod: string) =>
+  `NOT EXISTS (SELECT 1 FROM MAKE_ITEM_GROUP g WHERE g.iItemGroupNum = ${kod}) AND NOT EXISTS (SELECT 1 FROM MAKE_ITEM_GROUP_RANDOM r WHERE r.GroupNo = ${kod} AND r.ItemID <> 0)`;
+
+/** Baştaki/sondaki boşluk, sekme ya da NBSP. SQL `'a ' = 'a'` saydığı için boşluk DATALENGTH (bayt) ile aranır. */
+export const kirliBosluk = (kolon: string) =>
+  `(DATALENGTH(${kolon}) <> DATALENGTH(LTRIM(RTRIM(${kolon}))) OR ${kolon} LIKE '%' + CHAR(9) + '%' OR ${kolon} LIKE '%' + CHAR(160) + '%')`;
+
 const GANIMET_KOLONLARI = Array.from({ length: 12 }, (_, i) => `(m.iItem${String(i + 1).padStart(2, '0')})`).join(',');
 const SATIS_KOLONLARI = Array.from({ length: 24 }, (_, i) => `(s.Item${i + 1})`).join(',');
 
@@ -70,7 +78,7 @@ export function veritabaniKontrolleri(t: Toplayici, bolgeler: Map<number, BolgeB
     kod: 'DB-ITEM-05', kategori: 'Eşya', onem: 'DUSUK', baslik: 'Eşya adında kirli boşluk (sekme, sondaki/baştaki boşluk, NBSP)',
     aciklama: 'Adın başında/sonunda boşluk, sekme ya da bölünmez boşluk (NBSP) var. Mesajlarda ve eşleştirmede sorun çıkarabilir.',
     oneri: 'strName\'i LTRIM/RTRIM yapıp sekme ve NBSP karakterlerini temizle (UPDATE, yedekli).',
-  }, `FROM ITEM WHERE Num IS NOT NULL AND (strName <> LTRIM(RTRIM(strName)) OR strName LIKE '%' + CHAR(9) + '%' OR strName LIKE '%' + CHAR(160) + '%')`, `CAST(Num AS varchar(20)) + ': ' + REPLACE(REPLACE(strName, CHAR(160), '[NBSP]'), CHAR(9), '[TAB]')`, itemToplam);
+  }, `FROM ITEM WHERE Num IS NOT NULL AND ${kirliBosluk('strName')}`, `CAST(Num AS varchar(20)) + ': ' + REPLACE(REPLACE(strName, CHAR(160), '[NBSP]'), CHAR(9), '[TAB]')`, itemToplam);
 
   for (const [kod, baslik, kosul, aciklama] of [
     ['DB-ITEM-07', 'Eşyada minDamage > maxDamage', 'minDamage > maxDamage', 'Alt hasar üst hasardan büyük.'],
@@ -141,9 +149,9 @@ export function veritabaniKontrolleri(t: Toplayici, bolgeler: Map<number, BolgeB
   ] as const) {
     kontrol({
       kod, kategori: 'Ganimet', onem, baslik,
-      aciklama: 'K_MONSTER_ITEM içindeki 100–99.999.999 arası kod MAKE_ITEM_GROUP.iItemGroupNum olmalı. Grup yoksa sunucu bu slotu sessizce atlar (Npc.cpp: pGroup == nullptr → continue); mob o eşyayı hiç düşürmez.',
+      aciklama: 'K_MONSTER_ITEM içindeki 100–99.999.999 arası kod MAKE_ITEM_GROUP_RANDOM.GroupNo ya da MAKE_ITEM_GROUP.iItemGroupNum olmalı. İkisinde de yoksa sunucu bu slotu sessizce atlar (Npc.cpp: pGroup == nullptr → continue); mob o eşyayı hiç düşürmez.',
       oneri: 'Eksik grubu MAKE_ITEM_GROUP\'a ekle ya da ganimet slotunu doğru gruba çevir/boşalt. Grupların içeriği oyun dengesi kararıdır, kullanıcıya sorulmalı.',
-    }, `FROM K_MONSTER_ITEM m CROSS APPLY (VALUES ${GANIMET_KOLONLARI}) v(it) WHERE v.it >= 100 AND v.it < 100000000 AND NOT EXISTS (SELECT 1 FROM MAKE_ITEM_GROUP g WHERE g.iItemGroupNum = v.it) AND ${kullanilan ? '' : 'NOT '}${ganimetIndeksiKullaniliyor}`,
+    }, `FROM K_MONSTER_ITEM m CROSS APPLY (VALUES ${GANIMET_KOLONLARI}) v(it) WHERE v.it >= 100 AND v.it < 100000000 AND ${grupYok('v.it')} AND ${kullanilan ? '' : 'NOT '}${ganimetIndeksiKullaniliyor}`,
     `'sIndex ' + CAST(m.sIndex AS varchar(10)) + ': grup ' + CAST(v.it AS varchar(12))`, dropToplam);
   }
   for (const [kod, onem, kullanilan, baslik] of [
