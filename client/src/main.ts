@@ -327,11 +327,14 @@ async function basla(): Promise<void> {
   };
   /** Uçan efektler (kaynaktan hedefe giden küre): kaynak noktası, varış noktası, geçen süre. */
   const ucanEfektler: { nesne: THREE.Object3D; bas: THREE.Vector3; bit: THREE.Vector3; t: number; sure: number }[] = [];
-  const ucanEfektOynat = (efektNoUcan: number | null, kaynak: THREE.Object3D | null, hedef: THREE.Object3D | null) => {
-    if (!efektNoUcan || !kaynak || !hedef) return;
+  /** Uçan efekti oynatır; merminin hedefe varma süresini (sn) döndürür, uçan efekt yoksa 0. */
+  const ucanEfektOynat = (efektNoUcan: number | null, kaynak: THREE.Object3D | null, hedef: THREE.Object3D | null): number => {
+    if (!efektNoUcan || !kaynak || !hedef) return 0;
     const nesne = new THREE.Object3D(); const bas = kaynak.position.clone().add(new THREE.Vector3(0, 1.3, 0)), bit = hedef.position.clone().add(new THREE.Vector3(0, 1.0, 0));
     nesne.position.copy(bas); sahne.add(nesne); void efektler.oynat(efektNoUcan, nesne, { sure: 0.7 });
-    ucanEfektler.push({ nesne, bas, bit, t: 0, sure: Math.max(0.25, Math.min(0.7, bas.distanceTo(bit) / 28)) });
+    const sure = Math.max(0.25, Math.min(0.7, bas.distanceTo(bit) / 28));
+    ucanEfektler.push({ nesne, bas, bit, t: 0, sure });
+    return sure;
   };
   /** Sunucu modunda skill: isteği yollar; MP/hasar/buff sonucunu sunucu bildirir (0x18, 0x22, 0x31). Hazırlık süresi olan büyülerde sıra 1 (hazırla) → bekle → 2 (uçuş) → 3 (etki). */
   const sunucuBecerisi = (no: number, v: NonNullable<typeof kurallar>['beceri'][string], hedef: Canavar | null, dost: DigerOyuncu | null, merkezNokta?: THREE.Vector2) => {
@@ -371,11 +374,13 @@ async function basla(): Promise<void> {
       setTimeout(() => {
         if (buyuHazirlik?.no !== no) return; buyuHazirlik = null; // iptal edildi (yürüdün ya da öldün)
         if (oyuncu.olu) return;
-        gonder(BECERI_KOMUTU.UCUS); ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
+        gonder(BECERI_KOMUTU.UCUS); const ucus = ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
         // Orijinal (MagicSkillMng): hazırlık süresi olan yakın dövüş skill'inde (Sword dancing, Howling sword…) hazırlık animasyonundan sonra VURUŞ animasyonu (iAct) oynar
         const vurus = v.tip === 1 ? arayuz?.beceriVurusAnim(no) : undefined;
         if (vurus && !hareketEdiyor) oyuncu.animKilidi = Math.max(oyuncu.animKilidi, beceriAnimiOynat(no, vurus, true));
-        setTimeout(() => gonder(BECERI_KOMUTU.ETKI), 350); // uçuş süresi
+        // Orijinal SuccessCast: uçan efekti olmayan büyü hazırlık biter bitmez vurur; uçan efektli olan mermi hedefe varınca. Hazırlıklı yakın dövüş skill'i vuruş animasyonu için bekler.
+        const bekleme = v.tip === 1 ? 0.35 : ucus;
+        if (bekleme > 0) setTimeout(() => gonder(BECERI_KOMUTU.ETKI), bekleme * 1000); else gonder(BECERI_KOMUTU.ETKI);
       }, sure * 1000);
     } else {
       gonder(BECERI_KOMUTU.ETKI);
