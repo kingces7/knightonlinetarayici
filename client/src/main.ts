@@ -342,6 +342,8 @@ async function basla(): Promise<void> {
     bastirilanTuslar.clear(); for (const k of ['KeyW', 'KeyS']) if (tuslar.has(k)) bastirilanTuslar.add(k);
     hareketGonderici?.durdur(oyuncu.konum.x, oyuncu.konum.y, oyuncu.yuksek ?? 0);
   };
+  /** Skill sıfırlama ve terfide ayağın altında parlayan efekt: Priest "Superior healing" (sv 45, 111545/211545) hedef efekti 603 (devnotes 31). Yalnız görsel, yalnız kendi ekranımızda. */
+  const parlama = () => void efektler.oynat(603, oyuncu.grup, { sure: 1.2 });
   /** Uçan efektler (kaynaktan hedefe giden küre): kaynak noktası, varış noktası, geçen süre. */
   const ucanEfektler: { nesne: THREE.Object3D; bas: THREE.Vector3; bit: THREE.Vector3; t: number; sure: number }[] = [];
   /** Uçan efekti oynatır; merminin hedefe varma süresini (sn) döndürür, uçan efekt yoksa 0. */
@@ -712,8 +714,10 @@ async function basla(): Promise<void> {
     if (kmt) {
       const stat = /^stat/i.test(kmt[1]);
       sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.GENEL, stat ? '+statsifirla' : '+skillsifirla'));
-      hud.mesaj(stat ? 'Resetting your stat points… the game will reload.' : 'Resetting your skill points… the game will reload.', 'sistem');
-      setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 1200);
+      if (stat) { // skill sıfırlamada yeniden yükleme gerekmez: sunucunun cevabı puanları günceller (skillSifirlandi)
+        hud.mesaj('Resetting your stat points… the game will reload.', 'sistem');
+        setTimeout(() => haritayaGec(HARITA.toLowerCase(), GECIS_BEKLEME_MS), 1200);
+      }
       return true;
     }
     const esyaKmt = /^\/item\s+(\d{6,9})(?:\s+(\d{1,4}))?\s*$/i.exec(mesaj.trim()); // GM: "/item <eşya numarası> [adet]" → sunucu "+item" (her eşya: +N'liler ve unique'ler dahil; unique listesi docs/unique-esyalar.csv)
@@ -1816,7 +1820,11 @@ async function basla(): Promise<void> {
         seviyeAtlandi: () => envanterYenile(),
         beceri: (p) => beceriSunucudan(p),
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('You cannot add a skill point there.', 'sistem'); },
-        sinifDegisti: (s) => { arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Congratulations! You have been promoted.', 'odul'); },
+        sinifDegisti: (s) => { arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Congratulations! You have been promoted.', 'odul'); parlama(); },
+        skillSifirlandi: (sonuc) => {
+          if (sonuc === 1) { hud.mesaj('Skill puanların sıfırlandı.', 'odul'); parlama(); }
+          else hud.mesaj(sonuc === 2 ? 'Sıfırlanacak skill puanın yok.' : 'Skill sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
+        },
         oyuncuOldu: (id) => { if (sonPvpHedefi?.id === id && simdiSn() - sonPvpHedefi.t < 5) { sonPvpHedefi = null; pvpSeri = simdiSn() - pvpSonOldurme < 30 ? pvpSeri + 1 : 1; pvpSonOldurme = simdiSn(); oldurmeSayaci.ekle(pvpSeri); } },
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
         diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,

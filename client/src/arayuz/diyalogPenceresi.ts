@@ -70,7 +70,8 @@ export class DiyalogPenceresi {
       grup.style.display = '';
       const yazi = btn.querySelector<HTMLElement>('.ui-yazi span'); if (yazi) { yazi.textContent = d.yazi; yazi.style.color = d.pasif ? '#8a8a8a' : ''; } // pasif (kullanılamayan) seçenek gri
       btn.style.cursor = d.pasif ? 'default' : '';
-      p.tikla.set(`btn_${g}`, d.pasif ? () => undefined : d.sec);
+      // Orijinal (CUIQuestMenu): seçince pencere kapanır, sunucu yeni menü yollarsa yeniden açılır. Açık kalınca cevabı menü olmayan düğmeler ("I'll go", "Yes") tepkisiz görünüyordu.
+      p.tikla.set(`btn_${g}`, d.pasif ? () => undefined : () => { this.sessizKapat(); d.sec(); });
     });
     // Alt kenar resmi ve pencere yüksekliği düğme sayısına göre
     const alt = p.alan('img_bottom'), y = ILK_GRUP_Y + GRUP_YUKSEKLIK * dolu.length;

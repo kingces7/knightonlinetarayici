@@ -346,7 +346,8 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 
 **NPC diyalogları ve 10. seviye sonrası (2026-11-17, kullanıcı isteği)**
 - [x] **NPC diyalog sistemi (temel):** NPC'ye sağ tıkla `WIZ_NPC_EVENT 0x20` → sunucu Lua (`Quests/<sid>_*.lua`) `SelectMsg` ile `WIZ_SELECT_MSG 0x55` yollar (başlık/düğme metin numaraları + olay numaraları); düğmeye basınca olay numarası geri gider. Metinler client'ta `NpcMenu_us`/quest metin tablolarından çözülmeli. Sunucu: `oyun-dosyalari/kaynak/.../NPCHandler.cpp` (`CUser::SelectMsg`, satır 570), `lua_bindings.cpp`.
-- [~] **Grand Merchant (Kaishan, sid 18004, tür 46):** terfi çalışıyor (seviye ≥ 10, 3000 Noah, sınıf 205); kalan: stat/skill sıfırlama, ırk değişimi, geri satın alma (3000 Noah, `PromoteUserNovice`), stat/skill sıfırlama, ırk/millet değişimi, geri satın alma. Betik: `Quests/18004_Kaisan.lua`.
+- [~] **Grand Merchant (Kaishan, sid 18004, tür 46):** terfi çalışıyor (seviye ≥ 10, 3000 Noah, sınıf 205); kalan: stat/skill sıfırlama penceresi (Kaishan "Redistribution" → `0x34` alt 1; client henüz açmıyor), ırk/millet değişimi, geri satın alma. Betik: `Quests/18004_Kaisan.lua`.
+- [ ] **Stat sıfırlama sonucu client'a yansımıyor:** sunucunun `0x34` alt 3 cevabı işlenmiyor (Hemes "experience points" redistribution sonrası statlar yeniden girene kadar eski görünür). Skill sıfırlama (alt 4) işleniyor (bugger, 4 Ara).
 - [ ] **10. seviye üstü skill'ler:** terfi sonrası (Novice/Master) skill tabloları, iş sınıfına göre skill penceresi ve kullanım.
 - [x] Diğer Moradon NPC'leri (Priest Iris, Blacksmith Heppa, Operator Moira, Coliseum Artes, Hepa Pupil Shozin, Manager Vilbore, Peddler Hemes, Sanctuary): hepsi aynı diyalog sistemine bağlanacak. **Veriden denetlendi (fast, 2026-12-04):** hepsinin sunucu betiği var ve client bağlı; yalnız Sanctuary ile [Manager] Vilbore sunucuda sessiz. Ayrıntı: `docs/raporlar/2026-12-04-fast-npc-tiklama-denetimi.md`. Oyunda tek tek denenmedi.
 

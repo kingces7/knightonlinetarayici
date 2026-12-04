@@ -79,6 +79,8 @@ export interface SavasKancalari {
   oyuncuOldu?: (id: number) => void;
   /** Oyuncu terfi etti (yeni sınıf numarası). */
   sinifDegisti?: (sinif: number) => void;
+  /** Skill sıfırlama cevabı: 1 başarılı (puanlar güncellendi), 2 sıfırlanacak puan yok, 0 olmadı. */
+  skillSifirlandi?: (sonuc: number) => void;
   /** Sunucu skill puanı dağıtımını reddetti (ağaç, o ağaçtaki gerçek puan). */
   skillPuaniReddedildi?: (agac: number, puan: number) => void;
   sohbet?: (s: SohbetPaketi) => void;
@@ -150,7 +152,15 @@ export class SunucuDunyasi {
       case WIZ.ESYA_SIL: this.kancalar.esyaSilindi?.(esyaSilmeCevabi(p.govde)); break;
       case WIZ.ESYA_TASI: this.kancalar.tasimaCevabi?.(esyaTasimaCevabi(p.govde)); break;
       case WIZ.BANKA: this.kancalar.banka?.(bankaCevabi(p.govde)); break;
-      case WIZ.SINIF_DEGISTI: { const s = sinifDegisti(p.govde); if (s.alt === 6 && s.id === this.benimSoketNo && s.sinif !== undefined && this.oyuncu) { this.oyuncu.sinif = s.sinif; this.kancalar.sinifDegisti?.(s.sinif); } break; }
+      case WIZ.SINIF_DEGISTI: {
+        const s = sinifDegisti(p.govde);
+        if (s.alt === 6 && s.id === this.benimSoketNo && s.sinif !== undefined && this.oyuncu) { this.oyuncu.sinif = s.sinif; this.kancalar.sinifDegisti?.(s.sinif); }
+        else if (s.alt === 4 && this.oyuncu) { // skill sıfırlama cevabı (yalnız bize gelir)
+          if (s.sonuc === 1) { this.oyuncu.altin = s.altin!; this.oyuncu.skillPuanlari = this.oyuncu.skillPuanlari.map((_, i) => (i === 0 ? s.skillPuani! : 0)); }
+          this.kancalar.skillSifirlandi?.(s.sonuc!);
+        }
+        break;
+      }
       case WIZ.ULUS_PUANI: { const u = ulusPuaniDegisti(p.govde); if (u && this.oyuncu) this.oyuncu.ulusPuani = u.puan; break; }
       case WIZ.ALTIN_DEGISTI: { const a = altinDegisti(p.govde); if (this.oyuncu) this.oyuncu.altin = a.toplam; break; }
       case WIZ.SKILL_PUANI: { const r = skillPuaniReddi(p.govde); this.kancalar.skillPuaniReddedildi?.(r.agac, r.puan); break; }

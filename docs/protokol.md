@@ -265,6 +265,7 @@ Gerçek Myko sunucusuyla doğrulandı (Grand Merchant Kaishan, sid 18004). Kod: 
 - Lua `SelectMsg(...)` → `0x55`: `i16 NPC sid, u8 bayrak, i32 görev, i32 konuşma no, 12 × i32 düğme metin no, string(1 bayt uzunluk) lua dosyası`. Seçim: client `0x55` ile `u8 düğme sırası, string(1 bayt) lua dosyası, i8 ödül (-1)` yollar.
 - Metinler: konuşma `Quest_Talk_us`, düğme `Quest_Menu_us` (`npm run diyalog` → `donusturulmus/web/oyun/diyalog.json`). `|` satır sonu, `<selfname>` oyuncu adı, `^` kaldırılır.
 - **Terfi (ilk meslek değişimi, seviye ≥ 10, 3000 Noah):** Kaishan → `PromoteUserNovice` → `0x34` alt 6 (`u16 yeni sınıf, u16 kimlik`; ör. 205 = El Morad novice savaşçı) + `0x4A` Noah değişimi (`u8 tür, u32 değişim, u32 yeni toplam`).
+- **Skill sıfırlama cevabı:** `0x34` alt 4 → `u8 sonuç` (1 başarılı, 2 sıfırlanacak puan yok, 0 olmadı), başarıda `u32 Coin, u8 boş skill puanı` (ağaçlar sıfır). NPC (`ResetSkillPoints`, [Peddler] Hemes "Redistribution Item" 700001000 ister) ve `/skillsıfırla` aynı cevabı yollar; client puanları günceller ve ayakta Superior healing parlaması (efekt 603, terfide de) oynatır.
 
 ## Command (H) penceresi paketleri (2026-12-04, gerçek Myko sunucusuyla doğrulandı)
 - **Selam / kışkırtma** (`0x29`): `u8 4, u32 değer` (1-3 selam, 11-13 kışkırtma). Sunucu `u16 oyuncu, u8 4, u32 değer` olarak gönderene de yayar. Animasyon numarası: 104-106 / 107-109. Kod: `kopru/protokol/komut.ts`.
