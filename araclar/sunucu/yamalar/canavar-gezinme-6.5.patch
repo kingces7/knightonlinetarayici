@@ -1,0 +1,27 @@
+# Canavar gezinme yaricapi x1,3 (ces 2026-12-04: slot icindeki canavarlar birbirinden uzaklassin): R = en az 6.5 m (eski 5) ve hiz x 1.56 (eski 1.2). DB tarafi: slot-aralik-genislet-2026-12-04.sql (iRange x1,3).
+# Taban: gm-canavar-gezinme.patch uygulanmis Npc.cpp. Derlenip GameServer yeniden baslatilinca gecerli.
+--- Npc.cpp.orig
++++ Npc.cpp
+@@ -3903,11 +3903,11 @@
+ * @brief	Checks whether this NPC/MOB is in its spawn slot area.
+ *
+ */
+-// Gezinme alani: dogma noktasinin yaricapi = en az 5 m ve adim uzunlugunun 1.2 kati (slotlar birbirine karismasin) (bir adim 1.5 sn'de bySpeed1*1.5 m). (isInSpawnRange kutusu bu portta sifir boyutlu kuruluyor (Limit Min = Max), hep yanlis donuyordu;
++// Gezinme alani: dogma noktasinin yaricapi = en az 6.5 m ve adim uzunlugunun 1.56 kati (slotlar birbirine karismasin) (bir adim 1.5 sn'de bySpeed1*1.5 m). (isInSpawnRange kutusu bu portta sifir boyutlu kuruluyor (Limit Min = Max), hep yanlis donuyordu;
+ // bu yuzden her gezinme adimi "dogma noktasina don" koluna dusup canavari aninda isinliyor ve 4-10 m/sn ile firlatiyordu.)
+ bool CNpc::isInWanderRange(float fX, float fZ)
+ {
+-	float R = m_fSpeed_1 * 1.2f; if (R < 5.0f) R = 5.0f;
++	float R = m_fSpeed_1 * 1.56f; if (R < 6.5f) R = 6.5f;
+ 	return fabsf(fX - (float)m_nLimitMinX) <= R && fabsf(fZ - (float)m_nLimitMinZ) <= R;
+ }
+ 
+@@ -3976,7 +3976,7 @@
+ 				fYon = atan2f(cz - GetZ(), cx - GetX()) + (float)myrand(-90, 90) / 100.0f;
+ 				fDestX = GetX() + cosf(fYon) * fUzun;
+ 				fDestZ = GetZ() + sinf(fYon) * fUzun;
+-				float R = m_fSpeed_1 * 1.2f; if (R < 5.0f) R = 5.0f;
++				float R = m_fSpeed_1 * 1.56f; if (R < 6.5f) R = 6.5f;
+ 				if (fDestX < cx - R) fDestX = cx - R; else if (fDestX > cx + R) fDestX = cx + R;
+ 				if (fDestZ < cz - R) fDestZ = cz - R; else if (fDestZ > cz + R) fDestZ = cz + R;
+ 				fYon = atan2f(fDestZ - GetZ(), fDestX - GetX());
