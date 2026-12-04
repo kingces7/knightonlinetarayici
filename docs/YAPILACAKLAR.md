@@ -335,6 +335,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [ ] Takas (0x30), pazar/mağaza açma, klan, dost listesi
 - [ ] Parti/klan dışındaki küçük paketler: WIZ_ROTATE (0x09), emote (0x29 tür 4), hava/saat
 - [ ] İstemcide tanımı olmayan canavar/NPC modelleri (`bilinmeyenTurler`): tüm K_MONSTER (2.169) için model + tür tablosu
+  - Fast denetimi 2026-12-04: kapıyla girilen 7 bölgede (1, 2, 11, 21, 30, 32, 71) yerleşik canavar/NPC'lerin hepsinde tür kaydı ve gövdeli model var; eksik olan yok. Yeni bölge açılınca yeniden bakılmalı.
 - [ ] Eşyalarda 413 simge yok (genel simge yer tutucu), yükseltme/ek kod gösterimi — **denetim (ross, 2026-11-22):** hâlâ 413 (client tablosunda simge yok: veri işi, SIRALI #17). Oyuncuya yalnız GM Market'te 118'i görünüyor; normal mağaza ve ganimette yok. Yükseltme/ek kod gösterimi bitti (mor/sarı/mavi + Item Grade).
 
 ## Veritabanı düzenlemeleri (2026-11-17, yedekleri `*_YEDEK` tablolarında)
@@ -394,7 +395,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Işınlanma uçtan uca doğrulandı (2026-11-18): El Morad kapısı (kotestkar → El Morad Castle 1594,411) ve Karus kapısı (PvPRobot → Luferson 441,1622); `client/scripts/isinlanmaTesti.mjs`.
 - [x] Ardream kaldırıldı (fast, 2026-11-28, kullanıcı kararı "Oyunda Ardream olmayacak"): `araclar/sunucu/ardream-kaldir.sql` (zone 72 Status=0, yedek `ZONE_INFO1098_YEDEK_20261128`, geri alma bölümü dosyada); `araclar/harita/cli.ts` `ERISIME_KAPALI_BOLGELER=[72]` ile kapı verisinden çıkarıldı, 4 harita `sunucu.json` + 4 bot `harita-*.json` yenilendi; `KAPI_ADLARI`'ndan Ardream silindi. Harita dosyaları silinmedi. Kullanıcı kararıyla "Clan War Ardream" (77) ve "Mini Ardream" (115) de kapatıldı (`ERISIME_KAPALI_BOLGELER=[72,77,115]`); GameServer 2026-11-28 01:10'da yeniden başlatıldı.
 - [x] Haritası olmayan bölgeler (Delos, Ronark Land) kapı listesinde gri. (Kaynak tarafı: client'ta dosyası hiç olmayan bölgeler 65 Moradon War, 67 Test Zone, 88 Lk War, 109 Moradon War (kısmen); liste için `npm run harita-eslesme -- --eksik`. Sunucu `.smd`'si client haritasıyla uyuşmayan 32 bölge: `formatlar/smd.md`.) **Delos ve Ronark Land artık var (fast, 2026-12-04).**
-- [ ] `Town` komutu Moradon koordinatına ışınlar (Luferson/El Morad'da yanlış yer).
+- [x] `Town` komutu Moradon koordinatına ışınlar (Luferson/El Morad'da yanlış yer). → Eskimiş: sunucu modunda noktayı sunucu seçiyor (WIZ_HOME), çevrimdışı modda harita başına `sehir`. Sunucu doğuş noktaları 7 bölgede harita içinde (fast, 2026-12-04; oyunda denenmedi).
 
 ## Büyük haritalarda performans (2026-11-18, El Morad / Luferson)
 - [x] Kök neden: arazi tek geometriydi (513×513 → ≈526 bin üçgen) ve aynı dokulu nesneler tüm harita boyunca tek geometride birleşiyordu; ikisi de görüş alanı kırpmasına takılmadan hep çiziliyordu (El Morad ≈797 bin üçgen/kare; Moradon ≈200 bin).
