@@ -298,13 +298,16 @@ async function basla(): Promise<void> {
   let beceriKilidi = 0;
   const KOMBO_ADIMI = 1.2; // ProcessCombo: m_fComboTime > m_fAttackDelta × 1,2 (hız buff'ı yok: m_fAttackDelta = 1)
   const beceriKilitle = (sn: number) => { beceriKilidi = Math.max(beceriKilidi, simdiSn() + sn); };
+  let komboZamanlari: ReturnType<typeof setTimeout>[] = [];
+  const komboyuKes = () => { komboZamanlari.forEach(clearTimeout); komboZamanlari = []; };
   const beceriAnimiOynat = (no: number, animNo: number | undefined, zorla = false): number => {
+    komboyuKes();
     const kombo = arayuz?.beceriKombo(no);
     if (!kombo || kombo.length < 2 || (!zorla && animNo !== arayuz?.beceriAnimNo(no))) return oyuncu.model?.beceriOynat(animNo) || 0.8; // silaha göre değişen (Hoodwink…) ya da tek vuruş; zorla: hazırlıklı skill'in vuruş zinciri
     let toplam = oyuncu.model?.beceriOynat(kombo[0]) || 0.8;
     for (let i = 1; i < kombo.length; i++) {
       const an = kombo[i], baslangic = toplam;
-      setTimeout(() => { if (!oyuncu.olu && oyuncu.model) oyuncu.model.beceriOynat(an); }, baslangic * 1000);
+      komboZamanlari.push(setTimeout(() => { if (!oyuncu.olu && oyuncu.model) oyuncu.model.beceriOynat(an); }, baslangic * 1000));
       toplam += oyuncu.model?.numaraSure(an) || 0.8;
     }
     return toplam;
@@ -313,6 +316,15 @@ async function basla(): Promise<void> {
   /** Sunucu modunda skill: isteği yollar; MP/hasar/buff sonucunu sunucu bildirir (0x18, 0x22, 0x31). Burada yalnız animasyon, ses ve istek vardır. */
   /** Süreli büyü (hazırlık > 0): hazırlanırken hedef/skill; yürümek iptal eder. */
   let buyuHazirlik: { no: number; hedefId: number } | null = null;
+  /**
+   * Büyü/ok hazırlığını bozar (orijinal MagicSkillMng::FailCast: MAGIC_FAIL + SKILLMAGIC_FAIL_CASTING; iletiyi sunucunun yansıttığı cevap yazar).
+   * MAGIC_CANCEL (6) kullanılmaz: sunucuda "bu skill'in aktif buff'ını kaldır" demektir.
+   */
+  const hazirligiBoz = () => {
+    if (!buyuHazirlik) return;
+    sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.BASARISIZ, buyuHazirlik.no, benimSoketNo, benimSoketNo, [0, 0, 0, -100]));
+    buyuHazirlik = null; oyuncu.animKilidi = 0; beceriKilidi = 0;
+  };
   /** Uçan efektler (kaynaktan hedefe giden küre): kaynak noktası, varış noktası, geçen süre. */
   const ucanEfektler: { nesne: THREE.Object3D; bas: THREE.Vector3; bit: THREE.Vector3; t: number; sure: number }[] = [];
   const ucanEfektOynat = (efektNoUcan: number | null, kaynak: THREE.Object3D | null, hedef: THREE.Object3D | null) => {
@@ -944,21 +956,23 @@ async function basla(): Promise<void> {
   const tuslar = new Set<string>();
   let otoIleri = false; // E ile açılan otomatik ilerleme
   /**
-   * Devnotes 27 (combo): R (sürekli saldırı aç/kapa) süren vuruş ya da skill animasyonunu HEMEN keser.
-   * Orijinal: CommandEnableAttackContinous → s_pPlayer->Action(PSA_BASIC, …): AnimationClear + bekleme duruşu (PSA_ATTACK/SPELLMAGIC → BASIC izinli).
-   * Skill animasyon kilidi de kalkar; saldırı açıldıysa silah aralığı dolunca temel saldırı yeni vuruşla başlar. Büyü hazırlığı (cast) kesilmez (orijinal IsCasting).
-   * Yürürken (üst gövde vuruşu) dokunulmaz: hareket animasyonu sürer.
+   * Süren vuruş ya da skill animasyonunu HEMEN keser (W/A/S/D ve R; devnotes 27 combo). Yalnız görüntü kesilir: sunucuya gitmiş skill'in etkisi sürer.
+   * Hazırlık (cast) sürüyorsa orijinaldeki gibi bozulur (R → Action(PSA_BASIC) → ProcessCasting → FailCast; W/S için ana döngü; A/D dönüşü bozmaz).
    */
   const saldiriAniminiKes = () => {
     const m = oyuncu.model;
-    if (!m || buyuHazirlik || oyuncu.olu || m.oturuyor) return;
+    if (!m || oyuncu.olu || m.oturuyor) return;
+    hazirligiBoz(); komboyuKes();
     const kesilecek = oyuncu.animKilidi > 0 || m.aktifAd.startsWith('saldir');
     oyuncu.animKilidi = 0;
-    if (kesilecek && m.aktifAd !== 'kos' && m.aktifAd !== 'yuru') m.oynat('bekle', true, 0.05);
+    if (kesilecek && m.aktifAd !== 'kos' && m.aktifAd !== 'yuru') m.oynat('bekle', true, 0.05); // yürünüyorsa ana döngü hareket animasyonuna geçer
   };
   addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return; // sohbet yazarken oyun tuşları çalışmasın
     tuslar.add(e.code);
+    // W/A/S/D: skill animasyonu yarıda kesilir (kullanıcı isteği). Basılı tutulan tuş değil yeni basış: koşarken atılan skill'in animasyonu oynar.
+    if (!e.repeat && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && oyuncu.animKilidi > 0 && !buyuHazirlik && takas.asama !== 'acik') saldiriAniminiKes();
+    const skillOynuyor = oyuncu.animKilidi > 0; // R: skill animasyonu sürerken saldırıyı kapatmaz, keser ve temel saldırıya geçer
     // Ses aç/kapat: orijinalde tuşu yok (M mini haritaya ayrıldı); Shift+M
     if (!e.repeat && e.code === 'KeyM' && e.shiftKey) { hud.mesaj(ses.sessizDegistir() ? 'Sound is off.' : 'Sound is on.', 'sistem'); return; }
     if (!e.repeat && !(oyuncu.gm && e.shiftKey && e.code === 'Digit2') && arayuz?.tus(e.code)) { // GM: Shift+2 hızlanma kombinasyonudur, 2. skill çubuğu yuvasını kullanmaz
@@ -980,11 +994,11 @@ async function basla(): Promise<void> {
     }
     if (e.code === 'KeyS') oyuncu.saldiriyor = false; // S: temel saldırıyı durdurur (hedef seçili kalır)
     if (!e.repeat && e.code === 'KeyR' && !oyuncu.hedef && sunucuOturumu && secilenOyuncu && digerOyuncular.includes(secilenOyuncu)) { // PvP: R seçili oyuncuya sürekli saldırıyı aç/kapa
-      pvpSaldiriyor = !pvpSaldiriyor; saldiriAniminiKes(); hud.mesaj(pvpSaldiriyor ? 'Auto attack on.' : 'Auto attack off.', 'sistem'); return;
+      pvpSaldiriyor = skillOynuyor || !pvpSaldiriyor; saldiriAniminiKes(); hud.mesaj(pvpSaldiriyor ? 'Auto attack on.' : 'Auto attack off.', 'sistem'); return;
     }
-    if (!e.repeat && e.code === 'KeyR' && oyuncu.saldiriyor) { oyuncu.saldiriyor = false; saldiriAniminiKes(); hud.mesaj('Auto attack off.', 'sistem'); } // R: sürekli saldırıyı aç/kapa (orijinal CommandToggleAttackContinous)
+    if (!e.repeat && e.code === 'KeyR' && oyuncu.saldiriyor && !skillOynuyor) { oyuncu.saldiriyor = false; saldiriAniminiKes(); hud.mesaj('Auto attack off.', 'sistem'); } // R: sürekli saldırıyı aç/kapa (orijinal CommandToggleAttackContinous)
     else if (!e.repeat && e.code === 'KeyR') {
-      if (!oyuncu.hedef || oyuncu.hedef.olu) { hud.mesaj('Select a target first.', 'sistem'); return; } // hedefi oyuncu seçer: R kendiliğinden en yakın canavara agro almaz
+      if (!oyuncu.hedef || oyuncu.hedef.olu) { if (skillOynuyor && !buyuHazirlik) saldiriAniminiKes(); else hud.mesaj('Select a target first.', 'sistem'); return; } // hedefi oyuncu seçer: R kendiliğinden en yakın canavara agro almaz
       if (oyuncu.hedef && !oyuncu.hedef.olu) { oyuncu.saldiriyor = true; saldiriAniminiKes(); } // orijinalde yürürken de R ile saldırı açılır; yürüme sürer
     }
     if (e.code === 'Escape' && alanHedefi) { alanHedeflemeBitir(); return; }
@@ -1456,7 +1470,7 @@ async function basla(): Promise<void> {
     const menzilde = !!oyuncu.hedef && oyuncu.saldiriyor && oyuncu.konum.distanceTo(oyuncu.hedef.konum) <= menzilDe(oyuncu.hedef);
     hareketEdiyor = ilerigeri !== 0 || !!oyuncu.yuruHedef;
     if (hareketEdiyor && arayuz?.npcPencereAcik()) arayuz.npcPencereleriniKapat(); // NPC mağazası/bankası açıkken hareket edince kapanır
-    if (buyuHazirlik && hareketEdiyor) { sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.IPTAL, buyuHazirlik.no, benimSoketNo, buyuHazirlik.hedefId)); buyuHazirlik = null; oyuncu.animKilidi = 0; beceriKilidi = 0; hud.mesaj('Casting was cancelled.', 'sistem'); }
+    if (buyuHazirlik && hareketEdiyor) hazirligiBoz();
     if (ilerigeri !== 0) {
       oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null;
       const h = oyuncu.bakisAcisi;

@@ -223,7 +223,7 @@ Client: `client/src/arayuz/karakterOlustur.ts` (oyunun `re_ka_charactercreate` /
 
 ## Süreli büyüler (0x31): hazırlama → uçuş → etki
 
-CastTime > 0 olan skill'lerde (Mage Flash/Shiver/Flame…, Priest Tiny healing…) client sırayla yollar: `komut 1` (hazırlama, sunucu hemen yankılar), CastTime × 100 ms sonra `komut 2` (uçuş), kısa süre sonra `komut 3` (etki: MP düşer 0x18, hasar/iyileştirme/ölüm paketleri gelir). Doğrudan `komut 3` yollanırsa cevap gelmez. Hazırlanırken yürümek `komut 6` (iptal) ile bozar. Hedef türü (MORAL): 1 kendi, 2 dost (kendin dahil), 7 düşman.
+CastTime > 0 olan skill'lerde (Mage Flash/Shiver/Flame…, Priest Tiny healing…) client sırayla yollar: `komut 1` (hazırlama, sunucu hemen yankılar), CastTime × 100 ms sonra `komut 2` (uçuş), kısa süre sonra `komut 3` (etki: MP düşer 0x18, hasar/iyileştirme/ölüm paketleri gelir). Doğrudan `komut 3` yollanırsa cevap gelmez. Hazırlık (cast/ok germe) W/S ile yürüyünce ya da R basınca bozulur: client orijinaldeki gibi `komut 4` (başarısız; hedef kendi, `veri[3] = -100`) yollar, sunucu aynısını bölgeye yansıtır ("Casting failed."), etki gitmez. A/D ile dönmek bozmaz. `komut 6` iptal DEĞİLDİR: o skill'in aktif buff'ını kaldırır (client eskiden yanlışlıkla bunu yolluyordu; 2026-12-04'te düzeltildi, gerçek sunucuda doğrulandı). Hedef türü (MORAL): 1 kendi, 2 dost (kendin dahil), 7 düşman.
 Canlı test (kotest2): Mage Flash seviye-1 solucanı öldürdü (EXP, ganimet, seviye atladı); Priest Tiny healing kendine yollandı (MP düştü). Betik: `client/scripts/buyuTesti.mjs`.
 
 ## Okçuluk (Archery, skill 202003 / tip 2)
