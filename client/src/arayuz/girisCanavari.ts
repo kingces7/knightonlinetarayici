@@ -76,6 +76,11 @@ export class GirisCanavari {
     (globalThis as { keCanavar?: GirisCanavari }).keCanavar = this; // sınama kancası
   }
 
+  /** Yalnız seçim müziğinin yolu (sahne indirilmeden): F5 otomatik girişte doğrudan seçim ekranı açılabilir. */
+  static async secimMuzigiYolu(): Promise<string | undefined> {
+    try { return `${KOK}/${((await (await fetch(`${KOK}/sahne.json`)).json()) as SahneVerisi).ses.secim}`; } catch { return undefined; }
+  }
+
   /** Sahneyi gösterir, müziğini çalar. */
   baslat(): void {
     this.el.style.display = '';
@@ -83,7 +88,10 @@ export class GirisCanavari {
     if (!this.kare) { this.onceki = performance.now(); this.kare = requestAnimationFrame(this.ciz); }
   }
   durdur(): void { cancelAnimationFrame(this.kare); this.kare = 0; this.el.style.display = 'none'; }
-  kapat(): void { this.durdur(); this.cizici.dispose(); this.cizici.forceContextLoss(); this.el.remove(); }
+  kapat(): void {
+    this.durdur(); this.cizici.dispose(); this.cizici.forceContextLoss(); this.el.remove();
+    const g = globalThis as { keCanavar?: GirisCanavari }; if (g.keCanavar === this) delete g.keCanavar; // kapanan sahne bellekte tutulmasın
+  }
 
   private ciz = (an: number): void => {
     this.kare = requestAnimationFrame(this.ciz);

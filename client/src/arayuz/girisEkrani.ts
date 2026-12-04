@@ -125,6 +125,11 @@ export class GirisEkrani {
   /** Ekrana göre sahne ve müzik. Canavar sahnesi dönüştürülmemişse iki ekranda da eski görsel + Intro_Sound kalır. */
   private async sahneyeGec(ekran: 'giris' | 'secim'): Promise<void> {
     this.ekran = ekran;
+    if (ekran === 'secim' && !this.canavar) { // giriş sahnesi hiç yüklenmedi (otomatik giriş): yalnız müzik için indirilmez
+      const yol = await GirisCanavari.secimMuzigiYolu();
+      if (this.ekran === ekran && this.katman.isConnected) void girisMuzigiBaslat(yol);
+      return;
+    }
     const c = await (this.canavar ??= GirisCanavari.yukle());
     if (this.ekran !== ekran || !this.katman.isConnected) return;
     if (!c) { void girisMuzigiBaslat(); return; }
@@ -142,7 +147,7 @@ export class GirisEkrani {
     this.yuklemeyiKapat();
     this.uyariKapat?.();
     girisMuzigiDurdur();
-    void this.canavar?.then((c) => c?.kapat());
+    void this.canavar?.then((c) => c?.kapat()); this.canavar = null; // pencere dinleyicisi bu nesneyi tuttuğu için sahne ayrıca bırakılır
     this.secimTemizle();
     removeEventListener('resize', this.yenidenBoyutla);
     this.katman.remove();
