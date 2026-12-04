@@ -11,7 +11,7 @@ import { OyunArayuzu } from './arayuz/oyunArayuzu';
 import { Canavar, DigerOyuncu, GanimetKutusu, Npc, type NpcTanimi, type YuvaKonumu, Oyuncu, Varlik, acıyaYaklas } from './oyun/varliklar';
 import { YuklemeEkrani, ulusKaydet } from './arayuz/yuklemeEkrani';
 import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './oyun/haritalar';
-import { KAPI_ADLARI } from './oyun/kapiAdlari';
+import { KAPI_ADLARI, KAPI_DUYURULARI } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
 import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
@@ -608,7 +608,7 @@ async function basla(): Promise<void> {
       },
       ipucuGoster: (e, ev, satin, tamir) => hud.ipucuGoster(e, ev, satin, tamir), tamirEt: (k) => tamirEt(k), tamirmi: () => !!aktifMagaza && aktifMagaza.npc.tanim.tur === 22, gmDukkani: () => aktifMagaza?.grup === 999000, ipucuGizle: () => hud.ipucuGizle(),
       mesaj: (t) => hud.mesaj(t, 'sistem'), statDegisti: () => {},
-      partiDavet: () => partiDavetEt(),
+      partiDavet: () => partiDavetEt(), seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
       // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
       sehreDon: () => {
         // Orijinal sunucu kuralı (CUser::Home): ölüyken, canı azami canın yarısının altındayken (kaçış engeli) ya da 1,2 sn'lik bekleme dolmadan town atılamaz.
@@ -1282,7 +1282,7 @@ async function basla(): Promise<void> {
     const indeks = sonKapiIndeksi;
     // Orijinal "Zone List" penceresi (re_el_warp): bölge adları, seçilince duyuru, Confirm/Cancel
     arayuz?.isinlanmaListesi(kapilarSunucu.map((g) => ({
-      ad: yalnizAscii(KAPI_ADLARI[g.no] ?? kapiMetinleri.get(g.no)?.ad ?? g.ad, `Zone ${g.bolge}`), duyuru: yalnizAscii(kapiMetinleri.get(g.no)?.duyuru ?? g.duyuru), ucret: g.ucret,
+      ad: yalnizAscii(KAPI_ADLARI[g.no] ?? kapiMetinleri.get(g.no)?.ad ?? g.ad, `Zone ${g.bolge}`), duyuru: KAPI_DUYURULARI[g.no] ?? yalnizAscii(kapiMetinleri.get(g.no)?.duyuru ?? g.duyuru), ucret: g.ucret,
       pasif: !BOLGE_HARITASI[g.bolge], // haritası henüz dönüştürülmemiş bölgeler gri
       sec: () => { sunucuOturumu?.gonder(WIZ.ISINLANMA_LISTESI, kapiSecimiIstegi(indeks, g.no)); },
     })));
