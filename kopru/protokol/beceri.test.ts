@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriIstegi, beceriPaketi, manaDegisti, silahEngeli, BECERI_KOMUTU } from './beceri.ts';
+import { beceriIstegi, beceriPaketi, manaDegisti, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
 
 test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
   const KALKAN = 60;
@@ -33,3 +33,14 @@ test('sunucunun gerçek skill cevabı (myko-beceri.json): Stroke etkisi ve ret',
 });
 
 test('mana: 18 00 16 00 = azami 24, mana 22', () => assert.deepEqual(manaDegisti(bayt('18001600')), { enCok: 24, mana: 22 }));
+
+test('aynı skill’i yeniden atma süresi sunucuyla aynı', () => {
+  const stroke = { tip: 1, moral: 7, yenidenKullanim: 15 };
+  assert.equal(yenidenAtisAraligi(201001, stroke, 201).toFixed(2), '1.53'); // savaşçı: ×102
+  assert.equal(yenidenAtisAraligi(104001, stroke, 104).toFixed(2), '1.53'); // rahip: ×102
+  assert.equal(yenidenAtisAraligi(102001, stroke, 102).toFixed(2), '1.35'); // hırsız: ×90
+  assert.equal(yenidenAtisAraligi(103002, { tip: 3, moral: 7, hazirlik: 15, yenidenKullanim: 43 }, 103).toFixed(2), '3.87');
+  assert.equal(yenidenAtisAraligi(105515, { tip: 1, moral: 7, yenidenKullanim: 5 }, 106), 0.65); // tür beklemesi RC'den uzun
+  assert.equal(yenidenAtisAraligi(102003, { tip: 2, moral: 7, hazirlik: 13, yenidenKullanim: 0 }, 102), 0); // ok: bekleme yok
+  assert.equal(yenidenAtisAraligi(101002, { tip: 4, moral: 1, yenidenKullanim: 60 }, 101).toFixed(2), '5.40');
+});

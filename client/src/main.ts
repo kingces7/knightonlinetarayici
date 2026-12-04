@@ -34,10 +34,12 @@ import { sunucuVerisiniUygula } from './oyun/sunucuVerisi';
 import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
+import { KLAN_KURMA_ILETI, klanKurIstegi } from '../../kopru/protokol/klan.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
 import { PaketYazici } from '../../kopru/protokol/ikili.ts';
 import { liderDevretIstegi, partiDavetCevabi, partiDavetiIstegi, partidenCikarIstegi, partiyiDagitIstegi, type PartiUyesi } from '../../kopru/protokol/parti.ts';
+import { panoCikIstegi, panoKaydolIstegi, panoListeIstegi, panoUyeAraIstegi } from '../../kopru/protokol/partiPanosu.ts';
 import { PartiDurumu } from '../../kopru/protokol/partiDurumu.ts';
 import { ALTIN_NO as BANKA_ALTIN, BANKA_ISLEMI, SAYFA_YUVASI, bankaAcIstegi, bankaIslemIstegi, type BankaCevabi } from '../../kopru/protokol/banka.ts';
 import { oturmaIstegi, statArtirmaIstegi } from '../../kopru/protokol/karakter.ts';
@@ -50,7 +52,7 @@ import { diyalogVerisi, uygunGorevler } from './oyun/diyalogVeri';
 import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/protokol/diyalog.ts';
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
 import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
-import { BECERI_HATALARI, BECERI_KOMUTU, beceriIstegi, type BeceriPaketi } from '../../kopru/protokol/beceri.ts';
+import { BECERI_HATALARI, BECERI_KOMUTU, beceriIstegi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
 import { beceriAnimFazi, beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
 import { hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
 import { CanavarYoneticisi, type YerlesimKaydi } from './oyun/yerlesim';
@@ -166,6 +168,8 @@ async function basla(): Promise<void> {
   /** Arayüze verilen parti listesi: lider başta. */
   const partiListesi = (): PartiUyesi[] => parti.liste(benKaydi());
   /** `ad` verilirse (dost listesi) o oyuncu, yoksa seçili oyuncu davet edilir. */
+  /** Orijinal 'O K' kutusu (klan kurma sonuçları). */
+  const klanIletisi = (m: string) => { let kapat: (() => void) | undefined; void tamamKutusu(document.body, '', m, () => kapat?.()).then((k) => { kapat = k; }); };
   const partiDavetEt = (ad?: string) => {
     if (!sunucuOturumu) { hud.mesaj('Parti daveti için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
     if (secilenOyuncu && !digerOyuncular.includes(secilenOyuncu)) secilenOyuncu = null; // ayrılmış oyuncu
@@ -308,9 +312,11 @@ async function basla(): Promise<void> {
    * hazırlık sürerken, hazırlık bitince 0,3 sn (yay 0,1), yakın dövüşte kombo adımı başına 1,2 sn dolmadan başka skill basılamaz (sessizce reddedilir).
    * Bilinçli sapma: orijinaldeki ortak ReCastTime beklemesi (m_fRecastTime, ör. mage büyüsü sonrası 4,3 sn her skill kilitli) uygulanmaz; yalnız skill başına bekleme (sunucu ReCastTime × 90 ms) kalır.
    */
-  let beceriKilidi = 0;
+  let beceriKilidi = 0, beceriKilidiNo = 0; // ortak kilit, onu koyan skill'in kendisini tutmaz (onun sınırı kendi beklemesi: sunucunun kabul anı)
+  /** Bekleme çubuğu sunucunun kabul anında bitsin: saat çözünürlüğü ve ağ oynaması için pay (sn). */
+  const BEKLEME_PAYI = 0.05;
   const KOMBO_ADIMI = 1.2; // ProcessCombo: m_fComboTime > m_fAttackDelta × 1,2 (hız buff'ı yok: m_fAttackDelta = 1)
-  const beceriKilitle = (sn: number) => { beceriKilidi = Math.max(beceriKilidi, simdiSn() + sn); };
+  const beceriKilitle = (sn: number, no: number) => { beceriKilidi = Math.max(beceriKilidi, simdiSn() + sn); beceriKilidiNo = no; };
   let komboZamanlari: ReturnType<typeof setTimeout>[] = [];
   const komboyuKes = () => { komboZamanlari.forEach(clearTimeout); komboZamanlari = []; };
   const beceriAnimiOynat = (no: number, animNo: number | undefined, zorla = false): number => {
@@ -336,6 +342,7 @@ async function basla(): Promise<void> {
   const hazirligiBoz = () => {
     if (!buyuHazirlik) return;
     sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.BASARISIZ, buyuHazirlik.no, benimSoketNo, benimSoketNo, [0, 0, 0, -100]));
+    oyuncu.beceriBekleme.delete(buyuHazirlik.no); // bozulan büyüyü sunucu saymaz: hemen yeniden denenebilir
     buyuHazirlik = null; oyuncu.animKilidi = 0; beceriKilidi = 0;
   };
   /**
@@ -373,12 +380,17 @@ async function basla(): Promise<void> {
     const merkez = hedef ?? oyuncu, alanVeri = alan ? (merkezNokta ? [Math.round(merkezNokta.x), Math.round(arazi.yukseklikAl(merkezNokta.x, merkezNokta.y)), Math.round(merkezNokta.y)] : [Math.round(merkez.konum.x), Math.round(merkez.grup.position.y), Math.round(merkez.konum.y)]) : [];
     const hedefId = alan ? 0xffff : hedef ? hedef.agKimlik : dost ? dost.kimlik : benimSoketNo;
     const hedefGrup = hedef ? hedef.grup : dost ? dost.grup : oyuncu.grup;
-    oyuncu.beceriBekleme.set(no, simdiSn() + v.yenidenKullanim * 0.09); // aynı skill'in art arda gönderilmemesi için yerel bekleme (sunucu da kontrol eder)
-    const gonder = (komut: number) => sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(komut, no, benimSoketNo, hedefId, alanVeri));
+    const gonder = (komut: number) => { if (komut === BECERI_KOMUTU.ETKI) beklemeKur(simdiSn()); sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(komut, no, benimSoketNo, hedefId, alanVeri)); };
     const animNo = animSec(no);
     const asil = hedef ?? dost; // canavar ya da (düşman/dost) oyuncu: yön, okçuluk ve uçan efekt için ortak
     if (dost && (v.moral ?? 0) === 7) sonPvpHedefi = { id: dost.kimlik, t: simdiSn() }; // düşman oyuncuya skill: öldürürsek sayaç artar
     const sure = (v.hazirlik ?? 0) * 0.1;
+    // Bekleme: sunucu aynı skill'i ETKİ'den `aralik` sn sonra kabul eder; sıradaki atışta denetlenen paket (UCUS/ETKİ) basıştan `kast` sn sonra gider.
+    const aralik = yenidenAtisAraligi(no, v, oyuncu.sinif), kast = v.tip === 2 ? 1.05 : sure;
+    const beklemeKur = (etkiSn: number) => { if (aralik > 0) oyuncu.beceriBekleme.set(no, etkiSn + aralik - kast + BEKLEME_PAYI); };
+    const tahminiUcus = asil ? Math.max(0.25, Math.min(0.7, oyuncu.konum.distanceTo(asil.konum) / 28)) : 0;
+    // basışta ETKİ'nin tahmini anıyla kurulur; ETKİ gidince kesin değerle düzeltilir
+    beklemeKur(simdiSn() + (v.tip === 2 && asil ? 1.05 + tahminiUcus + 0.05 : sure > 0 ? sure + (v.tip === 1 ? 0.35 : efektNo(no).ucan ? tahminiUcus : 0) : 0));
     if (sure > 0 || (v.tip === 2 && asil)) yurumeyiDurdur(); // hazırlıklı skill ve okçuluk; anlık skill'ler (Sprint, vuruşlar) yürümeyi kesmez
     if (asil) { if (hedef) oyuncu.savastanBeri = 0; if (!hareketEdiyor) oyuncu.bak(asil.konum); }
     const adimSayisi = arayuz?.beceriKombo(no)?.length ?? 1;
@@ -388,19 +400,19 @@ async function basla(): Promise<void> {
       const veri = () => [Math.round(asil.konum.x), Math.round(asil.grup.position.y), Math.round(asil.konum.y), 1];
       gonder(BECERI_KOMUTU.HAZIRLAMA);
       if (!hareketEdiyor) { oyuncu.animKilidi = 1.4; oyuncu.model?.beceriOynat(arbalet ? 28 : animNo ?? 26, true); }
-      beceriKilitle(1.05 + 0.1); // SuccessCast: m_fDelay = 0,1 (yay)
+      beceriKilitle(1.05 + 0.1, no); // SuccessCast: m_fDelay = 0,1 (yay)
       setTimeout(() => {
         if (buyuHazirlik?.no !== no || oyuncu.olu) return; buyuHazirlik = null;
         if (!hareketEdiyor) oyuncu.animKilidi = Math.max(0.15, oyuncu.model?.beceriOynat(arbalet ? 29 : 27) ?? 0); // orijinal MsgRecv_Flying: bırakma animasyonu ANI_SHOOT_ARROW_B (uçuşta)
         sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.UCUS, no, benimSoketNo, hedefId, veri()));
         ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
         const ucus = Math.max(0.25, Math.min(0.7, oyuncu.konum.distanceTo(asil.konum) / 28));
-        setTimeout(() => sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, no, benimSoketNo, hedefId, veri())), ucus * 1000 + 50);
+        setTimeout(() => { beklemeKur(simdiSn()); sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, no, benimSoketNo, hedefId, veri())); }, ucus * 1000 + 50);
       }, 1050);
     } else if (sure > 0) { // süreli büyü
       buyuHazirlik = { no, hedefId };
       gonder(BECERI_KOMUTU.HAZIRLAMA);
-      beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : 0.3)); // hazırlık + (kombo adımları | m_fDelay 0,3)
+      beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : 0.3), no); // hazırlık + (kombo adımları | m_fDelay 0,3)
       if (!hareketEdiyor) { oyuncu.model?.beceriOynat(animNo); oyuncu.animKilidi = sure; } // hazırlık hareketi son karede bekler (orijinal m_fCastFreezeTime), hazırlık bitince kesilir (SuccessCast → iSelfAnimID2)
       setTimeout(() => {
         if (buyuHazirlik?.no !== no) return; buyuHazirlik = null; // iptal edildi (yürüdün ya da öldün)
@@ -415,7 +427,7 @@ async function basla(): Promise<void> {
       }, sure * 1000);
     } else {
       gonder(BECERI_KOMUTU.ETKI);
-      if (v.tip === 1 && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) beceriKilitle(adimSayisi * KOMBO_ADIMI); // orijinal ProcessCombo: kombo adımı başına 1,2 sn
+      if (v.tip === 1 && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) beceriKilitle(adimSayisi * KOMBO_ADIMI, no); // orijinal ProcessCombo: kombo adımı başına 1,2 sn
       if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) oyuncu.animKilidi = beceriAnimiOynat(no, animNo); // duruyorken de koşarken/yürürken de AYNI (tam gövde) skill animasyonu; bitince hareket animasyonuna döner
     }
     if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
@@ -544,14 +556,14 @@ async function basla(): Promise<void> {
     const v = kurallar?.beceri[String(no)];
     if (!v && !oyuncu.olu) { hud.mesaj("Bu skill sunucuda henüz yok.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
     if (!v || oyuncu.olu) return;
-    if (beceriKilidi > simdiSn() && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir
+    // Beklemedeyken ya da kendisi hazırlanırken basış hiçbir tepki vermez (kullanıcı kararı: ileti, ses, animasyon, sıraya alma yok)
+    if ((oyuncu.beceriBekleme.get(no) ?? 0) > simdiSn() || buyuHazirlik?.no === no) return;
+    if (beceriKilidi > simdiSn() && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir
     if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
     const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'sistem'); return; } // sunucuda genel silah denetimi yok
     if (v.seviye > 70) { hud.mesaj('This skill is not available.', 'sistem'); return; } // oyunda skill'ler 70'e kadar
     const agac = (v.sayfa ?? 0) % 10; // terfi ağaçlarında (5–8) gereken, karakter seviyesi değil o ağaca verilen skill puanıdır
     if (agac >= 5 && agac <= 8 ? oyuncu.skillPuanlari[agac] < v.seviye : oyuncu.seviye < v.seviye) { hud.mesaj(agac >= 5 && agac <= 8 ? `Required Skill Point : ${v.seviye}` : `Required Level : ${v.seviye}`, 'sistem'); return; }
-    const hazir = oyuncu.beceriBekleme.get(no) ?? 0;
-    if (hazir > simdiSn()) { hud.mesaj(`${v.ad} henüz hazır değil.`, 'sistem'); return; }
     if (oyuncu.mana < v.msp) { hud.mesaj('Skill Failed - Not enough MP', 'sistem'); return; }
     let hedef: Canavar | null = null, dost: DigerOyuncu | null = null;
     if (v.tip === 2) { // okçuluk: yay (sol elde) ve ok gerekir
@@ -632,6 +644,7 @@ async function basla(): Promise<void> {
       ipucuGoster: (e, ev, satin, tamir) => hud.ipucuGoster(e, ev, satin, tamir), tamirEt: (k) => tamirEt(k), tamirmi: () => !!aktifMagaza && aktifMagaza.npc.tanim.tur === 22, gmDukkani: () => aktifMagaza?.grup === 999000, ipucuGizle: () => hud.ipucuGizle(),
       mesaj: (t) => hud.mesaj(t, 'sistem'), statDegisti: () => {},
       partiDavet: (ad) => partiDavetEt(ad),
+      klanKur: (ad) => { if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
       dost: (i) => { if (!sunucuOturumu) return false; sunucuOturumu.gonder(WIZ.DOST, i.tur === 'liste' ? dostListesiIstegi() : i.tur === 'ekle' ? dostEkleIstegi(i.ad) : dostSilIstegi(i.ad)); return true; },
       seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
       // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
@@ -674,6 +687,12 @@ async function basla(): Promise<void> {
       partiAyril: (id) => sunucuOturumu?.gonder(WIZ.PARTI, partidenCikarIstegi(id)),
       partiLider: (id) => sunucuOturumu?.gonder(WIZ.PARTI, liderDevretIstegi(id)),
       partiDagit: () => sunucuOturumu?.gonder(WIZ.PARTI, partiyiDagitIstegi()),
+      partiPanosu: { // sunucu her işlemin ardından listeyi yollar (kancalar.partiPanosu)
+        iste: (sayfa, filtre) => sunucuOturumu?.gonder(WIZ.PARTI_PANOSU, panoListeIstegi(sayfa, filtre)),
+        kaydol: (mesaj) => sunucuOturumu?.gonder(WIZ.PARTI_PANOSU, panoKaydolIstegi(mesaj)),
+        araniyor: (siniflar, mesaj) => sunucuOturumu?.gonder(WIZ.PARTI_PANOSU, panoUyeAraIstegi(siniflar, mesaj)),
+        cik: () => sunucuOturumu?.gonder(WIZ.PARTI_PANOSU, panoCikIstegi()),
+      },
       diyalogSec: (sira) => { if (aktifDiyalog?.lua) sunucuOturumu?.gonder(WIZ.SECIM_MESAJI, secimCevabi(sira, aktifDiyalog.lua)); },
       durum: () => ({ oturuyor: !!oyuncu.model?.oturuyor, kosuyor }),
     });
@@ -1234,6 +1253,7 @@ async function basla(): Promise<void> {
   const gorevDurumlari = new Map<number, number>();
   const oldurmeSayaci = new OldurmeSayaci(document.getElementById('arayuz') ?? document.body); // PvP öldürme sayacı (üst orta)
   const gorevSunucudan = async (g: GorevPaketi) => {
+    if (g.sayaclar) { for (const c of g.sayaclar) arayuz?.gorevSayaci(c.gorev, c.sayi, c.grup); return; } // görev sayfasındaki 'x/10' sayacı
     if (g.durumlar) { if (g.alt === 1) gorevDurumlari.clear(); for (const d of g.durumlar) gorevDurumlari.set(d.gorev, d.durum); return; }
     if (g.alt !== 7 || !aktifDiyalog || g.metinNo === undefined || g.npcSid === undefined) return;
     const v = await diyalogVerisi(), npc = aktifDiyalog.npc;
@@ -1789,7 +1809,7 @@ async function basla(): Promise<void> {
     hud.npcEtiketGuncelle(npcler, izdusum);
     oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken kendimizin ve parti üyelerinin adı sarı (kullanıcı kararı)
     hud.digerEtiketGuncelle(digerOyuncular, izdusum, new Set(oyuncu.partide ? partiListesi().map((u) => u.id) : []));
-    hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide);
+    hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide, oyuncu);
     // Hedef (agro) halkası: oyunun kendi yeşil halka resmi (Misc/target_symbol_plane), seçili canavarın ayağında
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
@@ -1895,6 +1915,12 @@ async function basla(): Promise<void> {
         diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
         takas: takasSunucudan,
         dost: (p) => arayuz?.dostPaketi(p),
+        partiPanosu: (l) => arayuz?.partiPanosuGoster(l),
+        klanKuruldu: (p) => {
+          if (p.kod === 3) { arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); return; } // ad kullanılıyor: yeniden sorulur (orijinal)
+          if (p.kod === 1) oyuncu.altin = p.altin!;
+          klanIletisi(KLAN_KURMA_ILETI[p.kod] ?? KLAN_KURMA_ILETI[6]);
+        },
         parti: (p) => {
           const o = parti.uygula(p);
           if (o.olay === 'hata') hud.mesaj(o.metin, 'sistem');

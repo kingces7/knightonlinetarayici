@@ -323,3 +323,14 @@ Kaynak: `GameServer/FriendHandler.cpp`, `DatabaseThread.cpp`, `DBAgent.cpp`; kod
 - Sunucu yinelemeyi ve kendini eklemeyi denetlemez; client engeller. Cevapsız eklemede client 3 sn sonra "oyunda değil" yazar.
 - Orijinal (OpenKO 1299): listeyi yerel metin dosyasında tutar, yalnız durum sorar; Register seçili oyuncuyu ekler. Myko sunucusu listeyi kendisi tuttuğu için alt komutlar farklıdır; Register davranışı aynen (seçili yoksa ad sorulur).
 - Eski yerel liste (`localStorage` `ke_dostlar`) artık okunmuyor (silinmiyor).
+
+## Aynı skill'i yeniden atma (sunucu kuralı ve client beklemesi, 2026-12-04)
+Kaynak: `GameServer/MagicInstance.cpp`; kod `kopru/protokol/beceri.ts` `yenidenAtisAraligi`, client `main.ts` (`beklemeKur`). Gerçek sunucuda büyücü, savaşçı, hırsız ve rahiple ölçüldü: ret yok, bekleme bitince 0–23 ms'de ikinci atış (bir kez 81 ms).
+
+- Skill beklemesi: önceki **ETKİ**'den itibaren `ReCastTime × 90 ms`. **Savaşçı ve rahibin** anlık düşman yakın dövüşünde ayrıca `× 102 ms` istenir; erken gelen istek reddedilir ve süre o andan yeniden başlar.
+- Tür beklemesi: anlık yakın dövüş 650 ms, diğer türler 575 ms, asa saldırısı 800 ms (buff ve okta yok).
+- Denetim UCUS ve ETKİ paketlerinde yapılır (HAZIRLAMA'da değil): client'ın bekleme çubuğu `ETKİ anı + aralık − hazırlık süresi + 50 ms pay` anında biter.
+- Client: bekleme sürerken ya da skill kendisi hazırlanırken basış tepkisizdir (ileti, ses, sıraya alma yok). Vuruş zincirinin ortak kilidi onu koyan skill'i tutmaz, öbür skill'leri tutar.
+
+### Görev öldürme sayacı (`WIZ_QUEST` 0x64 alt 9)
+Sunucu → client: avda `u8 9, u8 2, u16 görev, u8 grup (1–4), u16 sayı`; girişte ve görev durumu değişince `u8 9, u8 1, u16 görev, 4 × u16 sayı`. Kod `kopru/protokol/gorev.ts`, client `arayuz.gorevSayaci(görev, sayı, grup)`. Birim testli; gerçek sunucuda denenmedi.

@@ -26,6 +26,17 @@ export function silahEngeli(sart: string | undefined, sag: number, sol: number):
 }
 
 /**
+ * Sunucunun AYNI skill'i yeniden kabul etmesi için önceki ETKİ'den sonra geçmesi gereken süre (sn). MagicInstance.cpp:
+ * skill beklemesi ReCastTime × 90 ms; savaşçı ve rahibin anlık düşman yakın dövüşünde × 102; ayrıca skill türü beklemesi (anlık yakın dövüş 650, diğerleri 575, asa saldırısı 800 ms; buff ve ok yok).
+ */
+export function yenidenAtisAraligi(no: number, v: { tip: number; moral?: number; hazirlik?: number; yenidenKullanim: number }, sinif: number): number {
+  const yakinSinif = [1, 5, 6, 4, 11, 12].includes(sinif % 100); // savaşçı ve rahip kolları
+  const carpan = yakinSinif && v.tip === 1 && v.moral === 7 && !v.hazirlik ? 0.102 : 0.09;
+  const tur = /^(109|110|209|210)[567](42|72)$/.test(String(no)) ? 0.8 : v.tip === 1 && !v.hazirlik ? 0.65 : [1, 3, 5, 6, 7].includes(v.tip) ? 0.575 : 0;
+  return Math.max(v.yenidenKullanim * carpan, tur);
+}
+
+/**
  * Skill isteği (client → sunucu): `u8 komut, u32 skill no, u16 kullanan, u16 hedef, 7 × u16 veri`.
  * Bekleme süresi (`CastTime`) 0 olan skill'lerde doğrudan `ETKI` (3) yollanır; kullanan ve hedef soket numarası/canavar kimliğidir (kendine buff'ta ikisi aynı).
  */
