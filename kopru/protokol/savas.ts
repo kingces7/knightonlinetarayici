@@ -32,13 +32,13 @@ export function saldiriSonucu(govde: Uint8Array): { tur: number; sonuc: number; 
 }
 
 /**
- * `WIZ_TARGET_HP (0x22)` (sunucu → client): hedefin canı. `hasar` > 0 ise bu istekte alınan hasardır (sunucu eksi işaretli yollar).
+ * `WIZ_TARGET_HP (0x22)` (sunucu → client): hedefin canı. `hasar` > 0 ise bu istekte alınan hasardır (sunucu eksi işaretli yollar), `iyilesme` > 0 ise hedefe eklenen can.
  * `hedefTuru`: 1 canavar, 2 NPC, 3 bot, 4 oyuncu.
  */
-export function hedefCan(govde: Uint8Array): { id: number; yanki: number; enCok: number; can: number; hasar: number; saldiran: number; hedefTuru: number; kalan: number } {
+export function hedefCan(govde: Uint8Array): { id: number; yanki: number; enCok: number; can: number; hasar: number; iyilesme: number; saldiran: number; hedefTuru: number; kalan: number } {
   const o = new PaketOkuyucu(govde);
   const id = o.u16(), yanki = o.u8(), enCok = o.i32(), can = o.i32(), ham = o.i16(), saldiran = o.u16(), hedefTuru = o.u8();
-  return { id, yanki, enCok, can, hasar: ham < 0 ? -ham : 0, saldiran, hedefTuru, kalan: o.kalan };
+  return { id, yanki, enCok, can, hasar: ham < 0 ? -ham : 0, iyilesme: ham > 0 ? ham : 0, saldiran, hedefTuru, kalan: o.kalan };
 }
 
 /** `WIZ_HP_CHANGE (0x17)` (sunucu → client): kendi canımız. `saldiran`: vuran canavar/oyuncu kimliği (0xFFFF = kimse, ör. seviye atlama/iyileşme). */

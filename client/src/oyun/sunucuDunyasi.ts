@@ -16,7 +16,7 @@ import { WIZ } from '../../../kopru/protokol/opcode.ts';
 import { partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
 import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
 import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
-import { beceriPaketi, manaDegisti, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
+import { beceriPaketi, manaDegisti, spSinifi, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
 import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts';
 import { STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
@@ -50,6 +50,8 @@ export interface SavasKancalari {
   /** Kendi canımız değişti (düştüyse `hasar` > 0). */
   oyuncuVuruldu?: (hasar: number) => void;
   seviyeAtlandi?: () => void;
+  /** Bir oyuncu (biz ya da başkası) seviye atladı: orijinal yalnız efekt oynatır. */
+  seviyeEfekti?: (v: { ulus: number; grup: THREE.Object3D }) => void;
   yenidenDogdu?: (x: number, z: number) => void;
   /** Sunucu bizi aynı bölgede ışınladı (WIZ_WARP). */
   isinlandi?: (x: number, z: number) => void;
@@ -203,8 +205,11 @@ export class SunucuDunyasi {
         else if (s.alt === 5) this.kancalar.sifirlamaFiyati?.(s.fiyat!);
         break;
       }
-      case WIZ.ULUS_PUANI: { const u = ulusPuaniDegisti(p.govde); if (u && this.oyuncu) this.oyuncu.ulusPuani = u.puan; break; }
-      case WIZ.ALTIN_DEGISTI: { const a = altinDegisti(p.govde); if (this.oyuncu) this.oyuncu.altin = a.toplam; break; }
+      case WIZ.ULUS_PUANI: { const u = ulusPuaniDegisti(p.govde); if (u && this.oyuncu) { const fark = u.puan - this.oyuncu.ulusPuani; this.oyuncu.ulusPuani = u.puan; if (fark > 0) this.hud.mesaj(`Earned ${fark} national points. `, 'ulus'); else if (fark < 0) this.hud.mesaj(`You have lost ${-fark} country CONT.`, 'hasar'); } break; }
+      case WIZ.ALTIN_DEGISTI: { // orijinal MsgRecv_NoahChange: 1 kazanç, 2 kayıp, 3 harcama; 5 (jackpot, şans) bilerek sessiz. Yerden alınan altın bu paketle gelmez.
+        const a = altinDegisti(p.govde); if (!this.oyuncu) break; this.oyuncu.altin = a.toplam;
+        if (a.tur === 1) this.hud.mesaj(`Earned ${a.degisim} Coins.`, 'iyilesme'); else if (a.tur === 2) this.hud.mesaj(`Lost ${a.degisim} Coins. `, 'hasar'); else if (a.tur === 3) this.hud.mesaj(`Used ${a.degisim} Coins.`, 'hasar');
+        break; }
       case WIZ.SKILL_PUANI: { const r = skillPuaniReddi(p.govde); this.kancalar.skillPuaniReddedildi?.(r.agac, r.puan); break; }
       case WIZ.OLDURME: this.kancalar.oldurme?.(oldurmeBildirimi(p.govde)); break;
       case WIZ.GOREV: this.kancalar.gorev?.(gorevPaketi(p.govde)); break;
@@ -382,8 +387,6 @@ export class SunucuDunyasi {
       if (c && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${c.tur.ad} Missed.`, 'bilgi');
       const dd = this.oyuncular.get(s.hedef); // PvP: başka oyuncuya temel saldırı
       if (dd && s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${dd.ad} Missed.`, 'bilgi');
-      if (dd && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${dd.ad} adlı oyuncuyu yendin.`, 'sistem');
-      if (c && (s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU || s.sonuc === SALDIRI_SONUCU.HEDEF_OLDU_TAMAM)) this.hud.mesaj(`${c.tur.ad} yenildi.`, 'sistem');
       return;
     }
     const yorum = saldiriYorumu(s.sonuc);
@@ -399,15 +402,16 @@ export class SunucuDunyasi {
     if (c && s.hedef === this.benimSoketNo && o) { // canavar bize saldırdı
       c.bak(o.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
       this.kancalar.canavarSaldirdi?.(c);
-      if (s.sonuc === SALDIRI_SONUCU.ISKA) this.hud.mesaj(`${c.tur.ad} saldırdı ama ıskaladı.`, 'bilgi');
     } else if (c && hedefOyuncu) { // canavar başka bir oyuncuya saldırdı
       c.bak(hedefOyuncu.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
       if (yorum.darbe) hedefOyuncu.darbeOynat();
     }
   }
 
-  private hedefCan(h: { id: number; enCok: number; can: number; hasar: number; saldiran: number }): void {
+  private hedefCan(h: { id: number; enCok: number; can: number; hasar: number; iyilesme: number; saldiran: number }): void {
     const c = this.canavarlar.get(h.id);
+    const adi = c?.tur.ad ?? this.oyuncular.get(h.id)?.ad;
+    if (adi && h.iyilesme > 0 && h.saldiran === this.benimSoketNo) this.hud.mesaj(`${adi} received ${h.iyilesme} HP  `, 'iyilesme'); // Texts_us 3017
     if (!c) { // başka bir oyuncu (PvP): can çubuğu için can/azami can saklanır
       const d = this.oyuncular.get(h.id); if (!d) return;
       d.enCok = Math.max(1, h.enCok); d.can = h.can;
@@ -430,7 +434,8 @@ export class SunucuDunyasi {
     if (hasar > 0) {
       const c = this.canavarlar.get(d.saldiran);
       this.hud.mesaj(`${hasar} HP Damage`, 'hasar');
-      if (d.can <= 0) this.hud.mesaj(c ? `You've been killed by ${c.tur.ad}` : 'Öldün.', 'hasar');
+      const katil = c?.tur.ad ?? this.oyuncular.get(d.saldiran)?.ad;
+      if (d.can <= 0 && katil) this.hud.mesaj(`You've been killed by ${katil}`, 'hasar'); // Texts_us 3038
       this.kancalar.oyuncuVuruldu?.(hasar);
     } else if (hasar < 0) this.hud.mesaj(`${-hasar} HP Recovered`, 'iyilesme');
   }
@@ -439,7 +444,7 @@ export class SunucuDunyasi {
     const o = this.oyuncu; if (!o) return;
     const fark = m.mana - (this.sonSunucuMana ?? Math.round(o.mana));
     this.sonSunucuMana = m.mana; o.enCokMana = m.enCok; o.mana = m.mana;
-    const ad = [1, 2, 5, 6, 7, 8].includes(o.sinif % 100) ? 'SP' : 'MP'; // orijinal MsgRecv_MyInfo_MSP: warrior ve rogue SP, mage ve priest MP
+    const ad = spSinifi(o.sinif) ? 'SP' : 'MP'; // orijinal MsgRecv_MyInfo_MSP: warrior ve rogue SP, mage ve priest MP
     if (fark < 0) this.hud.mesaj(`${-fark} ${ad} Used`, 'hasar'); else if (fark > 0) this.hud.mesaj(`${fark} ${ad} Recovered`, 'iyilesme');
   }
 
@@ -453,18 +458,18 @@ export class SunucuDunyasi {
     const o = this.oyuncu; if (!o) return;
     const yeni = Number(d.deneyim), fark = yeni - o.deneyim;
     o.deneyim = yeni;
-    if (fark > 0) this.hud.mesaj(`Earned ${fark.toLocaleString("en-US")} Experience Points`, "exp"); // orijinal: sarı
-    else if (fark < 0) this.hud.mesaj(`Lost ${(-fark).toLocaleString('en-US')} Experience Points`, 'exp'); // orijinal client: IDS_MSG_FMT_EXP_LOST (aynı sarı renk) (seviye değişmediyse)
+    if (fark > 0) this.hud.mesaj(`Earned ${fark} Experience Points`, 'exp'); // orijinal: sarı, binlik ayırıcısız (%I64d)
+    else if (fark < 0) this.hud.mesaj(`Lost ${-fark} Experience Points`, 'exp'); // orijinal client: IDS_MSG_FMT_EXP_LOST (aynı sarı renk) (seviye değişmediyse)
   }
 
   private seviye(s: { id: number; seviye: number; bosPuan: number; bosSkillPuani: number; azamiDeneyim: bigint; deneyim: bigint; enCokCan: number; can: number; enCokMana: number; mana: number; azamiAgirlik?: number; agirlik?: number }): void {
-    if (s.id !== this.benimSoketNo) { const d = this.oyuncular.get(s.id); if (d) d.seviye = s.seviye; return; }
+    if (s.id !== this.benimSoketNo) { const d = this.oyuncular.get(s.id); if (d) { if (s.seviye > d.seviye) this.kancalar.seviyeEfekti?.(d); d.seviye = s.seviye; } return; }
     const o = this.oyuncu; if (!o) return;
     const yukseldi = s.seviye > o.seviye;
     o.seviye = s.seviye; o.bonusPuan = s.bosPuan; o.skillPuanlari[0] = s.bosSkillPuani; o.azamiDeneyimSunucu = Number(s.azamiDeneyim); o.deneyim = Number(s.deneyim);
     o.enCok = s.enCokCan; o.can = s.can; o.enCokMana = s.enCokMana; o.mana = s.mana;
     this.sonSunucuCan = s.can; this.sonSunucuMana = s.mana; if (s.azamiAgirlik !== undefined) { o.azamiAgirlik = s.azamiAgirlik; o.agirlik = s.agirlik ?? o.agirlik; }
-    this.hud.mesaj(yukseldi ? `Seviye atladın! Artık ${s.seviye}. seviyedesin.` : `Artık ${s.seviye}. seviyedesin.`, 'sistem');
+    if (yukseldi) this.kancalar.seviyeEfekti?.(o); // orijinal: bilgi penceresine ileti yok
     this.kancalar.seviyeAtlandi?.();
   }
 

@@ -57,7 +57,7 @@ import { diyalogVerisi, uygunGorevler } from './oyun/diyalogVeri';
 import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/protokol/diyalog.ts';
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
 import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
-import { BECERI_HATALARI, BECERI_KOMUTU, beceriIstegi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
+import { BECERI_HATALARI, BECERI_KOMUTU, spSinifi, beceriIstegi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
 import { beceriAnimFazi, beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
 import { hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
 import { CanavarYoneticisi, type YerlesimKaydi } from './oyun/yerlesim';
@@ -434,6 +434,8 @@ async function basla(): Promise<void> {
   };
   /** Stat/skill sıfırlama ve terfide ayağın altında parlayan efekt: Priest "Superior healing" (sv 45, 111545/211545) hedef efekti 603 (devnotes 31). Yalnız görsel, yalnız kendi ekranımızda. */
   const parlama = () => void efektler.oynat(603, oyuncu.grup, { sure: 1.2 });
+  /** Seviye atlama efekti: fx.tbl 30401 karu_levelup, 30402 elmo_levelup (OpenKO'daki 10012/10018 bu client tablosunda başka dosyalar). */
+  const seviyeEfekti = (v: { ulus: number; grup: THREE.Object3D }) => void efektler.oynat(v.ulus === 1 ? 30401 : 30402, v.grup);
   const sifirlamaPenceresi = new SifirlamaPenceresi(document.getElementById('arayuz') ?? document.body, {
     giyiliVar: () => oyuncu.ekipman.some(Boolean), mesaj: (m) => hud.mesaj(m, 'sistem'),
     fiyatSor: (tur) => sunucuOturumu?.gonder(WIZ.SINIF_DEGISTI, sifirlamaFiyatIstegi(tur)),
@@ -590,7 +592,7 @@ async function basla(): Promise<void> {
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
-      if (benim) { oyuncu.beceriBekleme.delete(p.no); beceriKilidi = 0; hud.mesaj((BECERI_HATALARI[p.veri[3]] ?? 'Casting failed.').replace('%s', buyuAdi({ ad: '' }, p.no)), 'sistem'); }
+      if (benim) { oyuncu.beceriBekleme.delete(p.no); beceriKilidi = 0; const m = BECERI_HATALARI[p.veri[3]]; if (m) hud.mesaj(m.replace('%s', buyuAdi({ ad: '' }, p.no)), 'hasar'); }
       return;
     }
     if (p.komut !== BECERI_KOMUTU.ETKI) return;
@@ -608,7 +610,6 @@ async function basla(): Promise<void> {
     if (benim && v?.tip4) { // buff sunucuda kabul edildi
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
       oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, sure: v.tip4.sure });
-      hud.mesaj(`${buyuAdi(v, p.no)}: ${v.tip4.sure} saniye etkin.`, 'sistem');
     }
   };
   // ---- Alan skill'i hedefleme (ör. Provoke): skill'e basınca yerde etki alanı halkası imleci izler; sol tık atar, sağ tık / Esc / skill'e tekrar basmak iptal eder.
@@ -639,15 +640,15 @@ async function basla(): Promise<void> {
     if ((oyuncu.beceriBekleme.get(no) ?? 0) > simdiSn() || buyuHazirlik?.no === no) return;
     if (beceriKilidi > simdiSn() && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir
     if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
-    const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'sistem'); return; } // sunucuda genel silah denetimi yok
-    if (v.seviye > 70) { hud.mesaj('This skill is not available.', 'sistem'); return; } // oyunda skill'ler 70'e kadar
+    const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'beceri'); return; } // sunucuda genel silah denetimi yok
+    if (v.seviye > 70) { hud.mesaj('This skill is not available.', 'beceri'); return; } // oyunda skill'ler 70'e kadar
     const agac = (v.sayfa ?? 0) % 10; // terfi ağaçlarında (5–8) gereken, karakter seviyesi değil o ağaca verilen skill puanıdır
-    if (agac >= 5 && agac <= 8 ? oyuncu.skillPuanlari[agac] < v.seviye : oyuncu.seviye < v.seviye) { hud.mesaj(agac >= 5 && agac <= 8 ? `Required Skill Point : ${v.seviye}` : `Required Level : ${v.seviye}`, 'sistem'); return; }
-    if (oyuncu.mana < v.msp) { hud.mesaj('Skill Failed - Not enough MP', 'sistem'); return; }
+    if (agac >= 5 && agac <= 8 ? oyuncu.skillPuanlari[agac] < v.seviye : oyuncu.seviye < v.seviye) { hud.mesaj(agac >= 5 && agac <= 8 ? `Required Skill Point : ${v.seviye}` : `Required Level : ${v.seviye}`, 'beceri'); return; }
+    if (oyuncu.mana < v.msp) { hud.mesaj(spSinifi(oyuncu.sinif) ? 'Skill failed - Not enough SP' : 'Skill Failed - Not enough MP', 'beceri'); return; }
     let hedef: Canavar | null = null, dost: DigerOyuncu | null = null;
     if (v.tip === 2) { // okçuluk: yay (sol elde) ve ok gerekir
-      if (!YAY_TURLERI.includes(oyuncu.ekipman[8]?.tip ?? 0) && !YAY_TURLERI.includes(oyuncu.ekipman[6]?.tip ?? 0)) { hud.mesaj('Skill failed - Improper item', 'sistem'); return; }
-      if (!oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === OK_NO && (e.adet ?? 1) > 0)) { hud.mesaj('Skill failed - Not enough item', 'sistem'); return; }
+      if (!YAY_TURLERI.includes(oyuncu.ekipman[8]?.tip ?? 0) && !YAY_TURLERI.includes(oyuncu.ekipman[6]?.tip ?? 0)) { hud.mesaj('Skill failed - Improper item', 'beceri'); return; }
+      if (!oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === OK_NO && (e.adet ?? 1) > 0)) { hud.mesaj('Skill failed - Not enough item', 'beceri'); return; }
       if (!sunucuOturumu) { hud.mesaj(`${v.ad} için sunucu bağlantısı gerekiyor.`, 'sistem'); return; }
     }
     const diger = v.tip === 0 || v.tip > 4; // terfi skill'leri: tür 0, 5–9 (iyileştirme, diriltme, dönüşüm…): hedef türü MORAL'den (7 düşman; 1–4 kendine/dosta), etkiyi sunucu uygular
@@ -658,11 +659,11 @@ async function basla(): Promise<void> {
       if (!hedef && sunucuOturumu && secilenOyuncu && digerOyuncular.includes(secilenOyuncu)) { // PvP: seçili başka oyuncuya düşman skill'i (sunucu düşmanlığı denetler)
         dost = secilenOyuncu;
         const menzilO = v.tip === 1 ? 6 : v.tip === 2 ? 35 : (v.menzil ?? 25);
-        if (oyuncu.konum.distanceTo(dost.konum) > menzilO) { hud.mesaj('Skill failed - Too far', 'sistem'); return; }
+        if (oyuncu.konum.distanceTo(dost.konum) > menzilO) { hud.mesaj('Skill failed - Too far', 'beceri'); return; }
       } else {
       if (!hedef) { hud.mesaj('No target selected.', 'sistem'); return; }
       const menzil = v.tip === 1 ? menzilDe(hedef) + 0.5 : v.tip === 2 ? 35 : (v.menzil ?? 25);
-      if (oyuncu.konum.distanceTo(hedef.konum) > menzil) { hud.mesaj('Skill failed - Too far', 'sistem'); return; }
+      if (oyuncu.konum.distanceTo(hedef.konum) > menzil) { hud.mesaj('Skill failed - Too far', 'beceri'); return; }
       }
     } else if (v.tip === 3 || v.tip === 4 || (diger && [1, 2, 3, 4].includes(v.moral ?? 0))) { // kendine ya da dosta (iyileştirme, buff)
       if ((v.moral ?? 1) !== 1) { if (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) && oyuncu.konum.distanceTo(secilenOyuncu.konum) <= (v.menzil ?? 25)) dost = secilenOyuncu; }
@@ -687,7 +688,6 @@ async function basla(): Promise<void> {
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== no);
       oyuncu.buflar.push({ no, ad: v.ad, bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, sure: v.tip4.sure });
       if (efektId?.hedef) void efektler.oynat(efektId.hedef, oyuncu.grup, { sure: 1.2 }); // buff'ta hedef efekti de kullanana uygulanır
-      hud.mesaj(`${buyuAdi(v, no)}: ${v.tip4.sure} saniye etkin.`, 'sistem');
     }
   };
 
@@ -1067,17 +1067,18 @@ async function basla(): Promise<void> {
     if (hud.acikGanimet === k) hud.ganimetAc(k.omur > 0 ? k : null); // pencere içerik gelmeden açıldıysa yenilenir
   };
   const almaCevabiSunucudan = (a: AlmaCevabi) => {
-    if (a.torbaNo === undefined) { const m = GANIMET_HATALARI[a.kod]; if (m) hud.mesaj(m, 'sistem'); return; } // 4: eşya partide başkasına gitti (kutudan 3 ile düşülür)
+    if (a.torbaNo === undefined) { if (a.kod === GANIMET_KODU.HATA && !oyuncu.envanter.includes(null)) hud.mesaj('You cannot pick up the item because your item inventory is full. ', 'ganimet'); const m = GANIMET_HATALARI[a.kod]; if (m) hud.mesaj(m, 'hasar'); return; } // 4: eşya partide başkasına gitti (kutudan 3 ile düşülür)
     const k = kutuBul(a.torbaNo);
     const bana = a.kod !== GANIMET_KODU.PARTI_BILDIRIM; // 3: partide biri kutudan eşya aldı; bize bir şey gelmez, yalnız kutudan düşülür
+    const kazanc = a.altin === undefined ? 0 : a.altin - oyuncu.altin; // orijinal: yazılan miktar yeni toplam − eski (parti payında adet gelmez)
     if (a.altin !== undefined) oyuncu.altin = a.altin;
-    if (a.no === ALTIN_NO) { hud.mesaj(`Picked up ${a.adet ?? ''} Coins.`, 'odul'); if (k) k.altin = 0; }
+    if (a.no === ALTIN_NO) { if (kazanc > 0) hud.mesaj(`Picked up ${kazanc} Coins.`, 'ganimet'); if (k) k.altin = 0; }
     else if (a.no !== undefined) {
       if (bana) {
         const t = esyaBulSunucu(a.no);
         if (a.cantaYuvasi !== undefined && a.cantaYuvasi >= 0) oyuncu.envanter[a.cantaYuvasi] = t.sayilabilir ? { ...t, adet: a.adet } : { ...t }; // sunucunun yuvası ve (yığınlıysa) toplam adedi
-        hud.mesaj(`Picked up ${t.ad}`, 'odul');
-      }
+        hud.mesaj(`Picked up ${t.ad}`, 'ganimet');
+      } else hud.mesaj(`${a.alan} got ${esyaBulSunucu(a.no).ad}`, 'ganimet'); // Texts_us 3413
       if (k) { const i = k.agYuvalar.findIndex((y) => y.yuva === a.kutuYuvasi); if (i >= 0) { k.esyalar.splice(i, 1); k.agYuvalar.splice(i, 1); k.yerler.splice(i, 1); } }
     }
     envanterYenile();
@@ -1091,10 +1092,10 @@ async function basla(): Promise<void> {
     const al = (i: number): boolean => {
       const e = k.esyalar[i];
       if (!oyuncu.esyaEkle(e)) { hud.mesaj('Your inventory is full.', 'sistem'); return false; }
-      hud.mesaj(`Picked up ${e.ad}`, 'odul'); k.esyalar.splice(i, 1); k.yerler.splice(i, 1); return true;
+      hud.mesaj(`Picked up ${e.ad}`, 'ganimet'); k.esyalar.splice(i, 1); k.yerler.splice(i, 1); return true;
     };
     if (secim === 'altin' || secim === 'hepsi') {
-      if (k.altin > 0) { oyuncu.altin += k.altin; hud.mesaj(`Picked up ${k.altin} Coins.`, 'odul'); k.altin = 0; }
+      if (k.altin > 0) { oyuncu.altin += k.altin; hud.mesaj(`Picked up ${k.altin} Coins.`, 'ganimet'); k.altin = 0; }
     }
     if (secim === 'hepsi') { while (k.esyalar.length && al(0)) { /* hepsini al */ } }
     else if (typeof secim === 'number') al(secim);
@@ -1113,7 +1114,6 @@ async function basla(): Promise<void> {
     const fark = eski + Math.floor(gerekenDeneyim(oyuncu.seviye) / 20);
     oyuncu.deneyim = gerekenDeneyim(oyuncu.seviye);
     oyuncu.canManaHesapla(true); // seviye değişince can/mana yeniden hesaplanıp dolar
-    hud.mesaj(`Seviye kaybettin. Artık ${oyuncu.seviye}. seviyedesin.`, 'hasar');
     deneyimKaybet(fark);
   };
   hud.yenidenDog = () => {
@@ -1122,7 +1122,6 @@ async function basla(): Promise<void> {
     oyuncu.isinla(baslangic.x + Math.floor(Math.random() * 4), baslangic.y + Math.floor(Math.random() * 4), arazi); oyuncu.can = oyuncu.enCok;
     oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle');
     oyuncu.blinkBitis = simdiSn() + 10;
-    hud.mesaj('Yeniden doğdun.', 'sistem');
   };
 
   const tuslar = new Set<string>();
@@ -1534,7 +1533,7 @@ async function basla(): Promise<void> {
     const n = alanYeri(e); if (!n) return;
     const { no, v } = alanHedefi;
     const mesafe = oyuncu.konum.distanceTo(new THREE.Vector2(n.x, -n.z));
-    if (mesafe > Math.min(v.menzil ?? 30, 60)) { hud.mesaj('Skill failed - Too far', 'sistem'); return; }
+    if (mesafe > Math.min(v.menzil ?? 30, 60)) { hud.mesaj('Skill failed - Too far', 'beceri'); return; }
     alanNoktasi.set(n.x, -n.z); alanHedeflemeBitir(); alanBasildi = true; try { beceriKullan(no); } finally { alanBasildi = false; }
   }, true);
   tuval.addEventListener('pointerdown', (e) => {
@@ -1589,7 +1588,7 @@ async function basla(): Promise<void> {
       oyuncu.seviye++;
       oyuncu.bonusPuan += oyuncu.seviye > 60 ? 5 : 3; // sunucu: 60. seviyeye kadar 3, sonrası 5 statü puanı (U penceresinde harcanır)
       oyuncu.canManaHesapla(true); // sunucu: seviye atlayınca can ve mana tamamen dolar
-      hud.mesaj(`Seviye atladın! Artık ${oyuncu.seviye}. seviyedesin.`, 'sistem');
+      seviyeEfekti(oyuncu);
       envanterYenile();
     }
   };
@@ -1611,10 +1610,9 @@ async function basla(): Promise<void> {
     void oyuncu.model?.plugTak('sol', oyuncu.ekipman[8]?.no ?? 0);
     // Orijinal CommandEnableAttackContinous: sürekli saldırı hangi yoldan açılır ya da kapanırsa kapansın tek ileti (R, hedef değişimi/ölümü, ölüm…)
     const saldirida = !oyuncu.olu && (pvpSaldiriyor || (oyuncu.saldiriyor && !!oyuncu.hedef && !oyuncu.hedef.olu));
-    if (saldirida !== saldiriBildirildi) { saldiriBildirildi = saldirida; hud.mesaj(saldirida ? `Beginning attack on ${pvpSaldiriyor ? secilenOyuncu?.ad : oyuncu.hedef?.tur.ad}` : 'Stop Attack', 'saldiri'); }
+    if (saldirida !== saldiriBildirildi) { saldiriBildirildi = saldirida; hud.mesaj(saldirida ? `Beginning attack on ${pvpSaldiriyor ? secilenOyuncu?.ad : oyuncu.hedef?.tur.ad}` : 'Stop Attack', 'saldiri'); if (saldirida && oyuncu.hedef && oyuncu.konum.distanceTo(oyuncu.hedef.konum) > menzilDe(oyuncu.hedef)) hud.mesaj("Could not attack because you're facing the wrong direction or the target is too far. ", 'beceri'); }
     if (oyuncu.olu) return;
     const oncekiKonum = oyuncu.konum.clone();
-    for (const b of oyuncu.buflar.filter((x) => x.bitis <= simdiSn())) hud.mesaj(`${b.ad} etkisi bitti.`, 'sistem');
     oyuncu.buflar = oyuncu.buflar.filter((x) => x.bitis > simdiSn());
     // Yenilenme (savaş dışında hızlı)
     const oturuyor = !!oyuncu.model?.oturuyor;
@@ -1794,7 +1792,6 @@ async function basla(): Promise<void> {
         hud.mesaj(`${v.hedef.tur.ad} received ${hasar} damage`, 'bilgi');
       }
       if (v.hedef.olu) {
-        hud.mesaj(`${v.hedef.tur.ad} yenildi.`, 'sistem');
         deneyimKazan(v.hedef.tur.exp); // sunucu iExp (tek başına: tamamı, seviye çarpanı 1)
       }
     }
@@ -1802,15 +1799,14 @@ async function basla(): Promise<void> {
       const saldirdi = c.guncelle(dt, oyuncu);
       const vurus = saldirdi ? canavarVurusu(c.tur, oyuncu.savasVeri) : null; // sunucu formülü (savas.ts)
       if (saldirdi) ses.modelSesi(c.tur.model, 'saldir', c.konum);
-      if (vurus && vurus.hasar <= 0) { hud.mesaj(`${c.tur.ad} attacks but misses.`, 'bilgi'); } // karşılık verme yok: saldırıyı oyuncu kendisi seçer
       if (vurus && vurus.hasar > 0) {
         const net = oyuncu.hasarAl(vurus.hasar);
         ses.modelSesi(OYUNCU_SES_MODELI, oyuncu.olu ? 'olum' : 'darbe');
         kalk(); // hasar alınca ayağa kalkılır
         hud.mesaj(`${net} HP Damage`, 'hasar');
         if (oyuncu.olu) {
-          hud.mesaj(`You were slain by ${c.tur.ad}.`, 'hasar'); oyuncu.hedef = null;
-          if (ayar.deneyimKaybi && oyuncu.seviye >= 6) { const kayip = Math.floor(gerekenDeneyim(oyuncu.seviye) / 20); deneyimKaybet(kayip); hud.mesaj(`Lost ${kayip.toLocaleString('en-US')} Experience Points`, 'exp'); }
+          hud.mesaj(`You've been killed by ${c.tur.ad}`, 'hasar'); oyuncu.hedef = null;
+          if (ayar.deneyimKaybi && oyuncu.seviye >= 6) { const kayip = Math.floor(gerekenDeneyim(oyuncu.seviye) / 20); deneyimKaybet(kayip); hud.mesaj(`Lost ${kayip} Experience Points`, 'exp'); }
         }
         // canavar vurunca otomatik saldırı başlamaz (kullanıcı isteği)
       }
@@ -2013,6 +2009,7 @@ async function basla(): Promise<void> {
           if (oyuncu.olu) { oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.model?.oynatRastgele('olum', 3, false, 0.1); } else if (!(oyuncu.hedef && oyuncu.saldiriyor) && oyuncu.animKilidi <= 0) oyuncu.model?.darbeOynat(true); // orijinal durum tablosu: saldırı/skill sürerken darbe animasyonu yok
         },
         seviyeAtlandi: () => envanterYenile(),
+        seviyeEfekti,
         beceri: (p) => beceriSunucudan(p),
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
@@ -2038,7 +2035,7 @@ async function basla(): Promise<void> {
         },
         oyuncuOldu: (id) => { if (sonPvpHedefi?.id === id && simdiSn() - sonPvpHedefi.t < 5) { sonPvpHedefi = null; pvpSeri = simdiSn() - pvpSonOldurme < 30 ? pvpSeri + 1 : 1; pvpSonOldurme = simdiSn(); oldurmeSayaci.ekle(pvpSeri); } },
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
-        diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (!g.no && !g.adet) { if (e) oyuncu.envanter[g.yuva] = null; } else if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } else if (g.yeni && g.adet > 0 && g.yuva < oyuncu.envanter.length) { const t = esyaBulSunucu(g.no); oyuncu.envanter[g.yuva] = { ...t, sunucuNo: g.no, suru: g.dayanim, ...(t.sayilabilir ? { adet: g.adet } : {}) }; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
+        diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { if (yuva < 14 && d === 0 && e.suru !== 0) hud.mesaj(`The durability on ${e.ad} is all gone. `, 'hasar'); e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (g.yeni && g.no && g.adet > 0) hud.mesaj(`You've received the ${esyaBulSunucu(g.no).ad} item. `, 'beceri'); if (!g.no && !g.adet) { if (e) oyuncu.envanter[g.yuva] = null; } else if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } else if (g.yeni && g.adet > 0 && g.yuva < oyuncu.envanter.length) { const t = esyaBulSunucu(g.no); oyuncu.envanter[g.yuva] = { ...t, sunucuNo: g.no, suru: g.dayanim, ...(t.sayilabilir ? { adet: g.adet } : {}) }; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
         takas: takasSunucudan,
         dost: (p) => arayuz?.dostPaketi(p),
         mektup: mektupSunucudan,
@@ -2088,7 +2085,7 @@ async function basla(): Promise<void> {
           }
         },
         isinlandi: (x, z) => { takasIptalEt(); oyuncu.isinla(x, z, arazi);oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; kalk(); oyuncu.model?.oynat('bekle'); }, // orijinal WIZ_WARP → InitPlayerPosition (kaldır, temel duruş)
-        yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); hud.mesaj('Yeniden doğdun.', 'sistem'); },
+        yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); },
       });
       const dunya = sunucuDunyasi;
       s.akisaGec((p) => dunya.paketIsle(p));

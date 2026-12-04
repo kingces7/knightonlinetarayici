@@ -8,7 +8,8 @@ export const ALTIN_NO = 900000000;
 export const KUTU_YUVASI = 8;
 /** Eşya alma cevabının ilk baytı (`LootErrorCodes`). */
 export const GANIMET_KODU = { HATA: 0, TEK: 1, PARTI_ALTIN: 2, PARTI_BILDIRIM: 3, PARTI_VERILDI: 4, PARTI_BANA: 5, AGIRLIK_YOK: 6 } as const;
-export const GANIMET_HATALARI: Record<number, string> = { 0: 'Bu eşyayı alamazsın.', 6: 'You cannot trade or pick up items because you have either exceeded the possible quantity or the weight.' };
+// Orijinal UIDroppedItemDlg: 6 ağırlık, 7 yer yok (kırmızı); 0 yalnız çanta doluysa ileti verir (main.ts).
+export const GANIMET_HATALARI: Record<number, string> = { 6: 'You cannot trade or pick up items because you have either exceeded the possible quantity or the weight.', 7: 'You cannot pick up the item because your item inventory is full. ' };
 
 /** Kutuyu aç (client → sunucu): `u32 torba no`. */
 export function kutuAcmaIstegi(torbaNo: number): Uint8Array { return new PaketYazici().u32(torbaNo).baytlar(); }

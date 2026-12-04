@@ -12,7 +12,7 @@ const $ = <T extends HTMLElement>(html: string): T => {
 };
 
 /** Bilgi penceresi satır türü; renkleri oyunArayuzu.bilgiMesaji ve stil.css verir. */
-export type MesajTuru = 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp' | 'iyilesme' | 'saldiri' | 'beceri';
+export type MesajTuru = 'bilgi' | 'hasar' | 'odul' | 'sistem' | 'exp' | 'iyilesme' | 'saldiri' | 'beceri' | 'ganimet' | 'ulus';
 
 export class Hud {
   private kok = document.getElementById('arayuz')!;

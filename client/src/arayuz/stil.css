@@ -24,7 +24,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .hedef { left: 50%; top: 14px; transform: translateX(-50%); width: 260px; padding: 6px 10px; text-align: center; }
 .mesajlar { left: 14px; bottom: 34px; width: 380px; height: 150px; padding: 6px 8px; overflow-y: auto; font-size: 12px; background: #000a; border-color: #333; }
 .mesajlar .m { margin: 1px 0; text-shadow: 0 1px 1px #000; }
-.mesajlar .hasar { color: #ff3b3b; } .mesajlar .odul { color: #ffd76b; } .mesajlar .exp, .mesajlar .beceri { color: #ffff00; } .mesajlar .sistem { color: #8fd0ff; } .mesajlar .bilgi { color: #fff; } .mesajlar .iyilesme { color: #6565ff; } .mesajlar .saldiri { color: #00ffff; }
+.mesajlar .hasar { color: #ff3b3b; } .mesajlar .odul { color: #ffd76b; } .mesajlar .exp, .mesajlar .beceri { color: #ffff00; } .mesajlar .sistem { color: #8fd0ff; } .mesajlar .bilgi { color: #fff; } .mesajlar .iyilesme { color: #6565ff; } .mesajlar .saldiri { color: #00ffff; } .mesajlar .ganimet { color: #9b9bff; } .mesajlar .ulus { color: #a2a0c8; }
 .yardim { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px; color: #ccc; text-shadow: 0 1px 2px #000; }
 
 .pencere { width: 300px; padding: 0 10px 10px; }

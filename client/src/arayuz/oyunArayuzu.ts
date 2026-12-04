@@ -1647,7 +1647,7 @@ export class OyunArayuzu {
   sohbetYaz(metin: string, renk = '#ffffff'): void { this.sohbetListe?.ekle('sohbet', metin, renk); }
   /** Bilgi (hasar, ganimet, sistem) penceresine satır ekler (Information sekmesi). */
   bilgiMesaji(metin: string, tur: MesajTuru = 'bilgi'): void {
-    const renk = { hasar: '#ff3b3b', iyilesme: '#6565ff', saldiri: '#00ffff', beceri: '#ffff00', bilgi: '#ffffff', exp: '#ffff00', odul: '#ffd76b', sistem: '#8fd0ff' }[tur]; // ilk altısı orijinal MsgOutput renkleri
+    const renk = { hasar: '#ff3b3b', iyilesme: '#6565ff', saldiri: '#00ffff', beceri: '#ffff00', bilgi: '#ffffff', exp: '#ffff00', odul: '#ffd76b', ganimet: '#9b9bff', ulus: '#a2a0c8', sistem: '#8fd0ff' }[tur]; // odul ve sistem dışındakiler orijinal MsgOutput renkleri
     this.bilgiListe?.ekle('bilgi', metin, renk);
   }
   /** Bilgi penceresinin Merchant Chat sekmesine tüccar (özel dükkân) sohbeti ekler. */

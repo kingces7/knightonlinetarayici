@@ -73,7 +73,7 @@ export class DegisimPenceresi {
       : kod === DEGISIM_SONUCU.ESYA_YOK ? 'Required item on iventory is not available.' // Texts_us 6653 (yazım orijinal)
         : kod === DEGISIM_SONUCU.YER_YOK ? 'Çantada yer ya da ağırlık hakkın yok.'
           : kod === DEGISIM_SONUCU.DEGISTI ? 'Bu değişim güncellendi; liste yenileniyor.' : 'Şu anda eşya değiştiremezsin.';
-    this.bildir(m);
+    if (kod === DEGISIM_SONUCU.TAMAM) this.durum.textContent = m; else this.bildir(m); // başarıda bilgi penceresine orijinal "You've received the … item." düşer (çift yazım olmasın)
     if (kod === DEGISIM_SONUCU.DEGISTI) { this.kayitlar = null; this.k.istek.listeIste(); }
     this.imza = ''; this.ciz();
   }
