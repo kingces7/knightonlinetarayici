@@ -51,7 +51,9 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private kayitliImza = '';
   private suruklemeOncesi: NesneDurumu | null = null;
   private suruklemeOgeOncesi: NpcDurumu | BolgeDurumu | null = null;
-  private tikla: { x: number; y: number } | null = null;
+  private tikla: { x: number; y: number; oge: { tur: OgeTuru; id: string } | null; son: Komut | undefined } | null = null; // oge: basılan öğe; son: basıştan önceki son komut
+  /** Haritadaki öğe sürüklenip silme alanına bırakılırsa silinir; alanı (sol panel) ve görsel geri bildirimi arayüz verir. */
+  silmeAlani: DuzenleyiciCekirdegi['silmeAlani'] = null;
   private ekSayac = 0;
   private ozet = '';
   private npcTaban: Taban = { sayi: 0, ozet: '00000000' };
@@ -495,10 +497,25 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
         if (this.yerlesim.disardaMi(ham.x, ham.z)) this.hata(`Harita sınırı aşıldı: konum kenara kenetlendi (x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı).`);
       }
     });
-    dom.addEventListener('pointerdown', (e) => { this.tikla = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; });
+    const surukleme = (e: PointerEvent) => !!this.tikla && Math.hypot(e.clientX - this.tikla.x, e.clientY - this.tikla.y) > 4;
+    const birak = () => { this.tikla = null; this.silmeAlani?.durum(false, false); };
+    dom.addEventListener('pointerdown', (e) => { // TransformControls bu basışta fareyi tuvale kilitler: bırakma sol panelin üstünde de buraya gelir
+      if (e.button !== 0) { this.tikla = null; return; }
+      const s = this.secili; // araç okuna basıldıysa sürüklenen seçili öğedir
+      this.tikla = { x: e.clientX, y: e.clientY, oge: this.tc.axis && s ? { tur: s.tur, id: s.id } : this.tikBul(e.clientX, e.clientY), son: this.gecmis.at(-1) };
+    });
+    dom.addEventListener('pointermove', (e) => { if (this.tikla?.oge && surukleme(e)) this.silmeAlani?.durum(true, this.silmeAlani.icinde(e.clientX, e.clientY)); });
+    dom.addEventListener('pointercancel', birak);
     dom.addEventListener('pointerup', (e) => {
-      const t = this.tikla; this.tikla = null;
-      if (!t || e.button !== 0 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 4) return; // sürükleme tıklama sayılmaz
+      const t = this.tikla, suruklendi = surukleme(e); birak();
+      if (!t || e.button !== 0) return;
+      if (suruklendi) { // sürükleme tıklama sayılmaz; silme alanına bırakılan öğe silinir
+        if (t.oge && this.silmeAlani?.icinde(e.clientX, e.clientY)) {
+          if (this.gecmis.at(-1) !== t.son) this.geriAl(); // araç okuyla sürüklendiyse önce o taşıma geri alınır: tek "geri al" eski yerine getirir
+          this.sec(t.oge.tur, t.oge.id); this.sil();
+        }
+        return;
+      }
       if (this.tc.dragging || this.tc.axis) return; // araç oklarına basış seçimi değiştirmez
       const s = this.tikBul(e.clientX, e.clientY);
       if (!s) { if (this.seciliTur !== null) this.secimiKaldir(); } else this.sec(s.tur, s.id);

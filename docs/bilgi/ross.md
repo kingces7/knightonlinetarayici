@@ -11,7 +11,7 @@ Yollar: `KE\` = `E:\Knight Online Browser Project\KnightEmpire\` (Myko client), 
 | Myko client arayüzü iki yerde durur: **`UI/ui.hdr+src` paketi** (885 düz `.uif`, 5.489 `.dxt`) ve **`LilithACS/`** (187 şifreli `.lilith`) | ikisi de okunuyor |
 | Bütün pencereler JSON'a çevrildi (`donusturulmus/web/arayuz/`: 982 JSON, 507 doku PNG) | bitti |
 | Client'ın gerçekten kullandığı pencere | ~40 (aşağıda §4) |
-| Resmî USKO 1298 `UI_US/*.uif` (174 dosya) | **okuyucumuz okuyamıyor** (başlık sürümü farklı); adları Myko paketinde zaten var |
+| Resmî USKO 1298 `UI_US/*.uif` (174 dosya) | hepsi okunuyor (2026-12-04, ek = 1 biçimi). `npm run arayuz -- usko_<ad>` orijinal pencereyi dokusuyla dışa aktarır; ölüm kutusu `usko_el_messagebox_us` (yalnız "O K", yazı sola-üste yaslı; Myko'nun düğme resminde "Confirm" gömülü olduğu için) |
 | `FD/*.swf` (12 Flash sayfası) | çözülmedi, client'a bağlı değil; Flash ölü, HTML ile yeniden yazılmalı |
 | `E:\...\font\` (3,4 GB) | **oyunla ilgisiz**: GitHub'ın Monaspace kod yazı tipi (VS Code editörü için) |
 
@@ -100,7 +100,7 @@ Not: kodda Karus (`re_ka_*`) varyantı yalnız seçim/oluşturma/ışınlanma i�
 
 ## 7. Açık sorular
 
-- USKO `UI_US/*.uif` düzeni (başlık "ek"=1) neden okunamıyor? Yeni düğüm türü ya da farklı alan sırası olabilir; çözülürse resmî 1298 pencereler Myko'nunkilerle karşılaştırılabilir.
+- Resmî 1298 pencereleri artık okunuyor; Myko'nunkilerle karşılaştırılıp farklı olanlar (ör. gömülü yazılı düğme resimleri) listelenebilir.
 - Okunamayan 3 paket `.uif` (`re_auction_register`, `re_powerup_store`, `chrselect\char_select`): okuyucuya yeni alan/tür eklenmeli.
 - `FD/*.swf` oyunda nasıl çağrılıyor? Exe'de iz yok.
 - `symbol_us` klan sembolleri ve `ani_*` animasyonları client'ta henüz gösterilmiyor (klan penceresi tamamlanınca bağlanır).

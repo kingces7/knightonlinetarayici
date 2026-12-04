@@ -63,6 +63,8 @@ export interface DuzenleyiciCekirdegi {
   bakilanNokta?(): [number, number] | null;
   /** Seçili öğeyi kaldırır (nesne silinir, NPC/bölge kaldırılır). */
   sil(): void;
+  /** Haritadaki öğe sürüklenip `icinde` dediği ekran noktasına bırakılırsa silinir; `durum` sürüklerken geri bildirim içindir. */
+  silmeAlani: { icinde(ex: number, ey: number): boolean; durum(surukleniyor: boolean, icinde: boolean): void } | null;
   kaydet(): Promise<void>;
   geriAl(): void;
   yinele(): void;

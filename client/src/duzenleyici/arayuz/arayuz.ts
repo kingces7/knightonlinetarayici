@@ -13,6 +13,7 @@ const KISAYOLLAR: [string, string][] = [
   ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
   ['Listeden haritaya sürükle', 'Bırakılan yere ekle (nesne, NPC, canavar bölgesi)'],
+  ['Haritadan sol panele sürükle', 'Öğeyi sil / kaldır (Ctrl+Z geri getirir)'],
 ];
 /** Değişikliğin oyuna ne zaman yansıdığı (müdür metni); alt satır ve F1 yardımı aynısını gösterir. Sunucu çarpışmayı kullanmaz: duvar yalnız client dosyasına yazılır. */
 const YANSIMA = [
@@ -177,6 +178,13 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   };
   document.addEventListener('dragover', ustunde); document.addEventListener('drop', birak);
 
+  // ---- Haritadan sol panele sürükle: sil ----
+  const copYazisi = h('div', 'dz-cop-yazi', 'Silmek için buraya bırak'); sol.appendChild(copYazisi);
+  c.silmeAlani = {
+    icinde: (x, y) => { const r = sol.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; },
+    durum: (surukleniyor, icinde) => { sol.classList.toggle('dz-cop', surukleniyor); sol.classList.toggle('dz-cop-ustunde', icinde); document.body.style.cursor = surukleniyor ? 'grabbing' : ''; },
+  };
+
   // ---- Sağ panel: özellikler ----
   const sag = h('div', 'dz-panel dz-sag'); kapsayici.appendChild(sag);
   sag.appendChild(h('div', 'dz-baslik', 'Özellikler'));
@@ -315,6 +323,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi): () => void
   return () => {
     window.removeEventListener('keydown', tus);
     document.removeEventListener('dragover', ustunde); document.removeEventListener('drop', birak);
+    c.silmeAlani = null;
     abonelik.forEach((f) => f()); kapsayici.remove();
   };
 }

@@ -20,6 +20,10 @@
 
 .dz-panel { position: absolute; top: 56px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
 .dz-sol { left: 8px; width: 300px; }
+/* haritadan bir öğe sürüklenirken sol panel "silme alanı" olur */
+.dz-cop-yazi { display: none; position: absolute; left: 8px; right: 8px; bottom: 26px; padding: 10px; text-align: center; background: #2a0f0cf2; border: 2px dashed #ff6a5a; color: #ffb4a8; border-radius: 3px; pointer-events: none; }
+.dz-sol.dz-cop { border-color: #ff6a5a; } .dz-sol.dz-cop .dz-cop-yazi { display: block; }
+.dz-sol.dz-cop-ustunde { box-shadow: 0 0 0 3px #ff6a5a; } .dz-sol.dz-cop-ustunde .dz-cop-yazi { background: #7a1f16; color: #fff; }
 .dz-sag { right: 8px; width: 296px; bottom: auto; padding-bottom: 12px; }
 .dz-baslik { color: #f0d48a; font-size: 14px; border-bottom: 1px solid #8f612866; padding-bottom: 4px; }
 
