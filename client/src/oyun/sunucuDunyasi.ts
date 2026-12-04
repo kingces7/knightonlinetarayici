@@ -14,6 +14,8 @@ import {
 } from '../../../kopru/protokol/paketler.ts';
 import { WIZ } from '../../../kopru/protokol/opcode.ts';
 import { partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
+import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
+import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
 import { beceriPaketi, manaDegisti, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
 import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts';
 import { STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
@@ -44,6 +46,7 @@ export interface SavasKancalari {
   yenidenDogdu?: (x: number, z: number) => void;
   /** Sunucu bizi aynı bölgede ışınladı (WIZ_WARP). */
   isinlandi?: (x: number, z: number) => void;
+  takas?: (p: TakasPaketi) => void;
   /** Sunucudan parti paketi geldi (davet, hata…). */
   parti?: (p: PartiPaketi) => void;
   /** Sunucudan skill paketi geldi (bölgedeki biri skill kullandı ya da reddedildi). */
@@ -171,7 +174,14 @@ export class SunucuDunyasi {
       case WIZ.DENEYIM_DEGISTI: this.deneyim(deneyimDegisti(p.govde)); break;
       case WIZ.SEVIYE_DEGISTI: this.seviye(seviyeDegisti(p.govde)); break;
       case WIZ.AGIRLIK_DEGISTI: if (this.oyuncu) this.oyuncu.agirlik = agirlikDegisti(p.govde).agirlik; break; // karakter penceresindeki Weight
-      case WIZ.DURUM_DEGISTI: { const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id); if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum); break; } // tür 3 = anormal durum (orijinal MsgRecv_UserState)
+      case WIZ.DURUM_DEGISTI: { // tür 3 = anormal durum, tür 4 = selam/kışkırtma (orijinal MsgRecv_UserState / StateChange)
+        const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id);
+        if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum);
+        const anim = d.tur === 4 ? duyguAnimNo(d.durum) : 0;
+        if (anim && v?.model && !v.olu) { v.animKilidi = v.model.numaraOynat(anim) || 0; if (v !== this.oyuncu) (v as DigerOyuncu).duyguda = true; }
+        break;
+      }
+      case WIZ.TAKAS: this.kancalar.takas?.(takasPaketi(p.govde)); break;
       case WIZ.ISINLA: { const w = warpKonumu(p.govde); this.kancalar.isinlandi?.(w.x, w.z); break; } // eskiden işlenmiyordu: sunucu bizi ışınlayınca client yerinde kalıyor, iki taraf ayrışıyordu
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)

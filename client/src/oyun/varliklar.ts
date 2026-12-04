@@ -380,6 +380,8 @@ export class DigerOyuncu extends Varlik {
   }
   /** Saldırı/skill/darbe animasyonu sürerken (sn) hareket ve bekleme animasyonları üstüne yazmaz. */
   animKilidi = 0;
+  /** Kilit selam/kışkırtmadan: yürümeye başlayınca kesilir. */
+  duyguda = false;
   /** Sağ elindeki silahın türü (skill animasyonunun silaha göre seçimi için; sunucudaki giyili yuvadan). */
   silahTipi = 0;
   private hareketEdiyor(): boolean { return (!!this.agHedef && this.agHiz > 0) || (this.suruyor && this.agHiz > 0 && performance.now() / 1000 - this.sonPaketSn < 1.5); }
@@ -416,6 +418,7 @@ export class DigerOyuncu extends Varlik {
     this.model?.guncelle(dt);
     this.blinkUygula(); // giriş koruması (sunucu ABNORMAL_BLINKING)
     if (this.olu) return; // ölü: ölüm animasyonu son karede kalır (eskiden hemen ayağa kalkıyordu)
+    if (this.duyguda && (this.agHedef || this.animKilidi <= 0)) { if (this.agHedef) this.animKilidi = 0; this.duyguda = false; } // selam bittiyse bayrak sonraki kilitleri etkilemesin
     const kilit = this.animKilidi > 0; if (kilit) this.animKilidi -= dt;
     const hareketAnimi = this.agHiz > 3.5 ? 'kos' : 'yuru';
     if (this.agHedef && this.agHiz > 0) {

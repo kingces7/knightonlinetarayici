@@ -1,4 +1,5 @@
-import { girdiSor } from './davetPenceresi';
+import { davetGoster, girdiSor } from './davetPenceresi';
+import { TakasPenceresi } from './takasPenceresi';
 import { sinifAdi } from './girisEkrani';
 const IRK_ADLARI: Record<number, string> = { 1: 'Arch Tuarek', 2: 'Tuarek', 3: 'Wrinkle Tuarek', 4: 'Puri Tuarek', 11: 'Barbarian', 12: 'Human', 13: 'Human' };
 import * as THREE from 'three';
@@ -69,6 +70,12 @@ export interface ArayuzBaglami {
   bankaIslem?: (i: { tur: 'esya-yatir'; canta: number; hedef?: number; adet?: number } | { tur: 'esya-cek'; banka: number; hedef?: number; adet?: number } | { tur: 'banka-ici'; kaynak: number; hedef: number } | { tur: 'canta-ici'; kaynak: number; hedef: number } | { tur: 'altin-yatir'; miktar?: number } | { tur: 'altin-cek'; miktar?: number }) => boolean;
   /** Town komutu: Moradon'daki şehir noktasına ışınlan. */
   sehreDon: () => void;
+  /** Command > Save: karakteri sunucuya kaydettirir; sunucu bağlantısı yoksa false, 5 dakika dolmadıysa 'bekle' (orijinal client sınırı). */
+  kaydet?: () => boolean | 'bekle';
+  /** Çıkış menüsü > Exit: oturumu kapatıp giriş ekranına döner. */
+  oyundanCik?: () => void;
+  /** Oyuncular arası takas (WIZ_EXCHANGE; main.ts doldurur). `ekle`: çanta yuvası ya da Coin; her eklemeye `takasEklendi` ile cevap beklenir. */
+  takas?: { iste(): void; cevap(kabul: boolean): void; ekle(yuva: number | 'coin', adet: number): void; onayla(): void; iptal(): void };
   /** Oyuncu animasyonu numarasını oynat (selamlama, savaş çığlığı). */
   emote: (animNo: number) => void;
   /** Seçili oyuncuya parti daveti gönder (görev çubuğundaki Party düğmesi). */
@@ -283,7 +290,7 @@ export class OyunArayuzu {
     this.genel.acilista.set('re_el_page_quest', (p) => void this.gorevSayfasiDoldur(p));
     this.genel.davranis.set('re_el_page_friend', (p) => { ustCerceveEkle(p, () => this.genel.kapat('re_el_page_friend')); this.sekmeSeridi(p, 'dost', 44); this.dostBagla(p); });
     this.genel.davranis.set('re_exitmenu', (p, kapat) => {
-      p.tikla.set('btn_exit', () => { this.b.mesaj('Close this browser tab to leave the game.'); kapat(); });
+      p.tikla.set('btn_exit', () => { kapat(); if (this.b.oyundanCik) this.b.oyundanCik(); else this.b.mesaj('Oyundan çıkmak için bu tarayıcı sekmesini kapat.'); });
       p.tikla.set('btn_option', () => { kapat(); void this.genel.ac('re_new_looting_option'); });
       p.tikla.set('btn_cancel', kapat);
     });
@@ -321,6 +328,7 @@ export class OyunArayuzu {
   // ---------------------------------------------------------------- pencere yönetimi
   ac(ad: Ad, acik: boolean): void {
     const p = this.pencereler[ad]; if (!p) return;
+    if (acik && this.takas && ad === 'envanter') { this.b.mesaj('Takas sırasında envanter açılamaz.'); return; } // yuva değişirse sunucudaki takas bozulur
     if (acik) {
       // Sağdan açılan pencereler (envanter, skill, Command) aynı yeri kullanır: biri açılınca öbürleri kapanır.
       if (ad === 'envanter' || ad === 'beceri') {
@@ -386,6 +394,7 @@ export class OyunArayuzu {
       const son = [...this.acik].sort((a, c) => Number(this.pencereler[a].el.style.zIndex) - Number(this.pencereler[c].el.style.zIndex)).pop()!;
       this.ac(son, false); return true;
     }
+    if (kod === 'Escape' && this.takas) return true; // takasta Esc çıkış menüsünü açmasın; iptal yalnız penceredeki X ile
     return false;
   }
 
@@ -682,6 +691,41 @@ export class OyunArayuzu {
   /** Tamir modu (orijinaldeki INV_STATE_REPAIR): açıkken çanta/giyili eşyaya tıklamak onu tamir ettirir, bilgi kutusu tamir ücretini gösterir. */
   private tamirModu = false;
   private magazaYeni: MagazaPenceresi | null = null;
+
+  // ---------------------------------------------------------------- oyuncular arası takas (takasPenceresi.ts); main.ts bu yöntemleri paket geldikçe çağırır
+  private takas: TakasPenceresi | null = null;
+  private takasKutusu: Promise<() => void> | null = null;
+  private takasKutusunuKapat(): void { void this.takasKutusu?.then((kapat) => kapat()); this.takasKutusu = null; }
+  /** İstek gönderildi: karşının cevabı beklenir. */
+  takasBekle(karsiAd: string): void {
+    this.takasKutusunuKapat();
+    this.takasKutusu = davetGoster(this.b.kok, { baslik: 'Takas', mesaj: `${karsiAd} oyuncusunun cevabı bekleniyor…`, yalnizIptal: true, sonuc: () => { this.b.takas?.iptal(); this.takasKapat(); } });
+  }
+  /** Gelen takas isteği (Block Trade açıksa main.ts çağırmaz, kendisi reddeder). */
+  takasIstegi(karsiAd: string): void {
+    this.takasKutusunuKapat();
+    this.takasKutusu = davetGoster(this.b.kok, { baslik: 'Takas isteği', mesaj: `${karsiAd} seninle takas yapmak istiyor.`, sonuc: (kabul) => this.b.takas?.cevap(kabul) });
+  }
+  takasAc(karsiAd: string): void {
+    this.takasKapat();
+    for (const a of [...this.acik]) this.ac(a, false);
+    this.genel.kapat('re_el_cmdlist'); this.magazaYeni?.kapat(); this.diyalog?.kapat();
+    this.takas = new TakasPenceresi(this.b.kok, {
+      envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
+      ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
+      olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
+      ekle: (yuva, adet) => this.b.takas?.ekle(yuva, adet), onayla: () => this.b.takas?.onayla(), iptal: () => { this.b.takas?.iptal(); this.takasKapat(); },
+    }, this.b.oyuncu.ad, karsiAd);
+  }
+  takasEklendi(basarili: boolean): void { this.takas?.eklendi(basarili); }
+  takasKarsiEkledi(e: EsyaTanimi | null, adet: number): void { this.takas?.karsiEkledi(e, adet); }
+  takasKarsiOnayladi(): void { this.takas?.karsiOnayladi(); }
+  takasBitti(basarili: boolean): void { this.takasKapat(basarili ? 'Takas tamamlandı.' : 'Takas gerçekleşmedi: envanterde yer kalmadı ya da ağırlık sınırı aşılıyor.'); }
+  /** İptal, bağlantı kopması ya da hata: pencere ve kutular kapanır. */
+  takasKapat(ileti?: string): void {
+    this.takasKutusunuKapat(); this.takas?.kapat(); this.takas = null;
+    if (ileti) this.b.mesaj(ileti);
+  }
   private npcPencereAcilis = 0;
   /** Mağaza ya da banka (NPC penceresi) açık mı? */
   npcPencereAcik(): boolean { return !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
@@ -1298,7 +1342,7 @@ export class OyunArayuzu {
     let mod = this.sohbetModu, m = ham;
     const onEk = ham.length > 1 ? SOHBET_ON_EKLERI[ham[0]] : undefined;
     if (onEk) { mod = onEk; m = ham.slice(1).trim(); }
-    if (!m) return;
+    if (!m || m === '/') return; // yalnız "/" (PM'den kalan) genel sohbete gitmesin
     if (mod === 'shout' && m[0] !== '/') {
       const o = this.b.oyuncu;
       if (o.mana < shoutManaBedeli(o.enCokMana)) { this.b.mesaj(`Not enough MP to shout (needs ${shoutManaBedeli(o.enCokMana)} MP).`); return; }
@@ -1429,42 +1473,43 @@ export class OyunArayuzu {
   private takasEngelli = false; private partiEngelli = false;
   /** Gelen parti davetleri engelli mi (Command > Party > Block party). main.ts davet gelince sorar. */
   partiEngelliMi(): boolean { return this.partiEngelli; }
-  private yok(): void { this.b.mesaj('This feature is not available yet.'); }
+  /** Gelen takas istekleri engelli mi (Command > Trade > Block Trade). */
+  takasEngelliMi(): boolean { return this.takasEngelli; }
+  private yok(): void { this.b.mesaj('Bu özellik henüz hazır değil.'); }
 
-  /** Üst sekmeye göre alt menü. Trade / Party / Clan özel menülere sahiptir; diğerleri (Private, Knights…) genel komut listesini gösterir. */
+  /** Üst sekmeye göre alt menü. Knights ve GM henüz yapılmadı; King (kullanıcı kararıyla olduğu gibi) genel komut listesini gösterir. */
   private komutAltMenusu(ust: string): [string, () => void][] {
     const b = this.b;
     if (ust === 'Trade') return [
-      ['Trade', () => this.yok()], // takas protokolü (WIZ_EXCHANGE) client'ta yok: sunucu/protokol işi
-      ['Block Trade', () => { this.takasEngelli = true; b.mesaj('Trade requests are now blocked.'); }],
-      ['Allow Trade', () => { this.takasEngelli = false; b.mesaj('Trade requests are now allowed.'); }],
+      ['Trade', () => (b.takas ? b.takas.iste() : this.yok())],
+      ['Block Trade', () => { this.takasEngelli = true; b.mesaj('Takas istekleri engellendi.'); }],
+      ['Allow Trade', () => { this.takasEngelli = false; b.mesaj('Takas isteklerine yeniden izin verildi.'); }],
       ['Merchant', () => this.yok()], // pazar kurma (WIZ_MERCHANT) client'ta yok
     ];
     if (ust === 'Party') return [
       ['Party', () => b.partiDavet()],
-      ['Quit party', () => { const pt = b.parti?.(); if (!pt || pt.uyeler.length < 2) { b.mesaj('You are not in a party.'); return; } b.partiAyril?.(pt.benimId); }],
-      ['Seeking party', () => b.mesaj('Not available yet.')], // içeriği ces ile konuşulacak (YAPILACAKLAR)
-      ['Block party', () => { this.partiEngelli = true; b.mesaj('Party invitations are now blocked.'); }],
-      ['Allow party', () => { this.partiEngelli = false; b.mesaj('Party invitations are now allowed.'); }],
+      ['Quit party', () => { const pt = b.parti?.(); if (!pt || pt.uyeler.length < 2) { b.mesaj('Bir partide değilsin.'); return; } b.partiAyril?.(pt.benimId); }],
+      ['Seeking party', () => this.yok()], // içeriği ces ile konuşulacak (YAPILACAKLAR)
+      ['Block party', () => { this.partiEngelli = true; b.mesaj('Parti davetleri engellendi.'); }],
+      ['Allow party', () => { this.partiEngelli = false; b.mesaj('Parti davetlerine yeniden izin verildi.'); }],
     ];
     if (ust === 'Clan') return [
       ['Join clan', () => this.yok()], // klan protokolü (WIZ_KNIGHTS_PROCESS) client'ta yok
       ['Quit clan', () => this.yok()],
-      ['Ban from clan', () => b.mesaj('Only the clan leader or assistant can ban members.')], // klan sistemi gelince rol denetimi: Member kimseyi alamaz/atamaz
+      ['Ban from clan', () => b.mesaj('Üyeleri yalnız klan başkanı ya da yardımcısı atabilir.')], // klan sistemi gelince rol denetimi: Member kimseyi alamaz/atamaz
     ];
+    if (ust === 'Knights' || ust === 'GM') return [['Yakında', () => this.yok()]];
     return [
-      ['PM', () => this.sohbetKomutu('/private ')],
+      ['PM', () => { this.sohbetKomutu('/'); b.mesaj('Özel mesaj: adı "/" işaretinin hemen ardına yaz, boşluk bırak, mesajını yazıp Enter\'a bas.'); }],
       ['Town', () => b.sehreDon()],
       ['Exit', () => { void this.genel.ac('re_exitmenu'); }],
       ['Greeting', () => b.emote(104)], ['Greeting2', () => b.emote(105)], ['Greeting3', () => b.emote(106)],
       ['Provoke', () => b.emote(107)], ['Provoke2', () => b.emote(108)], ['Provoke3', () => b.emote(109)],
-      ['Save', () => b.mesaj('Your character is saved automatically on the server.')],
-      ['Recommend', () => b.mesaj('Recommend is not available yet.')],
-      ['Individual_Battle', () => b.mesaj('Individual battle is not available yet.')],
+      ['Save', () => { const s = b.kaydet?.(); b.mesaj(s === undefined ? 'Karakterin sunucuda kendiliğinden kaydediliyor.' : s === 'bekle' ? 'Kayıt isteği 5 dakikada bir yapılabilir.' : s ? 'Karakterini kaydetme isteği sunucuya gönderildi.' : 'Kaydetmek için sunucuya bağlı olmalısın.'); }],
     ];
   }
 
-  private static readonly KOMUT_UST = ['Private', 'Trade', 'Party', 'Clan', 'Knights', 'Guardian Monster', 'King', 'GM'];
+  private static readonly KOMUT_UST = ['Private', 'Trade', 'Party', 'Clan', 'Knights', 'King', 'GM'];
   private komutListesi(p: UiPencere): void {
     const UST = OyunArayuzu.KOMUT_UST, c = this.cmd;
     Object.assign(c, { ust: 0, alt: 0, odak: 'ust', pencere: p, ustSatir: [], altSatir: [] });
@@ -1508,10 +1553,10 @@ export class OyunArayuzu {
     c.yenile = altYenile; c.cerceveGoster = vurgula;
     altYenile();
   }
-  /** Üst sekmede Enter / çift tık: Trade, Party, Clan alt menüye geçer; öbürleri sohbet satırına ön ek yazar. */
+  /** Üst sekmede Enter / çift tık: alt menüye geçer. King kullanıcı kararıyla olduğu gibi (sohbet satırına ön ek yazar). */
   private komutUstCalistir(ad: string): void {
-    if (ad === 'Trade' || ad === 'Party' || ad === 'Clan') { this.komutTusu('Tab'); return; }
-    this.sohbetKomutu('/' + ad.toLowerCase().replace(/ /g, '') + ' ');
+    if (ad !== 'King') { this.komutTusu('Tab'); return; }
+    this.sohbetKomutu('/king ');
   }
   /** Command açıkken klavye: oklar üst/alt listede gezer, Tab bölge değiştirir, Enter çalıştırır. İşlendiyse true. */
   private komutTusu(kod: string): boolean {
@@ -1528,7 +1573,7 @@ export class OyunArayuzu {
     return true;
   }
   /** Komut listesinden sohbet girişine ön ek yazar ve odaklar. */
-  private sohbetKomutu(onEk: string): void { const g = this.sohbetGiris; if (!g) return; g.value = onEk; g.focus(); }
+  private sohbetKomutu(onEk: string): void { const g = this.sohbetGiris; if (!g) return; if (this.katli.sohbet) this.katla('sohbet', false); g.value = onEk; g.focus(); }
 
   /**
    * Character Report / Quest / Clan / Friends sekme düğmeleri: oyunun kendi düğme resimleri (ui_el_myinfo.dxt; normal, basılı, üzerinde) ve sarı yazıyla,

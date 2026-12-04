@@ -22,7 +22,10 @@ import { Su } from './dunya/su';
 import { EfektDeneme, type Tanecik } from './dunya/efektDeneme';
 import { EfektYoneticisi } from './dunya/efekt';
 import { sunucuyaBaglan, type SunucuOturumu } from './ag/sunucu';
-import { GirisEkrani, SWAP_ANAHTARI } from './arayuz/girisEkrani';
+import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI } from './arayuz/girisEkrani';
+import { duyguDegeri, duyguIstegi } from '../../kopru/protokol/komut.ts';
+import { TAKAS_COIN, TAKAS_KOMUTU, takasCevabi, takasEkleIstegi, takasIptalIstegi, takasIstegi, takasOnayIstegi, type TakasPaketi } from '../../kopru/protokol/takas.ts';
+import { TakasDurumu, takasUygula } from '../../kopru/protokol/takasDurumu.ts';
 import { tarayiciKilidiniKur } from './arayuz/tarayiciKilidi';
 import { sunucuVerisiniUygula } from './oyun/sunucuVerisi';
 import { SunucuDunyasi } from './oyun/sunucuDunyasi';
@@ -59,6 +62,8 @@ const SALDIRI_MENZILI = 5.0; // sunucu melee için 15 birim + silah menziline iz
 /** Sürekli saldırıda kovalama eşik payı (m): menzil + KOVALAMA_PAYI aşılınca yürünür, menzil − DURMA_PAYI'nda durulur (titreme önleme, devnotes 26). */
 const KOVALAMA_PAYI = 0.6, DURMA_PAYI = 0.8;
 let sonSehirDonus = -Infinity; // Town komutunun son kullanım zamanı (ms)
+let sonKayitIstegi = -Infinity; // Save komutunun son gönderimi (ms)
+const KAYIT_ARASI_MS = 300_000;
 /** Town komutunun ışınlandığı Moradon şehir noktası (kullanıcı verdi). */
 const SEHIR_NOKTASI: [number, number] = [304, 341];
 /**
@@ -139,6 +144,7 @@ async function basla(): Promise<void> {
   let pvpSaldiriyor = false; // R ile seçili oyuncuya sürekli temel saldırı
   let pvpSonCanSn = 0;
   let secilenOyuncu: DigerOyuncu | null = null; // tıklanarak seçilen diğer oyuncu (parti daveti için)
+  const takas = new TakasDurumu();
   /** Parti durumu (üye listesi, lider, partideyim): sunucu WIZ_PARTY paketlerinden; mantık `kopru/protokol/partiDurumu.ts` içinde testlidir. */
   /** Kendi kaydımız (liderin kendisi sunucu listesinde gelmez; parti penceresine bu eklenir). */
   const benKaydi = (): PartiUyesi => ({ id: benimSoketNo, ad: oyuncu.ad, enCokCan: oyuncu.enCok, can: Math.ceil(oyuncu.can), seviye: oyuncu.seviye, sinif: oyuncu.sinif, enCokMana: oyuncu.enCokMana, mana: Math.ceil(oyuncu.mana), ulus: Math.floor(oyuncu.sinif / 100) });
@@ -481,6 +487,7 @@ async function basla(): Promise<void> {
     return isin.intersectObject(arazi.mesh)[0]?.point ?? null;
   };
   const beceriKullan = (no: number) => {
+    if (takas.asama === 'acik') return; // orijinal: takas penceresi açıkken kısayollar çalışmaz (sunucu da reddeder)
     const iksir = iksirBeceri.get(no); if (iksir) { iksirKullan(iksir); return; } // çubuktaki iksir (orijinalde de çubuğa iksirin skill'i konur: UIHotKeyDlg dwEffectID1)
     const v = kurallar?.beceri[String(no)];
     if (!v && !oyuncu.olu) { hud.mesaj("This skill is not available on the server yet.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
@@ -580,11 +587,26 @@ async function basla(): Promise<void> {
         if (oyuncu.can < oyuncu.enCok / 2) { hud.mesaj('Caution: HP is less than 50%, does not meet the required amount to be moved to town.', 'sistem'); return; }
         const simdi = performance.now(); if (simdi - sonSehirDonus < 1200) return; sonSehirDonus = simdi;
         const [x, z] = ayar.sehir ?? ayar.baslangic ?? SEHIR_NOKTASI;
-        kalk(); oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null;
-        if (sunucuOturumu) { const p = (m: number) => Math.round(m * 10); const y = p(arazi.yukseklikAl(x, z)); sunucuOturumu.gonder(WIZ.HAREKET, new PaketYazici().u16(p(x)).u16(p(z)).u16(y).i16(0).u8(0).u16(p(x)).u16(p(z)).u16(y).baytlar()); }
-        hud.mesaj('You returned to town.', 'sistem');
+        kalk(); oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null;
+        // Sunucu modu (orijinal paket WIZ_HOME): noktayı ve kuralı sunucu belirler (bağlanma taşı/başlangıç), ışınlama ISINLA paketiyle gelir
+        if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.SEHRE_DON, new Uint8Array(0)); return; }
+        oyuncu.isinla(x, z, arazi); hud.mesaj('You returned to town.', 'sistem');
       },
-      emote: (no) => { if (oyuncu.olu || !oyuncu.model) return; kalk(); oyuncu.yuruHedef = null; oyuncu.animKilidi = oyuncu.model.numaraOynat(no) || 0; }, otur: () => oturDegistir(), yuruKos: () => yuruKosDegistir(), esyaCikar: (p) => esyaCikar(p), beceriKullan: (no) => beceriKullan(no), magazaSatinAl: (e) => magazaSatinAl(e), magazaSat: (i, adet) => magazaSat(i, adet), ganimetAl: (k, s) => hud.ganimetAl(k, s), haritaBilgi: () => ({ ad: HARITA, genislik: arazi.genislik }), npcler: () => npcler.map((n) => ({ ad: n.ad, x: n.konum.x, y: n.konum.y })),
+      // Selam/kışkırtma (orijinal): sunucuya gider, herkese (kendimize de) yayılınca oynar; sunucusuz modda doğrudan
+      emote: (no) => { if (oyuncu.olu || !oyuncu.model) return; kalk(); oyuncu.yuruHedef = null; if (sunucuOturumu) sunucuOturumu.gonder(WIZ.DURUM_DEGISTI, duyguIstegi(duyguDegeri(no))); else oyuncu.animKilidi = oyuncu.model.numaraOynat(no) || 0; },
+      takas: { iste: () => takasIste(), cevap: (kabul) => takasCevap(kabul), ekle: (yuva, adet) => takasEkle(yuva, adet), onayla: () => takasOnayla(), iptal: () => takasIptalEt() },
+      kaydet: () => {
+        if (!sunucuOturumu) return false;
+        if (performance.now() - sonKayitIstegi < KAYIT_ARASI_MS) return 'bekle'; // orijinal client: 5 dakikada bir
+        sonKayitIstegi = performance.now(); sunucuOturumu.gonder(WIZ.KAYDET, new Uint8Array(0)); return true;
+      },
+      // Exit: bağlantı kapanır (sunucu karakteri kaydedip çıkarır), sayfa yeniden açılır; giriş ekranı bu kez kendiliğinden giriş yapmaz
+      oyundanCik: () => {
+        try { sessionStorage.removeItem(SWAP_ANAHTARI); sessionStorage.setItem(CIKIS_ANAHTARI, '1'); } catch { /* depolama kapalı */ }
+        hud.mesaj('Oyundan çıkılıyor…', 'sistem');
+        sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
+        setTimeout(() => location.reload(), GECIS_BEKLEME_MS);
+      },otur: () => oturDegistir(), yuruKos: () => yuruKosDegistir(), esyaCikar: (p) => esyaCikar(p), beceriKullan: (no) => beceriKullan(no), magazaSatinAl: (e) => magazaSatinAl(e), magazaSat: (i, adet) => magazaSat(i, adet), ganimetAl: (k, s) => hud.ganimetAl(k, s), haritaBilgi: () => ({ ad: HARITA, genislik: arazi.genislik }), npcler: () => npcler.map((n) => ({ ad: n.ad, x: n.konum.x, y: n.konum.y })),
       skillPuaniVer: (agac) => {
         const o = oyuncu.skillPuanlari;
         if (!sunucuOturumu) { hud.mesaj('Skill points need a server connection.', 'sistem'); return; }
@@ -661,8 +683,13 @@ async function basla(): Promise<void> {
     }
     const esyaKmt = /^\/item\s+(\d{6,9})(?:\s+(\d{1,4}))?\s*$/i.exec(mesaj.trim()); // GM: "/item <eşya numarası> [adet]" → sunucu "+item" (her eşya: +N'liler ve unique'ler dahil; unique listesi docs/unique-esyalar.csv)
     if (esyaKmt) { sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.GENEL, `+item ${esyaKmt[1]}${esyaKmt[2] ? ' ' + esyaKmt[2] : ''}`)); return true; }
-    const ozel = /^\/(\S+)\s+(.+)$/.exec(mesaj);
+    // Command üst satırları sohbete "/private " gibi ön ek yazar: bunlar oyuncu adı değil. "/private ad mesaj" ve "/ad mesaj" fısıltıdır.
+    // "/king" bilerek hiç ele alınmaz (kullanıcı kararı: King olduğu gibi kalır).
+    const ust = /^\/(private|knights|gm|guardianmonster)(?:\s+|$)(.*)$/i.exec(mesaj.trim());
+    if (ust && ust[1].toLowerCase() !== 'private') { hud.mesaj('Bu komut henüz hazır değil.', 'sistem'); return true; }
+    const ozel = /^\/(\S+)\s+(.+)$/.exec(ust ? `/${ust[2]}` : mesaj);
     if (ozel) { ozelBekleyen = { ad: ozel[1], mesaj: ozel[2] }; sunucuOturumu.gonder(WIZ.SOHBET_HEDEFI, ozelHedefIstegi(ozel[1])); return true; }
+    if (mesaj.trim().startsWith('/') && !/^\/king(\s|$)/i.test(mesaj.trim())) { hud.mesaj('Özel mesaj için: /ad mesaj', 'sistem'); return true; } // eksik komut genel sohbete düşmesin
     const tur = mod === 'shout' ? SOHBET_TURU.BAGIRMA : mod === 'party' ? SOHBET_TURU.PARTI : mod === 'clan' ? SOHBET_TURU.KLAN : SOHBET_TURU.GENEL;
     if (tur === SOHBET_TURU.PARTI && !parti.partide) { hud.mesaj('You are not in a party.', 'sistem'); return true; }
     sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(tur, mesaj)); return true;
@@ -680,6 +707,77 @@ async function basla(): Promise<void> {
     if (!bulundu) { hud.mesaj(`${b.ad} is not online.`, 'sistem'); return; }
     sunucuOturumu?.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.OZEL, b.mesaj));
     arayuz?.sohbetYaz(`[To ${b.ad}] ${b.mesaj}`, '#8cff8c');
+  };
+  // ---------------- Takas (kurallar: kopru/protokol/takasDurumu.ts; pencere arayüzde). Envanter ve coin yalnız sunucu "tamam" deyince değişir.
+  const TAKAS_MESAFESI = 8; // orijinal: hedef boyu + 5 m
+  let takasIptalBekliyor = false; // sunucu ölü oyuncunun takas paketini yok sayar: dirilince gönderilir
+  let takasKarsiGorundu = false; // GM'ler başkasına görünmez: hiç görmediğimiz karşı taraf "kayboldu" sayılmaz
+  const takasGonder = (veri: Uint8Array) => sunucuOturumu?.gonder(WIZ.TAKAS, veri);
+  const takasKarsisi = () => digerOyuncular.find((d) => d.kimlik === takas.karsi);
+  const takasKarsiAdi = () => takasKarsisi()?.ad ?? 'Bir oyuncu';
+  const takasBitir = (ileti?: string) => { takas.sifirla(); arayuz?.takasKapat(ileti); };
+  const takasIptalEt = (ileti = 'Takas iptal edildi.') => {
+    if (takas.asama === 'yok') return;
+    takasGonder(takas.asama === 'davet' ? takasCevabi(false) : takasIptalIstegi());
+    if (oyuncu.olu) takasIptalBekliyor = true;
+    takasBitir(ileti);
+  };
+  const takasIste = () => {
+    if (!sunucuOturumu) { hud.mesaj('Takas için sunucuya bağlı olmalısın.', 'sistem'); return; }
+    if (takas.asama !== 'yok') { hud.mesaj('Zaten bir takastasın.', 'sistem'); return; }
+    const h = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
+    if (!h) { hud.mesaj('Önce takas yapacağın oyuncuya tıkla.', 'sistem'); return; }
+    if (oyuncu.olu || h.olu || oyuncu.konum.distanceTo(h.konum) > TAKAS_MESAFESI) { hud.mesaj('Takas için oyuncuya yaklaşmalısın.', 'sistem'); return; }
+    takas.baslat('istek', h.kimlik); takasKarsiGorundu = true;
+    takasGonder(takasIstegi(h.kimlik)); arayuz?.takasBekle(h.ad);
+  };
+  const takasCevap = (kabul: boolean) => {
+    if (takas.asama !== 'davet') return;
+    takasGonder(takasCevabi(kabul));
+    if (!kabul) { takasBitir(); return; }
+    takas.baslat('acik'); arayuz?.takasAc(takasKarsiAdi());
+  };
+  const takasEkle = (yuva: number | 'coin', adet: number) => {
+    const sonuc = takas.ekle(yuva, adet, yuva === 'coin' ? oyuncu.altin : oyuncu.envanter[yuva] ?? null);
+    if (typeof sonuc === 'string') { hud.mesaj(sonuc, 'sistem'); arayuz?.takasEklendi(false); return; }
+    takasGonder(takasEkleIstegi(sonuc.yuva, sonuc.no, sonuc.adet));
+  };
+  const takasOnayla = () => {
+    if (takas.asama !== 'acik' || takas.onayladim) return;
+    if (takas.bekleyen) { hud.mesaj('Eklenen eşyanın onayı bekleniyor.', 'sistem'); return; }
+    takas.onayladim = true; takasGonder(takasOnayIstegi());
+  };
+  const takasSunucudan = (p: TakasPaketi) => {
+    if (p.komut === TAKAS_KOMUTU.ISTEK) { // engelliyse, meşgulse ya da bir NPC penceresi açıksa hemen ret (cevapsız kalırsa iki taraf kilitlenir)
+      if (!arayuz || arayuz.takasEngelliMi() || takas.asama !== 'yok' || oyuncu.olu || arayuz.npcPencereAcik()) { takasGonder(takasCevabi(false)); return; }
+      takas.baslat('davet', p.isteyen); takasKarsiGorundu = !!takasKarsisi(); arayuz.takasIstegi(takasKarsiAdi()); return;
+    }
+    if (takas.asama === 'yok') return;
+    switch (p.komut) {
+      case TAKAS_KOMUTU.CEVAP:
+        if (takas.asama !== 'istek') return;
+        if (!p.kabul) { takasBitir(`${takasKarsiAdi()} takas isteğini reddetti.`); return; }
+        takas.baslat('acik'); arayuz?.takasAc(takasKarsiAdi()); return;
+      case TAKAS_KOMUTU.EKLE:
+        takas.eklemeSonucu(p.basarili); if (!p.basarili) hud.mesaj('Bu eşya takasa eklenemedi.', 'sistem'); arayuz?.takasEklendi(p.basarili); return;
+      case TAKAS_KOMUTU.KARSI_EKLEDI:
+        arayuz?.takasKarsiEkledi(p.no === TAKAS_COIN ? null : { ...esyaBulSunucu(p.no), sunucuNo: p.no, suru: p.dayanim }, p.adet); return;
+      case TAKAS_KOMUTU.KARSI_ONAY: arayuz?.takasKarsiOnayladi(); return;
+      case TAKAS_KOMUTU.BITTI:
+        if (p.basarili) {
+          takasUygula(oyuncu.envanter, takas.verilen, p.esyalar, (no, adet, dayanim) => { const t = esyaBulSunucu(no); return { ...t, sunucuNo: no, suru: dayanim, ...(t.sayilabilir ? { adet } : {}) }; });
+          oyuncu.altin = p.coin; envanterYenile();
+        }
+        takas.sifirla(); arayuz?.takasBitti(p.basarili); return; // sonucu pencere yazar; başarısızlıkta sunucu ardından iptal de yollar (yok sayılır)
+      case TAKAS_KOMUTU.IPTAL: takasBitir('Takas iptal edildi.'); return;
+    }
+  };
+  /** Her karede: ölüm, karşı tarafın ölümü / uzaklaşması / kaybolması takası iptal eder (sunucu bunları denetlemiyor). */
+  const takasDenetle = () => {
+    if (takasIptalBekliyor && !oyuncu.olu) { takasIptalBekliyor = false; takasGonder(takasIptalIstegi()); }
+    if (takas.asama === 'yok') return;
+    const d = takasKarsisi(); takasKarsiGorundu ||= !!d;
+    if (oyuncu.olu || (d ? d.olu || oyuncu.konum.distanceTo(d.konum) > TAKAS_MESAFESI + 5 : takasKarsiGorundu)) takasIptalEt();
   };
   /** Çöp kutusu: sunucu modunda sunucu onayıyla, yerelde hemen. */
   const silmeBekleyen: { k: YuvaKonumu; e: EsyaTanimi }[] = [];
@@ -1286,7 +1384,9 @@ async function basla(): Promise<void> {
         oyuncu.yuruHedef = null; acilacakKutu = null; acilacakNpc = null; ikiTus = true;
       } else if (z) { oyuncu.yuruHedef = new THREE.Vector2(z.point.x, -z.point.z); acilacakKutu = null; acilacakNpc = null; } // seçili canavar/otomatik saldırı korunur (yürürken Z/R/skill kullanılabilir)
     }
-    const donusHam = (tuslar.has('KeyA') ? 1 : 0) - (tuslar.has('KeyD') ? 1 : 0);
+    const takasta = takas.asama === 'acik'; // orijinal: takas penceresi açıkken yürünmez ve saldırılmaz
+    if (takasta) { otoIleri = false; oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; }
+    const donusHam = takasta ? 0 : (tuslar.has('KeyA') ? 1 : 0) - (tuslar.has('KeyD') ? 1 : 0);
     // Sol + sağ tuş birlikteyken karakter kamerayla BİRLİKTE döner (WoW gibi): A/D kamerayı çevirir, karakter her kare kameranın baktığı yöne bakar.
     if (ikiTus && donusHam !== 0) kamera.aciEkle(donusHam * DIREKSIYON_HIZI * dt);
     const donus = ikiTus ? 0 : donusHam;
@@ -1295,7 +1395,7 @@ async function basla(): Promise<void> {
     if (egimTus !== 0) kamera.egimKaydir(egimTus * 45 * dt);
     if (otoIleri && (tuslar.has('KeyW') || tuslar.has('KeyS') || oyuncu.yuruHedef || oyuncu.olu || oyuncu.model?.oturuyor)) otoIleri = false;
     const tusYonu = (tuslar.has('KeyW') ? 1 : 0) - (tuslar.has('KeyS') ? 1 : 0); // W ileri, S geri (eskiden Math.max(0, …) geri yönü siliyordu)
-    const ilerigeri = ikiTus || otoIleri ? Math.max(1, tusYonu) : tusYonu;
+    const ilerigeri = takasta ? 0 : ikiTus || otoIleri ? Math.max(1, tusYonu) : tusYonu;
     if (oyuncu.hedef?.olu) oyuncu.hedef = null;
     if (!oyuncu.hedef) oyuncu.saldiriyor = false;
     oyuncu.saldiriSayaci = Math.max(0, oyuncu.saldiriSayaci - dt); // (eskiden yalnızca saldırı dalında düşüyordu: hedef ölünce saldırı duruşunda takılıyordu)
@@ -1541,6 +1641,7 @@ async function basla(): Promise<void> {
   const oyunAdimi = (dt: number, ciz: boolean) => {
     if (document.body.dataset.girisAcik === '1') return; // giriş/taht salonu katmanı oyun kanvasını tamamen örter (bold): arkadaki oyun sahnesi çizilmez ve güncellenmez
     oyuncuGuncelle(dt);
+    takasDenetle();
     // Orijinal (PACKET_INTERVAL_REQUEST_TARGET_HP = 2 sn): seçili sunucu canavarının canı 2 sn'de bir yeniden istenir.
     if (sunucuOturumu && oyuncu.hedef?.agModu && simdiSn() - sonCanIstegi > 2) { sonCanIstegi = simdiSn(); sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(oyuncu.hedef.agKimlik)); }
     if (sunucuOturumu && oyuncu.hedef?.agModu && oyuncu.hedef !== sonIstenenHedef) { sonIstenenHedef = oyuncu.hedef; sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(oyuncu.hedef.agKimlik)); }
@@ -1646,6 +1747,7 @@ async function basla(): Promise<void> {
         oyuncuOldu: (id) => { if (sonPvpHedefi?.id === id && simdiSn() - sonPvpHedefi.t < 5) { sonPvpHedefi = null; pvpSeri = simdiSn() - pvpSonOldurme < 30 ? pvpSeri + 1 : 1; pvpSonOldurme = simdiSn(); oldurmeSayaci.ekle(pvpSeri); } },
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
         diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
+        takas: takasSunucudan,
         parti: (p) => {
           const o = parti.uygula(p);
           if (o.olay === 'hata') hud.mesaj(o.metin, 'sistem');
@@ -1680,7 +1782,7 @@ async function basla(): Promise<void> {
             haritayaGec(h, GECIS_BEKLEME_MS); // bölge değişimi: sabit 3,9 sn bekleme kaldırıldı (eski oturum kapanmadıysa yeni girişte kısa aralıklarla yeniden denenir)
           }
         },
-        isinlandi: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; kalk(); oyuncu.model?.oynat('bekle'); }, // orijinal WIZ_WARP → InitPlayerPosition (kaldır, temel duruş)
+        isinlandi: (x, z) => { takasIptalEt(); oyuncu.isinla(x, z, arazi);oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; kalk(); oyuncu.model?.oynat('bekle'); }, // orijinal WIZ_WARP → InitPlayerPosition (kaldır, temel duruş)
         yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); hud.mesaj('You have been revived.', 'sistem'); },
       });
       const dunya = sunucuDunyasi;

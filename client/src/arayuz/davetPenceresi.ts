@@ -8,6 +8,8 @@ export interface DavetSecenek {
   kabulYazisi?: string; retYazisi?: string;
   /** Zaman aşımı (sn); dolunca ret sayılır. */
   sure?: number;
+  /** Yalnız vazgeçme düğmesi (karşı tarafın cevabı beklenirken): süre sayılmaz. */
+  yalnizIptal?: boolean;
   /** Cevap: true = kabul, false = ret (süre dolması dahil). */
   sonuc: (kabul: boolean) => void;
 }
@@ -31,15 +33,15 @@ export async function davetGoster(ust: HTMLElement, s: DavetSecenek): Promise<()
   const kapatDis = (k: boolean) => kapat(k);
   const tus = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return;
-    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); kapat(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(false); }
+    if (e.key === 'Enter' && !s.yalnizIptal) { e.preventDefault(); e.stopPropagation(); kapat(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(false); }
   };
-  p.gizle('btn_ok'); p.gizle('Edit_Common');
-  dugmeYazisi(p, 'btn_yes', s.kabulYazisi ?? 'Accept'); dugmeYazisi(p, 'btn_no', s.retYazisi ?? 'Decline');
+  p.gizle('btn_ok'); p.gizle('Edit_Common'); if (s.yalnizIptal) p.gizle('btn_yes');
+  dugmeYazisi(p, 'btn_yes', s.kabulYazisi ?? 'Accept'); dugmeYazisi(p, 'btn_no', s.retYazisi ?? (s.yalnizIptal ? 'Cancel' : 'Decline'));
   p.metin('Text_title', s.baslik);
   p.tikla.set('btn_yes', () => kapat(true)); p.tikla.set('btn_no', () => kapat(false));
   let kalan = s.sure ?? 30;
-  const yaz = () => p.metin('Text_Message', `${s.mesaj}\n(${kalan}s)`);
-  yaz(); zamanlayici = window.setInterval(() => { kalan--; if (kalan <= 0) kapat(false); else yaz(); }, 1000);
+  const yaz = () => p.metin('Text_Message', s.yalnizIptal ? s.mesaj : `${s.mesaj}\n(${kalan}s)`);
+  yaz(); if (!s.yalnizIptal) zamanlayici = window.setInterval(() => { kalan--; if (kalan <= 0) kapat(false); else yaz(); }, 1000);
   // ortada, oyun pencerelerinin üstünde
   Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';

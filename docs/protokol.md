@@ -258,3 +258,25 @@ Gerçek Myko sunucusuyla doğrulandı (Grand Merchant Kaishan, sid 18004). Kod: 
 - Lua `SelectMsg(...)` → `0x55`: `i16 NPC sid, u8 bayrak, i32 görev, i32 konuşma no, 12 × i32 düğme metin no, string(1 bayt uzunluk) lua dosyası`. Seçim: client `0x55` ile `u8 düğme sırası, string(1 bayt) lua dosyası, i8 ödül (-1)` yollar.
 - Metinler: konuşma `Quest_Talk_us`, düğme `Quest_Menu_us` (`npm run diyalog` → `donusturulmus/web/oyun/diyalog.json`). `|` satır sonu, `<selfname>` oyuncu adı, `^` kaldırılır.
 - **Terfi (ilk meslek değişimi, seviye ≥ 10, 3000 Noah):** Kaishan → `PromoteUserNovice` → `0x34` alt 6 (`u16 yeni sınıf, u16 kimlik`; ör. 205 = El Morad novice savaşçı) + `0x4A` Noah değişimi (`u8 tür, u32 değişim, u32 yeni toplam`).
+
+## Command (H) penceresi paketleri (2026-12-04, gerçek Myko sunucusuyla doğrulandı)
+- **Selam / kışkırtma** (`0x29`): `u8 4, u32 değer` (1-3 selam, 11-13 kışkırtma). Sunucu `u16 oyuncu, u8 4, u32 değer` olarak gönderene de yayar. Animasyon numarası: 104-106 / 107-109. Kod: `kopru/protokol/komut.ts`.
+- **Şehre dön** (`0x48`, gövdesiz): sunucu kuralı sağlanırsa (ölü değil, can ≥ yarı, 1,2 sn) `0x1E` ışınlama yollar; sağlanmazsa cevap yok.
+- **Kaydet** (`0x37`, gövdesiz): cevap yok; client en çok 5 dakikada bir yollar.
+- **Çıkış:** ayrı paket yok; bağlantı kapanınca sunucu karakteri kaydedip çıkarır.
+
+## Oyuncular arası takas (WIZ_EXCHANGE 0x30)
+Kaynak: `GameServer/TradeHandler.cpp`; kod `kopru/protokol/takas.ts`, `takasDurumu.ts`, client `main.ts` + `arayuz/takasPenceresi.ts`. İki oyunculu gerçek sunucu testiyle doğrulandı (tamamlama, ret, iptal, uzaklaşma, bağlantı kopması).
+
+| Alt | Client → sunucu | Sunucu → client |
+|---|---|---|
+| 1 istek | `u16 hedef` | hedefe: `u16 isteyen` |
+| 2 cevap | `u8 kabul` | isteyene: `u16 kabul` (kabul eden bir şey almaz) |
+| 3 ekle | `u8 çanta yuvası (0-27; coin 255), u32 eşya (coin 900000000), u32 adet` | `u8 başarılı` |
+| 4 karşı ekledi | — | `u32 eşya, u32 adet, u16 dayanıklılık, u32 0` (evcil hayvan / Cypher Ring'de ek bilgi) |
+| 5 onay | — | karşıya 6 (gövdesiz) |
+| 7 bitti | — | `u8 başarılı`; başarılıysa `u32 yeni coin, u16 n, n × (u8 yuva, u32 eşya, u16 adet, u16 dayanıklılık, u8 0, u32 0)` (alınanlar; verilenleri client kendi eklemelerinden düşer) |
+| 8 iptal | gövdesiz | gövdesiz (sunucu eklenenleri geri verir) |
+
+- Sunucu eklenen eşyayı/coini **hemen** düşer, iptalde ve çıkışta geri verir. Konan geri alınamaz. GM'ye istek reddedilir; iki taraf aynı bölgede ve (harita izin vermiyorsa) aynı ulusta olmalı.
+- **Sunucunun denetlemediği, client'ın kapattığı noktalar:** (1) satır sınırı aşılınca eşya düşülüp listeye konmuyor (kaybolur) → en çok 9 satır; (2) aynı yığılabilir eşya iki yuvadan eklenince ilk yuvada birleşiyor → ikinci yuvadan eklenmez; (3) mesafe takası bitirmiyor → uzaklaşınca client iptal yollar (ölüm, ışınlanma, harita değişimi ve çıkışta sunucu kendisi iptal eder: `ResetWindows`); (4) ağırlık denetimi satır başına tek birim sayıyor (sınır aşılabilir; client düzeltmiyor).

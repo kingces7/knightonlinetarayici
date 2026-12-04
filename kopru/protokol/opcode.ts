@@ -41,6 +41,12 @@ export const WIZ = {
   ESYA_ALIM_SATIM: 0x21,
   STAT_DEGISTI: 0x28,
   DURUM_DEGISTI: 0x29,
+  /** Takas (0x30): client ↔ sunucu, alt komutlar komut.ts. */
+  TAKAS: 0x30,
+  /** Client → sunucu: karakteri kaydet (WIZ_DATASAVE, gövdesiz). */
+  KAYDET: 0x37,
+  /** Client → sunucu: şehre dön (WIZ_HOME, gövdesiz); sunucu kuralı uygun bulursa ISINLA ile cevaplar. */
+  SEHRE_DON: 0x48,
   BANKA: 0x45,
   KUTU_AC: 0x24,
   ESYA_AL: 0x26,

@@ -11,6 +11,8 @@ import { IRK_MESLEKLERI, YENI_KARAKTER_MESAJLARI, sinifKodu } from '../../../kop
 
 /** `/swap <karakter>` komutunun sessionStorage'a bıraktığı hedef: yeniden girişte bu karakter seçilir. */
 export const SWAP_ANAHTARI = 'ke_swap_karakter';
+/** Oyundan çıkış (Exit): yeniden açılan giriş ekranı bir kez kayıtlı şifreyle kendiliğinden giriş YAPMAZ (alanlar dolu gelir). */
+export const CIKIS_ANAHTARI = 'ke_cikis';
 /** Yönetici karakterin adı: hesapta yoksa `/swap admin` onu hesabın ulusunda oluşturur; GM yetkilerini veritabanı (USERDATA tetikleyicisi) verir. */
 const YONETICI_ADI = 'admin';
 
@@ -89,8 +91,10 @@ export class GirisEkrani {
     this.idKutusu.focus();
     void girisMuzigiBaslat(); // orijinal giriş müziği (Intro_Sound)
     if (new URLSearchParams(location.search).has('unut')) { try { localStorage.removeItem(KAYIT_SIFRE); } catch { /* depolama kapalı */ } this.durum('Saved login was removed.'); }
-    else if (this.idKutusu.value && oku(KAYIT_SIFRE)) { // kayıtlı hesap ve şifre varsa F5 yeterli: otomatik giriş
-      this.sifreKutusu.value = atob(oku(KAYIT_SIFRE)); this.otomatik = true; this.sahneGizle(); setTimeout(() => void this.girisYap(), 150);
+    else if (this.idKutusu.value && oku(KAYIT_SIFRE)) { // kayıtlı hesap ve şifre varsa F5 yeterli: otomatik giriş (Exit'ten hemen sonra hariç)
+      this.sifreKutusu.value = atob(oku(KAYIT_SIFRE));
+      let cikildi = false; try { cikildi = !!sessionStorage.getItem(CIKIS_ANAHTARI); sessionStorage.removeItem(CIKIS_ANAHTARI); } catch { /* depolama kapalı */ }
+      if (!cikildi) { this.otomatik = true; this.sahneGizle(); setTimeout(() => void this.girisYap(), 150); }
     }
     return true;
   }
