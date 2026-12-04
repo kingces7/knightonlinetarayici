@@ -120,15 +120,15 @@ export class MagazaPenceresi {
     const e = this.k.envanter()[yuva]; if (!e) return;
     const n = e.adet ?? 1;
     if (!e.sayilabilir || n <= 1) { this.k.sat(yuva); return; }
-    this.soruKutusu(e, 'How many do you want to sell?', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, satisFiyati(e)));
+    this.soruKutusu(e, 'Kaç tane satmak istiyorsun?', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, satisFiyati(e)));
   }
   /** Alış: kaç tane alınacağı sorulur (para ve boş yuvaya göre üst sınır). */
   private adetSor(e: EsyaTanimi): void {
     const bosYuva = this.k.envanter().filter((x) => !x).length;
     const parayla = this.k.ucretsiz?.() ? 9999 : Math.floor(this.k.altin() / Math.max(1, e.fiyat));
     const maks = Math.max(0, e.sayilabilir ? Math.min(parayla, 9999) : Math.min(parayla, bosYuva));
-    if (maks < 1) { this.k.mesaj(parayla < 1 ? 'You do not have enough Coin.' : 'Your inventory is full.'); return; }
-    this.soruKutusu(e, 'How many do you want to buy?', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, e.fiyat);
+    if (maks < 1) { this.k.mesaj(parayla < 1 ? "You don't have enough Coins." : 'Your inventory is full.'); return; }
+    this.soruKutusu(e, 'Kaç tane almak istiyorsun?', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, e.fiyat);
   }
   /** Adet sorusu: oyunun kendi doku parçalarıyla (koyu zemin, altın çerçeve, oyun düğmeleri, altın çubuğu biçiminde sayı kutusu). Enter onaylar, Esc iptal eder. */
   private soruKutusu(e: EsyaTanimi, soru: string, maks: number, onayYazisi: string, onay: (n: number) => void, birimFiyat: number): void {
@@ -166,7 +166,7 @@ export class MagazaPenceresi {
   private sayfaDegistir(d: number): void { const n = this.sayfalar.length || 1; this.sayfa = (this.sayfa + d + n) % n; this.imza = ''; this.ciz(); }
   private tamirModuDegistir(ac: boolean): void {
     this.tamirModu = ac; this.imza = ''; this.k.ipucuGizle(); this.tamirDugme.style.filter = ac ? 'brightness(1.6) sepia(1) hue-rotate(60deg)' : '';
-    if (ac) this.k.mesaj('Repair mode: click an item in your inventory to repair it.');
+    if (ac) this.k.mesaj('Tamir modu: tamir etmek için envanterindeki eşyaya tıkla.');
     if (this.acik) this.ciz();
   }
 

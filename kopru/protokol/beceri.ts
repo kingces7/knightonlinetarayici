@@ -5,7 +5,7 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 /** Skill alt komutları (`e_SubPacket_Magic`). */
 export const BECERI_KOMUTU = { HAZIRLAMA: 1, UCUS: 2, ETKI: 3, BASARISIZ: 4, BUFF_TURU: 5, IPTAL: 6 } as const;
 /** Sunucunun reddetme kodları (`e_SkillMagicFailMsg`, `data[3]` içinde eksi `i16`). */
-export const BECERI_HATALARI: Record<number, string> = { [-100]: 'Casting failed.', [-101]: 'The skill was cancelled.', [-102]: 'The combo ended.', [-103]: 'The skill failed.', [-104]: 'The skill missed.' };
+export const BECERI_HATALARI: Record<number, string> = { [-100]: 'Casting failed.', [-101]: 'Skill iptal edildi.', [-102]: 'Kombo bitti.', [-103]: 'Skill başarısız oldu.', [-104]: 'Skill ıskaladı.' };
 
 /**
  * Skill'in elde silah şartı (beceriler.json `silah`; orijinal client CMagicSkillMng::CheckValidSkillMagic). Sunucuda genel silah denetimi yok: client uygular.

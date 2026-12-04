@@ -266,3 +266,11 @@ Sayılar: orijinalle aynı 25, orijinale benzeyen 31, bizim yazdığımız 167.
 | The skill missed. | protokol/beceri.ts:8 |
 
 Not: tarama satır bazlıdır; çok parçalı birleştirilen iletiler eksik kalmış olabilir. "Benzer" eşleştirme kelime örtüşmesine dayanır (≥ %60).
+
+## Sonuç (2026-12-04, kullanıcı kararı uygulandı)
+
+- 1. ve 2. bölüm İngilizce kaldı. 2. bölümde orijinalden sapanlar orijinal metne eşitlendi: "You don't have enough Coins.", "There are no points to reset.", "Skill Failed - Not enough MP", "You are too far away from the NPC.", "You cannot repair this item.", "… has joined the party.", "You have left the party." / "… has left the party.", "… is Party Leader", "You need to be at least level N.", "…user that's not online.", "Not a same clan", "…Invitee does not have required item".
+- 3. bölümdeki iletiler Türkçe (listede olmayan sonradan eklenenler de: skill ipucu satırları, seviye atlama/kaybetme, sohbet karşılaması).
+- İngilizce bırakılanlar: görev durumu sütunu (In progress / Completed / Complete it / Finished), düğme ve pencere adları.
+- Bilinen karışıklık: demirci/zırhçı menüsünde seçenekler Türkçe, orijinal "Walk away." ve demirci cümlesi İngilizce.
+- Orijinal tabloda karşılığı olup yine de Türkçeye çevrilenler (istenirse orijinal İngilizceye dönülür): kuşanma engelleri (3018–3028), otomatik saldırı (3002/3003), deneyim kazanma/kaybetme (3007/3008).

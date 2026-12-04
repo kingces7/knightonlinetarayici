@@ -231,7 +231,7 @@ export class OyunArayuzu {
       // Pencere tasarım örnek verisiyle (Msoft_1098…) geliyor: örnek satırlar ve açılır kutular gizlenir; klan yok (sunucu yok)
       p.gizleDesen(/^(group_notice|group_memo|group_purge|grp_member_list_[0-4])$/);
       p.metin('text_clan_name', 'No Clan'); p.metin('text_clan_grade', '-'); p.metin('text_clan_duty', '-');
-      p.metin('text_clan_member_count', 'Total users: 0'); p.metin('text_current_member_count', 'Current Connections: 0 users');
+      p.metin('text_clan_member_count', 'Toplam üye: 0'); p.metin('text_current_member_count', 'Çevrimiçi: 0');
     });
     // Mini harita (re_minimap): oyunun kendi mini harita resmi (Zones/<harita>.dxt → harita/<ad>/minimap.png), oyuncu noktası, koordinat ve yakınlaştırma
     this.genel.davranis.set('re_minimap', (p) => {
@@ -588,9 +588,9 @@ export class OyunArayuzu {
     // Coin: çantadaki tüm Coin'yı yatır / depodakinin tamamını çek
     // Coin: kaç tane yatırılacağı / çekileceği sorulur (hepsini tek tıkla aktarmaz)
     const noahSor = (yatir: boolean) => {
-      const toplam = yatir ? o.altin : o.depoAltin; if (toplam <= 0) { this.b.mesaj(yatir ? 'You have no Coin to deposit.' : 'There is no Coin in the warehouse.'); return; }
+      const toplam = yatir ? o.altin : o.depoAltin; if (toplam <= 0) { this.b.mesaj(yatir ? 'Yatıracak Coin yok.' : 'Bankada Coin yok.'); return; }
       adetKutusu(p.el, {
-        ad: 'Coin', soru: yatir ? 'How much Coin do you want to deposit?' : 'How much Coin do you want to withdraw?', maks: toplam, onayYazisi: yatir ? 'Deposit' : 'Withdraw', birimFiyat: 0,
+        ad: 'Coin', soru: yatir ? 'Kaç Coin yatırmak istiyorsun?' : 'Kaç Coin çekmek istiyorsun?', maks: toplam, onayYazisi: yatir ? 'Deposit' : 'Withdraw', birimFiyat: 0,
         onay: (miktar) => {
           if (this.b.bankaIslem?.({ tur: yatir ? 'altin-yatir' : 'altin-cek', miktar })) return;
           if (yatir) { o.depoAltin += miktar; o.altin -= miktar; } else { o.altin += miktar; o.depoAltin -= miktar; }
@@ -640,7 +640,7 @@ export class OyunArayuzu {
       const e = dolu(k)!, toplam = e.adet ?? 1;
       if (!e.sayilabilir || toplam <= 1) { aktar(k, hedef, toplam); return; }
       this.b.ipucuGizle();
-      adetKutusu(p.el, { ad: e.ad, soru: k.yer === 'canta' ? 'How many do you want to deposit?' : 'How many do you want to withdraw?', maks: toplam, onayYazisi: k.yer === 'canta' ? 'Deposit' : 'Withdraw', birimFiyat: 0, onay: (n) => aktar(k, hedef, n) });
+      adetKutusu(p.el, { ad: e.ad, soru: k.yer === 'canta' ? 'Kaç tane yatırmak istiyorsun?' : 'Kaç tane çekmek istiyorsun?', maks: toplam, onayYazisi: k.yer === 'canta' ? 'Deposit' : 'Withdraw', birimFiyat: 0, onay: (n) => aktar(k, hedef, n) });
     };
     /** Eşyayı kaynak yuvadan hedef yuvaya taşır (hedef yoksa otomatik: bankada aynı yığın → bulunulan sayfanın boş yuvası → en yakın boş yuva). */
     const tasi = (k: Yuva, h: Yuva | null) => {
@@ -872,7 +872,7 @@ export class OyunArayuzu {
     this.tamirModu = ac; this.sonEnvanterImza = ''; this.b.ipucuGizle();
     document.body.classList.toggle('tamir-modu', ac);
     const d = this.pencereler.magaza.bul('btn_ok1')[0]; if (d) d.style.filter = ac ? 'brightness(1.6) sepia(1) hue-rotate(60deg)' : '';
-    if (ac) this.b.mesaj('Repair mode: right-click an item to repair it. Press Esc or close the window to stop.');
+    if (ac) this.b.mesaj('Tamir modu: tamir etmek için eşyaya sağ tıkla. Çıkmak için Esc ya da pencereyi kapat.');
   }
   /** Tamirci NPC diyaloğunda "I want to repair": envanter açılır, imleç çekiç olur; sağ tıkla tamir, Esc/X ile çıkış. */
   tamirBaslat(): void {
@@ -1048,16 +1048,16 @@ export class OyunArayuzu {
   private cubugaKoy(no: number, yuva: number): boolean {
     if (this.b.iksir?.(no)) { this.cubukBeceri[yuva] = no; this.cubukKaydet(); return true; } // iksir: seviye/pasif denetimi yok
     const b = this.beceriBul(no); if (!b) return false;
-    if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} is a passive skill and cannot be placed on the skill bar.`); return false; }
-    if (!this.beceriAcik(b)) { const agac = (b.sayfa ?? 0) % 10; this.b.mesaj(agac >= 5 && agac <= 8 ? `${b.ad} requires ${b.seviye} skill points in this tree.` : `${b.ad} requires level ${b.seviye}.`); return false; }
+    if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} pasif bir skill; skill çubuğuna konamaz.`); return false; }
+    if (!this.beceriAcik(b)) { const agac = (b.sayfa ?? 0) % 10; this.b.mesaj(agac >= 5 && agac <= 8 ? `${b.ad} için bu ağaçta ${b.seviye} skill puanı gerekiyor.` : `${b.ad} için ${b.seviye}. seviye gerekiyor.`); return false; }
     this.cubukBeceri[yuva] = no; this.cubukKaydet(); return true;
   }
   /** Skill penceresinde sağ tık: skill, çubukta (bu sayfadan başlayarak) ilk boş yuvaya konur. */
   private hizliKoy(no: number): void {
     const b = this.beceriBul(no); if (!b) return;
-    if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} is a passive skill: it works automatically and is not placed on the skill bar.`); return; }
+    if (this.pasifMi(no)) { this.b.mesaj(`${b.ad} pasif bir skill: kendiliğinden çalışır, skill çubuğuna konmaz.`); return; }
     for (let k = 0; k < 64; k++) { const y = (this.cubukSayfa * 8 + k) % 64; if (this.cubukBeceri[y] === null || this.cubukBeceri[y] === undefined) { this.cubugaKoy(no, y); return; } }
-    this.b.mesaj('The skill bar is full.');
+    this.b.mesaj('Skill çubuğu dolu.');
   }
   /** Envanterde sağ tık: çubuğa konabilen eşya (iksir) açık sayfanın ilk boş yuvasına konur (aynısı birden çok yuvaya konabilir); yer yoksa sessizce hiçbir şey olmaz. Eşya çubuk eşyasıysa true (giyme denenmez). */
   private cubugaEsyaKoy(i: number): boolean {
@@ -1084,7 +1084,7 @@ export class OyunArayuzu {
   /** Kayıtlı konumu siler, çubuğu varsayılan yerine (dikey: ekranın soluna yapışık) koyar. */
   private cubukSifirla(): void {
     for (const k of ['ke_skillcubugu_konum_dikey', 'ke_skillcubugu_konum_yatay']) { try { localStorage.removeItem(k); } catch { /* depolama kapalı */ } }
-    this.gorevYerlestir(); this.b.mesaj('Skill bar position was reset.');
+    this.gorevYerlestir(); this.b.mesaj('Skill çubuğunun yeri sıfırlandı.');
   }
   private cubukYonUygula(): void {
     this.cubuk.goster('Hotkey_vertical', this.cubukDikey); this.cubuk.goster('Hotkey_Horizontal', !this.cubukDikey);
@@ -1105,7 +1105,7 @@ export class OyunArayuzu {
       const g = this.cubuk.bul(ad)[0]; if (!g) continue;
       const kilit = yap(kx, ky, 191, (e) => e.addEventListener('click', () => { this.cubukKilitli = !this.cubukKilitli; try { localStorage.setItem('ke_skillcubugu_kilit', this.cubukKilitli ? '1' : '0'); } catch { /* depolama kapalı */ } this.cubukKilitGoster(); }));
       const yon = yap(yx, yy, 236, (e) => {
-        e.title = 'Switch the bar between vertical and horizontal';
+        e.title = 'Çubuğu dikey / yatay yap';
         // Oyunun kare (pencere) simgesi: knight1.dxt (221,420), üzerine gelince alttaki kare
         Object.assign(e.style, { width: '13px', height: '13px', backgroundPosition: '-221px -420px' });
         e.addEventListener('pointerenter', () => { e.style.backgroundPosition = '-221px -433px'; }); e.addEventListener('pointerleave', () => { e.style.backgroundPosition = '-221px -420px'; });
@@ -1114,7 +1114,7 @@ export class OyunArayuzu {
       g.append(kilit, yon); this.cubukKilitDugmeleri.push(kilit);
     }
   }
-  private cubukKilitGoster(): void { for (const e of this.cubukKilitDugmeleri) { e.style.backgroundPositionY = `${-(this.cubukKilitli ? 360 : 336)}px`; e.title = this.cubukKilitli ? 'Locked: the bar cannot be moved (click to unlock)' : 'Unlocked: drag the ball to move the bar (click to lock)'; } }
+  private cubukKilitGoster(): void { for (const e of this.cubukKilitDugmeleri) { e.style.backgroundPositionY = `${-(this.cubukKilitli ? 360 : 336)}px`; e.title = this.cubukKilitli ? 'Kilitli: çubuk taşınamaz (açmak için tıkla)' : 'Kilit açık: çubuğu topundan sürükle (kilitlemek için tıkla)'; } }
   /** Sınıfın skill çubuğu kaydı (Warrior eski kayıt anahtarını kullanmaya devam eder). */
   private cubukEskiAnahtar(): string { return this.cubukSinif === 201 ? 'ke_skillcubugu' : `ke_skillcubugu_${this.cubukSinif}`; }
   /** Çubuk kaydı karakter adına ve sınıfa göre tutulur (aynı sınıftaki başka karakterle karışmaz). */
@@ -1150,21 +1150,21 @@ export class OyunArayuzu {
   /** Skill'in hasar/etki bilgisi (sunucu tablolarından): yakın dövüş silah hasarının yüzdesi + sabit hasar, okçuluk yüzdesi, büyü hasarı/iyileştirme, alan skill'i hasarı. */
   private beceriHasarYazisi(no: number): string {
     const v = kurallar?.beceri[String(no)]; if (!v) return '';
-    if (v.tip1) { const y = this.beceriBul(no)?.hasarYuzde ?? v.tip1.vurus; return `Damage: ${y}% of weapon damage${v.tip1.ekHasar ? ` + ${v.tip1.ekHasar}` : ''}`; }
-    if (v.tip2v) return `Damage: ${v.tip2v.hasar}% of weapon damage (arrow)`;
+    if (v.tip1) { const y = this.beceriBul(no)?.hasarYuzde ?? v.tip1.vurus; return `Hasar: silah hasarının %${y} kadarı${v.tip1.ekHasar ? ` + ${v.tip1.ekHasar}` : ''}`; }
+    if (v.tip2v) return `Hasar: silah hasarının %${v.tip2v.hasar} kadarı (ok)`;
     if (v.tip3) {
       const t = v.tip3, parca: string[] = [];
-      if (t.ilk < 0) parca.push(`Damage: ${-t.ilk}`); else if (t.ilk > 0) parca.push(`Heals: ${t.ilk}`);
-      if (t.sureli < 0) parca.push(`${-t.sureli} per second for ${t.sure} s`); else if (t.sureli > 0) parca.push(`Heals ${t.sureli} per second for ${t.sure} s`);
+      if (t.ilk < 0) parca.push(`Hasar: ${-t.ilk}`); else if (t.ilk > 0) parca.push(`İyileştirme: ${t.ilk}`);
+      if (t.sureli < 0) parca.push(`${t.sure} sn boyunca saniyede ${-t.sureli} hasar`); else if (t.sureli > 0) parca.push(`${t.sure} sn boyunca saniyede ${t.sureli} iyileştirme`);
       return parca.join(' + ');
     }
-    if (v.tip7) return v.tip7.hasar > 0 ? `Damage: ${v.tip7.hasar} (area ${v.tip7.yaricap} m)` : '';
-    if (v.tip4) return `Duration: ${v.tip4.sure} s`;
+    if (v.tip7) return v.tip7.hasar > 0 ? `Hasar: ${v.tip7.hasar} (alan ${v.tip7.yaricap} m)` : '';
+    if (v.tip4) return `Süre: ${v.tip4.sure} sn`;
     return '';
   }
   private beceriSureYazisi(no: number): string {
     const v = kurallar?.beceri[String(no)]; if (!v) return '';
-    const p: string[] = []; if (v.hazirlik) p.push(`Cast ${(v.hazirlik / 10).toFixed(1)} s`); if (v.yenidenKullanim) p.push(`Cooldown ${(v.yenidenKullanim * 0.09).toFixed(1)} s`); if (v.menzil) p.push(`Range ${v.menzil} m`);
+    const p: string[] = []; if (v.hazirlik) p.push(`Hazırlık ${(v.hazirlik / 10).toFixed(1)} sn`); if (v.yenidenKullanim) p.push(`Bekleme ${(v.yenidenKullanim * 0.09).toFixed(1)} sn`); if (v.menzil) p.push(`Menzil ${v.menzil} m`);
     return p.join(' · ');
   }
   /** Seçili sekme ve sayfaya göre penceredeki skill listesi. */
@@ -1253,7 +1253,7 @@ export class OyunArayuzu {
       try { const k = JSON.parse(localStorage.getItem('ke.buffKonum2') ?? 'null') as { x: number; y: number } | null; if (k && Number.isFinite(k.x) && Number.isFinite(k.y)) konum = k; } catch { /* kayıt yok */ }
       Object.assign(kap.style, { position: 'fixed', display: 'none', gap: '3px', alignItems: 'stretch', zIndex: '9', pointerEvents: 'none' });
       if (konum) { kap.style.left = konum.x + 'px'; kap.style.top = konum.y + 'px'; kap.style.right = 'auto'; } else { kap.style.right = '10px'; kap.style.top = '10px'; }
-      const tutac = document.createElement('div'); tutac.title = 'Drag to move';
+      const tutac = document.createElement('div'); tutac.title = 'Taşımak için sürükle';
       Object.assign(tutac.style, { width: '16px', minHeight: '34px', cursor: 'grab', pointerEvents: 'auto', borderRadius: '3px', border: '1px solid #c9a24a', background: 'linear-gradient(90deg,#3b2f18,#6b5628 50%,#3b2f18)', boxShadow: 'inset 0 0 3px #000, 0 1px 3px #000a', position: 'relative' });
       const im = new Image(); im.onload = () => { // oyunun UI dokusundan süslü şerit başı: dikey olarak yinelenir
         const c = document.createElement('canvas'); c.width = 14; c.height = 32; c.getContext('2d')!.drawImage(im, 4, 429, 14, 32, 0, 0, 14, 32);
@@ -1307,7 +1307,7 @@ export class OyunArayuzu {
       if (!this.skillIpucu) { this.skillIpucu = document.createElement('div'); Object.assign(this.skillIpucu.style, { position: 'fixed', zIndex: '2147483000', pointerEvents: 'none', maxWidth: '260px', padding: '7px 10px', background: 'rgba(22,17,12,.94)', border: '1px solid #c9a24a', borderRadius: '4px', color: '#f4ecd2', font: '12px Verdana, sans-serif', lineHeight: '1.4', boxShadow: '0 3px 10px rgba(0,0,0,.6)' }); document.body.appendChild(this.skillIpucu); }
       const satir = (t: string, renk = '#f4ecd2') => (t ? `<div style="color:${renk}">${t.replace(/</g, '&lt;')}</div>` : '');
       const pasif = this.pasifMi(b.no);
-      this.skillIpucu.innerHTML = satir(b.ad, '#ffe9a8') + satir(b.aciklama, '#d8d0b8') + satir(this.beceriHasarYazisi(b.no), '#ffd98a') + satir(pasif ? 'Passive skill' : `MP ${b.msp}`) + satir(this.beceriSureYazisi(b.no), '#bfc6cc');
+      this.skillIpucu.innerHTML = satir(b.ad, '#ffe9a8') + satir(b.aciklama, '#d8d0b8') + satir(this.beceriHasarYazisi(b.no), '#ffd98a') + satir(pasif ? 'Pasif skill' : `MP ${b.msp}`) + satir(this.beceriSureYazisi(b.no), '#bfc6cc');
       this.skillIpucu.style.display = ''; this.skillIpucuKonumla(ev);
     });
     alan.addEventListener('mousemove', (ev) => this.skillIpucuKonumla(ev));
@@ -1325,12 +1325,12 @@ export class OyunArayuzu {
   private sohbetKur(): void {
     const p = this.sohbet;
     for (const [kimlik, mod] of [['btn_normal', 'normal'], ['btn_private', 'normal'], ['btn_shout', 'shout'], ['btn_party_force', 'party'], ['btn_clan', 'clan']] as const) p.tikla.set(kimlik, () => {
-      if (kimlik === 'btn_private') { this.b.mesaj('Private chat: type /name message.'); return; } // özel mesaj sekmesi yok: "/ad mesaj" yazılır, seçili sekme değişmez
+      if (kimlik === 'btn_private') { this.b.mesaj('Özel mesaj: /ad mesaj yaz.'); return; } // özel mesaj sekmesi yok: "/ad mesaj" yazılır, seçili sekme değişmez
       this.sohbetModu = mod; this.sohbetSekmeleriGoster();
     });
     this.sohbetSekmeleriGoster();
     // Shout: mana harcar; ipucu güncel bedeli gösterir (orijinal: sunucu azami mana'nın bir bölümünü düşer, mesaj geniş bir alana yayılır)
-    for (const e of p.bul('btn_shout')) e.addEventListener('pointerenter', () => { e.title = `Shout (or start a message with !): costs ${shoutManaBedeli(this.b.oyuncu.enCokMana)} MP. Heard over a wide area.`; });
+    for (const e of p.bul('btn_shout')) e.addEventListener('pointerenter', () => { e.title = `Shout (ya da mesaja ! ile başla): ${shoutManaBedeli(this.b.oyuncu.enCokMana)} MP harcar. Geniş bir alandan duyulur.`; });
     p.tikla.set('btn_off', () => this.katla('sohbet', true)); // katlama düğmesi: pencere küçük sekmeye iner (orijinal el_chat_small)
     p.gizleDesen(/^(btn_check_|text_notice_title)/);
     const sohbetAlani = p.alan('text0');
@@ -1353,7 +1353,7 @@ export class OyunArayuzu {
       g.addEventListener('pointerdown', (ev) => ev.stopPropagation());
       e.appendChild(g); this.sohbetGiris = g;
     }
-    this.sohbetYaz('### Welcome to KnightEmpire! Press Enter to chat. ###', SISTEM_SARI);
+    this.sohbetYaz("### KnightEmpire'a hoş geldin! Sohbet için Enter'a bas. ###", SISTEM_SARI);
   }
 
   private static readonly SOHBET_SEKME_KIMLIGI = { normal: 'btn_normal', shout: 'btn_shout', party: 'btn_party_force', clan: 'btn_clan' } as const;
@@ -1372,7 +1372,7 @@ export class OyunArayuzu {
     if (!m || m === '/') return; // yalnız "/" (PM'den kalan) genel sohbete gitmesin
     if (mod === 'shout' && m[0] !== '/') {
       const o = this.b.oyuncu;
-      if (o.mana < shoutManaBedeli(o.enCokMana)) { this.b.mesaj(`Not enough MP to shout (needs ${shoutManaBedeli(o.enCokMana)} MP).`); return; }
+      if (o.mana < shoutManaBedeli(o.enCokMana)) { this.b.mesaj(`Bağırmak için MP yetmiyor (${shoutManaBedeli(o.enCokMana)} MP gerekiyor).`); return; }
     }
     if (!this.b.sohbetGonder?.(mod, m)) this.sohbetYaz(`[${{ normal: 'Normal', shout: 'Shout', party: 'Party', clan: 'Clan' }[mod] ?? 'Normal'}] ${this.b.oyuncu.ad}: ${m}`, '#ffffff');
   }
@@ -1456,6 +1456,13 @@ export class OyunArayuzu {
     const p = this.hpbar;
     p.gizleDesen(/^(img_mail|img_Reporter|progress_Rexp|progress_Sexp|progress_HP_slow|progress_HP_drop|progress_HP_lasting|text_level_id|str_exp)/);
     p.metin('text_Nick', 'kingces');
+  }
+
+  /** Can çubuğu rengi: zehirliyken mor, hastayken yeşil (sunucu User.cpp SendUserStatusUpdate; dokular progress_HP_drop / _slow). */
+  canRengi(renk: 'normal' | 'zehir' | 'hastalik'): void {
+    const id = { normal: 'progress_HP', zehir: 'progress_HP_drop', hastalik: 'progress_HP_slow' }[renk];
+    this.hpbar.gizleDesen(/^progress_HP(_drop|_slow)?$/);
+    this.hpbar.gizleDesen(new RegExp(`^${id}$`), false);
   }
 
   // ---------------------------------------------------------------- görev çubuğu
@@ -1710,11 +1717,11 @@ export class OyunArayuzu {
       }
     };
     const kaydet = () => { try { localStorage.setItem('ke_dostlar', JSON.stringify(this.dostlar)); } catch { /* depolama kapalı */ } };
-    p.tikla.set('btn_add', () => void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Enter the name of the friend to add.', maks: 20, sonuc: (metin) => { // oyunun kendi mesaj kutusu (tarayıcı prompt() yerine)
+    p.tikla.set('btn_add', () => void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Eklenecek arkadaşın adını yaz.', maks: 20, sonuc: (metin) => { // oyunun kendi mesaj kutusu (tarayıcı prompt() yerine)
       const ad = (metin ?? '').slice(0, 20);
       if (!ad) return;
-      if (this.dostlar.length >= 11) { this.b.mesaj('Your friend list is full.'); return; }
-      if (this.dostlar.some((f) => f.ad.toLowerCase() === ad.toLowerCase())) { this.b.mesaj(`${ad} is already on your friend list.`); return; }
+      if (this.dostlar.length >= 11) { this.b.mesaj('Arkadaş listen dolu.'); return; }
+      if (this.dostlar.some((f) => f.ad.toLowerCase() === ad.toLowerCase())) { this.b.mesaj(`${ad} zaten arkadaş listende.`); return; }
       this.dostlar.push({ ad, durum: 'cevrimdisi' }); kaydet(); ciz(); // sunucu olmadığı için herkes çevrimdışı görünür
     } }));
     p.tikla.set('Btn_Delete', () => { if (this.dostSecili >= 0 && this.dostlar[this.dostSecili]) { this.dostlar.splice(this.dostSecili, 1); this.dostSecili = -1; kaydet(); ciz(); } });
@@ -1740,7 +1747,7 @@ export class OyunArayuzu {
       if (this.b.statSunucu?.('reset')) return;
       const iade = this.b.oyuncu.statSifirla();
       this.b.statDegisti(); this.durumCiz();
-      this.b.mesaj(iade > 0 ? `Stat points reset: ${iade} points returned.` : 'There are no stat points to reset.');
+      this.b.mesaj(iade > 0 ? `Stat puanları sıfırlandı: ${iade} puan geri verildi.` : 'There are no points to reset.');
     });
   }
 
@@ -1854,10 +1861,10 @@ export class OyunArayuzu {
     }
     const s = this.beceriler[this.seciliBeceri];
     p.metin('string_info', s ? s.aciklama : '');
-    p.metin('string_skill_mp', s ? (this.pasifMi(s.no) ? 'Passive skill' : `MP ${s.msp}`) : '');
+    p.metin('string_skill_mp', s ? (this.pasifMi(s.no) ? 'Pasif skill' : `MP ${s.msp}`) : '');
     const agac = (s?.sayfa ?? 0) % 10, agacta = agac >= 5 && agac <= 8;
-    p.metin('string_skill_vp', s ? (agacta ? `Required points ${s.seviye}` : `Required level ${s.seviye}`) : '');
-    p.metin('string_skill_point', s ? (this.beceriAcik(s) ? 'Available' : 'Not available yet') : '');
+    p.metin('string_skill_vp', s ? (agacta ? `Gerekli puan ${s.seviye}` : `Required level ${s.seviye}`) : '');
+    p.metin('string_skill_point', s ? (this.beceriAcik(s) ? 'Kullanılabilir' : 'Henüz kullanılamaz') : '');
     p.metin('string_skill_item0', s ? this.beceriHasarYazisi(s.no) : ''); p.metin('string_skill_item1', s ? this.beceriSureYazisi(s.no) : ''); p.metin('string_skill_item2', '');
   }
 
@@ -1904,14 +1911,14 @@ export class OyunArayuzu {
       birak: (k, h) => {
         if (k.tur === 'cop' || k.tur === 'cubuk' || !h) return;
         this.b.ipucuGizle();
-        if (h.tur === 'cubuk') { const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : null, ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (ik) this.cubugaKoy(ik.beceri, this.cubukSayfa * 8 + h.i); else if (e) this.b.mesaj('Only potions and skills can be placed on the skill bar.'); return; }
+        if (h.tur === 'cubuk') { const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : null, ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (ik) this.cubugaKoy(ik.beceri, this.cubukSayfa * 8 + h.i); else if (e) this.b.mesaj("Skill çubuğuna yalnız iksirler ve skill'ler konabilir."); return; }
         if (h.tur === 'cop') this.copaBirak(k); else this.b.esyaTasi(k, h);
       },
     });
   }
   private copKur(p: UiPencere): void {
     // Hedef: oyunun kendi kırmızı "destroy" yuvası (area_samma; aynı yerdeki 14 numaralı alan da dinler).
-    const hedefler = [...p.bul('area_samma'), ...p.bul('14')]; for (const h of hedefler) h.title = 'Drag an item here to destroy it';
+    const hedefler = [...p.bul('area_samma'), ...p.bul('14')]; for (const h of hedefler) h.title = 'Yok etmek için eşyayı buraya sürükle';
     p.gizleDesen(/Destroy/); // onay penceresi (oyunun kendi resimleri) yalnızca bırakınca açılır
     const goster = (a: boolean) => p.gizleDesen(/^(Destroy|img_Destroy_.*|string_Destroy|btn_Destroy_.*)$/, !a);
     let bekleyen: YuvaKonumu | null = null;
@@ -1981,7 +1988,8 @@ export class OyunArayuzu {
     this.fpsSayac += dt;
     if (this.fpsSayac > 0.5) { this.fps = Math.round(1 / Math.max(dt, 1e-4)); this.fpsSayac = 0; h.metin('text_fps', `${this.fps} fps`); }
     h.metin('Text_HP', `${Math.ceil(o.can)}/${o.enCok}`); h.metin('Text_MSP', `${Math.ceil(o.mana)}/${o.enCokMana}`);
-    this.yumusakCubuk('progress_HP', o.can / o.enCok, dt); this.yumusakCubuk('progress_msp', o.mana / o.enCokMana, dt);
+    for (const id of ['progress_HP', 'progress_HP_drop', 'progress_HP_slow']) this.yumusakCubuk(id, o.can / o.enCok, dt); // renkli çubuklar da aynı değeri izler (canRengi)
+    this.yumusakCubuk('progress_msp', o.mana / o.enCokMana, dt);
     const g = o.azamiDeneyimSunucu ?? gerekenDeneyim(o.seviye);
     h.metin('text_Nick', o.ad);
     h.ilerleme('progress_exp', o.deneyim / g); h.metin('Text_ExpP', `${((o.deneyim / g) * 100).toFixed(1)}%`);

@@ -37,8 +37,8 @@ export class DiyalogPenceresi {
 
   /** Özgün metni bozuk ("???") olan, oyuncuya görünen iki konuşmanın İngilizce karşılığı (tablo değişmez). */
   private static readonly KONUSMA_DUZELT: Record<number, string> = {
-    44479: "My five scouts are patrolling Krowaz's land. Find them and bring me the reconnaissance diaries they write.", // [White Shadow] Scout Chief (Valencia)
-    45034: 'Fresh goods for sale! Take a look and see if anything catches your eye.', // [Peddler] Hemes
+    44479: "Beş gözcüm Krowaz'ın topraklarında devriye geziyor. Onları bul ve yazdıkları keşif günlüklerini bana getir.", // [White Shadow] Scout Chief (Valencia)
+    45034: 'Taze mallar geldi! Bir bak, belki gözüne bir şey çarpar.', // [Peddler] Hemes
   };
   private metin(no: number | undefined, tablo: Record<string, string>): string {
     if (no === undefined || no < 0) return '';

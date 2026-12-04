@@ -31,11 +31,11 @@ export const PARTI_HATALARI: Record<number, string> = {
   [-3]: 'You cannot form a party with a user from the other nation.',
   [-4]: 'A clan party cannot invite users from a different clan.',
   [-5]: 'You cannot form a party with a user in a different zone.',
-  [-6]: 'You cannot form a party with a user that is not online.',
+  [-6]: "You cannot form a party with a user that's not online.",
   [-7]: 'You cannot form a party with this user.',
-  [-8]: 'Not the same clan.',
+  [-8]: 'Not a same clan',
   [-9]: 'You cannot form a party in this region.',
-  [-10]: 'You cannot invite this player to a party. The invitee does not have the required item.',
+  [-10]: 'You cannot invite this player to a party. Invitee does not have required item',
 };
 
 /** Parti üyesi (PARTY_INSERT). */

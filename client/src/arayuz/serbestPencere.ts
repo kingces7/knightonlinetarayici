@@ -118,7 +118,7 @@ export class SerbestPencere {
   private kilitGoster(): void {
     this.top.style.opacity = this.k.kilit ? '1' : '0.6';
     this.top.style.filter = this.k.kilit ? 'drop-shadow(0 0 3px #ffd76b)' : '';
-    this.top.title = this.k.kilit ? 'Locked: this window cannot be moved or resized (click to unlock)' : 'Unlocked: drag the tab label to move, the corners to resize (click to lock)';
+    this.top.title = this.k.kilit ? 'Kilitli: pencere taşınamaz ve boyutlanamaz (açmak için tıkla)' : 'Kilit açık: sekme yazısından taşı, köşelerden boyutlandır (kilitlemek için tıkla)';
     for (const t of this.tutamaclar) t.style.display = this.k.kilit ? 'none' : '';
   }
 
