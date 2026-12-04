@@ -93,7 +93,7 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] Görev adları yanlıştı (ross, 2026-12-05): görev sayfası ve NPC'deki görev düğmeleri artık `Quest_guide_us` adını gösterir (yardımcı tablosunun 18. sütunu = rehber no; `araclar/oyun/diyalog.ts`, sonra `npm run diyalog`).
 - [ ] 1395–1456 numaralı görevlerin adı orijinal tabloda bozuk ("???? ??"); bu NPC'ler (25178–25239) kullanıma girerse ad verilmeli.
 - [x] Mektuba eşya/Coin ekleyip göndermek: **kapalı kalacak** (kullanıcı kararı, 2026-12-05; sunucu `ReqLetterSend` tür 2 → ret). Eşya yuvasına tıklayınca "You cannot send this item." yazar. Not: sunucu yalnız Coin ekli (eşyasız) mektubun parasını aldırmıyor.
-- [~] Satıcı pazarı (ross arayüz + bugger protokol, 2026-12-05): kurma, başkasının pazarından alma, karakter üstü tabela client'a bağlandı. **Kalan:** `yamalar/pazar.patch` derlenip sunucu yeniden başlatılınca `donusturulmus/test-bugger/pazar-paket.mjs` ile doğrulama; gerçek arayüzle uçtan uca deneme.
+- [~] Satıcı pazarı (ross arayüz + bugger protokol, 2026-12-05): kurma, başkasının pazarından alma, karakter üstü tabela client'a bağlandı; gerçek arayüzle uçtan uca denendi (`donusturulmus/test-bugger/pazar-arayuz.mjs`). **Kalan:** `yamalar/pazar.patch` derlenip sunucu yeniden başlatılınca `pazar-paket.mjs` ile doğrulama.
 - [ ] Pazarın yapılmayan kısımları: alıcı pazarı (Buying Merchant; açılırsa sunucudaki `BuyingMerchantBuy` fiyat × adet çarpımı da taşma için denetlenmeli), Knight Cash ile satış, pet / mühür yüzüğü satan pazarın listelenmesi.
 - [ ] Kullanılmayan eski NPC mağazası kodu (`oyunArayuzu.ts`: `pencereler.magaza`, `magazaKur`, `magazaCiz`, `magazaYerlestir`; gerçek mağaza `magazaPenceresi.ts`) silinebilir.
 - [x] Türkçe harfler (bugger, 2026-12-05): client Windows-1254; sohbet, pano ve mektup canlıda birebir doğrulandı (`yamalar/mektup-turkce.patch` + `mektup-turkce.sql`, test `donusturulmus/test-bugger/turkce.mjs`).
@@ -772,3 +772,4 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] **Map Editor harita seçici (ross):** o anki haritanın adını gösteren düğme; tıklayınca aşağı açılan, her zaman üstte duran listede diğer haritaların adları; seçilen haritaya geçilir.
 - [ ] **Map Editor son harita (ross):** düzenleyici her açılışta en son kalınan haritada açılır.
 - [ ] **İksir bekleme süreleri ayrı (bugger):** can iksiri kullanınca mana iksirinin bekleme süresi de başlıyor; olmamalı (can ve mana iksirleri ayrı sayılır).
+- [ ] **Her editörde "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange Editor; ross: Map Editor):** uygun, hep görünen bir yerde; kaydedilmemiş değişiklik varken belirgin, yokken pasif.
