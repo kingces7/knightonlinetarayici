@@ -660,7 +660,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] P3 LEVEL_UP 51-80 düzgün eğri (`araclar/sunucu/denge-levelup-51-80.sql`, yedek `LEVEL_UP_YEDEK_20261121`); client oyuncu.json yenilendi.
 - [ ] Doğrulama (Bugger): parti exp sayıları, seviye farkı, L50→51/L53→54 geçişi.
 - [ ] B4 oto-vuruş hasarı: önce gerçek test karakterleriyle ölçülecek (Bugger), sonra karar (rdamage 0,4 önerisi).
-- [ ] P4 aykırı exp'li 12 canavar (Orc bandit 7001/7002 L10 ama exp ~29-40k vb.) ve P6 Troll Warrior 1742 hasar 6016: kullanıcı onayı bekliyor.
+- [x] P4 aykırı exp'li 12 canavar (Orc bandit 7001/7002 L10 ama exp ~29-40k vb.) ve P6 Troll Warrior 1742 hasar 6016: kullanıcı onayı bekliyor. (673. satırda yapıldı.)
 - Boss (32600/32601) 5 sn doğuş: kullanıcı kararı "dokunma".
 
 ## Genel test sonrası düzeltmeler (fast, 2026-11-21, müdür isteği a–e)
