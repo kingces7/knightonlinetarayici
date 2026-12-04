@@ -31,7 +31,8 @@ export async function girisMuzigiBaslat(yol?: string): Promise<void> {
     if (!yol) { const d = (await (await fetch('/ses/ses.json')).json() as { giris?: string }).giris; if (d) yol = `/ses/${d}`; }
     if (!yol || !istek || no !== istekNo) return;
     if (ses?.getAttribute('src') !== yol) { ses?.pause(); ses = new Audio(yol); ses.loop = true; ses.volume = 0.35; }
-    addEventListener('pointerdown', etkilesim); addEventListener('keydown', etkilesim);
+    // capture (true): giriş penceresi (UiPencere) pointerdown olayını durdurur; normal dinleyici pencereye tıklanınca hiç duymuyordu
+    addEventListener('pointerdown', etkilesim, true); addEventListener('keydown', etkilesim, true);
     baslat();
   } catch { /* müzik olmadan devam */ }
 }
@@ -41,7 +42,7 @@ export const girisMuzigiAni = (): number | null => (ses && !ses.paused ? ses.cur
 
 export function girisMuzigiDurdur(): void {
   istek = false; istekNo++; bitti = true;
-  removeEventListener('pointerdown', etkilesim); removeEventListener('keydown', etkilesim);
+  removeEventListener('pointerdown', etkilesim, true); removeEventListener('keydown', etkilesim, true);
   if (ses) { ses.pause(); ses.currentTime = 0; }
   for (const f of sonra.splice(0)) f();
 }

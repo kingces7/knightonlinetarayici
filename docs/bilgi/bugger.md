@@ -235,6 +235,7 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `gm-canavar-gezinme` (20 Kas) | Npc.cpp, Npc.h | Canavar gezinmesi: rastgele başlangıç/bekleme, 1–4 adım zincir, gezinme yarıçapı (`isInWanderRange`, `m_fWanderDir`); "ışınlanıp fırlama" hatası düzeltildi | Uygulandı |
 | `orijinal-exp-kurallari` (21 Kas) | Npc.cpp, User.cpp | Seviye farkı exp çarpanı geri açıldı (`return 1.0f` kalktı); orijinal parti exp paylaşımı: toplam × (1 + 0,3 × (üye−1)), seviye oranıyla | Uygulandı |
 | `moradon-fiyat-vergisiz` (28 Kas) | GameDefine.h | `sMoradonTariff`/`sDellosTariff` 0 → **10** (10 = vergisiz; 0 = Moradon fiyatları %10 ucuz) | **UYGULANMAMIŞ GÖRÜNÜYOR**: derleme kopyasında `GameDefine.h` orijinalle aynı (tarih 22 Ağu 2023, `sMoradonTariff = 0`), exe 21 Kas'ta derlendi. Ancak `araclar/sunucu/*.sql` ile fiyat DB'den ayrıca ayarlanmış olabilir: doğrulanmadı |
+| `takas-aciklari` (4 Ara) | TradeHandler.cpp, CharacterMovementHandler.cpp, User.h | Takas: satır sınırı denetimi düşmeden önce; aynı yığın ikinci yuvadan reddedilir; 13 m mesafe (istek + takas sırasında, hareket dahil); ağırlık adetle çarpılır; takas paketleri tek kilitle sırayla (kilit yalnız paket girişlerinde, `ExchangeCancel` içinde alınmaz: kilitlenme riski) | Henüz derlenmedi |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 

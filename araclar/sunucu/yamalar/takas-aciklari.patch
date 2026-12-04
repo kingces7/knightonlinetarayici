@@ -1,0 +1,193 @@
+# Sunucu takas aciklari (bugger, 2026-12-04). Derlenip GameServer yeniden baslatilinca gecerli.
+# (a) satir siniri asilinca dusulen esya/coin kayboluyordu -> denetim dusmeden once; (b) ayni yigin iki yuvadan birlesiyordu -> ikinci yuva reddedilir;
+# (c) uzaklasinca takas suruyordu -> 13 m (client'takiyle ayni) asilinca iptal, 13 m'den uzaga istek reddedilir; (d) agirlik adetle carpilir.
+# Takas paketleri tek kilitle sirayla islenir (iki tarafin iptal/onayi ayni anda calisamasin).
+# Uygulama: GameServer klasorunde  patch --binary -p0 < takas-aciklari.patch
+--- TradeHandler.cpp.orig
++++ TradeHandler.cpp
+@@ -4,6 +4,12 @@
+ 
+ using namespace std;
+ 
++// Takas sirasinda iki oyuncu arasindaki en cok mesafe (metre); client'takiyle ayni (main.ts: TAKAS_MESAFESI + 5).
++#define EXCHANGE_MAX_RANGE 13.0f
++// Paketler ayri is parcaciklarinda ayni anda islenir: iki tarafin iptal/ekle/onayi yarismasin diye takas sirayla islenir.
++// Yalniz paket girislerinde (ExchangeProcess, ExchangeRangeCheck) alinir; ExchangeCancel icinde ALINMAZ (kilitlenme riski).
++static std::recursive_mutex s_exchangeLock;
++
+ void CUser::ExchangeProcess(Packet & pkt)
+ {
+ 	if (!isInGame() || m_bIsLoggingOut)
+@@ -12,6 +18,10 @@
+ 	if (isMerchanting() /*|| isStoreOpen()*/ || isSellingMerchant() || isBuyingMerchant() || isDead()) 
+ 		return;
+ 
++	std::lock_guard<std::recursive_mutex> lock(s_exchangeLock);
++	if (ExchangeRangeCheck())
++		return;
++
+ 	uint8 opcode = pkt.read<uint8>();
+ 	switch (opcode)
+ 	{
+@@ -85,6 +95,7 @@
+ 		|| pUser->isMerchanting()
+ 		|| pUser->m_bGenieStatus
+ 		|| pUser->GetZoneID() != GetZoneID()
++		|| !isInRangeSlow(pUser, EXCHANGE_MAX_RANGE)
+ 		|| (pUser->GetNation() != GetNation() && GetMap() && !GetMap()->canTradeWithOtherNation()))
+ 		goto fail_return;
+ 
+@@ -198,6 +209,22 @@
+ }
+ #pragma endregion
+ 
++// Takas surerken oyuncular uzaklastiysa iki tarafin da koydugu geri verilir ve takas kapanir.
++bool CUser::ExchangeRangeCheck()
++{
++	std::lock_guard<std::recursive_mutex> lock(s_exchangeLock);
++	if (!isTrading())
++		return false;
++
++	CUser * pUser = g_pMain->GetUserPtr(m_sExchangeUser);
++	if (pUser == nullptr || pUser->m_sExchangeUser != GetSocketID()
++		|| (pUser->GetZoneID() == GetZoneID() && isInRangeSlow(pUser, EXCHANGE_MAX_RANGE)))
++		return false;
++
++	ExchangeCancel();
++	return true;
++}
++
+ /**
+ * @brief	Exchange item adding.
+ */
+@@ -222,6 +249,7 @@
+ 	list<_EXCHANGE_ITEM*>::iterator	Iter;
+ 	uint8 pos;
+ 	bool bAdd = true, bGold = false;
++	_EXCHANGE_ITEM * pRow = nullptr;
+ 	_ITEM_TABLE pItemTable = _ITEM_TABLE();
+ 	_ITEM_TABLE pTable = _ITEM_TABLE();
+ 
+@@ -273,20 +301,6 @@
+ 	{
+ 		if (!count  || count > m_iGold)
+ 			goto add_fail;
+-
+-		// If we have coins in the list already
+-		// add to the amount of coins listed.
+-		foreach(itr, m_ExchangeItemList)
+-		{
+-			if ((*itr)->nItemID == ITEM_GOLD)
+-			{
+-				(*itr)->nCount += count;
+-				bAdd = false; /* don't need to add a new entry */
+-				break;
+-			}
+-		}
+-
+-		m_iGold -= count;
+ 	}
+ 	else if ((pSrcItem = GetItem(SLOT_MAX + pos)) != nullptr && pSrcItem->nNum == nItemID)
+ 	{
+@@ -299,39 +313,41 @@
+ 			|| pSrcItem->isExpirationTime())
+ 			goto add_fail;
+ 
+-		if (pTable.m_bCountable)
+-		{
+-			foreach(itr, m_ExchangeItemList)
+-			{
+-				if ((*itr)->nItemID == nItemID)
+-				{
+-					(*itr)->nCount += count;
+-					bAdd = false;
+-					break;
+-				}
+-			}
+-		}
+-
+-		pSrcItem->sCount -= count;
+-
+ 		duration = pSrcItem->sDuration;
+ 		nSerialNum = pSrcItem->nSerialNum;
+ 	}
+ 	else
+ 		goto add_fail;
+ 
++	// Butun denetimler hicbir sey dusulmeden ONCE yapilir (eskiden satir siniri asilinca dusulen esya kayboluyordu).
+ 	foreach(itr, m_ExchangeItemList)
+ 	{
+ 		if ((*itr)->nItemID == ITEM_GOLD)
+-		{
+ 			bGold = true;
+-			break;
++
++		if ((*itr)->nItemID == nItemID && (nItemID == ITEM_GOLD || pTable.m_bCountable))
++		{
++			// Ayni yigin ikinci bir yuvadan eklenemez (eskiden tek satirda birlesip yalniz ilk yuvaya geri donuyordu).
++			if (nItemID != ITEM_GOLD && (*itr)->bSrcPos != SLOT_MAX + pos)
++				goto add_fail;
++			pRow = *itr;
+ 		}
+ 	}
+ 
+-	if ((int)m_ExchangeItemList.size() > (bGold ? 13 : 12))
++	if (pRow == nullptr && (int)m_ExchangeItemList.size() > (bGold ? 13 : 12))
+ 		goto add_fail;
+ 
++	if (nItemID == ITEM_GOLD)
++		m_iGold -= count;
++	else
++		pSrcItem->sCount -= count;
++
++	if (pRow != nullptr)
++	{
++		pRow->nCount += count;
++		bAdd = false; /* don't need to add a new entry */
++	}
++
+ 	if (bAdd)
+ 	{
+ 		_EXCHANGE_ITEM * pItem = new _EXCHANGE_ITEM;
+@@ -646,7 +662,7 @@
+ 		return false;
+ 
+ 	uint32 money = 0;
+-	uint16 weight = 0;
++	uint32 weight = 0;
+ 	// Get the total number of free slots in the player's inventory
+ 	uint8 bFreeSlots = 0, bItemCount = 0;
+ 	for (uint8 i = SLOT_MAX; i < SLOT_MAX + HAVE_MAX; i++)
+@@ -683,8 +699,8 @@
+ 		if (!CheckWeight(pTable, (*Iter)->nItemID, (*Iter)->nCount))
+ 			return false;
+ 
+-		// Total up the weight.
+-		weight += pTable.m_sWeight;
++		// Total up the weight (adetle carpilir; eskiden yigin kac adet olursa olsun 1 adet sayiliyordu).
++		weight += pTable.m_bCountable ? pTable.m_sWeight * (*Iter)->nCount : pTable.m_sWeight;
+ 		bItemCount++;
+ 	}
+ 
+--- CharacterMovementHandler.cpp.orig
++++ CharacterMovementHandler.cpp
+@@ -123,6 +123,9 @@
+ 
+ 	// TODO: Ensure this is checked properly to prevent speedhacking
+ 	SetPosition(real_x, real_y, real_z);
++
++	if (isTrading())
++		ExchangeRangeCheck(); // takas surerken uzaklasildiysa iptal (takas-aciklari.patch)
+ 	 
+ 	if (RegisterRegion())
+ 	{
+--- User.h.orig
++++ User.h
+@@ -1799,6 +1799,7 @@
+ 	void ExchangeGiveItemsBack();
+ 	void ExchangeFinish();
+ 	void NewTradeAgreeErrorReset();
++	bool ExchangeRangeCheck(); // takas surerken uzaklasildiysa iptal eder (takas-aciklari.patch)
+ 	/* Lottery System */
+ 	void LotteryJoinFunction();
+ 	void LotteryGameStartSend();
