@@ -258,6 +258,15 @@ export class KarakterModeli {
     const bekleBas = this.beklemedekiY(bas);
     return (this.basUst = bekleBas === null || bagY === null ? ust : bekleBas + (ust - bagY));
   }
+  /** Orijinal CN3Chr::Height (FindMinMax): kemiklerin en yüksek noktası (bekleme duruşu); kemik açıklığı 0,5 m'den azsa üstten 0,25 m eklenir. Canavar adı bunun %10 üstüne konur. */
+  kemikTepesi(): number | null {
+    if (this.kemikUst !== undefined) return this.kemikUst;
+    let alt = Infinity, ust = -Infinity;
+    this.kok.traverse((o) => { if (!(o as THREE.Bone).isBone) return; const y = this.beklemedekiY(o); if (y !== null) { alt = Math.min(alt, y); ust = Math.max(ust, y); } });
+    if (!Number.isFinite(ust)) return (this.kemikUst = null);
+    return (this.kemikUst = ust - alt < 0.5 ? ust + 0.25 : ust);
+  }
+  private kemikUst: number | null | undefined;
   /** Bir düğümün "bekle" animasyonunun ilk karesindeki model yerel yüksekliği (sahneye dokunmadan, izlerden hesaplanır). */
   private beklemedekiY(dugum: THREE.Object3D): number | null {
     const klip = this.klipler.get('bekle'); if (!klip) return null;

@@ -296,7 +296,7 @@ export class OyunArayuzu {
     this.genel.acildi.set('re_el_page_friend', () => { this.b.dost?.({ tur: 'liste' }); }); // her açılışta liste ve durumlar yenilenir
     this.genel.davranis.set('re_exitmenu', (p, kapat) => {
       p.tikla.set('btn_exit', () => { kapat(); if (this.b.oyundanCik) this.b.oyundanCik(); else this.b.mesaj('Oyundan çıkmak için bu tarayıcı sekmesini kapat.'); });
-      p.tikla.set('btn_option', () => { kapat(); void this.genel.ac('re_new_looting_option'); });
+      p.tikla.set('btn_option', () => { kapat(); this.b.mesaj('Ayarlar henüz yok.'); }); // "Run option after exiting" orijinalde Option.exe'yi çalıştırır; tarayıcıda karşılığı yok
       p.tikla.set('btn_cancel', kapat);
     });
     const topAyari = { doku: 'co_show_icon', w: 512, h: 512, uv: [0.678, 0.178, 0.711, 0.213] as [number, number, number, number] };
@@ -1713,7 +1713,7 @@ export class OyunArayuzu {
       if (p.sonuc === 0) { this.dostlar.push(p.dost); this.b.mesaj(`${p.dost.ad} arkadaş listene eklendi.`); }
       else this.b.mesaj(p.sonuc === 2 ? 'There are too many buddies on your buddy list.' : 'Failed to add a buddy.');
     } else if (p.sonuc === 0) this.dostlar = this.dostlar.filter((d) => d.ad !== p.dost.ad);
-    else this.b.mesaj('Failed to delete a buddy.');
+    else this.b.mesaj(p.sonuc === 2 ? 'Failed to delete a buddy. Invalid buddy name.' : 'Failed to delete a buddy.');
     this.dostCiz();
   }
   private dostBagla(p: UiPencere): void {
@@ -1733,11 +1733,13 @@ export class OyunArayuzu {
       }
       else if (m.startsWith('Grey')) el.style.color = RENK.cevrimdisi;
     }
+    p.gizleDesen(/^img_choice$/); // orijinal seçim çubuğu seçim yokken de görünüyordu; seçili satır zemin rengiyle gösterilir
     const SATIR = 11;
+    const sayfaYazisi = p.alan('string_page'); if (sayfaYazisi) sayfaYazisi.style.top = `${(parseFloat(sayfaYazisi.style.top) || 0) + 13}px`; // sayfa numarası yukarı okun altında kalıyordu: iki ok arasına
     const ciz = this.dostCiz = () => {
       this.dostSayfa = Math.max(0, Math.min(this.dostSayfa, Math.ceil(this.dostlar.length / SATIR) - 1));
       if (!this.dostlar.some((f) => f.ad === this.dostSecili)) this.dostSecili = null;
-      p.metin('string_page', this.dostSayfa + 1);
+      p.metin('string_page', this.dostlar.length > SATIR ? this.dostSayfa + 1 : '');
       for (let i = 0; i < SATIR; i++) {
         const satir = p.alan(`base_friend${i}`); if (!satir) continue;
         const f = this.dostlar[this.dostSayfa * SATIR + i];
@@ -1766,10 +1768,11 @@ export class OyunArayuzu {
       if (hedef) ekle(hedef.ad);
       else void girdiSor(document.body, { baslik: 'Friends', mesaj: 'Eklenecek arkadaşın adını yaz.', maks: 20, sonuc: (metin) => ekle((metin ?? '').slice(0, 20)) });
     });
-    p.tikla.set('Btn_Delete', () => { if (this.dostSecili && !this.b.dost?.({ tur: 'sil', ad: this.dostSecili })) baglantiYok(); });
+    const secili = (is: (ad: string) => void) => () => { if (this.dostSecili) is(this.dostSecili); else this.b.mesaj('You did not select a buddy from your Buddy List.'); };
+    p.tikla.set('Btn_Delete', secili((ad) => { if (!this.b.dost?.({ tur: 'sil', ad })) baglantiYok(); }));
     p.tikla.set('btn_refresh', () => { if (!this.b.dost?.({ tur: 'liste' })) baglantiYok(); });
-    p.tikla.set('btn_whisper', () => { if (this.dostSecili && this.sohbetGiris) { this.katla('sohbet', false); this.sohbetGiris.value = `/${this.dostSecili} `; this.sohbetGiris.focus(); } });
-    p.tikla.set('btn_party', () => { if (this.dostSecili) this.b.partiDavet(this.dostSecili); });
+    p.tikla.set('btn_whisper', secili((ad) => { this.katla('sohbet', false); this.sohbetGiris.value = `/${ad} `; this.sohbetGiris.focus(); }));
+    p.tikla.set('btn_party', secili((ad) => this.b.partiDavet(ad)));
     ciz();
   }
 

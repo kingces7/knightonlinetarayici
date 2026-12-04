@@ -69,4 +69,11 @@ Işınlanma listesi gerçek sunucu verisiyle; karakter oluşturma ve ulus seçim
 - **5 Depo şeridi:** yapıldı (üstteki ve alttaki taşma).
 - **6 Canavar adları:** değişiklik yok. Ad, orijinaldeki gibi model boyunun üstünde; kümelenme canavarlar birbirine yakın durduğu için.
 - **9 Klan "users" kırpılması:** yazı kısaldı ("Çevrimiçi: 0"), kırpılma gitti.
-- **7, 8, 10–14:** açık (8: dost listesi bölümü şu anda bugger'da).
+- **6 Canavar adları (güncelleme):** orijinal formüle geçildi (en yüksek kemik × 1,1; PlayerBase::Render). Kümelenme azalmaz, ad gövdeye orijinaldeki mesafede durur.
+- **7 Exit menüsü:** "Run option after exiting" artık "Ayarlar henüz yok." diyor (işlevsiz ayar penceresi açılmıyor).
+- **8 Arkadaş listesi:** bugger düzeltti.
+- **10 Görev başlığı:** değişiklik yok; iki "Type" pencere dosyasında böyle.
+- **11 Karakter (U):** değişiklik yok; "Stat Point" etiketi kullanıcının referans düzeni için bilerek gizli. Etiket istenirse tek satırlık iş.
+- **12 Unvan penceresi:** değişiklik yok; oyundan açılamıyor.
+- **13 Kısayollar:** X (en yakın parti üyesi) eklendi. V: orijinal kodda işlevi yok. F9 (1./2./3. şahıs kamera): yapılmadı, kamera işi. F (ganimet aç): kullanıcı daha önce F kısayolunu kaldırtmıştı, karar gerekiyor.
+- **14 Giriş sahnesi 4:3:** değişiklik yok (orijinal 1024×768).

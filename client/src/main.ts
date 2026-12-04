@@ -33,6 +33,7 @@ import { tarayiciKilidiniKur } from './arayuz/tarayiciKilidi';
 import { sunucuVerisiniUygula } from './oyun/sunucuVerisi';
 import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
+import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
 import { PaketYazici } from '../../kopru/protokol/ikili.ts';
@@ -164,12 +165,14 @@ async function basla(): Promise<void> {
   let sonPvpHedefi: { id: number; t: number } | null = null; let pvpSeri = 0, pvpSonOldurme = -999;
   /** Arayüze verilen parti listesi: lider başta. */
   const partiListesi = (): PartiUyesi[] => parti.liste(benKaydi());
-  const partiDavetEt = () => {
+  /** `ad` verilirse (dost listesi) o oyuncu, yoksa seçili oyuncu davet edilir. */
+  const partiDavetEt = (ad?: string) => {
     if (!sunucuOturumu) { hud.mesaj('Parti daveti için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
     if (secilenOyuncu && !digerOyuncular.includes(secilenOyuncu)) secilenOyuncu = null; // ayrılmış oyuncu
-    if (!secilenOyuncu) { hud.mesaj("Önce bir oyuncuya tıkla, sonra Party'ye bas.", 'sistem'); return; }
-    sunucuOturumu.gonder(WIZ.PARTI, partiDavetiIstegi(secilenOyuncu.ad, parti.partide));
-    hud.mesaj(`Sent invitation to join the party to ${secilenOyuncu.ad}.`, 'sistem');
+    const kime = ad ?? secilenOyuncu?.ad;
+    if (!kime) { hud.mesaj("Önce bir oyuncuya tıkla, sonra Party'ye bas.", 'sistem'); return; }
+    sunucuOturumu.gonder(WIZ.PARTI, partiDavetiIstegi(kime, parti.partide));
+    hud.mesaj(`Sent invitation to join the party to ${kime}.`, 'sistem');
     parti.davetGonderildi();
   };
   let sonCanIstegi = 0;
@@ -625,7 +628,9 @@ async function basla(): Promise<void> {
       },
       ipucuGoster: (e, ev, satin, tamir) => hud.ipucuGoster(e, ev, satin, tamir), tamirEt: (k) => tamirEt(k), tamirmi: () => !!aktifMagaza && aktifMagaza.npc.tanim.tur === 22, gmDukkani: () => aktifMagaza?.grup === 999000, ipucuGizle: () => hud.ipucuGizle(),
       mesaj: (t) => hud.mesaj(t, 'sistem'), statDegisti: () => {},
-      partiDavet: () => partiDavetEt(), seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
+      partiDavet: (ad) => partiDavetEt(ad),
+      dost: (i) => { if (!sunucuOturumu) return false; sunucuOturumu.gonder(WIZ.DOST, i.tur === 'liste' ? dostListesiIstegi() : i.tur === 'ekle' ? dostEkleIstegi(i.ad) : dostSilIstegi(i.ad)); return true; },
+      seciliOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu.kimlik : null),
       // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
       sehreDon: () => {
         // Orijinal sunucu kuralı (CUser::Home): ölüyken, canı azami canın yarısının altındayken (kaçış engeli) ya da 1,2 sn'lik bekleme dolmadan town atılamaz.
@@ -1014,6 +1019,12 @@ async function basla(): Promise<void> {
       const yeni = e.code === 'KeyZ' ? l[0] : (l.find((c) => c !== oyuncu.hedef && (!oyuncu.hedef || c.konum.distanceTo(oyuncu.konum) >= oyuncu.hedef.konum.distanceTo(oyuncu.konum))) ?? l[0]);
       if (yeni && yeni !== oyuncu.hedef) { oyuncu.hedef = yeni; oyuncu.saldiriyor = false; }
       if (e.code === 'KeyZ' && yeni) oyuncu.bak(yeni.konum); // orijinal: en yakın düşmanı seçince ona döner (RotateTo)
+    }
+    // X: en yakın parti üyesini seçer ve ona döner (orijinal KM_TARGET_NEARST_PARTY → CommandTargetSelect_NearstOurForce)
+    if (!e.repeat && e.code === 'KeyX' && !oyuncu.olu) {
+      const uyeler = new Set(partiListesi().map((u) => u.id));
+      const d = digerOyuncular.filter((x) => uyeler.has(x.kimlik)).sort((a, b) => a.konum.distanceTo(oyuncu.konum) - b.konum.distanceTo(oyuncu.konum))[0];
+      if (d) { secilenOyuncu = d; oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.bak(d.konum); }
     }
     // B: yanındaki en yakın NPC'yi seçer (sol tıkla aynı: yalnız hedef halkası; menzil 5 m)
     if (!e.repeat && e.code === 'KeyB' && !oyuncu.olu) {
@@ -1706,13 +1717,17 @@ async function basla(): Promise<void> {
     const p = izdusumP.copy(c.grup.position);
     // Oyuncu adları baş kemiğinin hizasına oturur: model grubun orijininden yana kaydığında (yakın zumda) ad karakterin soluna/sağına kaymasın.
     if ((c instanceof Oyuncu || c instanceof DigerOyuncu) && c.model) { const b = izdusumB; if (c.model.basKonumu(b)) { p.x = b.x; p.z = b.z; } }
-    // Oyuncu ve NPC adı: başın tepesinin hemen üstünde, sabit payla (kullanıcı isteği; model kutusu/silah/animasyon saymaz). Baş kemiği yoksa ve canavarda model kutusu.
+    // Oyuncu ve NPC adı: başın tepesinin hemen üstünde, sabit payla (kullanıcı isteği; model kutusu/silah/animasyon saymaz). Canavar adı orijinaldeki gibi en yüksek kemiğin %10 üstünde (PlayerBase::Render). İkisi de yoksa model kutusu.
     const m = c.model, tepe = c instanceof Canavar ? null : m?.basTepesi() ?? null;
     if (tepe !== null && m) {
       let y = tepe * m.kok.scale.y;
       if (m.oturuyor && (c instanceof Oyuncu || c instanceof DigerOyuncu) && m.basKonumu(izdusumB)) y = Math.min(y, izdusumB.y - c.grup.position.y + 0.3); // otururken başla birlikte iner
       p.y += y + AD_PAYI;
-    } else p.y += c instanceof Oyuncu || c instanceof DigerOyuncu ? 2.1 : Math.max(c.boy, c.etiketY) + 0.1; // canavar adı isabet alanının hemen üstünde
+    } else {
+      const kemik = c instanceof Canavar ? m?.kemikTepesi() ?? null : null;
+      if (kemik !== null && m) p.y += kemik * m.kok.scale.y * 1.1;
+      else p.y += c instanceof Oyuncu || c instanceof DigerOyuncu ? 2.1 : Math.max(c.boy, c.etiketY) + 0.1;
+    }
     const ekran = p.project(kamera.kamera); // kamera matrisi etiketlerden önce kare başı bir kez güncellenir (oyunAdimi)
     const r = izdusumSonuc; r.x = (ekran.x * 0.5 + 0.5) * innerWidth; r.y = (-ekran.y * 0.5 + 0.5) * innerHeight; r.gorunur = ekran.z < 1 && c.konum.distanceTo(oyuncu.konum) < (c instanceof Npc ? 60 : 45);
     return r;
@@ -1873,6 +1888,7 @@ async function basla(): Promise<void> {
         oldurme: (o) => { if (o.tur !== 1) return; if (o.alt === 1) oldurmeSayaci.ekle(o.sayi ?? 1, o.ad); else if (o.alt === 2) oldurmeSayaci.sifirla(); },
         diyalog: diyalogSunucudan, gorev: (g) => { void gorevSunucudan(g); }, ganimetDustu: ganimetDustuSunucudan, tasimaCevabi: tasimaCevabiSunucudan, dayanim: (yuva, d) => { const e = yuva < 14 ? oyuncu.ekipman[yuva] : oyuncu.envanter[yuva - 14]; if (e) { e.suru = d; envanterYenile(); } }, tamirCevabi: tamirCevabiSunucudan, esyaAdedi: (l) => { for (const g of l) { const e = oyuncu.envanter[g.yuva]; if (e && (e.sunucuNo ?? e.no) === g.no) { if (g.adet <= 0) oyuncu.envanter[g.yuva] = null; else e.adet = g.adet; } } envanterYenile(); }, esyaSilindi: silmeSunucudan, magaza: magazaSunucudan, banka: bankaSunucudan, sohbet: sohbetSunucudan, ozelHedef: ozelHedefSunucudan, kutuIcerigi: kutuIcerigiSunucudan, almaCevabi: almaCevabiSunucudan,
         takas: takasSunucudan,
+        dost: (p) => arayuz?.dostPaketi(p),
         parti: (p) => {
           const o = parti.uygula(p);
           if (o.olay === 'hata') hud.mesaj(o.metin, 'sistem');
