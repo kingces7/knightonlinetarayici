@@ -173,7 +173,7 @@ export class GirisEkrani {
   private sunucuKarari: ((tamam: boolean) => void) | null = null;
   /**
    * Oyunun kendi sunucu listesi paneli (co_login_us / Group_ServerList): tek sunucu "ATAKUM".
-   * Açılışta hiçbiri seçili değildir; sol tık seçer (yeşil), sonra Connect ya da Enter girer; çift tık doğrudan girer (orijinal UIMSG_LIST_DBLCLK); Esc geri.
+   * Açılışta hiçbiri seçili değildir; sol tık seçer (yeşil), Enter yalnız seçiliyse girer; Connect ve çift tık doğrudan girer; Esc geri.
    */
   private sunucuListesiKur(p: UiPencere): void {
     p.gizle('Group_ServerList');
@@ -192,7 +192,7 @@ export class GirisEkrani {
     const baglan = () => { if (secili) bitir(true); };
     satir.addEventListener('click', () => sec(true));
     satir.addEventListener('dblclick', () => { sec(true); baglan(); });
-    p.tikla.set('Btn_Connect', baglan);
+    p.tikla.set('Btn_Connect', () => { sec(true); setTimeout(baglan, 150); }); // kullanıcı isteği: Connect seçim yapılmadan da girer; yeşil çerçeve bir an görünür
     addEventListener('keydown', (e) => {
       if (!this.sunucuKarari || performance.now() - this.sunucuAcilis < 300) return; // şifre kutusundaki Enter paneli açan olayın kendisidir
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); baglan(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); bitir(false); }
