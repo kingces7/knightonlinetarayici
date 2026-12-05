@@ -265,7 +265,7 @@ export class OyunArayuzu {
       UiPencere.yukle('el_chat_small_us'), UiPencere.yukle('el_msgoutput_small_us'),
     ]);
     this.sohbetKucuk = sohbetKucuk; this.bilgiKucuk = bilgiKucuk;
-    this.hpbar = hp; this.gorev = gorev; this.sohbet = sohbet; this.bilgi = bilgi; this.cubuk = cubuk; this.hedefCubugu = hedefCubugu; this.ganimetPencere = ganimetPencere; this.tumBeceriler = Array.isArray(bec) ? bec.filter((b: Beceri) => b.seviye <= BECERI_EN_YUKSEK && b.ad !== 'Dribble' && b.ad !== 'Shoot') : []; // oyunda skill'ler en çok 70'e kadar; üstündekiler kullanım dışı (veritabanında durur, gösterilmez)
+    this.hpbar = hp; this.gorev = gorev; this.sohbet = sohbet; this.bilgi = bilgi; this.cubuk = cubuk; this.hedefCubugu = hedefCubugu; this.ganimetPencere = ganimetPencere; this.tumBeceriler = Array.isArray(bec) ? bec.filter((b: Beceri) => b.seviye <= BECERI_EN_YUKSEK && b.ad !== 'Dribble' && b.ad !== 'Shoot' && b.ad !== 'Anger Explosion') : []; // oyunda skill'ler en çok 70'e kadar; üstündekiler kullanım dışı (veritabanında durur, gösterilmez). Anger Explosion oyunda yok (kullanıcı kararı, 2026-12-06)
     this.beceriler = this.tumBeceriler.filter((b) => b.sayfa === 2010); // sunucusuz kipte temel Warrior skill'leri; sunucuda sinifAyarla değiştirir
     this.pencereler = { durum, beceri, envanter: env, depo };
     this.b.kok.classList.add('orijinal-arayuz');

@@ -10,3 +10,4 @@
 - [Zar gizli](feedback_zar_gizli.md) — drop zarı sonucu oyunda hiçbir yerde gösterilmez; bütün drop mekaniği için kalıcı
 - [Sandbox, 5'li gruplar](project_sandbox_bes_li_gruplar.md) — görev yok, skill açma ayrı mekanik olacak; haritada toplamı <5 canavar yok; Juraid/BDW çıkarıldı
 - [Saldırı hızı iksiri yok](project_saldiri_hizi_iksiri_yok.md) — saldırıyı hızlandıran iksir/parşömen oyunda olmayacak (2026-12-05)
+- [Anger Explosion yok](project_anger_explosion_yok.md) — skill oyunda olmayacak; öfke göstergesi işi de yapılmayacak (2026-12-06)
