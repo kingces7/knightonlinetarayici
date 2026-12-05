@@ -174,10 +174,11 @@ async function basla(): Promise<void> {
   const halkaDoku = new THREE.TextureLoader().load('/esya/hedef_halka.png'); halkaDoku.colorSpace = THREE.SRGBColorSpace;
   const halka = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halkaDoku, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   halka.visible = false; halka.renderOrder = 2; sahne.add(halka);
-  // Portal seçim halkası: ince yeşil çember (birim yarıçap; yarıçapla ölçeklenir, kalınlık ≈ %5), canavar/NPC halkasından ayrı
+  const halkaDuz = halka.geometry, halkaAlan = new THREE.PlaneGeometry(1, 1, 48, 48).rotateX(-Math.PI / 2); // portal / doğuş taşı halkası büyüktür: eğimde toprağa gömülmesin diye köşeleri araziye göre yükseltilir
+  let giydirilen: object | null = null;
   let dokuAnimlari: DokuAnimasyonu[] = [];
-  let nesneKutulari: THREE.Box3[] = [], tasKutulari: THREE.Box3[] = [];
-  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; tasKutulari = n.tasKutulari ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  let tasKutulari: THREE.Box3[] = [];
+  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; tasKutulari = n.tasKutulari ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
   // Kış görünümü: karlı sürümün süsleri (düzenlenmez, çarpışmasız) ve kar yağışı
   let kar: Kar | null = null;
   if (arazi.bilgi.kis) {
@@ -351,16 +352,7 @@ async function basla(): Promise<void> {
   for (const n of npcler) if (n.tanim.satis > 0 && n.tanim.satis !== 999000) magazaSimgeleriniOnYukle(n.tanim.satis, true); // bu haritadaki satıcıların simgeleri arka planda önceden indirilir (pencere açılınca gecikme olmasın; GM Market ~1000 simge: yalnız tıklanınca)
 
   // Işınlanma kapıları: sunucu haritasındaki WARP_GATE (tür 5) nesneleri; sağ tıkla kullanılır (yanına gider, kapı listesi açılır).
-  const kapilar: { indeks: number; sahip: number; konum: THREE.Vector2; kutu: THREE.Mesh; yaricap: number }[] = [];
-  // Seçim halkası yarıçapı: kapı noktasına merkezi 3 m'den yakın, 20 m'den küçük harita parçalarının (portal modeli) en uzak yatay kenarı (taban taşının dış kenarı); bulunamazsa 1,6 m.
-  const kapiYaricapi = (x: number, z: number) => {
-    let r = 0;
-    for (const b of nesneKutulari) {
-      if (b.max.x - b.min.x > 20 || b.max.z - b.min.z > 20 || Math.hypot((b.min.x + b.max.x) / 2 - x, (b.min.z + b.max.z) / 2 - z) > 3) continue;
-      r = Math.max(r, Math.abs(b.min.x - x), Math.abs(b.max.x - x), Math.abs(b.min.z - z), Math.abs(b.max.z - z));
-    }
-    return r > 0 ? r * 0.76 : 1.6; // kutu eksene hizalı: dönük altıgen taban köşeden ≈%20 şişirir (Moradon portalı: kutu 7,4 m, taban ≈ 6 m) → dış kenar
-  };
+  const kapilar: { indeks: number; sahip: number; konum: THREE.Vector2; kutu: THREE.Mesh }[] = [];
   const kapiMetinleri = new Map<number, { ad: string; duyuru: string }>(); // kapı no → İngilizce ad/duyuru (sunucu bunları .smd'den Korece gönderir; oyunda Korece yazı görünmez)
   let dogusNoktalari: DogusTasi[] = []; // yeniden doğma taşları (oyun/dogusTasi.ts)
   try {
@@ -370,8 +362,8 @@ async function basla(): Promise<void> {
     for (const n of sj.nesneOlaylari) {
       if (n.tur !== 5 || n.durum !== 1) continue;
       const kutu = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 6, 10), new THREE.MeshBasicMaterial({ visible: false }));
-      kutu.position.set(n.x, Math.max(n.y, arazi.yukseklikAl(n.x, -n.z)) + 3, -n.z); sahne.add(kutu);
-      kapilar.push({ indeks: n.indeks, sahip: n.sahip, konum: new THREE.Vector2(n.x, n.z), kutu, yaricap: kapiYaricapi(n.x, -n.z) });
+      kutu.position.set(n.x, Math.max(n.y, arazi.yukseklikAl(n.x, n.z)) + 3, -n.z); sahne.add(kutu); // yukseklikAl oyun koordinatı alır (sahne z'si = −z)
+      kapilar.push({ indeks: n.indeks, sahip: n.sahip, konum: new THREE.Vector2(n.x, n.z), kutu });
     }
   } catch { /* bu haritada kapı verisi yok */ }
 
@@ -1311,6 +1303,7 @@ async function basla(): Promise<void> {
   /** Sol tık / B ile seçilen NPC (yalnız hedef halkası; dükkân/konuşma sağ tıkla açılır). */
   let secilenNpc: Npc | null = null;
   let secilenKapi: (typeof kapilar)[number] | null = null; // sol tıkla seçilen ışınlanma kapısı (yeşil halka)
+  let secilenTas: DogusTasi | null = null; // tıklanan yeniden doğma taşı (yeşil halka)
   /** NPC'ye tıklayınca: satış grubu olan tüccar mağaza açar; diğer NPC işlevleri henüz yok. */
   /** Açık mağaza: hangi NPC'nin hangi satış grubu (sunucu alım/satımı bunu ister). */
   let aktifMagaza: { npc: Npc; grup: number } | null = null;
@@ -1581,6 +1574,7 @@ async function basla(): Promise<void> {
   const tasaTikla = (t: DogusTasi) => {
     if (!sunucuOturumu) { hud.mesaj('Yeniden doğma noktası için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
     if (arayuz?.npcPencereAcik()) return;
+    oyuncu.hedef = null; secilenNpc = null; secilenKapi = null; secilenTas = t; // portaldaki gibi: yeşil halka (uzaktan tıklayınca da, nereye girileceği görünsün)
     if (oyuncu.konum.distanceTo(t.konum) > TAS_MENZILI) { hud.mesaj(TAS_UZAK, 'sistem'); return; }
     void tasSorusu?.then((kapat) => kapat()); // ikinci tıklama üst üste kutu açmaz
     tasSorusu = onayKutusu(document.body, TAS_SORUSU, 'Yes', 'No', (evet) => { if (evet) sunucuOturumu?.gonder(WIZ.NESNE_OLAYI, nesneOlayiIstegi(t.indeks)); });
@@ -1649,6 +1643,7 @@ async function basla(): Promise<void> {
     const kapiSecim = isin.intersectObjects(kapilar.map((x) => x.kutu))[0];
     if (kapiSecim && (!npcVurus || kapiSecim.distance < npcVurus.distance)) { secilenKapi = kapilar.find((x) => x.kutu === kapiSecim.object) ?? null; secilenNpc = null; oyuncu.hedef = null; return; } // portala sol tık: yalnız seçer (yeşil halka); sağ tık kullanır
     secilenKapi = null;
+    secilenTas = tiklananTas(dogusNoktalari, isin.ray); // sol tık yalnız halkayı gösterir; yürüme/hedef davranışı değişmez
     if (npcVurus) {
       const n = npcler.find((x) => x.secimKutusu === npcVurus.object)!;
       // Sol tık NPC'ye yalnızca onu seçer (hedef halkası); alışveriş/konuşma SAĞ tıkla açılır.
@@ -2062,11 +2057,23 @@ async function basla(): Promise<void> {
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
     if (secilenKapi && (oyuncu.hedef || secilenNpc || oyuncu.konum.distanceTo(secilenKapi.konum) > 60)) secilenKapi = null;
-    const kapiHedefi = secilenKapi ? { grup: { position: secilenKapi.kutu.position.clone().setY(secilenKapi.kutu.position.y - 3) } as unknown as THREE.Group, secimYaricapi: secilenKapi.yaricap } : null;
-    const th: { grup: THREE.Group; secimYaricapi: number } | null = kapiHedefi ?? (oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc)); // seçili oyuncunun (PvP) ayağında da yeşil halka
-    halka.visible = !!th;
-    // Portalda canavar/NPC halkasının aynısı; çarpan 3.0 (taban yarıçapına göre), ilk sürümün (×1.1×2.6 ≈ 2.86) biraz küçüğü (kullanıcı isteği).
-    if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(kapiHedefi ? kapiHedefi.secimYaricapi * 3.0 : Math.max(1.2, th.secimYaricapi * 2.6)); }
+    if (secilenTas && (oyuncu.hedef || secilenNpc || secilenKapi || oyuncu.konum.distanceTo(secilenTas.konum) > 60)) secilenTas = null;
+    // Portal / doğuş taşı: canavar halkasının aynısı, dış kenarı TAM etkileşim sınırında (içindeysen çalışır). Doku kenara kadar dolu: ölçek = 2 × yarıçap.
+    const alan = secilenKapi ? { x: secilenKapi.konum.x, y: secilenKapi.kutu.position.y - 3, z: -secilenKapi.konum.y, r: KAPI_MENZILI }
+      : secilenTas ? { x: secilenTas.konum.x, y: Math.max(secilenTas.kutu.min.y, arazi.yukseklikAl(secilenTas.konum.x, secilenTas.konum.y)), z: -secilenTas.konum.y, r: TAS_MENZILI } : null;
+    const th: { grup: THREE.Group; secimYaricapi: number } | null = alan ? null : oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc); // seçili oyuncunun (PvP) ayağında da yeşil halka
+    halka.visible = !!(alan || th);
+    halka.geometry = alan ? halkaAlan : halkaDuz;
+    if (alan) {
+      const cap = alan.r * 2;
+      halka.position.set(alan.x, alan.y + 0.06, alan.z); halka.scale.set(cap, 1, cap);
+      if (giydirilen !== (secilenKapi ?? secilenTas)) {
+        giydirilen = secilenKapi ?? secilenTas;
+        const p = halkaAlan.attributes.position;
+        for (let i = 0; i < p.count; i++) p.setY(i, Math.max(0, arazi.yukseklikAl(alan.x + p.getX(i) * cap, -(alan.z + p.getZ(i) * cap)) - alan.y)); // yalnız yükseltir: platformdaki halka düz kalır
+        p.needsUpdate = true; halkaAlan.computeBoundingSphere();
+      }
+    } else if (th) { halka.position.set(th.grup.position.x, th.grup.position.y + 0.06, th.grup.position.z); halka.scale.setScalar(Math.max(1.2, th.secimYaricapi * 2.6)); }
     if (!ciz) return;
     kamera.kamera.updateMatrixWorld(); gorusAlani.setFromProjectionMatrix(gorusMatrisi.multiplyMatrices(kamera.kamera.projectionMatrix, kamera.kamera.matrixWorldInverse));
     ekranDisiniAyarla(canavarlar); ekranDisiniAyarla(npcler); ekranDisiniAyarla(digerOyuncular, false);

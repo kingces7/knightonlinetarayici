@@ -6,7 +6,7 @@ const s = await (t.contexts()[0] ?? await t.newContext()).newPage();
 const hata = []; s.on('pageerror', (e) => hata.push(e.message));
 await s.setViewportSize({ width: 1280, height: 720 });
 await s.goto('http://localhost:5173/?giris=0&sessiz'); await s.waitForFunction(() => window.ke?.kapilar, null, { timeout: 180000 }); await s.waitForTimeout(3500);
-const bilgi = await s.evaluate(() => window.ke.kapilar.map((x) => ({ i: x.indeks, x: +x.konum.x.toFixed(1), z: +x.konum.y.toFixed(1), r: +x.yaricap.toFixed(2) })));
+const bilgi = await s.evaluate(() => window.ke.kapilar.map((x) => ({ i: x.indeks, x: +x.konum.x.toFixed(1), z: +x.konum.y.toFixed(1) })));
 console.log(JSON.stringify(bilgi));
 for (let n = 0; n < Math.min(2, bilgi.length); n++) {
   await s.evaluate((n) => { const kp = window.ke.kapilar[n]; window.ke.oyuncu.isinla(kp.konum.x - 1.5, kp.konum.y + 3.5, window.ke.arazi); }, n);
