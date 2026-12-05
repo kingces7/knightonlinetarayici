@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as iskeletKopyala } from 'three/addons/utils/SkeletonUtils.js';
-import { pelerinDokuAdlari } from './pelerinDoku.ts';
+import { boyala, pelerinDokuAdlari } from './pelerinDoku.ts';
 
 const onbellek = new Map<string, Promise<GLTF>>();
 type AnimBilgisi = Record<string, { animasyonlar: Record<string, { hiz: number; vurus: number | null; sure: number }> }>;
@@ -26,19 +26,22 @@ export async function pelerinBilgisiYukle(): Promise<void> {
   [pelerinBilgisi, kollukBilgisi] = await Promise.all([oku('/pelerin/pelerin.json'), oku('/kolluk/kolluk.json')]);
 }
 
-const pelerinDokulari = new Map<number, Promise<THREE.Texture>>();
-/** Pelerinin kumaşı ile kenar süsünü tek dokuda birleştirir (kimlik başına bir kez). */
-function pelerinDokusu(kimlik: number): Promise<THREE.Texture> {
-  let p = pelerinDokulari.get(kimlik);
+const pelerinDokulari = new Map<string, Promise<THREE.Texture>>();
+/** Pelerinin kumaşı ile kenar süsünü tek dokuda birleştirir; `renk` ≠ 0 ise kumaş (süs değil) o renkte yeniden üretilir. Kimlik+renk başına bir kez. */
+function pelerinDokusu(kimlik: number, renk: number): Promise<THREE.Texture> {
+  const anahtar = `${kimlik}_${renk}`;
+  let p = pelerinDokulari.get(anahtar);
   if (!p) {
     const [kumas, sus] = pelerinDokuAdlari(kimlik), resim = (ad: string) => new THREE.ImageLoader().loadAsync(`/pelerin/doku/${ad}.png`);
     p = Promise.all([resim(kumas), sus ? resim(sus) : null]).then(([k, s]) => {
       const tuval = document.createElement('canvas'); tuval.width = k.width; tuval.height = k.height;
-      const c = tuval.getContext('2d')!; c.drawImage(k, 0, 0); if (s) c.drawImage(s, 0, 0, k.width, k.height);
+      const c = tuval.getContext('2d')!; c.drawImage(k, 0, 0);
+      if (renk) { const veri = c.getImageData(0, 0, k.width, k.height); boyala(veri.data, renk); c.putImageData(veri, 0, 0); }
+      if (s) c.drawImage(s, 0, 0, k.width, k.height);
       const doku = new THREE.CanvasTexture(tuval); doku.flipY = false; doku.colorSpace = THREE.SRGBColorSpace; // glTF UV düzeni
       return doku;
     });
-    pelerinDokulari.set(kimlik, p);
+    pelerinDokulari.set(anahtar, p);
   }
   return p;
 }
@@ -224,14 +227,12 @@ export class KarakterModeli {
   pelerinTak(irk: number, kimlik: number, renk = 0): Promise<void> {
     const bilgi = pelerinBilgisi[String(irk)];
     return this.ekTak('pelerin', kimlik >= 0 && bilgi ? `${irk}_${kimlik}_${renk}` : '', bilgi?.eklem, async () => {
-      const [g, doku] = await Promise.all([yukle(`/pelerin/${irk}.glb`), pelerinDokusu(kimlik)]);
+      const [g, doku] = await Promise.all([yukle(`/pelerin/${irk}.glb`), pelerinDokusu(kimlik, renk)]);
       const nesne = g.scene.clone(true);
       nesne.traverse((o) => {
         const m = o as THREE.Mesh; if (!m.isMesh) return;
         const malzeme = (m.material as THREE.MeshStandardMaterial).clone();
         malzeme.map = doku; malzeme.alphaTest = 0.5; // desenli pelerinlerin alt kenarı kesiktir
-        // shortcut: boya rengi dokuyla çarpılıyor (orijinal boyama kuralının kaynağı elde yok); farklı görünürse burası değişir
-        if (renk) malzeme.color.setHex(renk);
         m.material = malzeme;
       });
       return nesne;

@@ -40,7 +40,7 @@ Kendi karakterinde ve diğer oyuncularda; klan bozulunca, ayrılınca ya da atı
 |---|---|---|
 | Kolluk | klan derecesi 1–5 → `item/clanaddon_0<ırk>_<derece>.n3cplug`, eklem 10, insan ırklarında ölçek 0,79 | OpenKO `PlayerBase.cpp` `KnightsInfoSet`, model dosyaları |
 | Pelerin numarası | desen×100 + renk: kumaş `cloak_c_<renk>`, kenar süsü `cloak_m_<desen>`; 10–18 ve 40–48 dosyaları bir kaydırılmış | `Data/Cloak.tbl` adları dokularla karşılaştırıldı |
-| Boya rengi | sunucunun R,G,B'si dokuyla çarpılıyor | **varsayım**: orijinal istemcinin boyama kodu elde yok |
+| Boya rengi | kumaşın kendi rengi atılıyor; baskın tonu sunucunun R,G,B'si oluyor, açık-koyu ayrıntı kalıyor, kenar süsü boyanmıyor (`pelerinDoku.ts` `boyala`) | **kullanıcı kararı 2026-12-06**; orijinal boyama kodu elde yok |
 | Pelerin şekli | ırkın `cloak_0RR` modeli, sert ağ (kumaş fiziği yok) | kral pelerinleriyle aynı |
 
 - **Millet klanındaki herkes 1. derece kolluk takıyor** (kullanıcı kararı: böyle kalsın) ("Human"/"Karus" klanları sunucuda 1. derece). Her yeni karakter bu klana girdiği için yeni karakterler de kolluklu doğuyor.
@@ -75,6 +75,8 @@ Test klanı `KNIGHTS.Flag = 3` yapıldı (müdür; yedek `KNIGHTS_YEDEK_BOLDBOYA
 | Klan dağıtılınca | pelerin ve kolluk iki ekranda kalktı |
 
 **Renk baytları ve iki bildirim doğrulandı; görünüş doğrulanmadı.** Seçilen parlak turuncu ekranda **koyu kahverengi** çıkıyor: temel kumaş koyu gri ve client boyayı kumaşla çarpıyor. Orijinalde daha canlı olması muhtemel, ama orijinal boyama kodu elde yok. Daha canlı istenirse: kumaşı parlaklık haritası gibi kullanıp boyanın parlaklığını korumak (`karakter.ts` `pelerinTak`).
+
+**Düzeltme (kullanıcı kararı 2026-12-06):** boyalı pelerin artık gri kumaşla karışmıyor. Doku ortancası 200/120/40 ölçüldü, malzeme rengi beyaz; yedi ırkta ve oyun içinde turuncu görünüyor. Haç gibi desenler koyu/açık ayrıntı olarak, altın kenar süsü kendi renginde kalıyor. Boyasız pelerinler değişmedi. Her karakterde tek pelerin ağı var (art arda iki renk bildiriminde de). Ekranda görülen ton, sahne ışığı yüzünden dokudan biraz farklıdır.
 
 Not: ilk deneme, Map Editor "Uygula" sunucuyu yeniden başlattığı için yarıda kesildi; ikincisi kesintisiz tamamlandı. Klan dağıtıldı, KoKlanA/B silindi.
 
