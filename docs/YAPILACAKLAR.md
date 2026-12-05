@@ -11,8 +11,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 - [x] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast, 2026-12-05). Sayfadan çıkınca resim ve model dosyası bellekten bırakılır, sıradaki eski çizimler iptal edilir; arama ve "yalnız 5 ve üzeri" 1. sayfaya döner. Eski "ilk 300" sınırı kalktı. İlk 100 canavarı gezince: bellekte 107 resim / 72 MB → 20 resim / 36 MB. Bilinen bedel: önceki sayfaya dönünce resimleri yeniden çizilir.
-- [ ] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
-- [ ] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
+- [x] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
+- [x] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
 - [ ] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross).
 
 ## 🟢 Şu an sıradaki
