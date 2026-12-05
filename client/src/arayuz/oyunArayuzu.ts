@@ -2156,6 +2156,7 @@ export class OyunArayuzu {
       Object.assign(dolgu.style, { position: 'absolute', left: '5px', top: `${parseFloat(art.style.top) + 100}px`, width: '352px', height: '46px', background: 'rgba(12,9,6,0.8)', borderTop: '1px solid #8a6a2a', borderBottom: '1px solid #8a6a2a', boxSizing: 'border-box', pointerEvents: 'none' });
       art.after(dolgu);
     }
+    p.metin('img_berserker_2', 'Passion'); // pencere dosyasında "Fervor"; sekme adıyla aynı olsun (kullanıcı isteği)
     this.ustaPanosu = ustalikPanosu(p, (el, e) => this.yuvaIpucu(el, e));
     for (let i = 0; i < 8; i++) if (!p.alan(String(i))) { this.beceriYuvaSayisi = i; break; }
     // Fare tekerleği (Mouse3 topu): aşağı çevirince sonraki, yukarı çevirince önceki skill sayfası
