@@ -15,8 +15,10 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
+- [ ] Adet ("kaç tane?") kutusu birebir orijinal pencere: yalnız sayı + OK/Cancel (kullanıcı kararı 2026-12-05, ross dilim 2d). Notice penceresindeki Lilith maskotu kalsın; KILLS seri yazı sırası (FIRST KILL … LEGENDARY HERO) kalsın (kullanıcı kararı).
+
 - [x] Map Editor'de canavar seviyeleri görünsün (kullanıcı isteği 2026-12-05, ross; 22b3f6c).
-- [ ] Çalışmayan skill envanteri (bugger, `docs/raporlar/2026-12-05-bugger-calismayan-skiller.md`): A veri 15 (~1,5 sa), B client 30 (~9–11 sa), C sunucu 23+4 (~2–3 sa), D görev kilidi 18. Kullanıcıya sunulacak; Priest taraması eksik.
+- [ ] Çalışmayan skill envanteri (bugger, `docs/raporlar/2026-12-05-bugger-calismayan-skiller.md`): A veri 15 (~1,5 sa), B client 30 (~9–11 sa), C sunucu 23+4 (~2–3 sa), D görev kilidi 18. Priest taraması bitti (889aa94). **Kullanıcı onayı (2026-12-05): sıra C → A → B** (bugger); A'daki karar gereken 6 skill kullanıcıya sorulacak; D skill açma mekaniğiyle.
 
 - [x] **Map Editor düzenlemeleri oyuna yansımıyor (kullanıcı bildirdi 2026-12-05, fast):** neden: NPC/canavar kayıtlarını sunucuya yazan araç hiç çalıştırılmamıştı. Editöre "Oyuna uygula" düğmesi eklendi (`client/vite.uygula.ts`; ayrıntı `docs/duzenleyici.md`). Kullanıcının bekleyenleri uygulandı ve test hesabıyla oyunda görüldü: Moradon 1098 5 NPC + 12 canavar işlemi (yedek `K_NPCPOS1098_YEDEK_20261205153318`), Luferson 7 canavar işlemi (`..._20261205153550`).
 
