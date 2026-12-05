@@ -716,7 +716,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] Gerçek ağda 73-108 MB harita indirmesi (newfreezone_b nesneler.glb 45 MB tek dosya): sunucu tarafı sıkıştırma (karolar/karakter %22-24'e iner) ve parça parça yükleme düşünülmeli.
 - [x] Savaşlı bellek testi: GPU sızıntısı bulundu ve düzeltildi (`bellekSalla`; canavar/oyuncu/ganimet kutusu dispose edilmiyordu, dakikada ~300 doku). İki hesaplı ağ trafiği ölçüldü: ihmal edilebilir (~4 paket/sn).
 - [x] Npc, efekt, ganimet kutusu, harita değişimi GPU denetimi (bold, 3. tur): efekt geometrisi sızıntısı (halka/şerit) düzeltildi, Npc/uçan nesne/harita değişimi temiz.
-- [ ] Harita geçişindeki sabit 3,9 sn bekleme (`main.ts` `bolgeDegisimi`/`haritayaGec`) kısaltılabilir mi (eski oturum kapanma riski)?
+- [x] Harita geçişindeki sabit 3,9 sn bekleme (`main.ts` `bolgeDegisimi`/`haritayaGec`): kaldırıldı (bkz. "Sıralı 10 madde" 4).
 
 
 ## Müdür notları (2026-11-23, bold raporlarından)
@@ -784,7 +784,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **1. Moradon fiyatları vergisiz (müdür):** hazır yama `yamalar/moradon-fiyat-vergisiz.patch`; derle + yeniden başlat. → Zaten 5 Aralık 01:10 derlemesine girmişti (sMoradonTariff = 10; açılışta DB okunmuyor), devrede.
 - [x] **2. Shout = azami mananın 1/4'ü (müdür):** `ChatHandler.cpp` `m_MaxMp / 5` → `/ 4` (client zaten 4); derle + yeniden başlat. → `yamalar/shout-dortte-bir.patch` uygulandı, derlendi; yeniden başlatınca devrede.
 - [ ] **3. Editörlere "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange; ross: Map Editor).**
-- [ ] **4. Harita geçişindeki sabit 3,9 sn beklemeyi kısaltmak (bugger).**
+- [x] **4. Harita geçişindeki sabit 3,9 sn beklemeyi kısaltmak (bugger).** 3,9 sn 23 Kasım'da 0,5 sn'ye inmişti; şimdi sabit bekleme yok, sayfa bağlantı kapanınca yenileniyor (0,5 sn yalnız üst sınır). Moradon→Luferson onaydan oyunda hazıra 3,4–3,9 → 2,4–2,9 sn (2026-12-05).
 - [ ] **5. Parti üyelerinin can değeri (WIZ_PARTY_HP 0xE8) işlenmesi (bugger + ross).**
 - [ ] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).**
 - [ ] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**

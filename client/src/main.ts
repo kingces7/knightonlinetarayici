@@ -1476,8 +1476,8 @@ async function basla(): Promise<void> {
   };
   const ISINLANMA_HATALARI: Record<number, string> = { 0: 'Bu kapıyı şu an kullanamazsın.', 3: 'You cannot enter during the Castle Siege War.', 4: 'You cannot enter during the Lunar War.', 5: 'You cannot enter when you have 0 national points.', 255: 'Bu kapıyı kullanamazsın.' };
   let bekleyenBolge: { harita: string } | null = null;
-  /** Harita/karakter geçişinde sayfa yenilenmeden önceki bekleme: yalnız kapanış paketinin gitmesi için. Eski oturum sunucuda hâlâ açıksa
-   *  girisEkrani.ts "already in the game" yanıtında 0,6 sn aralıkla yeniden dener (eskiden burada sabit 3,5 sn + 0,4 sn beklenirdi). */
+  /** Harita/karakter geçişinde sayfa, bağlantının kapanışı tamamlanınca yenilenir; bu süre yalnız üst sınırdır (Exit'te sabit bekleme).
+   *  Eski oturum sunucuda hâlâ açıksa girisEkrani.ts "already in the game" yanıtında 0,6 sn aralıkla yeniden dener. */
   const GECIS_BEKLEME_MS = 500;
   /** Sayfayı yeniler; giriş ekranı bu kez kendiliğinden giriş yapmaz (alanlar dolu gelir). */
   const girisEkraninaDon = (gecikmeMs: number) => {
@@ -1499,8 +1499,8 @@ async function basla(): Promise<void> {
     hud.mesaj('Harita yükleniyor…', 'sistem');
     if (!yukleme) yukleme = new YuklemeEkrani(); yukleme.ilerle(0.04, 'In teleporting. Please wait'); // klasik yükleme ekranı hemen açılır; yeni sayfa kendi yüklemesini gösterir
     if (sunucuOturumu) { try { if (karakter) sessionStorage.setItem(SWAP_ANAHTARI, karakter); else if (!sessionStorage.getItem(SWAP_ANAHTARI)) sessionStorage.setItem(SWAP_ANAHTARI, oyuncu.ad); } catch { /* depolama kapalı: seçim ekranı açılır */ } } // yeni sayfa aynı karakterle doğrudan girer (karakter seçim ekranı çıkmaz)
-    sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
-    setTimeout(() => { location.search = `?${q.toString()}`; }, gecikmeMs); // sunucu eski bağlantıyı kapatıp kaydedene kadar beklenir (aynı hesapla çifte giriş olmasın)
+    const kapandi = sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
+    void Promise.race([kapandi, new Promise((r) => setTimeout(r, gecikmeMs))]).then(() => { location.search = `?${q.toString()}`; });
   };
 
   tuval.addEventListener('pointerdown', (e) => { if (e.button === 2) { sag.x = e.clientX; sag.y = e.clientY; sag.t = performance.now(); } });
@@ -2082,7 +2082,7 @@ async function basla(): Promise<void> {
           } else if (alt === BOLGE_DEGISIMI.YUKLENDI && bekleyenBolge) {
             const h = bekleyenBolge.harita; bekleyenBolge = null;
             sunucuOturumu?.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENDI));
-            haritayaGec(h, GECIS_BEKLEME_MS); // bölge değişimi: sabit 3,9 sn bekleme kaldırıldı (eski oturum kapanmadıysa yeni girişte kısa aralıklarla yeniden denenir)
+            haritayaGec(h, GECIS_BEKLEME_MS);
           }
         },
         isinlandi: (x, z) => { takasIptalEt(); oyuncu.isinla(x, z, arazi);oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; kalk(); oyuncu.model?.oynat('bekle'); }, // orijinal WIZ_WARP → InitPlayerPosition (kaldır, temel duruş)

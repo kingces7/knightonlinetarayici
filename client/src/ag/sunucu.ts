@@ -96,7 +96,13 @@ class Baglanti {
   /** Biz kapatmadan bağlantı koparsa bir kez çağrılır (çoktan koptuysa hemen). */
   kopunca(fn: () => void): void { if (this.#koptu) fn(); else this.#kopunca = fn; }
 
-  kapat(): void { this.#bizKapattik = true; this.ws.close(); }
+  /** Bağlantıyı kapatır; kapanış tamamlanınca (köprü o ana kadarki paketleri aldı) çözülür. */
+  kapat(): Promise<void> {
+    this.#bizKapattik = true;
+    if (this.ws.readyState === this.ws.CLOSED) return Promise.resolve();
+    const bitti = new Promise<void>((coz) => this.ws.addEventListener('close', () => coz(), { once: true }));
+    this.ws.close(); return bitti;
+  }
 }
 
 export interface SunucuOturumu {
@@ -116,7 +122,7 @@ export interface SunucuOturumu {
   akisaGec(fn: (p: Paket) => void): void;
   /** Sunucuya paket gönderir (oyun içi: hareket, sohbet…). */
   gonder(opcode: number, govde?: Uint8Array): void;
-  kapat(): void;
+  kapat(): Promise<void>;
 }
 
 export type { Paket };
