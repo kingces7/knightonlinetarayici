@@ -50,11 +50,8 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 Rapor: [raporlar/2026-12-05-bold-hareket-savas.md](raporlar/2026-12-05-bold-hareket-savas.md).
 - [x] Hançerle R saldırısı hiç işlemiyordu (006820f); yürürken vuruşta yön şartı, dönüş paketi, oturunca hedefin kalması (2bcdfe1).
 - [x] Saldırı hızı büyüleri (Slow…) artık R vuruş aralığını ve animasyonunu değiştiriyor (bugger, 2026-12-05; rapor [raporlar/2026-12-05-bugger-skill-animasyon.md](raporlar/2026-12-05-bugger-skill-animasyon.md)).
-  - [ ] **Hız parşömenleri — KULLANICI KARARI (bugger, 2026-12-05).** Client bağlantısı hazır (çubuğa koyma, hazırlık, yürüyünce iptal, buff; sunucunun kabul ettiği bir parşömenle geçici olarak denendi), ama bugünkü sunucu verisiyle hiçbiri işe yaramadığı için `npm run iksirler` hiçbirini vermiyor:
-    - "Speed up liquid medicine" (389052000, Rage scroll): saldırı hızı 80 → sunucu zararlı sayıyor, kendine atınca **eşyayı harcıyor, hiçbir şey olmuyor**. Düzelir: `MAGIC_TYPE4.AttackSpeed` (490052) 100'ün üstüne çekilirse (değer kullanıcıdan).
-    - "Attack Speed Scroll" (389096000): hedef türü 31 = yalnız **kuşatma silahına dönüşmüşken**; dönüşüm bizde yok. Herkes kullansın istenirse `MAGIC.Moral` (490135) 1 yapılır.
-    - Madness / Diffusal: eşyaları veritabanında yok, oyuncunun eline geçemiyor.
-    - Karar verilirse: SQL + GameServer yeniden başlatma, sonra `npm run iksirler` ve `npm run efekt -- 13036 13037`.
+  - [x] **Hız parşömenleri — KULLANICI KARARI (2026-12-05): saldırıyı hızlandıran iksir oyunda olmayacak** (bugger). Sunucu büyü verisi düzeltilmez. "Speed up liquid medicine" (389052000) ve "Attack Speed Scroll" (389096000) yalnız GM Market'teydi (düşürme, takas, üretim, başlangıç eşyası yok; hiçbir karakterde yok); `araclar/sunucu/hiz-iksirleri-kaldir-2026-12-05.sql` o iki yuvayı boşaltır, `gm-dukkani.sql` de artık koymaz. Client'taki parşömen yolu duruyor, boş listeyle etkisiz. GM `+item` komutuyla yine üretilebilirler.
+    - [ ] Müdür: SQL'i uygula, GameServer'ı yeniden başlat, `sunucu\magaza-disa-aktar.ps1` + `npm run magaza`.
   - [ ] Sunucu büyüyü erken kaldırınca (MAGIC_DURATION_EXPIRED, ör. Cure curse) client buff’ı süresi dolana kadar tutuyor.
   - [ ] Başka oyuncuların saldırı hızı ekranda gösterilmiyor; orijinalde hız büyüsü hazırlık süresini ve kombo adımını da değiştirir (uygulanmadı).
 - [ ] Kullanıcı kararı: saldırı menzili 5 m mi kalsın, orijinaldeki ≈2–3 m mi?

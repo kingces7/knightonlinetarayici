@@ -55,7 +55,7 @@ ORDER BY t.DirectType, t.FirstDamage, m.MagicNum;`);
   od.kapat();
   // Hız parşömenleri (eşyalı saldırı hızı büyüsü, BuffType 5): client bunları iksir yolundan değil normal skill yolundan atar. Yalnız sunucunun kendine uyguladıkları alınır:
   //  Moral 1 (31 = MORAL_SIEGE_WEAPON: yalnız kuşatma silahına dönüşmüşken) ve AttackSpeed ≥ 100 (altı sunucuda debuff sayılır: kendine atılınca eşya harcanır, hiçbir şey olmaz).
-  //  Bugünkü veride ikisi de elenir (490135 Moral 31, 490052 hız 80); Madness/Diffusal'ın eşyası yok. Veri düzeltilirse npm run iksirler yeter.
+  //  Bugünkü veride ikisi de elenir (490135 Moral 31, 490052 hız 80). Kullanıcı kararı (2026-12-05): hızlandıran iksir oyunda olmayacak; veri DÜZELTİLMEZ, liste boş kalır.
   const parsomenler = sql(`SELECT m.MagicNum, m.UseItem, RTRIM(i.strName), m.CastTime, m.ReCastTime, t.AttackSpeed, t.Duration
 FROM MAGIC m JOIN MAGIC_TYPE4 t ON t.iNum = m.MagicNum JOIN ITEM i ON i.Num = m.UseItem
 WHERE m.ItemGroup = 9 AND m.Type1 = 4 AND t.BuffType = 5 AND m.Moral = 1 AND t.AttackSpeed >= 100 ORDER BY m.MagicNum;`).map(([no, esya, ad, cast, recast, hiz, sure]) => {

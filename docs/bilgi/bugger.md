@@ -393,6 +393,7 @@ Not: `USERDATA_YEDEK_20261127` ve `kotest*` hesapları bu kurulumda **yok** (ver
 | Konu | Betikler |
 |---|---|
 | Eşya (kullanıcı kararları 19-20 Kasım) | `esya-sil-17/43`, `esya-19-geri-ekle`, `esya-cakisma-duzelt` (12 çakışan `Num`), `esya-adi-kesme-isareti`, `esya-stat-orijinal` (152 satır resmî 1298'e döner), `jamadar-kurian-sil`, `silah-sinifi`, `blessed-ikon`, `beyaz-esya-kaldir`, `coin-kulce-tam-fiyat`, `gm-dukkani` (satış grubu 999000) |
+| Eşya (kullanıcı kararı 2026-12-05: **saldırıyı hızlandıran iksir/parşömen oyunda olmayacak**; sunucu büyü verisi düzeltilmez, yeni hız eşyası eklenmez) | `hiz-iksirleri-kaldir-2026-12-05` (389052000, 389096000 GM Market'ten çıkar; yedek `ITEM_SELLTABLE_HIZ_YEDEK_20261205`) |
 | Ganimet | `ganimet-arti6-ve-beyaz-yollar` (+7 ve üstü düşmez), `ganimet-eksik-moblar` (19 mob), `boss-droplari`, `dragon-*`, `ozel-droplar-20261120`, `kecoon-boss` |
 | Canavar/yerleşim | `canavar-bekleme*` (3), `slot-*` (4), `moradon-slot-duzenleme`, `luferson-canavarlar`, `elmorad-attila`, `moradon-smd`, `ardream-kaldir` |
 | Denge | `denge-levelup-51-80`, `denge-aykiri-canavar` |
