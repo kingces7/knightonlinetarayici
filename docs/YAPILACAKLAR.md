@@ -11,7 +11,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
-- [ ] **Editör güncellemesi (kullanıcı isteği 2026-12-05):** (1) ✅ Skill Editor'de resmi görünmeyen canavarlardan sahada olmayanlar listeden kalktı (fast, 196d152; 200 → 134 skill; resmi olup sahada olmayanlar kullanıcı kararıyla kaldı); (2) önizleme arka planı seçili ulusun şehir merkezi: El Morad → El Morad Castle, Karus → Luferson (bold); (3) bütün editörlerin arka plan görseli duman grisi, pastel ton (ross).
+- [ ] **Editör güncellemesi (kullanıcı isteği 2026-12-05):** (1) ✅ Skill Editor'de resmi görünmeyen canavarlardan sahada olmayanlar listeden kalktı (fast, 196d152; 200 → 134 skill; resmi olup sahada olmayanlar kullanıcı kararıyla kaldı); (2) ✅ önizleme arka planı seçili ulusun şehir merkezi: El Morad → El Morad Castle, Karus → Luferson (bold; görüntüler donusturulmus/web/onizleme, yeni bilgisayarda `client/scripts/onizlemeArkaPlani.mjs` bir kez koşulur); (3) bütün editörlerin arka plan görseli duman grisi, pastel ton (ross).
 
 - [x] **Skill Editor (kullanıcı isteği 2026-12-05):** `/skill-editor.html` (fast + bugger + bold). Skill'lerin simgesi, animasyonu, efekti; mana, menzil, bekleme, hazırlık, ok isabeti, tutma şansı, hasar, süreli etki; canavar ve iksir/parşömen skill'leri; geçmiş, geri alma, CSV. Ayrıntı `docs/duzenleyici.md`. Kullanıcı denemesi bekliyor.
   - [x] **Kullanıcı kararı (2026-12-05): böyle kalsın** (orijinal kural; editörde gri). Yakın dövüş skill'i hiç ıskalamıyor ve menzili sunucuda sabit (12 m / yürürken 18 m); büyüde isabet ayarı yok. Bunlar ayarlanabilsin istenirse sunucu kodu yaması gerekir.
