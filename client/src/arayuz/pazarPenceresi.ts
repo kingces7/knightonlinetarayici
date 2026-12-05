@@ -218,12 +218,11 @@ export class PazarSistemi {
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.yuvalar[i];
       yuvaCiz(this.k, p.alan(`at${i}`), s?.e ?? null);
-      fiyatYaz(p, `st${i}`, s ? yuvaFiyati(s.fiyat) : '');
+      fiyatUste(p, `at${i}`, `st${i}`, s ? yuvaFiyati(s.fiyat) : '');
     }
     for (let i = 0; i < 28; i++) {
       const e = this.cantadaki(i);
       yuvaCiz(this.k, p.alan(`a${i}`), e);
-      p.adet(String(200 + i), e && (e.adet ?? 1) > 1 ? String(e.adet) : '');
     }
     p.para('text_money', this.k.altin().toLocaleString('en-US'));
     p.para('text_sell_money', this.yuvalar.reduce((t, s) => t + (s ? s.fiyat * s.adet : 0), 0).toLocaleString('en-US'));
@@ -313,12 +312,11 @@ export class PazarAlisveris {
       const m = this.mallar[i];
       const e = m ? { ...this.k.esya(m.no), sunucuNo: m.no, adet: m.adet, suru: m.dayanim, fiyat: m.fiyat } : null;
       yuvaCiz(this.k, p.alan(`at${i}`), e, true);
-      fiyatYaz(p, `st${i}`, m ? yuvaFiyati(m.fiyat) + (m.kc ? ' KC' : '') : '');
+      fiyatUste(p, `at${i}`, `st${i}`, m ? yuvaFiyati(m.fiyat) + (m.kc ? ' KC' : '') : '');
     }
     for (let i = 0; i < 28; i++) {
       const e = env[i] ?? null;
       yuvaCiz(this.k, p.alan(`a${i}`), e);
-      p.adet(String(200 + i), e && (e.adet ?? 1) > 1 ? String(e.adet) : '');
     }
     p.para('text_money', this.k.altin().toLocaleString('en-US'));
   }
@@ -338,14 +336,22 @@ export function sagaYerlestir(p: UiPencere, k: PazarKancalari): void {
 export function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {
   if (!el) return;
   el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0'; el.style.cursor = e ? 'pointer' : 'default';
+  el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : ''; // yığın adedi sol altta (stil.css .ui-t9[data-adet])
   el.onmouseenter = e ? (ev) => k.ipucu(e, ev, satin) : null; el.onmouseleave = () => k.ipucuGizle();
 }
 
 /** Yuva altındaki fiyat yazısı (pencere dosyasında yuvanın altında kaldığı için öne alınır). */
-export function fiyatYaz(p: UiPencere, id: string, metin: string): void {
+function fiyatYaz(p: UiPencere, id: string, metin: string): void {
   p.metin(id, metin);
   // 1.500.000 gibi fiyatlar yuvadan biraz geniş: kesilirse yanlış okunuyor
   const el = p.alan(id); if (el) Object.assign(el.style, { zIndex: '2', fontSize: '8px', textShadow: '0 0 2px #000, 0 0 2px #000', overflow: 'visible', whiteSpace: 'nowrap', justifyContent: 'center', letterSpacing: '-0.4px' });
+}
+
+/** Pazar yuvasında adet sol altta (kullanıcı kuralı); fiyat onunla çakışmasın diye yuvanın üst kenarında. */
+export function fiyatUste(p: UiPencere, yuva: string, id: string, metin: string): void {
+  fiyatYaz(p, id, metin);
+  const a = p.alan(yuva), f = p.alan(id);
+  if (a && f) Object.assign(f.style, { top: a.style.top, height: '12px', alignItems: 'flex-start' });
 }
 
 /** Pencere dosyasındaki yazma alanının üstüne gerçek bir girdi koyar (alanın kendi zemin resmi kalır); yazarken oyun tuşları çalışmaz. */

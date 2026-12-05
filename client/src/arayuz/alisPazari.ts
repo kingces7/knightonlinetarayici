@@ -4,7 +4,7 @@ import { UiPencere } from './orijinal';
 import { adetKutusu } from './adetKutusu';
 import { cubukParcalari } from './mesajListesi';
 import { yuvaSurukle } from './yuvaSurukle';
-import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatYaz, girdiYerlestir, pazarAcHatasi, sagaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
+import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatUste, girdiYerlestir, pazarAcHatasi, sagaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
 import { alisEsyalari, type EsyaTanimi } from '../oyun/veri';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 
@@ -12,13 +12,6 @@ const ADET_SINIRI = 9999; // ITEMCOUNT_MAX
 const SONUC_BEKLEME = 5000;
 const sayi = (n: number): string => n.toLocaleString('en-US');
 const alanlar = (p: UiPencere, on: string, n: number) => Array.from({ length: n }, (_, i) => p.alan(`${on}${i}`));
-const adetYaz = (el: HTMLElement | undefined, adet: number): void => { if (el) el.dataset.adet = adet > 1 ? String(adet) : ''; }; // orijinal: adet virgülsüz
-/** Alış yuvasında adet sol altta (kullanıcı kuralı); fiyat onunla çakışmasın diye yuvanın üst kenarında. */
-function fiyatUste(p: UiPencere, yuva: string, id: string, metin: string): void {
-  fiyatYaz(p, id, metin);
-  const a = p.alan(yuva), f = p.alan(id);
-  if (a && f) Object.assign(f.style, { top: a.style.top, height: '12px', alignItems: 'flex-start' });
-}
 /** Yazıların üstüne tıklanınca altındaki yuva/düğme çalışsın. */
 const yaziGecirgen = (p: UiPencere): void => p.el.querySelectorAll<HTMLElement>('.ui-yazi').forEach((y) => { if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none'; });
 
@@ -148,7 +141,7 @@ export class AlisTezgahi {
     const p = this.p; if (!p) return;
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.yuvalar[i], el = p.alan(`area${i}`);
-      yuvaCiz(this.k, el, s?.e ?? null, true); adetYaz(el, s?.adet ?? 0);
+      yuvaCiz(this.k, el, s?.e ?? null, true);
       if (el) { el.style.cursor = 'pointer'; el.title = s ? '' : 'Eşya eklemek için tıkla'; }
       fiyatUste(p, `area${i}`, `str${i}`, s ? yuvaFiyati(s.fiyat) : '');
     }
@@ -333,13 +326,12 @@ export class AlisSatis {
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.istekler[i], el = p.alan(`u${i}`);
       yuvaCiz(this.k, el, s ? { ...this.k.esya(s.no), sunucuNo: s.no, adet: s.adet, suru: s.dayanim, fiyat: s.fiyat } : null, true);
-      adetYaz(el, s?.adet ?? 0);
       fiyatUste(p, `u${i}`, `stru${i}`, s ? yuvaFiyati(s.fiyat) : '');
     }
     const env = this.k.envanter();
     for (let i = 0; i < 28; i++) {
       const e = env[i] ?? null, el = p.alan(`area${i}`);
-      yuvaCiz(this.k, el, e); adetYaz(el, e?.adet ?? 0);
+      yuvaCiz(this.k, el, e);
       p.metin(`str${i}`, '');
     }
     p.para('text_gold', sayi(this.k.altin()));
