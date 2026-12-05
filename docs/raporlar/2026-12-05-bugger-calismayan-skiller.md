@@ -80,11 +80,13 @@ Bakılan: pencere listesi ile veritabanı tabloları karşılaştırıldı; geç
 | Warrior | 63/63 | 48 | 15 | 0 |
 | Rogue | 57/57 | 52 | 5 | 0 |
 | Mage | 87/87 | 48 | 27 | 12 |
-| Priest | 22/94 | 19 | 1 | 2 |
+| Priest | 91/94 | 69 | 7 | 15 |
+
+Priest'teki 15 "failed" ve Mage dayanıklılık buff'larındaki 6 "failed", aynı tür buff'ın karakterde üstte kalmasından (test yan etkisi). Temiz karakterde tek tek denenen 5'i kabul edildi (112521, 112621, 112624, 112627, 110606); diğerleri tek tek denenmedi.
 
 Denenmeyen ya da doğrulanmayan:
 
-- Priest'in 72 skill'i: tarama sırasında kullanıcı oyuna girdi, tarama kendiliğinden durdu. Kalan süre ~15 dk; yukarıdaki sayılar artabilir.
-- Mage'in dayanıklılık buff'larındaki 6 "failed" (110548, 110606, 110648, 110654, 110706, 110724) büyük olasılıkla aynı tür buff'ın üstte kalmasından; tek tek denenmedi.
-- Diriltme skill'leri, Wild advent ve Descent ışınlanması, Binding, Provoke, Sleep Wing/Carpet.
+- Priest'in 3 diriltme skill'i (112733, 112742, 112754: ölü hedef gerekir).
+- Greatness (112656) cevapsız kaldı; büyük olasılıkla yine üstte kalan buff, doğrulanmadı.
+- Wild advent ve Descent ışınlanması, Binding, Provoke, Sleep Wing/Carpet.
 - El Morad canlı denenmedi (verisi A'daki 4 skill dışında aynı).
