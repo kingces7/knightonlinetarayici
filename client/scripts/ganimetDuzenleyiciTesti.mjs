@@ -303,7 +303,7 @@ try {
   // gruptan eşya silme: açılan gruptaki "Sil" taslaktır; boşalan grup onaysız kaydedilmez; geçmişten geri alınır
   await sec(B);
   await dugme('+ Grup ekle').click();
-  await s.locator('#pencere .sonuclar .satir', { hasText: `Grup ${grupNo} ` }).click();
+  await s.locator('#pencere .sonuclar .satir', { hasText: `Grup ${grupNo} ` }).click({ position: { x: 20, y: 8 } }); // satırın ortasında 'Düzenle' düğmesi olabilir
   const grupAlani = s.locator('#detay details', { hasText: `Eşya grubu ${grupNo} ` }).first();
   await grupAlani.locator('summary').click();
   await grupAlani.locator('button.gruptanSil').click();
@@ -317,6 +317,29 @@ try {
   assert.deepEqual((await al(`grup?no=${grupNo}`)).icerik, []);
   await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma).no });
   assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'silme geri alınamadı');
+  // gruptaki eşyalar sürüklenince yer değiştirir: pencerede "Grubu kaydet", sayfadaki açık grupta "Değişiklikleri kaydet"; geçmişten geri alınır
+  await sec(B);
+  const grupIci = async () => (await al(`grup?no=${grupNo}`)).icerik;
+  const grubuAc = async () => { await grupAlani.waitFor(); if (!(await grupAlani.evaluate((d) => d.open))) await grupAlani.locator('summary').click(); };
+  const pencereKaydet = async () => { await s.locator('#grupKaydet').click(); await s.locator('#pencere small', { hasText: 'Kaydedildi' }).waitFor({ timeout: 30000 }); };
+  await grubuAc(); await dugme('Grubu düzenle').click(); await s.locator('#pencere input.esya-ara').waitFor({ timeout: 30000 });
+  await ara('stiletto'); await s.locator('#pencere .sonuclar:not(.grup-icerik) .satir').first().click(); await pencereKaydet();
+  const [ayniIki, , tek] = await grupIci(), sira = [ayniIki, ayniIki, tek], ters = [tek, ayniIki, ayniIki];
+  assert.deepEqual(await grupIci(), sira);
+  await s.locator('#pencere .grup-satiri .surukle').nth(1).dragTo(s.locator('#pencere .grup-satiri').nth(0));
+  assert.ok(await s.locator('#grupKaydet').isEnabled(), 'pencerede sürükleme taslağa düşmedi');
+  assert.deepEqual(await grupIci(), sira, 'pencerede kaydetmeden yazıldı');
+  await goruntu('ganimet-grup-surukle.png');
+  await pencereKaydet(); assert.deepEqual(await grupIci(), ters, 'pencerede yer değişmedi');
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
+  await grubuAc(); await grupAlani.locator('.grup-esyasi .surukle').nth(1).dragTo(grupAlani.locator('.grup-esyasi').nth(0));
+  await s.locator('.grup-taslagi', { hasText: 'Sıra değişecek' }).waitFor({ timeout: 30000 });
+  assert.deepEqual(await grupIci(), ters, 'sayfada kaydetmeden yazıldı');
+  await goruntu('ganimet-grup-surukle-sayfa.png');
+  await ust.click(); await kayitli();
+  assert.deepEqual(await grupIci(), sira, 'sayfada yer değişmedi');
+  await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma).no });
+  assert.deepEqual(await grupIci(), ters, 'grup yer değişimi geri alınamadı');
   // zar ödülü satırında Yüzde | Fiyat (alış) | Ortalama; eşya sürüklenince iki yuva yer değiştirir (normal liste ve zar)
   await sec(C);
   const eklenen = async (aranan, arti) => { await esyaSec(aranan, arti); await s.locator('#pencere .sonuclar .satir').first().click(); };

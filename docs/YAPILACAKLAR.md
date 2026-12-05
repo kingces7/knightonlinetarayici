@@ -14,7 +14,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [x] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
 - [x] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
 - [x] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross, 52a84d7).
-- [ ] Drop Editor: eşya grubunun içindeki eşyalar fareyle sürüklenip yer değiştirebilsin (fast, kullanıcı isteği 2026-12-05).
+- [x] Drop Editor: eşya grubunun içindeki eşyalar fareyle sürüklenip yer değiştirebilsin (fast, kullanıcı isteği 2026-12-05). "Grubu düzenle" penceresinde ("Grubu kaydet" yazar) ve sayfada açılan grupta ("Değişiklikleri kaydet" yazar); geçmişten geri alınır. Sıra düşme şansını etkilemez (sunucu listeden eşit olasılıkla seçer).
 - [x] Editörlerde hız (bold, 2026-12-05): Drop Editor'de canavar seçimi 0,65–0,94 sn → 0,12–0,17 sn (çok büyük gruplu canavarda 0,43 sn); sebep ~10 ayrı `sqlcmd` süreciydi. Exchange (0,5 sn) ve Map Editor (1,9 sn, 3B harita) açılışında düzeltilecek yavaşlık yok.
 
 ## 🟢 Şu an sıradaki

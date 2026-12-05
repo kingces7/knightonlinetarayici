@@ -128,22 +128,41 @@ const esyaKutusu = (no: number): HTMLElement => esyaSatiri(bilinen[no], no);
 const yuzdePay = (adet: number, toplam: number) => `%${(100 * adet / toplam).toFixed(1).replace('.', ',')}`;
 const sayimlar = (icerik: number[]) => { const m = new Map<number, number>(); for (const n of icerik) m.set(n, (m.get(n) ?? 0) + 1); return [...m]; };
 const grupIcerigi = (no: number) => grupTaslak.get(no)?.icerik ?? gruplar[no] ?? [];
+/** Gruptaki iki eşyanın yerini değiştirir; girdiler eşya eşya dizilir, pay değişmez (sunucu listeden eşit olasılıkla seçer: sıra şansı etkilemez). */
+const grupTakas = (icerik: number[], a: number, b: number): number[] => {
+  const s = sayimlar(icerik), i = s.findIndex(([n]) => n === a), j = s.findIndex(([n]) => n === b);
+  if (i < 0 || j < 0) return icerik;
+  [s[i], s[j]] = [s[j], s[i]];
+  return s.flatMap(([n, adet]) => Array<number>(adet).fill(n));
+};
 function grupKutusu(no: number): HTMLElement {
   const t = grupTaslak.get(no), icerik = grupIcerigi(no), anahtar = `grup:${no}`;
   const d = el('details', { open: acik.has(anahtar) }, el('summary', {}, `Eşya grubu ${no}${grupAdlari[no] ? ` · ${grupAdlari[no]}` : ''} `, el('small', {}, `(${icerik.length} girdi; biri rastgele düşer)`)));
   // İçerik (eşya başına fiyatla) yalnız grup açılınca çizilir.
-  const doldur = () => { if (d.childElementCount === 1) d.append(...sayimlar(icerik).map(([n, adet]) => el('div', { className: 'grup-esyasi' }, el('div', {}, esyaKutusu(n), el('small', {}, `grup içinde ${yuzdePay(adet, icerik.length)}`)), fiyatHucresi(n),
-    el('button', { className: 'tehlike gruptanSil', title: 'Gruptan çıkar (kaydedince geçerli)', onclick: () => void gruptanSil(no, n) }, 'Sil')))); };
+  const doldur = () => {
+    if (d.childElementCount !== 1) return;
+    const satirlar = sayimlar(icerik);
+    d.append(el('small', {}, 'Eşyaları sürükleyip yer değiştirin.'), ...satirlar.map(([n, adet], i) => {
+      const kutu = esyaKutusu(n);
+      const satir = el('div', { className: 'grup-esyasi' }, el('div', {}, kutu, el('small', {}, `grup içinde ${yuzdePay(adet, icerik.length)}`)), fiyatHucresi(n),
+        el('button', { className: 'tehlike gruptanSil', title: 'Gruptan çıkar (kaydedince geçerli)', onclick: () => void gruptanSil(no, n) }, 'Sil'));
+      yuvaSurukle(kutu, satir, anahtar, i, (k) => void gruptaTaslak(no, (l) => grupTakas(l, satirlar[k][0], n)));
+      return satir;
+    }));
+  };
   if (d.open) doldur();
   d.ontoggle = () => { if (d.open) { acik.add(anahtar); doldur(); } else acik.delete(anahtar); };
   return el('div', {}, d,
-    t ? el('div', { className: 'uyari grup-taslagi' }, `${t.once.icerik.length - icerik.length} girdi çıkarılacak (kaydedilmedi).${icerik.length ? '' : ' Grup BOŞ kalacak.'}${t.kullanan.length > 1 ? ` Bu grup ${t.kullanan.length} canavarda ortak.` : ''} `,
+    t ? el('div', { className: 'uyari grup-taslagi' }, `${t.once.icerik.length > icerik.length ? `${t.once.icerik.length - icerik.length} girdi çıkarılacak` : 'Sıra değişecek'} (kaydedilmedi).${icerik.length ? '' : ' Grup BOŞ kalacak.'}${t.kullanan.length > 1 ? ` Bu grup ${t.kullanan.length} canavarda ortak.` : ''} `,
       el('button', { onclick: () => { grupTaslak.delete(no); detayCiz(); } }, 'Vazgeç')) : '',
-    el('button', { disabled: !!t, title: t ? 'Önce silmeleri kaydedin ya da vazgeçin' : '', onclick: () => void grupDuzenle(no) }, 'Grubu düzenle'));
+    el('button', { disabled: !!t, title: t ? 'Önce değişiklikleri kaydedin ya da vazgeçin' : '', onclick: () => void grupDuzenle(no) }, 'Grubu düzenle'));
 }
 
-/** Eşyayı gruptan çıkarır (bütün girdileriyle). Yalnız taslak: "Değişiklikleri kaydet" yazar, geçmişten geri alınır. */
-async function gruptanSil(grup: number, esya: number): Promise<void> {
+/** Eşyayı gruptan çıkarır (bütün girdileriyle). */
+const gruptanSil = (grup: number, esya: number) => gruptaTaslak(grup, (l) => l.filter((x) => x !== esya));
+
+/** Sayfadaki açık grupta yapılan değişiklik. Yalnız taslak: "Değişiklikleri kaydet" yazar, geçmişten geri alınır. */
+async function gruptaTaslak(grup: number, degistir: (icerik: number[]) => number[]): Promise<void> {
   if (!grupTaslak.has(grup)) {
     let g: GrupBilgisi;
     try { g = await istek<GrupBilgisi>(`grup?no=${grup}`); } catch (e) { return hataGoster(e); }
@@ -151,7 +170,8 @@ async function gruptanSil(grup: number, esya: number): Promise<void> {
     if (!grupTaslak.has(grup)) grupTaslak.set(grup, { once: { ad: g.ad, icerik: g.icerik }, icerik: g.icerik, kullanan: g.kullanan });
   }
   const t = grupTaslak.get(grup)!;
-  t.icerik = t.icerik.filter((x) => x !== esya);
+  t.icerik = degistir(t.icerik);
+  if (String(t.icerik) === String(t.once.icerik)) grupTaslak.delete(grup); // eski sıraya dönüldü
   detayCiz();
 }
 
@@ -231,14 +251,14 @@ async function fiyatKaydet(alan: Alan, no: number, yeni: number | null, dugme: H
 // ---- Sürükle-bırak: bir satırın eşyası başka satıra bırakılınca iki yuva yer değiştirir (taslak; "Değişiklikleri kaydet" yazar) ----
 let suruklenen: { liste: string; i: number } | null = null;
 /** tutamac = sürüklenen eşya (ya da grup başlığı), hucre = bırakılan yer; yalnız aynı listenin satırları arasında. */
-function yuvaSurukle(tutamac: HTMLElement, hucre: HTMLElement, liste: string, i: number, takas: (kaynak: number) => void): void {
+function yuvaSurukle(tutamac: HTMLElement, hucre: HTMLElement, liste: string, i: number, takas: (kaynak: number) => void, yenile: () => void = detayCiz): void {
   tutamac.draggable = true; tutamac.classList.add('surukle');
   tutamac.ondragstart = (o) => { suruklenen = { liste, i }; o.dataTransfer!.setData('text/plain', ''); o.dataTransfer!.effectAllowed = 'move'; ipucuGizle(); }; // setData: Firefox onsuz sürüklemez
   tutamac.ondragend = () => { suruklenen = null; };
   const uygun = () => suruklenen?.liste === liste && suruklenen.i !== i;
   hucre.ondragover = (o) => { if (!uygun()) return; o.preventDefault(); hucre.classList.add('birakilacak'); };
   hucre.ondragleave = (o) => { if (!hucre.contains(o.relatedTarget as Node | null)) hucre.classList.remove('birakilacak'); };
-  hucre.ondrop = (o) => { if (!uygun()) return; o.preventDefault(); const kaynak = suruklenen!.i; suruklenen = null; takas(kaynak); detayCiz(); };
+  hucre.ondrop = (o) => { if (!uygun()) return; o.preventDefault(); const kaynak = suruklenen!.i; suruklenen = null; takas(kaynak); yenile(); };
 }
 
 /** Yüzde kutusu: geçerliyse degistir(oran) çağrılır, değilse kırmızı olur ve kaydetme kapanır. */
@@ -494,13 +514,19 @@ async function grupDuzenle(no: number): Promise<void> {
   const dususteMi = () => yuvalar.some((y) => y.no === no);
   const ciz = () => {
     ipucuGizle();
-    baslik.textContent = `Grup içeriği (${icerik.length}/${GRUP_ESYA} girdi)`;
-    liste.replaceChildren(...(icerik.length ? sayimlar(icerik).map(([n, adet]) => el('div', { className: 'grup-satiri' }, esyaKutusu(n),
-      el('small', {}, `${adet} girdi · ${yuzdePay(adet, icerik.length)}`),
-      g.salt ? '' : el('span', { className: 'dugmeler' },
-        el('button', { disabled: icerik.length >= GRUP_ESYA, title: 'Payını artır', onclick: () => { icerik.splice(icerik.lastIndexOf(n) + 1, 0, n); bilgi = ''; ciz(); } }, '+1'),
-        el('button', { disabled: adet < 2, title: 'Payını azalt', onclick: () => { icerik.splice(icerik.lastIndexOf(n), 1); bilgi = ''; ciz(); } }, '−1'),
-        el('button', { className: 'tehlike', onclick: () => { icerik = icerik.filter((x) => x !== n); bilgi = ''; ciz(); } }, 'Çıkar')))) : [el('small', {}, 'Grup boş. Aşağıdan arayıp eşya ekleyin.')]));
+    baslik.textContent = `Grup içeriği (${icerik.length}/${GRUP_ESYA} girdi)${g.salt ? '' : ' · sürükleyip yer değiştirin'}`;
+    const satirlar = sayimlar(icerik);
+    liste.replaceChildren(...(satirlar.length ? satirlar.map(([n, adet], i) => {
+      const kutu = esyaKutusu(n);
+      const satir = el('div', { className: 'grup-satiri' }, kutu,
+        el('small', {}, `${adet} girdi · ${yuzdePay(adet, icerik.length)}`),
+        g.salt ? '' : el('span', { className: 'dugmeler' },
+          el('button', { disabled: icerik.length >= GRUP_ESYA, title: 'Payını artır', onclick: () => { icerik.splice(icerik.lastIndexOf(n) + 1, 0, n); bilgi = ''; ciz(); } }, '+1'),
+          el('button', { disabled: adet < 2, title: 'Payını azalt', onclick: () => { icerik.splice(icerik.lastIndexOf(n), 1); bilgi = ''; ciz(); } }, '−1'),
+          el('button', { className: 'tehlike', onclick: () => { icerik = icerik.filter((x) => x !== n); bilgi = ''; ciz(); } }, 'Çıkar')));
+      if (!g.salt) yuvaSurukle(kutu, satir, 'grup-penceresi', i, (k) => { icerik = grupTakas(icerik, satirlar[k][0], n); bilgi = ''; }, ciz);
+      return satir;
+    }) : [el('small', {}, 'Grup boş. Aşağıdan arayıp eşya ekleyin.')]));
     alt.replaceChildren(...[
       g.salt ? null : el('button', { id: 'grupKaydet', className: 'ana', disabled: !kirliMi(), onclick: () => void kaydetGrup() }, 'Grubu kaydet'),
       detay && !dususteMi() && onceki.icerik.length ? el('button', { disabled: kirliMi() || yuvalar.every((y) => y.no), onclick: () => { const i = yuvalar.findIndex((y) => !y.no); yuvalar[i] = { no, oran: 100 }; pencere.close(); detayCiz(); } }, `${detay!.ad} drop listesine ekle`) : null,
