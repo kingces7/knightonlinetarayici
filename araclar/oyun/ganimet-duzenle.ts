@@ -311,7 +311,7 @@ function fiyatYaz(no: number, alis: number): void {
 export function fiyatKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: unknown): { fiyat: Fiyat; kayit: Kayit | null } {
   const c = canavarTemel(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
   if (!simdiki) throw hata(400, `${no}: eşya tablosunda yok ya da fiyatı olmayan özel kayıt`);
-  if (simdiki.alis !== onceki) throw hata(409, 'Bu eşyanın fiyatı sayfa açıldıktan sonra değişmiş. Canavarı yeniden seçip tekrar deneyin.');
+  if (simdiki.alis !== onceki) throw hata(409, 'Bu eşyanın fiyatı başka bir sekmede (ya da araçla) değişmiş: sayfayı yenileyip tekrar deneyin.');
   const v = tam(yeni, 0, FIYAT_AZAMI, 'Alış fiyatı');
   if (v !== simdiki.alis && simdiki.kural === 'npc') coinAcigiDenetle(no, v, simdiki.satis);
   const kayit = v === simdiki.alis ? null : kaydet('fiyat', { sid: c.sid, sIndex: 0, ad: c.ad }, simdiki.alis, v, { esya: no });
@@ -347,7 +347,7 @@ export function satisKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: 
   const c = canavarTemel(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
   if (!simdiki) throw hata(400, `${no}: eşya tablosunda yok ya da fiyatı olmayan özel kayıt`);
   const sabit = simdiki.kural === 'npc' ? simdiki.satis : null;
-  if (sabit !== onceki) throw hata(409, 'Bu eşyanın satış fiyatı sayfa açıldıktan sonra değişmiş. Canavarı yeniden seçip tekrar deneyin.');
+  if (sabit !== onceki) throw hata(409, 'Bu eşyanın satış fiyatı başka bir sekmede (ya da araçla) değişmiş: sayfayı yenileyip tekrar deneyin.');
   const v = yeni === null ? null : tam(yeni, 1, FIYAT_AZAMI, 'Satış fiyatı');
   if (v === sabit) return { fiyat: simdiki, kayit: null };
   if (v !== null) coinAcigiDenetle(no, simdiki.alis, v);
@@ -427,7 +427,7 @@ function kaydet(tur: Kayit['tur'], c: { sid: number; sIndex: number; ad: string 
   return k;
 }
 
-const BAYAT = 'Bu kayıt sayfa açıldıktan sonra değişmiş. Canavarı yeniden seçip tekrar deneyin.';
+const BAYAT = 'Bu kayıt başka bir sekmede (ya da araçla) değişmiş: sayfayı yenileyip tekrar deneyin.';
 
 export function dususKaydet(sid: unknown, onceki: unknown, yeni: unknown): Kayit | null {
   const c = canavarTemel(sid);
