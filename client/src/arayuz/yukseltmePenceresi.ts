@@ -23,9 +23,10 @@ export interface OrsKancalari {
   envanter: () => (EsyaTanimi | null)[]; altin: () => number;
   ipucu: (e: EsyaTanimi, ev: MouseEvent) => void; ipucuGizle: () => void;
   mesaj: (m: string) => void;
-  /** Yükseltme sonucunu sohbete yazar (başarı/yanma renkli). */
+  /** Yükseltme sonucunu yazar (başarı/yanma renkli; Information ve sohbet). */
   sonucYaz: (s: OrsSonucu) => void;
-  sohbet: (metin: string, renk: string) => void;
+  /** Information penceresine satır. */
+  bilgi: (metin: string, renk: string) => void;
   /** Evet/Hayır kutusu; dönen söz kutuyu kapatan işlevi verir. */
   onayla: (soru: string, cevap: (evet: boolean) => void) => Promise<() => void>;
   olcek: () => number; altBos: () => number;
@@ -222,7 +223,7 @@ export class YukseltmePenceresi {
     const neden = this.taki ? this.k.istek.takiDene(e, m) : this.k.istek.yukseltmeDene(e[0], m);
     if (neden !== null) { this.k.mesaj(neden); return; }
     this.k.ipucuGizle(); this.tik = 0; this.cevap = null; this.yazildi = false;
-    if (this.taki) { this.bekliyor = true; if (ilk) this.k.sohbet(`${esyaAdi(ilk).adMetni} Upgrade in progress.`, '#ffff80'); return; } // Texts_us 6706
+    if (this.taki) { this.bekliyor = true; if (ilk) this.k.bilgi(`${esyaAdi(ilk).adMetni} Upgrade in progress.`, '#ffff80'); return; } // Texts_us 6706
     this.animGorunumu(-1, true);
     this.anim = setInterval(() => this.adim(), TIK_MS);
   }

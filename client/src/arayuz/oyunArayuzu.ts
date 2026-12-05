@@ -1091,14 +1091,20 @@ export class OyunArayuzu {
     this.orsPencere = new YukseltmePenceresi({
       kok: this.b.kok, istek, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
       ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
-      sonucYaz: (s) => this.orsIletisi(s), sohbet: (metin, renk) => this.sohbetYaz(metin, renk), onayla: (soru, cevap) => onayKutusu(document.body, soru, 'Yes', 'No', cevap),
+      sonucYaz: (s) => this.orsIletisi(s), bilgi: (metin, renk) => this.orsBilgisi(metin, renk), onayla: (soru, cevap) => onayKutusu(document.body, soru, 'Yes', 'No', cevap),
       olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
       sohbetAc: () => { if (this.katli.sohbet) this.katla('sohbet', false); this.sohbetGiris?.focus(); }, kapandi: () => { this.orsPencere = null; },
     });
   }
   orsSonucu(s: OrsSonucu): void { if (!this.orsPencere?.sonuc(s)) this.orsIletisi(s); }
-  /** Orijinal sohbet renkleri: başarı mavimsi, yanma pembe; retler sistem iletisi. */
-  private orsIletisi(s: OrsSonucu): void { if (s.kod === 0 || s.kod === 1) this.sohbetYaz(s.metin, s.kod === 1 ? '#8080ff' : '#ff00ff'); else this.b.mesaj(s.metin); }
+  /** Başarı/yanma (orijinal renkler: mavimsi/pembe) orijinaldeki gibi Information penceresine; kullanıcı isteğiyle sohbette de görünür. Retler sistem iletisi. */
+  private orsIletisi(s: OrsSonucu): void {
+    if (s.kod !== 0 && s.kod !== 1) { this.b.mesaj(s.metin); return; }
+    const renk = s.kod === 1 ? '#8080ff' : '#ff00ff';
+    this.orsBilgisi(s.metin, renk); this.sohbetYaz(s.metin, renk);
+  }
+  /** Orijinal örs iletisi (MsgOutput): Information sekmesine verilen renkle. */
+  private orsBilgisi(metin: string, renk: string): void { this.bilgiListe?.ekle('bilgi', metin, renk); }
   /** Herkese giden yükseltme duyurusu (WIZ_LOGOSSHOUT): orijinal gibi sohbete; başarı eşyanın ad renginde, yanma kırmızı (Texts_us 30532/30533). */
   orsDuyurusu(oyuncuAdi: string, esyaNo: number, basarili: boolean): void {
     const e = esyaAdi(esyaBulSunucu(esyaNo));
