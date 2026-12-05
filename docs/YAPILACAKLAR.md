@@ -420,7 +420,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 ## NPC konuşma menüleri, boss ganimeti (2026-11-18)
 - [x] Inn Hostess ve [Sundries] için orijinal görünümlü konuşma menüsü (önce `duzDiyalog.ts` ile kendi çizimimizdi; 2026-11-19'da kaldırıldı, şimdi orijinal `re_Quest_Npc_Menu` penceresi). Test: `client/scripts/npcDiyalogTesti.mjs` (eski çizime göre yazılmıştı, güncellenmeli).
 - [x] Inn Hostess "Create a Clan": orijinal ad penceresi (`re_creat_clan`) + ücret onayı → `b.klanKur(ad)` (2026-12-04, ross).
-- [ ] Klan kurma protokolü (WIZ_KNIGHTS_PROCESS; bugger). Sunucu seviye 30 + 500.000 Coin ister (orijinal client 20 der).
+- [x] Klan kurma protokolü (WIZ_KNIGHTS_PROCESS; bugger, 2026-12-04): gerçek sunucuda doğrulandı (seviye ≥ 30, 500.000 Coin düşer; ret iletileri orijinal), ayrıntı [protokol.md](protokol.md) «Klan kurma».
 - [ ] Power Up Store: pencere açılıyor, içi boş (2026-12-04). Ne satılacağı ve para birimi: kullanıcı sonra karar verecek.
 - [x] **Eşya değişimi: "Traveller" NPC'si** (eski madde: Sundries "I want to exchange."; orijinalde de büyük olasılıkla bir şey yapmıyor). **Kullanıcı kararı (2026-12-05):** Moradon'a yeni "Traveller" NPC'si (K_NPC 31900); bir eşya alır, bir eşya verir, her zaman %100, coin yok; Sundries'teki satır kaldırılır. Durum: liste tablosu + Exchange Editor hazır (fast); sunucu yaması `degisim.patch` yayında; oyun penceresi (ross) bağlandı ve Sundries satırı kaldırıldı (bugger, liste ve ret cevabı gerçek sunucuyla denendi: `donusturulmus/test-bugger/degisim-arayuz.mjs`). NPC eklendi (fast, `araclar/sunucu/traveller-npc.sql`; Moradon 336,326: ilk yeri ağaç yapraklarının altında kalıyordu). Takas uçtan uca denendi (bugger). **Bekleyen:** yeni yerin GameServer yeniden başlatılınca oyunda görülmesi.
 - [x] **Sahada 5'ten az doğan canavarlar + Border Defence War ve Juraid Mountain kaldırıldı** (kullanıcı kararı, 2026-12-05): `docs/raporlar/2026-12-05-fast-az-dogan-canavarlar.md`.
@@ -710,7 +710,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] P2 seviye farkı exp çarpanı açık (Npc.cpp GetRewardModifier'daki `return 1.0f;` kaldırıldı): canavar 2-7 seviye düşükse ×0,8, 8-13 ×0,5, 14+ ×0,2.
   Yama: `araclar/sunucu/yamalar/orijinal-exp-kurallari.patch`; GameServer derlendi ve yeniden başlatıldı (23:58).
 - [x] P3 LEVEL_UP 51-80 düzgün eğri (`araclar/sunucu/denge-levelup-51-80.sql`, yedek `LEVEL_UP_YEDEK_20261121`); client oyuncu.json yenilendi.
-- [ ] Doğrulama (Bugger): parti exp sayıları, seviye farkı, L50→51/L53→54 geçişi.
+- [x] Doğrulama (bugger, 2026-12-05): parti exp sayıları, seviye farkı, L50→51/L53→54 geçişi. Gerçek sunucuda iki test karakteriyle, Kecoon captain (L20, 231 exp), sayılar formülle birebir (`donusturulmus/test-bugger/parti-exp.mjs`): L50→51 ve L53→54 geçişi (taşan exp aktarılıyor, yeni sınır 2.353.000 / 3.005.000); solo ×0,2, ×0,5, ×0,8, ×1; parti L51+L54 → 146 / 155; L15+L15 (canavar 5 seviye yüksek, ×1,5) → 226 / 226. Client sunucunun gönderdiği toplamın farkını yazıyor, sınırı sunucudan alıyor (kodda doğrulandı, ekranda bakılmadı).
+  - Not (orijinal formül, değiştirilmedi): partide düşük canavar cezası yok; üyelerden yalnız biri 50 m içindeyse o da cezasız tam exp alıyor (soloda ×0,2 olacakken).
 - [ ] B4 oto-vuruş hasarı: önce gerçek test karakterleriyle ölçülecek (Bugger), sonra karar (rdamage 0,4 önerisi).
 - [x] P4 aykırı exp'li 12 canavar (Orc bandit 7001/7002 L10 ama exp ~29-40k vb.) ve P6 Troll Warrior 1742 hasar 6016: kullanıcı onayı bekliyor. (673. satırda yapıldı.)
 - Boss (32600/32601) 5 sn doğuş: kullanıcı kararı "dokunma".

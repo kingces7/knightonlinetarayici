@@ -367,7 +367,7 @@ Kaynak: `GameServer/KnightsManager.cpp` CreateKnights, `CREATE_KNIGHTS` yordamı
 - Client → sunucu: `u8 1, ad`. Şart: seviye ≥ 30, 500.000 Coin, klansız, klan işlemine açık bölge.
 - Başarı (bölgedeki herkese): `u8 1, u8 1, u16 soket, u16 klan no, ad, u8 derece, u8 sıra, u32 kalan Coin`. Ret: `u8 1, u8 kod` (2 seviye, 3 ad geçersiz/kullanılıyor, 4 Coin, 5 zaten klanda, 6 olmadı, 8 sunucu grubu, 9 bölge). İletiler Texts_us 6500–6529.
 - Sunucu ad denetimini klan denetiminden önce yapar.
-- Klan penceresi (üye listesi, katılma, ayrılma) henüz yok.
+- Klan penceresi ve üyelik işleri aşağıdaki bölümde.
 
 ## Klan üyeliği (`WIZ_KNIGHTS_PROCESS` 0x3C; kurma yukarıda)
 Kaynak: `KnightsManager.cpp`, `KnightsDatabaseHandler.cpp`, `Knights.cpp`; kod `kopru/protokol/klan.ts`, client `main.ts` + `arayuz/klanPenceresi.ts`. Gerçek sunucuda iki GM olmayan karakterle doğrulandı (2026-12-05): kurma, liste, davet (ret/kabul), yardımcı atama, devir, atma, ayrılma, dağıtma.

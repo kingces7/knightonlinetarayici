@@ -458,7 +458,7 @@ export class SunucuDunyasi {
   }
 
   private deneyim(d: { tur: number; deneyim: bigint }): void {
-    const o = this.oyuncu; if (!o) return;
+    const o = this.oyuncu; if (!o || d.tur !== 1) return; // tür 2 = ikramiye duyurusu (bölgeye: soket, çarpan, exp), kendi toplam exp'imiz değil
     const yeni = Number(d.deneyim), fark = yeni - o.deneyim;
     o.deneyim = yeni;
     if (fark > 0) this.hud.mesaj(`Earned ${fark} Experience Points`, 'exp'); // orijinal: sarı, binlik ayırıcısız (%I64d)
