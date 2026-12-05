@@ -21,8 +21,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [ ] Oyuna girince sohbette sabit "atakum" dışında hiçbir şey yazmasın (ross).
 - [ ] Warrior skill penceresinde "Fervor" yerine "Passion" (ross).
 - [ ] Skill penceresinde boş slotlar kalksın, dolu slotlar uygun biçimde büyüsün (ross).
-- [ ] Bütün doğuş taşlarına portaldaki gibi yeşil halka, hitbox boyutunda (bold).
-- [ ] Portal yeşil halkası hitbox'a uyuyor mu; yanlışsa düzelt (bold).
+- [x] Bütün doğuş taşlarına portaldaki gibi yeşil halka (bold, d70345b): taşa tıklayınca çıkar; yarıçap etkileşim sınırı 9 m (sunucu 10 m), yani "içindeysen çalışır" alanı. Eğimde araziye yatar. Canlı sunucuda taş kaydetme denenmedi.
+- [x] Portal yeşil halkası uymuyordu, düzeldi (bold, d70345b): yarıçap model boyundan tahmindi (1,6–10,9 m) → hepsi 6 m (client istek mesafesi; sunucu 10 m kabul eder). Halka ve tıklama kutusu yanlış z ile havadaydı (Moradon +3/+8 m, zindanlarda 59 m'ye kadar) → yerde. Canlı sunucuda geçiş denenmedi.
 - [ ] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi).
 
 ## 🟢 Şu an sıradaki
