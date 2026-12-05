@@ -263,7 +263,7 @@ export class SunucuDunyasi {
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
       case WIZ.ETKINLIK: { const e = etkinlikPaketi(p.govde); if (e) this.kancalar.etkinlik?.(e.ad, e.kalanSn); break; }
-      case WIZ.KARSILAMA: case WIZ.ARAZI_ETKILERI: case WIZ.OZEL_XSAFE: break; // karşılama girişte gösterildi; arazi efekti ve XSafe (Windows hile koruması) tarayıcıda kullanılmaz
+      case WIZ.KARSILAMA: case WIZ.ARAZI_ETKILERI: case WIZ.OZEL_XSAFE: case WIZ.HIKAYE: case WIZ.BASARIM: break; // karşılama girişte gösterildi; arazi efekti ve XSafe (Windows hile koruması) tarayıcıda kullanılmaz; 0x81/0x99: docs/protokol.md
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
     }
   }

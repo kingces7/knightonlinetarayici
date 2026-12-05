@@ -764,7 +764,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] `WIZ_LOYALTY_CHANGE` (0x2A) işleniyor: National Point (Character penceresi) anında güncelleniyor (bugger, 2026-12-04). Orijinal client ayrıca sohbete "kazanıldı/kaybedildi" iletisi yazar; eklenmedi.
 - [x] Dost listesi sunucuya bağlandı (`WIZ_FRIEND_PROCESS` 0x49; ekle/sil/durum/özel mesaj/parti, 24 kişi 3 sayfa; bugger, 2026-12-04). `client/scripts/rossDostEkleTesti.mjs` eski yerel listeye göre yazılmıştı: güncel değil.
 - [x] Duyuru (0x2E/0xC4), bölge kuralları ve durumlar (0x5E), etkinlik bildirimi (0x5F) işleniyor; 0x83 ve 0xE9 sessizce yutuluyor (bugger, 2026-12-04; docs/protokol.md).
-- [ ] Hâlâ işlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE, 0xC0 CAPTCHA.
+- [x] İşlenmeyen paketler kapatıldı (bold, 2026-12-05): 0x69 zaten işleniyordu (pazar); 0x81, 0x99, 0xC0 bilerek yok sayılıyor (docs/protokol.md "Bilerek yok sayılan paketler").
+- [ ] Başarım (achievement) penceresi yok (kullanıcı kararı: yapılsın mı?). Sunucu ilerlemeyi tutuyor ve kaydediyor: 454 başarım, 82'si eşya ödüllü, 133'ü unvanlı; penceresiz ödül alınamıyor, unvan seçilemiyor, "tamamlandı" bildirimi görünmüyor.
 - [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.); bölge vergisi mağaza fiyatında gösterilmiyor.
 - [x] Körlük: ekran efekti yapılmayacak (kullanıcı kararı 2026-12-04: orijinal gibi efektsiz, yalnız durum bilgisi).
 - [x] Karar (kullanıcı, 2026-12-04: "sadece reklamı kaldır" — notice_up.txt boşaltıldı, yedek oyun-dosyalari/yedek/sunucu-dosyalari/; karşılama metni aynen): sunucunun giriş duyurusu (notice_up.txt) Myko reklamı (MykoNetwork, KESN bayileri) ve karşılama "Welcome to DiabloKO" diyor; KnightEmpire metniyle değiştirilsin mi? (sunucu dosyası/ayarı, müdür)
@@ -833,7 +834,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] **3. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
 - [ ] **4. Bölge vergisinin mağaza fiyatında gösterilmesi (bugger + ross).**
 - [ ] **5. Luferson'un diğer iki yerleşimi (Linate, Bellua) ve El Morad'da eksik tüccarlar (fast).**
-- [ ] **6. İşlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE (bugger).**
+- [x] **6. İşlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE (bold, 2026-12-05).** 0x69 zaten işleniyordu; diğerleri bilerek yok sayılıyor (docs/protokol.md). Açık kalan: başarım penceresi.
 - [ ] **7. Parti skill'leri ve parti sohbeti içeriği (bugger).**
 - [ ] **8. Silah türüne göre bekleme/saldırı/skill animasyonu seçimi (bugger).**
 - [ ] **9. Arazinin `.tlt` gölge/ışık haritası katmanı (fast).**

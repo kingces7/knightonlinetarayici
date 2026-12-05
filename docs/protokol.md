@@ -455,6 +455,12 @@ Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo 
 - Oyuncunun gördüğü satır da gönderilir; sunucudaki farklıysa değişim yapılmaz. Tek istek = tek değişim.
 - NPC: `K_NPC` sSid 31900. Yalnız çantadaki eşya sayılır, takılı olan sayılmaz.
 
+## Bilerek yok sayılan paketler (`WIZ_STORY` 0x81, `WIZ_USER_ACHIEVE` 0x99, `WIZ_CAPTCHA` 0xC0)
+
+- `0x81`: sunucu yalnız oyuna girişte, sabit `u32 0, u16 0` yollar (`CharacterSelectionHandler.cpp`). İçinde bilgi yok.
+- `0x99`: başarım (achievement) sistemi. Kendiliğinden gelen tek paket `u8 1, u16 başarım no` (bir başarım tamamlandı); diğer alt işlemler (özet, ayrıntı, ödül alma, süreli görev, unvan) yalnız client isteyince cevaplanır. Tarayıcıda başarım penceresi olmadığı için yok sayılır. İlerlemeyi sunucu tutar ve `USER_ACHIEVE_DATA`ya kaydeder; alınmamış ödüller kaybolmaz.
+- `0xC0`: sunucu hesap girişinden hemen sonra bir kez `u8 1, u8 2, u8 1` yollar (`FerihaQueque.cpp` → `CaptchaProcess`). Cevap beklenmez, hiçbir şey kilitlenmez (doğrulama isteği de her zaman "tamam" döner).
+
 ## Metin kodlaması (2026-12-05, ölçüldü)
 
 Paketlerdeki yazılar **Windows-1254** (`kopru/protokol/ikili.ts`): sunucunun çalıştığı Windows kod sayfası. 1252'den yalnız 8 baytta ayrılır (`Ğ İ Ş ğ ı ş`, 0x8E, 0x9E).

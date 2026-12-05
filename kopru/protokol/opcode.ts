@@ -121,6 +121,9 @@ export const WIZ = {
   /** Görev (yetki) değişimi: liderlik devri. */
   YETKI: 0x58,
   OZEL_XSAFE: 0xe9,
+  /** Girişte bir kez gelen boş paket ve başarım sistemi: bilerek yok sayılır (docs/protokol.md). */
+  HIKAYE: 0x81,
+  BASARIM: 0x99,
 } as const;
 
 /** Giriş sonucu kodları (`LS.GIRIS` cevabı). */
