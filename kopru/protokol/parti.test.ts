@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { partiDavetiIstegi, partiDavetCevabi, partiPaketi } from './parti.ts';
+import { partiCanYazisi, partiDavetiIstegi, partiDavetCevabi, partiPaketi } from './parti.ts';
 import { PaketYazici } from './ikili.ts';
 
 test('davet isteği: kaynaktaki örnek paketle aynı (01 0D00 <ad> FF)', () => {
@@ -36,4 +36,10 @@ test('PARTY_HPCHANGE: gerçek sunucu paketi', () => {
 });
 test('parti hatası hâlâ hata olarak ayrılır', () => {
   assert.equal(pp(hex('03 fd ff')).tur, 'hata');
+});
+
+test('WIZ_PARTY_HP (0xE8): ad ve i32 can değerleri', () => {
+  // User.cpp SendPartyHpManager: u8 1, string ad, int en çok can, int can
+  assert.deepEqual(partiCanYazisi(hex('01 03 00 41 6c 69 ae 10 00 00 68 0b 00 00')), { tur: 'adlaCan', ad: 'Ali', enCokCan: 4270, can: 2920 });
+  assert.equal(partiCanYazisi(hex('02 00 00')), null);
 });

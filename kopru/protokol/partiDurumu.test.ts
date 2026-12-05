@@ -99,3 +99,9 @@ test('PARTY_INSERT çözücü: normal üyede lider bayrağı yok, konum 100\'de 
   const p = insert(5, 'X'); assert.equal(p.tur, 'uye'); if (p.tur === 'uye') assert.equal('lider' in p.uye, false);
   const q = insert(5, 'X', PARTI_LIDER_KONUMU); if (q.tur === 'uye') assert.equal(q.uye.lider, true);
 });
+
+test('WIZ_PARTY_HP: can adla güncellenir, tanınmayan ad bir şeyi bozmaz', () => {
+  const d = new PartiDurumu(() => 1, () => benKaydi(1, 'Lider')); d.uygula(insert(2, 'Uye2'));
+  d.uygula({ tur: 'adlaCan', ad: 'Uye2', enCokCan: 4270, can: 12 }); d.uygula({ tur: 'adlaCan', ad: 'Baskasi', enCokCan: 1, can: 1 });
+  assert.deepEqual(d.liste(benKaydi(1, 'Lider')).map((u) => `${u.ad} ${u.can}/${u.enCokCan}`), ['Lider 100/100', 'Uye2 12/4270']);
+});

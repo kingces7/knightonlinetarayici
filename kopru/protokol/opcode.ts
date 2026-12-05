@@ -60,6 +60,8 @@ export const WIZ = {
   /** Sunucu → client: premium durumu (kişisel ve klan). */
   PREMIUM: 0x71,
   PARTI: 0x2f,
+  /** Sunucu → client (Myko): parti üyesinin canı, adıyla (parti.ts partiCanYazisi). */
+  PARTI_CAN_YAZISI: 0xe8,
   /** "Seeking party" panosu (0x4F, partiPanosu.ts). */
   PARTI_PANOSU: 0x4f,
   BECERI: 0x31,

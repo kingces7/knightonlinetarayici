@@ -865,6 +865,7 @@ export class OyunArayuzu {
     // Yalnız normal çubuk (progress_hp_N) gösterilir. Başlıktaki varsayılan "999" (str_Count) ne olduğu belirsiz bir sayaç: gizli.
     for (let i = 0; i < 8; i++) for (const k of ['lasting', 'drop', 'slow', 'undead']) p.gizle(`progress_hp_${i}_${k}`);
     p.gizle('str_Count');
+    for (const e of p.bul('str_hp')) Object.assign(e.style, { color: '#fff', textShadow: '0 1px 1px #000, 0 0 2px #000' }); // dosyada siyah: boş (koyu) çubukta okunmuyordu; ana can yazısı gibi beyaz
     // Lider her zaman en üst satırdadır (PartiDurumu.liste): yanındaki "P" orijinal by_myko3 resminden (dosyalarda ayrı bir lider simgesi yok)
     for (const satir of p.bul('Base_Party0')) {
       const f = 16 / 28, simge = document.createElement('div'); simge.className = 'ui-dugum parti-lider'; simge.title = 'Party Leader';
@@ -883,6 +884,8 @@ export class OyunArayuzu {
       if (!u) continue;
       p.metin(`str_name${i}`, `${u.ad} Lv.${u.seviye}`); for (const e of p.bul(`str_name${i}`)) { e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'clip'; } // orijinal yerleşim: ad çubukların altında tek satır (uzun yazı iki satıra bölünüp çubuğa biniyordu)
       p.ilerleme(`progress_hp_${i}`, u.enCokCan ? u.can / u.enCokCan : 0); p.ilerleme(`progress_mp_${i}_curse`, u.enCokMana ? u.mana / u.enCokMana : 0);
+      // can çubuğunun üstündeki sayı (her satırın kendi str_hp'si; Myko'da WIZ_PARTY_HP ile gelir)
+      for (const satir of p.bul(`Base_Party${i}`)) { const y = satir.querySelector(':scope > [data-id="str_hp"] span'), m = `${u.can}/${u.enCokCan}`; if (y && y.textContent !== m) y.textContent = m; }
       // base_choice resimleri orijinaldeki yeşil seçim çerçevesidir: yalnız seçili üyede görünür (tıklama alanı hep açık)
       for (const e of p.bul(`base_choice${i}`)) for (const x of e.querySelectorAll<HTMLElement>(':scope > .ui-t4')) x.style.visibility = i === this.partiSecili ? '' : 'hidden';
     }

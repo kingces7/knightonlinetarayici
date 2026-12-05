@@ -13,7 +13,7 @@ import {
   type KullaniciBilgisi, type NpcBilgisi,
 } from '../../../kopru/protokol/paketler.ts';
 import { WIZ } from '../../../kopru/protokol/opcode.ts';
-import { partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
+import { partiCanYazisi, partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
 import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
 import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
 import { beceriPaketi, manaDegisti, spSinifi, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
@@ -226,6 +226,7 @@ export class SunucuDunyasi {
       case WIZ.SOHBET: this.kancalar.sohbet?.(sohbetPaketi(p.govde)); break;
       case WIZ.SOHBET_HEDEFI: this.kancalar.ozelHedef?.(ozelHedefCevabi(p.govde).bulundu); break;
       case WIZ.PARTI: ((window as unknown as { __parti?: string[] }).__parti ??= []).push(Array.from(p.govde).map((x) => x.toString(16).padStart(2, '0')).join(' ')); this.kancalar.parti?.(partiPaketi(p.govde)); break;
+      case WIZ.PARTI_CAN_YAZISI: { const c = partiCanYazisi(p.govde); if (c) this.kancalar.parti?.(c); break; }
       case WIZ.SALDIRI: this.saldiri(saldiriSonucu(p.govde)); break;
       case WIZ.HEDEF_CAN: this.hedefCan(hedefCan(p.govde)); break;
       case WIZ.CAN_DEGISTI: this.canDegisti(canDegisti(p.govde)); break;

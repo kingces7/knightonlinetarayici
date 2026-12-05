@@ -335,6 +335,11 @@ Kaynak: `GameServer/MagicInstance.cpp`; kod `kopru/protokol/beceri.ts` `yenidenA
 ### Görev öldürme sayacı (`WIZ_QUEST` 0x64 alt 9)
 Sunucu → client: avda `u8 9, u8 2, u16 görev, u8 grup (1–4), u16 sayı`; girişte ve görev durumu değişince `u8 9, u8 1, u16 görev, 4 × u16 sayı`. Kod `kopru/protokol/gorev.ts`, client `arayuz.gorevSayaci(görev, sayı, grup)`. Birim testli; gerçek sunucuda denenmedi.
 
+## Parti can bilgisi (`WIZ_PARTY` 0x2F alt 6 ve `WIZ_PARTY_HP` 0xE8)
+- `0x2F`: `u8 6, i16 soket, i16 azami can, i16 can, i16 azami mana, i16 mana` — çubuklar.
+- `0xE8` (Myko eki, `User.cpp SendPartyHpManager`): `u8 1, yazı ad, i32 azami can, i32 can` — çubuk üstündeki sayı; parti kurulunca/değişince, can değişince ve statlar yenilenince gelir. Üye adla belirtilir. Kod `kopru/protokol/parti.ts partiCanYazisi`; gerçek sunucuda doğrulandı (2026-12-05).
+- Sunucu canı yalnız otururken yeniler (ayakta yalnız mana).
+
 ## Parti arama panosu (`WIZ_PARTY_BBS` 0x4F)
 Kaynak: `GameServer/PartyHandler.cpp` (`PartyBBS`, `SendPartyBBSNeeded`); kod `kopru/protokol/partiPanosu.ts`, client `arayuz/partiPanosu.ts`. Birim testli; gerçek sunucuda doğrulandı (2026-12-04: kaydol, davet, üye ara, süzgeçler, sil).
 

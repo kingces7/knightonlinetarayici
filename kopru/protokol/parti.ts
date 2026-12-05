@@ -48,6 +48,7 @@ export type PartiPaketi =
   | { tur: 'can'; id: number; enCokCan: number; can: number; enCokMana: number; mana: number }
   | { tur: 'seviye'; id: number; seviye: number }
   | { tur: 'sinif'; id: number; sinif: number }
+  | { tur: 'adlaCan'; ad: string; enCokCan: number; can: number }
   | { tur: 'davet'; kimlik: number; ad: string }
   | { tur: 'hata'; kod: number; metin: string }
   | { tur: 'diger'; altKomut: number };
@@ -75,6 +76,14 @@ export function partiPaketi(govde: Uint8Array): PartiPaketi {
   if (alt === PARTI.SEVIYE && o.kalan >= 3) return { tur: 'seviye', id: o.i16(), seviye: o.u8() };
   if (alt === PARTI.SINIF && o.kalan >= 4) return { tur: 'sinif', id: o.i16(), sinif: o.u16() };
   return { tur: 'diger', altKomut: alt };
+}
+
+/** `WIZ_PARTY_HP` (0xE8, Myko uzantısı; User.cpp SendPartyHpManager): `u8 1, string ad, i32 en çok can, i32 can`. Parti penceresindeki can yazısı; üye adıyla belirtilir. */
+export function partiCanYazisi(govde: Uint8Array): PartiPaketi | null {
+  const o = new PaketOkuyucu(govde);
+  if (o.u8() !== 1) return null;
+  const ad = o.yazi(), enCokCan = o.i32(), can = o.i32();
+  return { tur: 'adlaCan', ad, enCokCan, can };
 }
 
 /** Partiden çıkar / üyeyi at (client → sunucu): `u8 4, u16 soket` (kendi soketimiz = partiden ayrıl). */

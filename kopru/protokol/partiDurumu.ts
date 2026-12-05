@@ -77,6 +77,7 @@ export class PartiDurumu {
       }
       case 'dagildi': { const vardi = this.partide || this.uyeler.length > 0; this.temizle(); return vardi ? { olay: 'dagildi' } : { olay: null }; }
       case 'can': { const u = this.uyeler.find((x) => x.id === p.id); if (u) { u.enCokCan = p.enCokCan; u.can = p.can; u.enCokMana = p.enCokMana; u.mana = p.mana; } return { olay: null }; }
+      case 'adlaCan': { const u = this.uyeler.find((x) => x.ad === p.ad); if (u) { u.enCokCan = p.enCokCan; u.can = p.can; } return { olay: null }; }
       case 'seviye': { const u = this.uyeler.find((x) => x.id === p.id); if (u) u.seviye = p.seviye; return { olay: null }; }
       case 'sinif': { const u = this.uyeler.find((x) => x.id === p.id); if (u) u.sinif = p.sinif; return { olay: null }; }
       default: return { olay: null };
