@@ -9,7 +9,14 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
   - Açık olduğu yerler: `oyun-dosyalari/derleme/calistir/GameServer.ini` → `[BONUS] DROP=40` (yedek: `GameServer.ini.drop40-oncesi`) ve canlı sunucuda `+drop_add 40` (odin ile gönderildi).
   - Geri alma: ini'de `DROP=0` yap; canlıda GM ile `+drop_add 0` yaz (ya da yeniden başlat).
 
+## 🚨 1. ÖNCELİK
+
+- [ ] **Luferson: bazı NPC'lere tıklayınca birkaç saniye sonra karakter ölüyor; dirilince gezerken yine ölüyor** (kullanıcı bildirdi 2026-12-05, eskiden beri var). Lider bugger (canlı yeniden üretim + kök neden), fast (NPC grup/ulus taraması), bold (client tıklama yolu). İlk şüphe: Luferson'da byGroup 3 (Nation NONE = herkese düşman) dost NPC'ler: Serendil 501, Safety Zone Gate1 551, Hera 13001 (act 7), Charon 22301, Lilith 23400, GM Market 29990.
+
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
+
+- [ ] Map Editor'de canavar seviyeleri görünsün (kullanıcı isteği 2026-12-05, ross).
+- [ ] Çalışmayan skill envanteri (bugger, `docs/raporlar/2026-12-05-bugger-calismayan-skiller.md`): A veri 15 (~1,5 sa), B client 30 (~9–11 sa), C sunucu 23+4 (~2–3 sa), D görev kilidi 18. Kullanıcıya sunulacak; Priest taraması eksik.
 
 - [x] **Map Editor düzenlemeleri oyuna yansımıyor (kullanıcı bildirdi 2026-12-05, fast):** neden: NPC/canavar kayıtlarını sunucuya yazan araç hiç çalıştırılmamıştı. Editöre "Oyuna uygula" düğmesi eklendi (`client/vite.uygula.ts`; ayrıntı `docs/duzenleyici.md`). Kullanıcının bekleyenleri uygulandı ve test hesabıyla oyunda görüldü: Moradon 1098 5 NPC + 12 canavar işlemi (yedek `K_NPCPOS1098_YEDEK_20261205153318`), Luferson 7 canavar işlemi (`..._20261205153550`).
 
