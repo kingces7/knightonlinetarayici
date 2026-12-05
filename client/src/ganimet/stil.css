@@ -36,12 +36,14 @@ img.ikon { width: 64px; height: 64px; flex: none; }
 .ust { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 #onizleme { width: 220px; height: 220px; flex: none; position: relative; overflow: hidden; border: 1px solid #333c48; border-radius: 8px; background-color: #1d232d; background-size: cover; background-position: center; }
 #onizleme canvas { position: relative; }
+#onizleme canvas[hidden] { display: none !important; } /* three.js canvas'a style.display = 'block' yazar: yoksa önceki canavar ekranda kalır */
 /* alış fiyatı kutusu (gecersiz: .hatali gibi görünür ama düşüş Kaydet düğmelerini kapatmaz) */
 input.gecersiz { border-color: #e66; background: #3a2226; }
 .fiyat input { width: 130px; } .fiyat .uyari { max-width: 230px; margin: 4px 0; }
 .fiyat-alani { margin-bottom: 8px; } .fiyat-alani label > span { display: inline-block; width: 44px; }
 .grup-esyasi { display: flex; gap: 16px; align-items: flex-start; padding: 4px 0; border-bottom: 1px solid #2c343f; }
 .grup-esyasi > div:first-child { flex: 1; }
+.grup-taslagi { margin: 4px 0; }
 /* kopyalama: canavar seçimi */
 .secim { max-height: 40vh; } label.satir { display: flex; gap: 8px; align-items: center; }
 /* aynı aileden canavar kartları */

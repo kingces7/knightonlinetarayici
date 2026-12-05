@@ -13,7 +13,8 @@ interface Detay { sid: number; ad: string; seviye: number; sIndex: number; model
 interface GrupBilgisi { no: number; ad: string; icerik: number[]; esyalar: Record<number, Esya>; salt: boolean; kullanan: { sid: number; ad: string }[] }
 
 const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200, FIYAT_AZAMI = 2_100_000_000;
-const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın).';
+const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (sunucu “Drop tabloları yeniden yüklendi.” diye yanıt verir) ya da sunucuyu yeniden başlatın.';
+const BOS_GRUP = 'BOŞ kalacak: grubu kullanan canavarlar o yuvadan hiçbir şey düşürmez. Yine de kaydedilsin mi?';
 const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reload_item yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
 type Alan = 'alis' | 'satis';
 const ALAN_ADI: Record<Alan, string> = { alis: 'alış', satis: 'satış' };
@@ -35,6 +36,8 @@ const SLOT_ADEDI = 5;
 const slotta = (c: Canavar) => c.saha.reduce((t, s) => t + s.adet, 0) >= SLOT_ADEDI;
 const SAHADA_YOK_NOTU = 'Haritada sabit doğuş noktası yok (etkinlik, görev ya da çağırma ile çıkabilir)';
 let detay: Detay | null = null;
+/** Ana sayfadaki "Sil" ile içeriği değiştirilen, henüz kaydedilmemiş gruplar. once: veritabanındaki hâl. */
+const grupTaslak = new Map<number, { once: { ad: string; icerik: number[] }; icerik: number[]; kullanan: GrupBilgisi['kullanan'] }>();
 let yuvalar: Yuva[] = []; // taslak (kaydedilmemiş hâl)
 let zarlar: Zar[] = [];
 let bilinen: Record<number, Esya> = {};
@@ -52,7 +55,7 @@ const zarDegisti = () => !!detay && JSON.stringify(zarlar) !== JSON.stringify(de
 const odulsuzZar = () => zarlar.some((z) => !z.esyalar.some(Boolean));
 const kirli = () => dususDegisti() || zarDegisti();
 /** Kaydedilmemiş her şey: düşüş ve zar taslakları ile yazılmış fiyatlar. */
-const bekleyen = () => kirli() || fiyatTaslak.alis.size + fiyatTaslak.satis.size > 0;
+const bekleyen = () => kirli() || fiyatTaslak.alis.size + fiyatTaslak.satis.size + grupTaslak.size > 0;
 // Satışta 0 yazılamaz: sunucu 0'ı "otomatik" sayar.
 const fiyatGecerli = (yazi: string, alan: Alan) => /^\d+$/.test(yazi) && Number(yazi) <= FIYAT_AZAMI && (alan === 'alis' || Number(yazi) > 0);
 const baslikGuncelle = kaydetDugmesiKur(bekleyen, hepsiniKaydet);
@@ -97,7 +100,7 @@ async function sec(sid: number, sormadan = false): Promise<void> {
   } catch (e) { return hataGoster(e); }
   yuvalar = structuredClone(detay.yuvalar ?? bosYuvalar()); zarlar = structuredClone(detay.zarlar);
   bilinen = detay.esyalar; gruplar = detay.gruplar; grupAdlari = detay.grupAdlari ?? {};
-  if (baskasi) { fiyatTaslak.alis.clear(); fiyatTaslak.satis.clear(); }
+  if (baskasi) { fiyatTaslak.alis.clear(); fiyatTaslak.satis.clear(); grupTaslak.clear(); }
   listeCiz(); detayCiz();
   if (baskasi) bul('detay').scrollTop = 0;
 }
@@ -106,14 +109,32 @@ async function sec(sid: number, sormadan = false): Promise<void> {
 const esyaKutusu = (no: number): HTMLElement => esyaSatiri(bilinen[no], no);
 const yuzdePay = (adet: number, toplam: number) => `%${(100 * adet / toplam).toFixed(1).replace('.', ',')}`;
 const sayimlar = (icerik: number[]) => { const m = new Map<number, number>(); for (const n of icerik) m.set(n, (m.get(n) ?? 0) + 1); return [...m]; };
+const grupIcerigi = (no: number) => grupTaslak.get(no)?.icerik ?? gruplar[no] ?? [];
 function grupKutusu(no: number): HTMLElement {
-  const icerik = gruplar[no] ?? [], anahtar = `grup:${no}`;
+  const t = grupTaslak.get(no), icerik = grupIcerigi(no), anahtar = `grup:${no}`;
   const d = el('details', { open: acik.has(anahtar) }, el('summary', {}, `Eşya grubu ${no}${grupAdlari[no] ? ` · ${grupAdlari[no]}` : ''} `, el('small', {}, `(${icerik.length} girdi; biri rastgele düşer)`)));
   // İçerik (eşya başına fiyatla) yalnız grup açılınca çizilir.
-  const doldur = () => { if (d.childElementCount === 1) d.append(...sayimlar(icerik).map(([n, adet]) => el('div', { className: 'grup-esyasi' }, el('div', {}, esyaKutusu(n), el('small', {}, `grup içinde ${yuzdePay(adet, icerik.length)}`)), fiyatHucresi(n)))); };
+  const doldur = () => { if (d.childElementCount === 1) d.append(...sayimlar(icerik).map(([n, adet]) => el('div', { className: 'grup-esyasi' }, el('div', {}, esyaKutusu(n), el('small', {}, `grup içinde ${yuzdePay(adet, icerik.length)}`)), fiyatHucresi(n),
+    el('button', { className: 'tehlike gruptanSil', title: 'Gruptan çıkar (kaydedince geçerli)', onclick: () => void gruptanSil(no, n) }, 'Sil')))); };
   if (d.open) doldur();
   d.ontoggle = () => { if (d.open) { acik.add(anahtar); doldur(); } else acik.delete(anahtar); };
-  return el('div', {}, d, el('button', { onclick: () => void grupDuzenle(no) }, 'Grubu düzenle'));
+  return el('div', {}, d,
+    t ? el('div', { className: 'uyari grup-taslagi' }, `${t.once.icerik.length - icerik.length} girdi çıkarılacak (kaydedilmedi).${icerik.length ? '' : ' Grup BOŞ kalacak.'}${t.kullanan.length > 1 ? ` Bu grup ${t.kullanan.length} canavarda ortak.` : ''} `,
+      el('button', { onclick: () => { grupTaslak.delete(no); detayCiz(); } }, 'Vazgeç')) : '',
+    el('button', { disabled: !!t, title: t ? 'Önce silmeleri kaydedin ya da vazgeçin' : '', onclick: () => void grupDuzenle(no) }, 'Grubu düzenle'));
+}
+
+/** Eşyayı gruptan çıkarır (bütün girdileriyle). Yalnız taslak: "Değişiklikleri kaydet" yazar, geçmişten geri alınır. */
+async function gruptanSil(grup: number, esya: number): Promise<void> {
+  if (!grupTaslak.has(grup)) {
+    let g: GrupBilgisi;
+    try { g = await istek<GrupBilgisi>(`grup?no=${grup}`); } catch (e) { return hataGoster(e); }
+    if (g.salt) return alert('Bu grup rastgele eşya tablosundan okunuyor; buradan düzenlenemez.');
+    if (!grupTaslak.has(grup)) grupTaslak.set(grup, { once: { ad: g.ad, icerik: g.icerik }, icerik: g.icerik, kullanan: g.kullanan });
+  }
+  const t = grupTaslak.get(grup)!;
+  t.icerik = t.icerik.filter((x) => x !== esya);
+  detayCiz();
 }
 
 // ---- Fiyat ----
@@ -207,8 +228,9 @@ function detayCiz(): void {
   const d = detay!;
   ipucuGizle();
   for (const [no, f] of Object.entries(d.fiyatlar)) { esyaFiyatiAyarla(Number(no), f.alis); esyaSatisAyarla(Number(no), f.kural === 'npc' ? f.satis : null); }
-  // Listeden çıkan eşyanın yazılmış fiyatı da bırakılır: "kaydet" ekranda olmayan bir fiyatı yazmasın.
-  const sayfada = new Set(yuvalar.flatMap((y) => (y.no < GRUP_SINIRI ? gruplar[y.no] ?? [] : [y.no])));
+  // Listeden çıkan grubun/eşyanın taslağı da bırakılır: "kaydet" ekranda olmayan bir şeyi yazmasın.
+  for (const no of grupTaslak.keys()) if (!yuvalar.some((y) => y.no === no)) grupTaslak.delete(no);
+  const sayfada = new Set(yuvalar.flatMap((y) => (y.no < GRUP_SINIRI ? grupIcerigi(y.no) : [y.no])));
   for (const taslak of Object.values(fiyatTaslak)) for (const no of taslak.keys()) if (!sayfada.has(no)) taslak.delete(no);
   const aile = aileBolumu();
   bul('detay').replaceChildren(...[
@@ -324,7 +346,7 @@ function zarBolumu(): HTMLElement {
  * İstenenleri sırayla yazar, canavarı veritabanından yeniden okur; yazılmayan taslaklar korunur.
  * Hata olursa durur (hiçbir şey yazılmadıysa sayfaya dokunulmaz).
  */
-async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: (readonly [Alan, number, string])[] = []): Promise<void> {
+async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: (readonly [Alan, number, string])[] = [], gruplarYaz = false): Promise<void> {
   const d = detay!;
   let yuvaTaslagi = dususDegisti() ? structuredClone(yuvalar) : null, zarTaslagi = zarDegisti() ? structuredClone(zarlar) : null;
   const eskiBilinen = bilinen, eskiGruplar = gruplar;
@@ -332,6 +354,10 @@ async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: (readonly [A
   try {
     if (dususYaz) { await istek('dusus', { sid: d.sid, onceki: d.yuvalar, yeni: yuvaTaslagi }); yuvaTaslagi = null; notlar.add(UYGULA); }
     if (zarYaz) { await istek('zar', { sid: d.sid, onceki: d.zarlar, yeni: zarTaslagi }); zarTaslagi = null; notlar.add(UYGULA); }
+    if (gruplarYaz) for (const [no, t] of [...grupTaslak]) {
+      await istek('grup-kaydet', { no, onceki: t.once, yeni: { ad: t.once.ad, icerik: t.icerik } });
+      grupTaslak.delete(no); notlar.add(UYGULA);
+    }
     for (const [alan, no, yazi] of fiyatlar) {
       const r = await fiyatYolla(d, alan, no, Number(yazi));
       yazilanFiyatlar.push(r.ad); if (r.uyari) notlar.add(r.uyari);
@@ -355,9 +381,11 @@ async function hepsiniKaydet(): Promise<void> {
   if (document.querySelector('#detay input.hatali') || fiyatlar.some(([alan, , yazi]) => !fiyatGecerli(yazi, alan)) || (zarDegisti() && odulsuzZar()))
     return alert('Önce kırmızı alanları düzeltin (her zarda en az bir ödül olmalı). Hiçbir şey kaydedilmedi.');
   if (fiyatlar.length && !confirm(`Genel fiyat da değişecek (bütün mağazalar):\n${fiyatlar.map(([alan, no, yazi]) => `${bilinen[no]?.ad ?? no} ${ALAN_ADI[alan]}: ${sayi(d.fiyatlar[no][alan])} → ${sayi(Number(yazi))}`).join('\n')}\n\nKaydedilsin mi?`)) return;
+  const bosalan = [...grupTaslak].filter(([, t]) => !t.icerik.length).map(([no]) => no);
+  if (bosalan.length && !confirm(`Eşya grubu ${bosalan.join(', ')} ${BOS_GRUP}`)) return;
   // Aynı eşyada alış, eldeki sabit satışın altına iniyorsa önce satış yazılır (sunucu "satış > alış" hâlini reddeder).
   const oncelik = ([alan, no]: readonly [Alan, number, string]) => { const alis = fiyatTaslak.alis.get(no), f = d.fiyatlar[no]; return alan === 'satis' && alis !== undefined && f.kural === 'npc' && Number(alis) < f.satis ? 0 : 1; };
-  await kaydet(dususDegisti(), zarDegisti(), fiyatlar.sort((a, b) => oncelik(a) - oncelik(b)));
+  await kaydet(dususDegisti(), zarDegisti(), fiyatlar.sort((a, b) => oncelik(a) - oncelik(b)), true);
 }
 
 async function gorunumYenile(dugme: HTMLButtonElement): Promise<void> {
@@ -435,6 +463,7 @@ async function grupDuzenle(no: number): Promise<void> {
       bilgi ? el('small', {}, bilgi) : null].filter((x): x is HTMLElement => !!x));
   };
   const kaydetGrup = async () => {
+    if (!icerik.length && onceki.icerik.length && !confirm(`Grup ${BOS_GRUP}`)) return;
     try {
       const yeni = { ad: ad.value.trim(), icerik };
       await istek('grup-kaydet', { no, onceki, yeni });

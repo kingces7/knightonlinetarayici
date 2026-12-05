@@ -275,6 +275,23 @@ try {
   assert.match(sonSoru, /alış:.*\n.*satış:/);
   assert.equal(await fiyatOku(), eskiFiyat + 100); assert.deepEqual(await satisOku(), [50, 'npc']);
   assert.deepEqual((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).map((y) => y.no), [fiyatEsyasi]);
+  // gruptan eşya silme: açılan gruptaki "Sil" taslaktır; boşalan grup onaysız kaydedilmez; geçmişten geri alınır
+  await sec(B);
+  await dugme('+ Grup ekle').click();
+  await s.locator('#pencere .sonuclar .satir', { hasText: `Grup ${grupNo} ` }).click();
+  const grupAlani = s.locator('#detay details', { hasText: `Eşya grubu ${grupNo} ` }).first();
+  await grupAlani.locator('summary').click();
+  await grupAlani.locator('button.gruptanSil').click();
+  await s.locator('.grup-taslagi', { hasText: 'BOŞ' }).waitFor({ timeout: 30000 });
+  assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'kaydetmeden silindi');
+  await goruntu('ganimet-grup-sil.png');
+  reddet = true; await ust.click(); await s.waitForTimeout(300); reddet = false;
+  assert.match(sonSoru, /BOŞ kalacak/);
+  assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'onaysız boşaltıldı');
+  await ust.click(); await kayitli();
+  assert.deepEqual((await al(`grup?no=${grupNo}`)).icerik, []);
+  await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma).no });
+  assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'silme geri alınamadı');
   assert.deepEqual(hatalar, []);
   console.log(`GECTI (deneme canavarları ${A}, ${B}, ${C}); görüntüler: ${KLASOR}`);
 } catch (e) {
