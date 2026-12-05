@@ -12,6 +12,7 @@ Kullanıcı kararları (2026-12-05):
 - Oyunda görev olmasını istemiyor, oyun sandbox olacak.
 - Bir haritada TOPLAMI 5'ten az doğan canavar olmaz (fast'in listesindeki 112 canavar, bosslar dahil, kaldırıldı). Mevcut 2-3'lü slotlar, haritadaki toplam 5+ ise olduğu gibi kalır; birleştirilmez.
 - Juraid Mountain ve Border Defence War "şimdilik işim yok, yük olmasın" diye oyundan çıkarıldı.
+- Skill'leri tek tek açma görevle değil, ayrıca yazacağımız bir mekanikle olacak (mekanik henüz tasarlanmadı).
 
 **Why:** Kullanıcı tek tük doğan canavarları istemiyor; görev içeriği oyunun yönü değil.
-**How to apply:** Yeni canavar yerleşiminde bir haritaya en az 5 canavar koy (5'li slot tercih). Görev sistemine iş yatırma. Juraid/BDW'yi kullanıcı açmadıkça geri getirme. Bkz. [[feedback-zar-gizli]].
+**How to apply:** Yeni canavar yerleşiminde bir haritaya en az 5 canavar koy (5'li slot tercih). Görev sistemine iş yatırma; görev şartlı bir şey (ör. `MAGIC.Etc` skill'leri) için "görevi çalışır yap" önerme, kendi mekaniğimizi öner. Juraid/BDW'yi kullanıcı açmadıkça geri getirme. Bkz. [[feedback-zar-gizli]].
