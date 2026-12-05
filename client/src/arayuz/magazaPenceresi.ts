@@ -151,7 +151,6 @@ export class MagazaPenceresi {
   private sayfaDegistir(d: number): void { const n = this.sayfalar.length || 1; this.sayfa = (this.sayfa + d + n) % n; this.imza = ''; this.ciz(); }
   private tamirModuDegistir(ac: boolean): void {
     this.tamirModu = ac; this.imza = ''; this.k.ipucuGizle(); this.tamirDugme.style.filter = ac ? 'brightness(1.6) sepia(1) hue-rotate(60deg)' : '';
-    if (ac) this.k.mesaj('Tamir modu: tamir etmek için envanterindeki eşyaya tıkla.');
     if (this.acik) this.ciz();
   }
 

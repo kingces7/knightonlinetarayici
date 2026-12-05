@@ -815,13 +815,11 @@ async function basla(): Promise<void> {
         const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i];
         if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i)) { const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; } }
         if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i) && !eliHazirla(e, h.i)) return; // iki elli silah: öbür el önce boşaltılır
-        if (sunucuOturumu) { // sunucu modu: mesaj sunucu onayından sonra
-          const ms = e && h.tur === 'e' ? `${e.ad} kuşanıldı.` : e && k.tur === 'e' ? `${e.ad} çıkarıldı.` : undefined;
-          if (!sunucuTasi(k, h, ms) && e) hud.mesaj('Eşyayı oraya taşıyamazsın.', 'sistem'); else envanterYenile();
+        if (sunucuOturumu) {
+          if (!sunucuTasi(k, h) && e) hud.mesaj('Eşyayı oraya taşıyamazsın.', 'sistem'); else envanterYenile();
           return;
         }
         if (!oyuncu.esyaTasi(k, h)) { if (e) hud.mesaj('Eşyayı oraya taşıyamazsın.', 'sistem'); return; }
-        if (e && h.tur === 'e') hud.mesaj(`${e.ad} kuşanıldı.`, 'sistem'); else if (e && k.tur === 'e') hud.mesaj(`${e.ad} çıkarıldı.`, 'sistem');
         envanterYenile();
       },
       ipucuGoster: (e, ev, satin, tamir) => hud.ipucuGoster(e, ev, satin, tamir), tamirEt: (k) => tamirEt(k), tamirmi: () => !!aktifMagaza && aktifMagaza.npc.tanim.tur === 22, gmDukkani: () => aktifMagaza?.grup === 999000, ipucuGizle: () => hud.ipucuGizle(),
@@ -922,15 +920,15 @@ async function basla(): Promise<void> {
    * Sunucu modunda eşya taşıma/giyme/çıkarma: yerel kurallarla hemen uygulanır (akıcı), istek sunucuya gider; sunucu reddederse (0x1F "01 00") önceki hal geri yüklenir.
    * Cevaplar sırayla geldiği için bekleyen istekler kuyrukta tutulur.
    */
-  const tasimaBekleyen: { env: (EsyaTanimi | null)[]; ekp: (EsyaTanimi | null)[]; mesaj?: string; geri?: () => void }[] = [];
+  const tasimaBekleyen: { env: (EsyaTanimi | null)[]; ekp: (EsyaTanimi | null)[]; geri?: () => void }[] = [];
   /** `eliHazirla` öbür eldeki eşyayı sunucuda gerçekten çıkarır; asıl giyme reddedilirse (ya da yerelde yapılamazsa) o eşya geri giydirilir. */
   let hazirlikGeri: (() => void) | null = null;
-  const sunucuTasi = (k: YuvaKonumu, h: YuvaKonumu, mesaj?: string): boolean => {
+  const sunucuTasi = (k: YuvaKonumu, h: YuvaKonumu): boolean => {
     const geri = hazirlikGeri; hazirlikGeri = null;
     const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) { geri?.(); return false; }
     const once = { env: oyuncu.envanter.map((x) => (x ? { ...x } : null)), ekp: oyuncu.ekipman.map((x) => (x ? { ...x } : null)) };
     if (!oyuncu.esyaTasi(k, h)) { geri?.(); return false; }
-    tasimaBekleyen.push({ ...once, mesaj, geri: geri ?? undefined });
+    tasimaBekleyen.push({ ...once, geri: geri ?? undefined });
     const yon = k.tur === 'c' ? (h.tur === 'c' ? ESYA_YONU.CANTADAN_CANTAYA : ESYA_YONU.CANTADAN_YUVAYA) : (h.tur === 'c' ? ESYA_YONU.YUVADAN_CANTAYA : ESYA_YONU.YUVADAN_YUVAYA);
     sunucuOturumu?.gonder(WIZ.ESYA_TASI, esyaTasimaIstegi(yon, e.sunucuNo ?? e.no, k.i, h.i));
     return true;
@@ -941,7 +939,6 @@ async function basla(): Promise<void> {
       if (once) { oyuncu.envanter.splice(0, oyuncu.envanter.length, ...once.env); oyuncu.ekipman.splice(0, oyuncu.ekipman.length, ...once.ekp); tasimaBekleyen.length = 0; }
       hud.mesaj('Eşyayı oraya taşıyamazsın.', 'sistem'); envanterYenile(); once?.geri?.(); return;
     }
-    if (once?.mesaj) hud.mesaj(once.mesaj, 'sistem');
     if (c.azamiCan) oyuncu.enCok = c.azamiCan; if (c.azamiMana) oyuncu.enCokMana = c.azamiMana;
     oyuncu.sunucuVurus = c.hasar; oyuncu.sunucuSavunma = c.savunma; oyuncu.statEk = c.statEk!; oyuncu.direnc = c.direnc!; oyuncu.azamiAgirlik = c.azamiAgirlik!;
   };
@@ -1110,12 +1107,11 @@ async function basla(): Promise<void> {
     const f = oyuncu.envanter.indexOf(null); if (f < 0) { hud.mesaj('Your inventory is full.', 'sistem'); return false; }
     if (sunucuOturumu) {
       hazirlikGeri = null;
-      if (!sunucuTasi({ tur: 'e', i: diger }, { tur: 'c', i: f }, `${o.ad} çıkarıldı.`)) return false;
+      if (!sunucuTasi({ tur: 'e', i: diger }, { tur: 'c', i: f })) return false;
       hazirlikGeri = () => { sunucuTasi({ tur: 'c', i: f }, { tur: 'e', i: diger }); envanterYenile(); };
       return true;
     }
-    if (!oyuncu.esyaTasi({ tur: 'e', i: diger }, { tur: 'c', i: f })) return false;
-    hud.mesaj(`${o.ad} çıkarıldı.`, 'sistem'); return true;
+    return oyuncu.esyaTasi({ tur: 'e', i: diger }, { tur: 'c', i: f });
   };
   hud.esyaKusan = (i) => {
     const env = oyuncu.envanter[i];
@@ -1125,25 +1121,21 @@ async function basla(): Promise<void> {
       const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('Bu eşyayı kuşanamazsın.', 'sistem'); return; }
       const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; }
       if (!eliHazirla(e, p)) return;
-      if (sunucuTasi({ tur: 'c', i }, { tur: 'e', i: p }, `${e.ad} kuşanıldı.`)) envanterYenile();
+      if (sunucuTasi({ tur: 'c', i }, { tur: 'e', i: p })) envanterYenile();
       return;
     }
     { const a = oyuncu.envanter[i]; if (a) { const neden = giyilemezNedeni(a); if (neden) { hud.mesaj(neden, 'sistem'); return; } const p = oyuncu.ekipmanYuvasiBen(a); if (p >= 0 && !eliHazirla(a, a.yuva === 0 && !oyuncu.yonetici ? 6 : p)) return; } }
-    const e = oyuncu.esyaKusan(i);
-    if (!e) { hud.mesaj('Bu eşyayı kuşanamazsın.', 'sistem'); return; }
-    hud.mesaj(`${e.ad} kuşanıldı.`, 'sistem');
+    if (!oyuncu.esyaKusan(i)) { hud.mesaj('Bu eşyayı kuşanamazsın.', 'sistem'); return; }
     envanterYenile();
   };
   esyaCikar = (p) => {
-    const e = oyuncu.ekipman[p];
-    if (!e) return;
+    if (!oyuncu.ekipman[p]) return;
     if (sunucuOturumu) {
       const f = oyuncu.envanter.indexOf(null); if (f < 0) { hud.mesaj('Your inventory is full.', 'sistem'); return; }
-      if (sunucuTasi({ tur: 'e', i: p }, { tur: 'c', i: f }, `${e.ad} çıkarıldı.`)) envanterYenile();
+      if (sunucuTasi({ tur: 'e', i: p }, { tur: 'c', i: f })) envanterYenile();
       return;
     }
     if (!oyuncu.esyaCikar(p)) { hud.mesaj('Your inventory is full.', 'sistem'); return; }
-    hud.mesaj(`${e.ad} çıkarıldı.`, 'sistem');
     envanterYenile();
   };
   /** Sunucu kutusundan al: istek yollanır; envanter/Coin/kutu ancak sunucunun 0x26 cevabıyla değişir. */

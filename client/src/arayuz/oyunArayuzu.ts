@@ -1279,7 +1279,6 @@ export class OyunArayuzu {
   private tamirModuDegistir(ac: boolean): void {
     this.tamirModu = ac; this.sonEnvanterImza = ''; this.b.ipucuGizle();
     document.body.classList.toggle('tamir-modu', ac);
-    if (ac) this.b.mesaj('Tamir modu: tamir etmek için eşyaya sağ tıkla. Çıkmak için Esc ya da pencereyi kapat.');
   }
   /** Tamirci NPC diyaloğunda "I want to repair": envanter açılır, imleç çekiç olur; sağ tıkla tamir, Esc/X ile çıkış. */
   tamirBaslat(): void {
