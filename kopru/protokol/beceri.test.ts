@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriIstegi, beceriPaketi, manaDegisti, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
+import { beceriIstegi, beceriPaketi, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
 
 test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
   const KALKAN = 60;
@@ -43,4 +43,15 @@ test('aynı skill’i yeniden atma süresi sunucuyla aynı', () => {
   assert.equal(yenidenAtisAraligi(105515, { tip: 1, moral: 7, yenidenKullanim: 5 }, 106), 0.65); // tür beklemesi RC'den uzun
   assert.equal(yenidenAtisAraligi(102003, { tip: 2, moral: 7, hazirlik: 13, yenidenKullanim: 0 }, 102), 0); // ok: bekleme yok
   assert.equal(yenidenAtisAraligi(101002, { tip: 4, moral: 1, yenidenKullanim: 60 }, 101).toFixed(2), '5.40');
+});
+
+test('parti hedefli skill: seçili üye, yoksa parti penceresindeki üye; güçlendirme kendine düşer, diğerleri başka üye ister', () => {
+  const uyeler = [1, 7, 9]; // ben 1
+  assert.equal(partiHedefi(4, 1, uyeler, null, null), 1);
+  assert.equal(partiHedefi(4, 1, uyeler, 55, 7), 55, 'güçlendirmede seçili yabancıya da gider (sunucu denetler)');
+  assert.equal(partiHedefi(4, 1, uyeler, null, 7), 7);
+  assert.equal(partiHedefi(8, 1, uyeler, 55, 7), 7, 'descent yabancıya gitmez');
+  assert.equal(partiHedefi(8, 1, uyeler, 9, 7), 9);
+  assert.equal(partiHedefi(3, 1, uyeler, 1, 1), null, 'kendine sacrifice yok');
+  assert.equal(partiHedefi(8, 1, uyeler, null, 55), null, 'partiden çıkmış üye sayılmaz');
 });

@@ -40,6 +40,17 @@ export function yenidenAtisAraligi(no: number, v: { tip: number; moral?: number;
 }
 
 /**
+ * Parti hedefli (MORAL 4) skill'in hedefi (orijinal MagicSkillMng, SKILLMAGIC_TARGET_PARTY): ekranda seçili oyuncu (parti üyesiyse; güçlendirmede herkes),
+ * yoksa parti penceresinde seçili üye (uzakta da olsa), yoksa güçlendirmede kendin. Diğerleri (sacrifice, descent, summon friend) başka bir üye ister: null.
+ */
+export function partiHedefi(tip: number, benim: number, uyeler: number[], secili: number | null, penceredeki: number | null): number | null {
+  const baskaUye = (id: number | null): boolean => id !== null && id !== benim && uyeler.includes(id);
+  if (baskaUye(secili) || (tip === 4 && secili !== null)) return secili;
+  if (baskaUye(penceredeki)) return penceredeki;
+  return tip === 4 ? benim : null;
+}
+
+/**
  * Skill isteği (client → sunucu): `u8 komut, u32 skill no, u16 kullanan, u16 hedef, 7 × u16 veri`.
  * Bekleme süresi (`CastTime`) 0 olan skill'lerde doğrudan `ETKI` (3) yollanır; kullanan ve hedef soket numarası/canavar kimliğidir (kendine buff'ta ikisi aynı).
  */

@@ -1,0 +1,36 @@
+--- GameServer/MagicInstance.cpp.orig
++++ GameServer/MagicInstance.cpp
+@@ -5091,9 +5091,8 @@
+ 				return false;
+ 			}
+ 
+-			float dest_x = (pTarget->curX1 / 10.0f + pTarget->m_oldwillx / 10.0f) / 2;
+-			float dest_z = (pTarget->curZ1 / 10.0f + pTarget->m_oldwillz / 10.0f) / 2;
+-			pCaster->Warp(uint16(dest_x * 10), uint16(dest_z * 10));
++			// uye bulundugu yere girdiginden beri yurumediyse curX1/m_oldwill bos kalir (atan harita kosesine gidiyordu): sunucunun gecerli konumu
++			pCaster->Warp(pTarget->GetSPosX(), pTarget->GetSPosZ());
+ 		}
+ 		break;
+ 		case 26:// Teleport the source (radius) meters forward
+@@ -5118,7 +5117,6 @@
+ 				return false;
+ 			}
+ 
+-			float dest_x, dest_z = 0.0f;
+ 			// If we're not even in the same zone, I can't teleport to you!
+ 
+ 			if (pSkillCaster->GetZoneID() != pSkillTarget->GetZoneID()
+@@ -5128,11 +5126,9 @@
+ 				return false;
+ 			}
+ 
+-			dest_x = (TO_USER(pTUser)->curX1 / 10.0f + TO_USER(pTUser)->m_oldwillx / 10.0f) / 2;
+-			dest_z = (TO_USER(pTUser)->curZ1 / 10.0f + TO_USER(pTUser)->m_oldwillz / 10.0f) / 2;
+-
++			// uye bulundugu yere girdiginden beri yurumediyse curX1/m_oldwill bos kalir (atan harita kosesine gidiyordu): sunucunun gecerli konumu
+ 			if (pSkillCaster->isPlayer())
+-				TO_USER(pSkillCaster)->Warp(uint16(dest_x * 10), uint16(dest_z * 10));
++				TO_USER(pSkillCaster)->Warp(pTUser->GetSPosX(), pTUser->GetSPosZ());
+ 			else
+ 				SendSkillFailed();
+ 		}

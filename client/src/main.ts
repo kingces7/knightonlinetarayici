@@ -59,7 +59,7 @@ import { diyalogVerisi, uygunGorevler } from './oyun/diyalogVeri';
 import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/protokol/diyalog.ts';
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
 import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
-import { BECERI_HATALARI, BECERI_KOMUTU, spSinifi, beceriIstegi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
+import { BECERI_HATALARI, BECERI_KOMUTU, spSinifi, beceriIstegi, partiHedefi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
 import { beceriAnimFazi, beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
 import { bildirilenMesafe, hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
 import { CanavarYoneticisi, type YerlesimKaydi } from './oyun/yerlesim';
@@ -201,6 +201,7 @@ async function basla(): Promise<void> {
   let pvpSaldiriyor = false; // R ile seçili oyuncuya sürekli temel saldırı
   let pvpSonCanSn = 0;
   let secilenOyuncu: DigerOyuncu | null = null; // tıklanarak seçilen diğer oyuncu (parti daveti için)
+  let secilenUye: number | null = null; // parti penceresinde seçilen üye (görünmese de parti skill'i ona gider)
   const takas = new TakasDurumu();
   let partiDavetiAcik = false; // takas ve parti davet kutuları aynı pencereyi kullanır
   /** Parti durumu (üye listesi, lider, partideyim): sunucu WIZ_PARTY paketlerinden; mantık `kopru/protokol/partiDurumu.ts` içinde testlidir. */
@@ -519,11 +520,11 @@ async function basla(): Promise<void> {
     return sure;
   };
   /** Sunucu modunda skill: isteği yollar; MP/hasar/buff sonucunu sunucu bildirir (0x18, 0x22, 0x31). Hazırlık süresi olan büyülerde sıra 1 (hazırla) → bekle → 2 (uçuş) → 3 (etki). */
-  const sunucuBecerisi = (no: number, v: NonNullable<typeof kurallar>['beceri'][string], hedef: Canavar | null, dost: DigerOyuncu | null, merkezNokta?: THREE.Vector2) => {
-    // Alan skill'leri (moral ≥ 10: düşman alanı, kendi çevresi…): sunucu hedef kimliğini −1 ister; etki merkezi sData[0], sData[2] konumundadır (hedef varsa hedefin, yoksa kendi konumu)
-    const alan = (v.moral ?? 0) >= 10;
+  const sunucuBecerisi = (no: number, v: NonNullable<typeof kurallar>['beceri'][string], hedef: Canavar | null, dost: DigerOyuncu | null, merkezNokta?: THREE.Vector2, uyeKimligi?: number) => {
+    // Alan skill'leri (moral ≥ 10) ve bütün partiye gidenler (moral 6, orijinal StartSkillMagicAtPosPacket): sunucu hedef kimliğini −1 ister; etki merkezi sData[0], sData[2] konumundadır (hedef varsa hedefin, yoksa kendi konumu)
+    const alan = (v.moral ?? 0) >= 10 || v.moral === 6;
     const merkez = hedef ?? oyuncu, alanVeri = alan ? (merkezNokta ? [Math.round(merkezNokta.x), Math.round(arazi.yukseklikAl(merkezNokta.x, merkezNokta.y)), Math.round(merkezNokta.y)] : [Math.round(merkez.konum.x), Math.round(merkez.grup.position.y), Math.round(merkez.konum.y)]) : [];
-    const hedefId = alan ? 0xffff : hedef ? hedef.agKimlik : dost ? dost.kimlik : benimSoketNo;
+    const hedefId = alan ? 0xffff : hedef ? hedef.agKimlik : dost ? dost.kimlik : uyeKimligi ?? benimSoketNo;
     const hedefGrup = hedef ? hedef.grup : dost ? dost.grup : oyuncu.grup;
     const gonder = (komut: number) => { if (komut === BECERI_KOMUTU.ETKI) beklemeKur(simdiSn()); sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(komut, no, benimSoketNo, hedefId, alanVeri)); };
     const animNo = animSec(no);
@@ -734,7 +735,7 @@ async function basla(): Promise<void> {
     const agac = (v.sayfa ?? 0) % 10; // terfi ağaçlarında (5–8) gereken, karakter seviyesi değil o ağaca verilen skill puanıdır
     if (agac >= 5 && agac <= 8 ? oyuncu.skillPuanlari[agac] < v.seviye : oyuncu.seviye < v.seviye) { hud.mesaj(agac >= 5 && agac <= 8 ? `Required Skill Point : ${v.seviye}` : `Required Level : ${v.seviye}`, 'beceri'); return; }
     if (oyuncu.mana < v.msp) { hud.mesaj(spSinifi(oyuncu.sinif) ? 'Skill failed - Not enough SP' : 'Skill Failed - Not enough MP', 'beceri'); return; }
-    let hedef: Canavar | null = null, dost: DigerOyuncu | null = null;
+    let hedef: Canavar | null = null, dost: DigerOyuncu | null = null, uyeKimligi: number | undefined;
     if (v.tip === 2) { // okçuluk: yay (sol elde) ve ok gerekir
       if (!YAY_TURLERI.includes(oyuncu.ekipman[8]?.tip ?? 0) && !YAY_TURLERI.includes(oyuncu.ekipman[6]?.tip ?? 0)) { hud.mesaj('Skill failed - Improper item', 'beceri'); return; }
       if (!oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === OK_NO && (e.adet ?? 1) > 0)) { hud.mesaj('Skill failed - Not enough item', 'beceri'); return; }
@@ -754,14 +755,23 @@ async function basla(): Promise<void> {
       const menzil = v.tip === 1 ? menzilDe(hedef) + 0.5 : v.tip === 2 ? 35 : (v.menzil ?? 25);
       if (oyuncu.konum.distanceTo(hedef.konum) > menzil) { hud.mesaj('Skill failed - Too far', 'beceri'); return; }
       }
-    } else if (v.tip === 3 || v.tip === 4 || (diger && [1, 2, 3, 4].includes(v.moral ?? 0))) { // kendine ya da dosta (iyileştirme, buff)
-      if ((v.moral ?? 1) !== 1) { if (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) && oyuncu.konum.distanceTo(secilenOyuncu.konum) <= (v.menzil ?? 25)) dost = secilenOyuncu; }
+    } else if (v.tip === 3 || v.tip === 4 || (diger && [1, 2, 3, 4, 6].includes(v.moral ?? 0))) { // kendine ya da dosta (iyileştirme, buff); 6 = bütün parti (hedefsiz)
+      if (v.moral === 4) { // parti hedefi: kurallar kopru/protokol/beceri.ts partiHedefi
+        const secili = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
+        const id = partiHedefi(v.tip, benimSoketNo, partiListesi().map((u) => u.id), secili?.kimlik ?? null, secilenUye);
+        if (id === null) { hud.mesaj('No target selected.', 'sistem'); return; }
+        if (id !== benimSoketNo) {
+          const d = digerOyuncular.find((x) => x.kimlik === id) ?? null;
+          if (!d) uyeKimligi = id; // görünmeyen üye (uzakta / başka haritada)
+          else if (oyuncu.konum.distanceTo(d.konum) <= (v.menzil ?? 25) || partiListesi().some((u) => u.id === id)) dost = d; // üyede menzili sunucu denetler; yabancı uzaktaysa kendine
+        }
+      } else if ((v.moral ?? 1) !== 1 && v.moral !== 6) { if (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) && oyuncu.konum.distanceTo(secilenOyuncu.konum) <= (v.menzil ?? 25)) dost = secilenOyuncu; }
       if (v.tip === 3 && !sunucuOturumu) { hud.mesaj(`${v.ad} için sunucu bağlantısı gerekiyor.`, 'sistem'); return; }
     } else { hud.mesaj(`${v.ad} henüz kullanılamıyor.`, 'sistem'); return; }
     kalk();
     if (sunucuOturumu && alanDusman && !alanBasildi) { alanHedeflemeBasla(no, v); return; } // alan skill'i: yer seçilir (halka imleci izler), sol tıkla atılır
     hud.mesaj(`Using ${buyuAdi(v, no)}`, 'beceri'); // orijinal IDS_SKILL_USE (sarı)
-    if (sunucuOturumu) { sunucuBecerisi(no, v, hedef, dost, alanBasildi ? alanNoktasi : undefined); return; } // sunucu modu: kuralları sunucu uygular (MP, hasar, buff, bekleme)
+    if (sunucuOturumu) { sunucuBecerisi(no, v, hedef, dost, alanBasildi ? alanNoktasi : undefined, uyeKimligi); return; } // sunucu modu: kuralları sunucu uygular (MP, hasar, buff, bekleme)
     // Efekt istisnaları: Sprint'te altın toplanma (Ability_cast) yok, yalnız mavi rüzgâr izi (kullanıcı kararı); Defense tabloya uygun altın efektini kullanır.
     const efektId = { ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null }, ...(sprintMi(no) ? { kendi: null } : {}) };
     if (efektId?.kendi) void efektler.oynat(efektId.kendi, oyuncu.grup, { sure: v.tip4 ? 1.2 : 0.6 }); // kullanan kişide efekt
@@ -890,7 +900,7 @@ async function basla(): Promise<void> {
       gorevler: () => [...gorevDurumlari.entries()],
       parti: () => ({ uyeler: partiListesi(), benimId: benimSoketNo }),
       hedefOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null),
-      partiSec: (id) => { const d = digerOyuncular.find((x) => x.kimlik === id); if (d) { secilenOyuncu = d; oyuncu.hedef = null; } }, // parti penceresinde üyeye tıklayınca o oyuncu seçilir (buff/iyileştirme ona gider)
+      partiSec: (id) => { secilenUye = id; const d = digerOyuncular.find((x) => x.kimlik === id); if (d) { secilenOyuncu = d; oyuncu.hedef = null; } }, // parti penceresinde üyeye tıklayınca o oyuncu seçilir (buff/iyileştirme ona gider)
       partiAyril: (id) => sunucuOturumu?.gonder(WIZ.PARTI, partidenCikarIstegi(id)),
       partiLider: (id) => sunucuOturumu?.gonder(WIZ.PARTI, liderDevretIstegi(id)),
       partiDagit: () => sunucuOturumu?.gonder(WIZ.PARTI, partiyiDagitIstegi()),
