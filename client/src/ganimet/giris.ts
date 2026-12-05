@@ -1,5 +1,5 @@
 // Ganimet düzenleyici sayfası (/drop-editor.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
-import { ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
+import { adAnahtari, adaGoreTopla, ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
 import { CanavarOnizleme, kucukResim, resimleriSinirla } from './onizleme';
 import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
 import { esyaFiyatiAyarla, esyaSatisAyarla } from '../oyun/veri';
@@ -290,7 +290,7 @@ function detayCiz(): void {
     el('div', { className: 'ust' }, onizleme.kap, el('div', {},
       el('h2', {}, d.ad, ' ', el('small', {}, `#${d.sid} · seviye ${d.seviye}`)),
       el('div', { id: 'dogusYeri', title: yeri(d.sid) === 'sahada yok' ? SAHADA_YOK_NOTU : '' }, `Doğduğu yer: ${yeri(d.sid)}`),
-      el('div', { className: 'dugmeler' }, el('button', { onclick: () => kopyalaPenceresi() }, 'Başka canavara kopyala…')))),
+      el('div', { className: 'dugmeler' }, el('button', { onclick: () => kopyalaPenceresi() }, 'copy drops')))),
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
     d.paylasan.length ? el('div', { className: 'kutu' }, `Dikkat: normal drop listesi şu canavarlarla ORTAK, değişiklik hepsini etkiler: ${d.paylasan.map((p) => `${p.ad} #${p.sid}`).join(', ')}`) : null,
     d.satir > 1 ? el('div', { className: 'kutu' }, `Dikkat: veritabanında bu listeden ${d.satir} satır var; kaydedince hepsi aynı olur (geçmişten geri alınca her biri eski hâline döner).`) : null,
@@ -320,7 +320,7 @@ function aileBolumu(): { kutu: HTMLElement; kareler: HTMLCanvasElement[] } | nul
       kare, el('span', {}, c.ad), el('small', {}, `#${c.sid} · sv ${c.seviye}`), el('small', { className: 'yer' }, yer));
   });
   return { kutu: el('div', {},
-    el('h3', {}, `Aynı aileden (${uyeler.length}) `, gizli ? el('small', {}, `· ${SLOT_ADEDI}’ten az doğan ${gizli} canavar gösterilmiyor`) : null),
+    el('h3', {}, `family (${uyeler.length}) `,gizli ? el('small', {}, `· ${SLOT_ADEDI}’ten az doğan ${gizli} canavar gösterilmiyor`) : null),
     adaslar.length && (d.yuvalar || d.zarlar.length) ? el('div', { className: 'dugmeler' }, el('button', { id: 'adaslaraKopyala', onclick: () => kopyalaPenceresi(new Set(adaslar)) }, `Bu dropları aynı adlı ${adaslar.length} canavara kopyala…`)) : null,
     el('div', { className: 'aile' }, ...kartlar)), kareler };
 }
@@ -565,22 +565,22 @@ function kopyalaPenceresi(secili = new Set<number>()): void {
   if (kirli()) return alert('Önce bu canavardaki değişiklikleri kaydedin ya da vazgeçin.');
   const kaynak = detay!;
   const ad = (sid: number) => canavarlar.find((c) => c.sid === sid)?.ad ?? `#${sid}`;
-  const ara = el('input', { placeholder: 'Canavar adı ya da numarası', size: 36 });
-  const sahada = el('input', { type: 'checkbox', checked: bul<HTMLInputElement>('sahada').checked });
+  const ara = el('input', { placeholder: 'Canavar numarası', size: 36 });
+  const sahada =el('input', { type: 'checkbox', checked: bul<HTMLInputElement>('sahada').checked });
   const normal = el('input', { type: 'checkbox', checked: !!kaynak.yuvalar, disabled: !kaynak.yuvalar }), zarli = el('input', { type: 'checkbox', checked: !!kaynak.zarlar.length, disabled: !kaynak.zarlar.length });
   const liste = el('div', { className: 'sonuclar secim' }), sayac = el('div', { className: 'kucuk' });
   const ileri = el('button', { className: 'ana', id: 'kopyaIleri' }, 'Seçilenlere kopyala…');
-  const uygun = () => {
-    const q = ara.value.trim().toLowerCase();
-    return canavarlar.filter((c) => c.sid !== kaynak.sid && (!sahada.checked || slotta(c)) && (!q || c.ad.toLowerCase().includes(q) || String(c.sid).startsWith(q)));
-  };
+  // Kullanıcı kararı: yalnız düzenlenen canavarla aynı adlılar hedef olabilir.
+  const adaslar = canavarlar.filter((c) => c.sid !== kaynak.sid && adAnahtari(c.ad) === adAnahtari(kaynak.ad));
+  const uygun = () => adaslar.filter((c) => (!sahada.checked || slotta(c)) && String(c.sid).startsWith(ara.value.trim()));
   const durum = () => {
     sayac.textContent = `${secili.size} canavar seçili${secili.size ? `: ${[...secili].slice(0, 6).map((s) => `${ad(s)} #${s}`).join(', ')}${secili.size > 6 ? '…' : ''}` : ''}`;
     ileri.disabled = !secili.size || (!normal.checked && !zarli.checked);
   };
   const ciz = () => {
-    const l = uygun();
-    liste.replaceChildren(el('small', {}, `${l.length} canavar${l.length > 200 ? ' (ilk 200 gösteriliyor)' : ''}`), ...l.slice(0, 200).map((c) => {
+    const l = uygun(), gizli = sahada.checked ? adaslar.filter((c) => !slotta(c)).length : 0;
+    const baslik = adaslar.length ? `${l.length} canavar${l.length > 200 ? ' (ilk 200 gösteriliyor)' : ''}${gizli ? ` · az doğan ${gizli} tanesi gizli` : ''}` : 'Aynı adlı başka canavar yok.';
+    liste.replaceChildren(el('small', {}, baslik), ...l.slice(0, 200).map((c) => {
       const kutu = el('input', { type: 'checkbox', checked: secili.has(c.sid), value: String(c.sid) });
       kutu.onchange = () => { if (kutu.checked) secili.add(c.sid); else secili.delete(c.sid); durum(); };
       return el('label', { className: 'satir' }, kutu, `${c.ad} `, el('small', {}, `#${c.sid} · sv ${c.seviye} · ${yerYaz(c.saha)}`));
@@ -676,4 +676,4 @@ void ipucuVerisiYukle();
 bul('ara').oninput = () => sayfayaGit(1);
 bul('sahada').onchange = () => sayfayaGit(1);
 bul('gecmisDugme').onclick = () => void gecmisPenceresi();
-istek<Canavar[]>('liste').then((l) => { canavarlar = l; listeCiz(); }).catch((e) => { bul('liste').textContent = `Liste alınamadı: ${(e as Error).message}`; });
+istek<Canavar[]>('liste').then((l) => { canavarlar = adaGoreTopla(l); listeCiz(); }).catch((e) => { bul('liste').textContent = `Liste alınamadı: ${(e as Error).message}`; });

@@ -1,5 +1,14 @@
 // Ganimet düzenleyicisinin saf hesapları. Oran: 10000 üzerinden tam sayı (100 = %1).
 
+export const adAnahtari = (ad: string): string => ad.trim().toLowerCase();
+
+/** Aynı adlılar alt alta: gruplar listede ilk görüldükleri sırada, grup içi sıra korunur. */
+export function adaGoreTopla<T extends { ad: string }>(liste: T[]): T[] {
+  const g = new Map<string, T[]>();
+  for (const x of liste) { const k = adAnahtari(x.ad), l = g.get(k); if (l) l.push(x); else g.set(k, [x]); }
+  return [...g.values()].flat();
+}
+
 /** "2,5" ya da "2.5" -> 250. Geçersiz, 0-100 dışı ya da 0,01'den küçük (ama sıfır olmayan) değer: null. */
 export function yuzdeOku(yazi: string): number | null {
   const y = yazi.trim().replace(',', '.'), v = Number(y);

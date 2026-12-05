@@ -20,12 +20,13 @@ const yolla = async (yol, govde) => (await getir(`${ADRES}/__ganimet/${yol}`, { 
 
 assert.equal((await al('gecmis')).length, 0, 'test sunucusu ayrı ve boş geçmiş dosyasıyla başlatılmalı (dosyanın başındaki komut)');
 
-// sahada olmayan, düşüşü ve zarı olmayan, listesini kimseyle paylaşmayan üç canavar (tek tek sunucuya sormak dakikalar sürüyordu)
-const [A, B, C] = sqlSorgu(`SELECT TOP 3 m.sSid FROM K_MONSTER m WHERE m.sItem > 0 AND NOT EXISTS (SELECT 1 FROM K_MONSTER_ITEM i WHERE i.sIndex = m.sItem)
+// sahada olmayan, düşüşü ve zarı olmayan, listesini kimseyle paylaşmayan AYNI ADLI üç canavar ("copy drops" yalnız aynı adlıları gösterir)
+const [A, B, C] = sqlSorgu(`SELECT TOP 3 sSid FROM (SELECT m.sSid, m.strName, COUNT(*) OVER (PARTITION BY m.strName) AS n FROM K_MONSTER m
+  WHERE m.sItem > 0 AND NOT EXISTS (SELECT 1 FROM K_MONSTER_ITEM i WHERE i.sIndex = m.sItem)
   AND NOT EXISTS (SELECT 1 FROM ZAR_DUSUSU z WHERE z.sSid = m.sSid) AND NOT EXISTS (SELECT 1 FROM K_NPCPOS1098 p WHERE p.NpcID = m.sSid AND p.ActType < 100)
-  AND (SELECT COUNT(*) FROM K_MONSTER o WHERE o.sItem = m.sItem) = 1 ORDER BY m.sSid DESC`).map((r) => Number(r[0]));
+  AND (SELECT COUNT(*) FROM K_MONSTER o WHERE o.sItem = m.sItem) = 1) u WHERE n >= 3 ORDER BY strName, sSid`).map((r) => Number(r[0]));
 let grupNo = 0;
-assert.ok(C, 'üç deneme canavarı bulunamadı');
+assert.ok(C, 'aynı adlı üç deneme canavarı bulunamadı');
 const fiyatEsyasi = (await al('esya-ara?q=stiletto&arti=7')).sonuc[0].no;
 const fiyatOku = async () => (await al(`fiyatlar?nolar=${fiyatEsyasi}`))[fiyatEsyasi].alis;
 const eskiFiyat = await fiyatOku();
@@ -90,7 +91,13 @@ try {
   assert.equal(sayfa1.length, 20); assert.equal(await acikSayfa(), '1');
   await s.locator('#sayfalar button', { hasText: /^2$/ }).click();
   const sayfa2 = await satirNo();
-  assert.equal(await acikSayfa(), '2'); assert.equal(sayfa2.length, 20); assert.ok(sayfa2[0] > sayfa1[19], 'ikinci sayfa birinciden sonra başlamıyor');
+  assert.equal(await acikSayfa(), '2'); assert.equal(sayfa2.length, 20); assert.ok(!sayfa2.some((n) => sayfa1.includes(n)), 'ikinci sayfada birincinin satırı var');
+  // aynı adlılar alt alta (aramada da): her ad listede tek blok
+  await s.fill('#ara', 'harpy');
+  const adlar = (await s.locator('#liste .satir').allInnerTexts()).map((t) => t.split(' #')[0].trim());
+  assert.ok(new Set(adlar).size > 1 && adlar.length > new Set(adlar).size, `arama sonucu denemeye uygun değil: ${adlar}`);
+  assert.equal(adlar.filter((a, i) => a !== adlar[i - 1]).length, new Set(adlar).size, `aynı adlılar alt alta değil: ${adlar}`);
+  await s.fill('#ara', ''); await s.locator('#sayfalar button', { hasText: /^2$/ }).click();
   await s.waitForFunction(() => document.querySelector('#liste img.kucuk-resim')?.src.startsWith('data:image/png'), null, { timeout: 60000 });
   await goruntu('ganimet-sayfa2.png');
   await s.fill('#ara', 'a'); assert.equal(await acikSayfa(), '1', 'arama 1. sayfaya dönmüyor');
@@ -105,6 +112,7 @@ try {
   const slot = aile.filter((c) => c.saha.reduce((t, x) => t + x.adet, 0) >= 5);
   assert.match(await s.locator('#dogusYeri').innerText(), /Moradon ×\d+/);
   assert.equal(await s.locator('.aile button.kart').count(), slot.length);
+  assert.match(await s.locator('#detay h3', { hasText: 'family' }).innerText(), /^family \(\d+\)/);
   await s.uncheck('#sahada');
   assert.equal(await s.locator('.aile button.kart').count(), slot.length);
   const tumu = Number(/^\d+/.exec(await s.locator('#sayac').innerText())[0]);
@@ -260,9 +268,11 @@ try {
   assert.equal(await fiyatOku(), eskiFiyat);
 
   // iki canavara birden kopyala: seç, özet, onayla
-  await dugme('Başka canavara kopyala').click();
+  await dugme('copy drops').click();
   await s.locator('#pencere label', { hasText: 'yalnız 5 ve üzeri' }).locator('input').uncheck();
   assert.ok(await s.locator('#kopyaIleri').isDisabled(), 'hedefsiz kopyalama açık');
+  const adA = (await al(`canavar?sid=${A}`)).ad, hedefAdlari = (await s.locator('#pencere .secim label').allInnerTexts()).map((t) => t.split('#')[0].trim()); // flex satır: ad ile numara arasında satır sonu olur
+  assert.ok(hedefAdlari.length >= 2 && hedefAdlari.every((a) => a === adA), `pencerede başka adlı canavar var: ${hedefAdlari}`);
   for (const sid of [B, C]) { await s.locator('#pencere input').first().fill(String(sid)); await s.locator(`#pencere .secim input[value="${sid}"]`).check(); }
   await goruntu('ganimet-kopya-sec.png');
   await s.locator('#kopyaIleri').click();
