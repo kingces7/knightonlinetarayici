@@ -14,7 +14,7 @@ import { MesajListesi, cubukParcalari } from './mesajListesi';
 import { SOHBET_ON_EKLERI, shoutManaBedeli } from './sohbetKurallari';
 import { ustCerceveEkle } from './pencereCercevesi';
 import { YamaNotlari, yamaSeridi } from './yamaNotlari';
-import { UiPencere, arayuzOlcegi } from './orijinal';
+import { UiPencere, arayuzOlcegi, karusMu, ulusDokusu, ulusKaydet } from './orijinal';
 import { KarakterOnizleme } from './karakterOnizleme';
 import type { GanimetKutusu, Oyuncu, YuvaKonumu } from '../oyun/varliklar';
 import type { EsyaTanimi } from '../oyun/veri';
@@ -38,7 +38,7 @@ import { ustalikPanosu } from './ustalikPanosu';
 import { MASTERMIND_EN, MastermindPenceresi } from './mastermindPenceresi';
 import { AlisSatis, AlisTezgahi } from './alisPazari';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
-import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
+import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, sekmeRenkleri } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { esyaBulSunucu, esyaTablo, esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar, premiumDurumu } from '../oyun/veri';
@@ -268,6 +268,7 @@ export class OyunArayuzu {
     this.beceriler = this.tumBeceriler.filter((b) => b.sayfa === 2010); // sunucusuz kipte temel Warrior skill'leri; sunucuda sinifAyarla değiştirir
     this.pencereler = { durum, beceri, envanter: env, depo };
     this.b.kok.classList.add('orijinal-arayuz');
+    document.body.classList.toggle('ke-karus', karusMu()); // stil.css: Karus atlasları
     for (const olay of ['pointermove', 'pointerup'] as const) addEventListener(olay, (ev) => { this.sonFare = ev; }, true); // yuvaIpucu için imlecin son yeri
 
     this.hpbarKur(); this.gorevKur(); this.durumKur(); this.beceriKur(); this.envanterKur(); this.sohbetKur(); this.bilgiKur(); this.cubukKur(); this.depoKur(); this.hedefKur(); this.ganimetKur();
@@ -276,6 +277,7 @@ export class OyunArayuzu {
     for (const [k, ad] of [[this.sohbetKucuk, 'sohbet'], [this.bilgiKucuk, 'bilgi']] as const) {
       k.el.style.display = 'none'; k.el.style.zIndex = '1';
       k.tikla.set('btn_on', () => this.katla(ad, false));
+      for (const y of k.el.querySelectorAll<HTMLElement>('.ui-yazi')) y.style.overflow = 'visible'; // Karus'ta "Information" dosyadaki kutusundan 1 px geniş
       this.b.kok.appendChild(k.el);
     }
     this.hpbar.el.style.left = '0px'; this.hpbar.el.style.top = '0px';
@@ -1401,7 +1403,7 @@ export class OyunArayuzu {
   private cubukDugmeleriKur(): void {
     const yap = (x: number, y: number, u: number, hazirla: (e: HTMLElement) => void): HTMLElement => {
       const e = document.createElement('div');
-      Object.assign(e.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, width: '41px', height: '12px', cursor: 'pointer', pointerEvents: 'auto', backgroundImage: 'url(/arayuz/doku/knight1.png)', backgroundSize: '512px 512px', backgroundPosition: `${-u}px -336px`, backgroundRepeat: 'no-repeat' });
+      Object.assign(e.style, { position: 'absolute', left: `${x}px`, top: `${y}px`, width: '41px', height: '12px', cursor: 'pointer', pointerEvents: 'auto', backgroundImage: `url(/arayuz/doku/${karusMu() ? 'byerotica_knight2' : 'knight1'}.png)`, backgroundSize: '512px 512px', backgroundPosition: `${-u}px -336px`, backgroundRepeat: 'no-repeat' }); // Karus dosyası aynı yerleşimli gri sayfayı kullanır
       hazirla(e); return e;
     };
     const gruplar: [string, number, number, number, number][] = [['Hotkey_vertical', 5, 353, 5, 369], ['Hotkey_Horizontal', 250, 64, 298, 64]];
@@ -1436,6 +1438,7 @@ export class OyunArayuzu {
   sinifAyarla(sinif: number): void {
     const ulus = Math.floor(sinif / 100), m = sinif % 100, meslek = m <= 4 ? m : m <= 6 ? 1 : m <= 8 ? 2 : m <= 10 ? 3 : 4;
     document.body.classList.toggle('ulus-el', ulus === 2); // fare imleci: El Morad mavi, Karus kırmızı
+    ulusKaydet(ulus); // sayfa yenilenince pencereler bu ulusla yüklenir
     const terfili = m >= 5 && m <= 12;
     // Sayfa kodu = sınıf kodu × 10 (201 → 2010 temel, 205 → 2050 novice temel, 206 → 2060 master temel); ağaçlar +5, +6, +7, +8
     const taban = terfili ? sinif * 10 : ulus * 1000 + meslek * 10;
@@ -1490,8 +1493,8 @@ export class OyunArayuzu {
     // Master sekmesi herkese açık; usta olmayana kilitli pano (beceriCiz). Anahtar: ulus × 100 + meslek.
     this.ustaAnahtari = usta ? null : Math.floor(sinif / 100) * 100 + (grup[0] === 'blade' ? 1 : grup[0] === 'ranger' ? 2 : grup[0] === 'mage' ? 3 : 4);
     const adlar = ['btn_public', `btn_${grup[0]}0`, `btn_${grup[0]}1`, `btn_${grup[0]}2`, 'btn_master'];
-    const sekmeRengi = () => { // seçili sekmenin yazısı pastel, göz yormayan gri; diğerleri özgün renginde
-      adlar.forEach((id, i) => { for (const e of p.bul(id)) for (const y of e.querySelectorAll<HTMLElement>('.ui-yazi')) statRengiUygulaRenk(y, i === this.beceriSekme ? SEKME_SECILI_RENK : null); });
+    const sekmeRengi = () => { // seçili sekme: El Morad'da yazı pastel gri; Karus'ta düğme basılı, yazı beyaz
+      adlar.forEach((id, i) => { if (karusMu()) p.dugmeBasili(id, i === this.beceriSekme); for (const e of p.bul(id)) for (const y of e.querySelectorAll<HTMLElement>('.ui-yazi')) statRengiUygulaRenk(y, i === this.beceriSekme ? sekmeRenkleri().secili : null); });
     };
     this.sekmeRengiUygula = sekmeRengi;
     const sec = (s: number) => { this.beceriSekme = s; this.beceriSayfa = 0; this.beceriListesiniYenile(); this.beceriCiz(); sekmeRengi(); };
@@ -1501,9 +1504,10 @@ export class OyunArayuzu {
     sekmeRengi();
     if (!terfili) return;
     p.goster('btn_reset_skill'); p.tikla.set('btn_reset_skill', () => this.b.skillSifirla?.()); // yalnız terfili sınıfta: ağaç puanı ondan önce verilemez
-    // Ağaç puanı paneli (Attack | Defence / Fervor | Master): hücreleri ince altın çizgiler ayırır (pencere kutusunun koordinatlarıyla; kök sol kenarı çıkarılır)
+    // Ağaç puanı paneli (Attack | Defence / Fervor | Master): hücreleri ince çizgiler ayırır (pencere kutusunun koordinatlarıyla; kök sol kenarı çıkarılır)
     const [kokSol, kokUst] = p.kokKutu; p.el.querySelectorAll('.ke-agac-cizgi').forEach((e) => e.remove());
-    const cizgi = (x: number, y: number, w: number, h: number) => { const e = document.createElement('div'); e.className = 'ke-agac-cizgi'; Object.assign(e.style, { position: 'absolute', left: `${x - kokSol}px`, top: `${y - kokUst}px`, width: `${w}px`, height: `${h}px`, background: 'rgba(143,97,40,.95)', boxShadow: '0 0 0 1px rgba(0,0,0,.45)', pointerEvents: 'none', zIndex: '1' }); p.el.appendChild(e); };
+    const K = karusMu(), dy = K ? 2 : 0; // Karus dosyasında satırlar biraz aşağıda, çizgiler gri
+    const cizgi = (x: number, y: number, w: number, h: number) => { const e = document.createElement('div'); e.className = 'ke-agac-cizgi'; Object.assign(e.style, { position: 'absolute', left: `${x - kokSol}px`, top: `${y + dy - kokUst}px`, width: `${w}px`, height: `${h}px`, background: K ? 'rgba(153,136,136,.95)' : 'rgba(143,97,40,.95)', boxShadow: '0 0 0 1px rgba(0,0,0,.45)', pointerEvents: 'none', zIndex: '1' }); p.el.appendChild(e); };
     // Üst kenar ve yan kenarlar pencere resminde zaten altın çerçevedir (çift çizgi olmasın): yalnız iç ayırıcılar ve alt kenar eklenir.
     cizgi(4, 122, 355, 1); cizgi(4, 142, 355, 1); // yatay: iki satır arası, panelin altı
     cizgi(181, 103, 1, 39); // dikey: iki sütun arası
@@ -1752,10 +1756,10 @@ export class OyunArayuzu {
     const sec = (k: string) => { simdiki = k; l.sec(k); for (const [id, ad] of sekmeler) p.dugmeBasili(id, ad === k); };
     for (const [id, k] of sekmeler) p.tikla.set(id, () => sec(simdiki === k ? 'bilgi' : k));
     // Information etiketi bir resim olduğu için üstüne saydam bir tıklama alanı konur (ölçek/yeniden boyutlandırmada resimle birlikte kayar).
-    const yazi = Array.from(p.el.querySelectorAll<HTMLElement>('.ui-yazi')).find((e) => e.textContent === 'Information');
+    const yazilar = Array.from(p.el.querySelectorAll<HTMLElement>('.ui-yazi')).filter((e) => e.textContent === 'Information'), yazi = yazilar[0]; // Karus dosyasında yazı iki kat (gölge + siyah)
     const etiket = yazi?.parentElement;
     if (etiket && yazi) {
-      yazi.style.width = '68px'; // yazı biraz sola kayar: sağdaki kilit topu (SerbestPencere) son harfe binmesin
+      for (const y of yazilar) y.style.width = '68px'; // yazı biraz sola kayar: sağdaki kilit topu (SerbestPencere) son harfe binmesin
       const alan = document.createElement('div'); alan.className = 'ui-dugum';
       // Yalnız yazının kapladığı yer (sağdaki küre katlama düğmesine ait)
       Object.assign(alan.style, { left: etiket.style.left, top: etiket.style.top, width: yazi.style.width, height: etiket.style.height, cursor: 'pointer', zIndex: '2' });
@@ -1950,20 +1954,21 @@ export class OyunArayuzu {
    */
   private sekmeSeridi(p: UiPencere, aktif: 'durum' | 'gorev' | 'klan' | 'dost' | 'baslik', y = 44): void {
     const [kokSol] = p.kokKutu;
-    const UV = { normal: [301, 43], basili: [441, 121], uzerinde: [301, 121] } as const; // sol-üst köşe; parça 67×36, düğme kutusu 67×37
+    const K = karusMu(), renk = sekmeRenkleri(); // sol-üst köşe; parça 67×36, düğme kutusu 67×37 (koordinatlar *_page_quest'ten)
+    const UV = K ? { normal: [295, 266], basili: [295, 185], uzerinde: [295, 226] } as const : { normal: [301, 43], basili: [441, 121], uzerinde: [301, 121] } as const;
     const adlar: [typeof aktif, string, number][] = [['durum', 'Character', 4], ['gorev', 'Quest', 75], ['klan', 'Clan', 145], ['dost', 'Friends', 215]];
     for (const [kod, yazi, x] of adlar) {
       const b = document.createElement('div'); b.innerHTML = yazi; b.dataset.sekme = kod;
-      Object.assign(b.style, { position: 'absolute', left: `${x - kokSol}px`, top: `${y}px`, width: '67px', height: '37px', zIndex: '3', cursor: 'pointer', boxSizing: 'border-box',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', lineHeight: '12px', font: "bold 10.4px Verdana, 'Segoe UI', sans-serif", color: '#ffff80', textShadow: '0 1px 1px #0008',
-        backgroundImage: 'url(/arayuz/doku/ui_el_myinfo.png)', backgroundRepeat: 'no-repeat', backgroundSize: `512px ${512 * 37 / 36}px` });
+      Object.assign(b.style, { position: 'absolute', left: `${x - (K ? 2 : 0) - kokSol}px`, top: `${y - (K ? 1 : 0)}px`, width: '67px', height: '37px', zIndex: '3', cursor: 'pointer', boxSizing: 'border-box',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', lineHeight: '12px', font: "bold 10.4px Verdana, 'Segoe UI', sans-serif", color: renk.normal, textShadow: K ? 'none' : '0 1px 1px #0008',
+        backgroundImage: `url(/arayuz/doku/${ulusDokusu('ui_el_myinfo')}.png)`, backgroundRepeat: 'no-repeat', backgroundSize: `512px ${512 * 37 / 36}px` });
       const goster = (uv: readonly [number, number]) => { b.style.backgroundPosition = `${-uv[0]}px ${-uv[1] * 37 / 36}px`; };
       const buAktif = kod === aktif;
       goster(buAktif ? UV.basili : UV.normal);
-      if (buAktif) b.style.color = SEKME_SECILI_RENK; // seçili sekme: skill sekmelerindeki gri
+      if (buAktif) b.style.color = renk.secili; // seçili sekme: skill sekmeleriyle aynı renk
       if (!buAktif) {
-        // üzerine gelince yazı skill sekmelerindeki gibi gri
-        b.addEventListener('pointerenter', () => { goster(UV.uzerinde); b.style.color = SEKME_KREM; }); b.addEventListener('pointerleave', () => { goster(UV.normal); b.style.color = '#ffff80'; });
+        // üzerine gelince yazı skill sekmelerindeki gibi
+        b.addEventListener('pointerenter', () => { goster(UV.uzerinde); b.style.color = renk.uzerinde; }); b.addEventListener('pointerleave', () => { goster(UV.normal); b.style.color = renk.normal; });
         b.addEventListener('pointerdown', () => goster(UV.basili)); b.addEventListener('pointerup', () => goster(UV.uzerinde));
         b.addEventListener('click', () => { void this.sekmeGit(kod, p); });
       } else b.style.cursor = 'default';
@@ -1974,16 +1979,16 @@ export class OyunArayuzu {
   private sekmeDugmeleriBagla(p: UiPencere, aktif: 'gorev' | 'klan'): void {
     const hedefler = { btn_state: 'durum', btn_title: 'gorev', btn_clan: 'klan', btn_friends: 'dost' } as const;
     const SOL = { btn_state: 4, btn_title: 75, btn_clan: 145, btn_friends: 215 } as const; // Quest penceresindeki orijinal konumlar; Clan dosyasında 1-2 piksel farklıdır, sekmeler arası geçişte oynamasın diye eşitlenir
-    const [kokSol] = p.kokKutu;
-    for (const [id, x] of Object.entries(SOL)) for (const e of p.bul(id)) { e.style.left = `${x - kokSol}px`; e.style.top = '44px'; }
-    for (const e of p.bul('btn_close')) if (e.parentElement === p.el && e.style.top === '18px') e.style.left = `${9 - kokSol}px`; // X: Quest'teki yerde (9,18)
+    const [kokSol] = p.kokKutu, K = karusMu(), c = sekmeRenkleri(); // Karus dosyasında sekmeler 2 sola, 1 yukarı
+    for (const [id, x] of Object.entries(SOL)) for (const e of p.bul(id)) { e.style.left = `${x - (K ? 2 : 0) - kokSol}px`; e.style.top = K ? '43px' : '44px'; }
+    for (const e of p.bul('btn_close')) if (e.parentElement === p.el && e.style.top === '18px') { e.style.left = `${(K ? 4 : 9) - kokSol}px`; if (K) e.style.top = '17px'; } // X: Quest'teki yerde
     // Yazılar: "Character" (tek satır), üzerine gelince krem, seçili sekme gri (skill sekmeleriyle aynı renkler)
     for (const [id, hedef] of Object.entries(hedefler)) for (const e of p.bul(id)) {
       const yazilar = Array.from(e.querySelectorAll<HTMLElement>('.ui-yazi'));
       for (const y of yazilar) { if (y.textContent === 'Report') y.style.display = 'none'; else if (y.textContent === 'Character') Object.assign(y.style, { top: '0px', height: '37px', alignItems: 'center' }); }
       const renk = (c: string) => { for (const y of yazilar) y.style.color = c; };
-      if (hedef === aktif) renk(SEKME_SECILI_RENK);
-      else { e.addEventListener('pointerenter', () => renk(SEKME_KREM)); e.addEventListener('pointerleave', () => renk('#ffff80')); }
+      if (hedef === aktif) renk(c.secili);
+      else { e.addEventListener('pointerenter', () => renk(c.uzerinde)); e.addEventListener('pointerleave', () => renk(c.normal)); }
     }
     for (const [id, hedef] of Object.entries(hedefler)) {
       if (hedef === aktif) { p.tikla.set(id, () => { /* zaten bu sekmedeyiz */ }); p.dugmeBasili(id, true); }
@@ -2150,14 +2155,16 @@ export class OyunArayuzu {
     // Satır başlıkları: eski Exp / National Point / Knight Cash / TL Balance satırları Hit Point / Mana Point / Experience Points / National Point olur.
     const yaz = (e: HTMLElement | undefined, s: string) => { if (!e) return; const sp = e.querySelector('span'); if (sp) sp.textContent = s; e.style.color = '#ffe98a'; e.style.justifyContent = 'flex-start'; e.style.fontWeight = 'bold'; e.querySelectorAll<HTMLElement>('*').forEach((c) => { c.style.color = '#ffe98a'; }); };
     yaz(p.alan('text_06'), 'Hit Point'); yaz(p.alan('Title_RealmPoint'), 'Mana Point');
-    yaz(p.alan('Title_Cash', 0), 'Experience Points'); yaz(p.alan('Title_Cash', 1), 'National Point');
+    // Karus dosyasında "TL Balance" yazısının adı yok: yazısından bulunur
+    const nakit = [p.alan('Title_Cash', 0), p.alan('Title_Cash', 1) ?? dugumler.find((e) => e.textContent?.trim() === 'TL Balance')];
+    yaz(nakit[0], 'Experience Points'); yaz(nakit[1], 'National Point');
     for (const id of ['text_06', 'Title_RealmPoint']) { const e = p.alan(id); if (e) e.style.width = '130px'; }
-    for (const i of [0, 1]) { const e = p.alan('Title_Cash', i); if (e) e.style.width = '130px'; }
+    for (const e of nakit) if (e) e.style.width = '130px';
     for (const id of ['Text_Cash', 'Text_tl_Cash', 'Text_Exp', 'Text_RealmPoint']) for (const c of p.bul(id)) c.querySelectorAll<HTMLElement>('*').forEach((k) => { k.style.color = '#fff'; });
     // Dört satırın değerleri aynı kutuda ve ortalı: (Text_Exp eskiden daha geniş/solda duruyordu)
     for (const id of ['Text_Exp', 'Text_RealmPoint', 'Text_Cash', 'Text_tl_Cash']) { const e = p.alan(id); if (e) { e.style.left = '103px'; e.style.width = '181px'; e.style.justifyContent = 'center'; } }
     for (const id of ['text_06', 'Title_RealmPoint']) { const e = p.alan(id); if (e) e.style.paddingLeft = '6px'; }
-    for (const i of [0, 1]) { const e = p.alan('Title_Cash', i); if (e) e.style.paddingLeft = '6px'; }
+    for (const e of nakit) if (e) e.style.paddingLeft = '6px';
     // Direnç satırları: uzun adlar hücreye sığsın, kenara yapışmasın
     for (let i = 18; i <= 23; i++) { const e = p.alan(`text_${i}`); if (e) { e.style.paddingLeft = '4px'; e.style.fontSize = '8.6px'; e.querySelectorAll<HTMLElement>('*').forEach((k) => { k.style.fontSize = '8.6px'; k.style.whiteSpace = 'nowrap'; }); } }
     // Weight satırı kalktığı için sol hücredeki boş simge kutusu zemin rengiyle kapatılır
@@ -2172,27 +2179,33 @@ export class OyunArayuzu {
     p.gizleDesen(/^(img_|string_[4-7]$|string_skill_level|btn_(mage|ranger|blade|cleric|reaper|master|[4-7]$|EXbuf|preset|reset_skill))/); // sınıfa özel sekmeler/başlıklar; temel skill sayfasında görünmez
     p.tikla.set('btn_close', () => this.ac('beceri', false));
     p.goster('img_public');
-    // Zemin resmi (363×151) uzmanlık puanı satırlarını (P kutuları) resmin içine çizer; temel skill sayfasında gerekmez: o bant kesilip düz panelle kapatılır
-    const art = [...p.el.querySelectorAll<HTMLElement>('.ui-t4')].find((e) => e.style.width === '363px' && e.style.height === '151px' && e.style.left === '0px');
+    // Zemin parçalarının ölçüleri pencere dosyasından ulusa göre: Karus'ta parçalar 1 px içeride, bant 1 px aşağıda, yan kenarlar ince.
+    const K = karusMu(), z = K
+      ? { sol: 1, en: 362, art: 153, ust: 136, alt: 220, bant: 101, kirpUst: '34%', kirpSerit: '96.1%', ic: [4, 358], ustY: 32, altY: 100, cizgi: '#998888' }
+      : { sol: 0, en: 363, art: 151, ust: 137, alt: 222, bant: 100, kirpUst: '33.8%', kirpSerit: '96.7%', ic: [6, 357], ustY: 34, altY: 101, cizgi: '#8a6a2a' };
+    const parca = (boy: number) => [...p.el.querySelectorAll<HTMLElement>('.ui-t4')].find((e) => e.style.width === `${z.en}px` && e.style.height === `${boy}px` && e.style.left === `${z.sol}px`);
+    const [a, b] = z.ic; // zemin parçalarının iç kenarları (parçanın kendi koordinatı)
+    // Zemin resmi uzmanlık puanı satırlarını (P kutuları) resmin içine çizer; temel skill sayfasında gerekmez: o bant kesilip düz panelle kapatılır
+    const art = parca(z.art);
     if (art) {
-      art.style.clipPath = 'inset(0 0 33.8% 0)'; // üst parça: 0..100
-      const alt = art.cloneNode(false) as HTMLElement; alt.style.clipPath = 'inset(96.7% 0 0 0)'; art.after(alt); // alt şerit: 146..151
+      art.style.clipPath = `inset(0 0 ${z.kirpUst} 0)`; // üst parça
+      const alt = art.cloneNode(false) as HTMLElement; alt.style.clipPath = `inset(${z.kirpSerit} 0 0 0)`; art.after(alt); // alt şerit
       const dolgu = document.createElement('div');
-      Object.assign(dolgu.style, { position: 'absolute', left: '5px', top: `${parseFloat(art.style.top) + 100}px`, width: '352px', height: '46px', background: 'rgba(12,9,6,0.8)', borderTop: '1px solid #8a6a2a', borderBottom: '1px solid #8a6a2a', boxSizing: 'border-box', pointerEvents: 'none' });
+      Object.assign(dolgu.style, { position: 'absolute', left: `${z.sol + a - 1}px`, top: `${parseFloat(art.style.top) + z.bant}px`, width: `${b - a + 1}px`, height: '46px', background: 'rgba(12,9,6,0.8)', borderTop: `1px solid ${z.cizgi}`, borderBottom: `1px solid ${z.cizgi}`, boxSizing: 'border-box', pointerEvents: 'none' });
       art.after(dolgu);
     }
     p.metin('img_berserker_2', 'Passion'); // pencere dosyasında "Fervor"; sekme adıyla aynı olsun (kullanıcı isteği)
     this.ustaPanosu = ustalikPanosu(p, (el, e) => this.yuvaIpucu(el, e));
     for (let i = 0; i < 8; i++) if (!p.alan(String(i))) { this.beceriYuvaSayisi = i; break; }
-    // Boş yuva görünmesin, dolular büyüsün (kullanıcı isteği). Zemin resmi iki parça (152..289, 289..511; üst üste binip 4 sıra çerçeve çiziyor):
+    // Boş yuva görünmesin, dolular büyüsün (kullanıcı isteği). Zemin resmi iki parça (üst üste binip 4 sıra çerçeve çiziyor):
     // çerçeveli bölge ikisinden de kesilip düz zeminle doldurulur; oyunun çerçevesi 1,4 kat büyütülüp (stil.css .ke-yuva) yalnız dolu yuvada gösterilir.
-    const [ust, alt] = ['137px', '222px'].map((h) => [...p.el.querySelectorAll<HTMLElement>('.ui-t4')].find((e) => e.style.width === '363px' && e.style.height === h && e.style.left === '0px'));
+    const [ust, alt] = [parca(z.ust), parca(z.alt)];
     if (ust && alt) {
       const [kokSol, kokUst] = p.kokKutu;
       const yer = (el: HTMLElement, x: number, y: number, w: number, h: number) => Object.assign(el.style, { left: `${x - kokSol}px`, top: `${y - kokUst}px`, width: `${w}px`, height: `${h}px` });
-      ust.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 6px 34px, 357px 34px, 357px 100%, 6px 100%, 6px 34px)';
-      alt.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 6px 0, 357px 0, 357px 101px, 6px 101px, 6px 0)';
-      const zemin = document.createElement('div'); zemin.className = 'ke-yuva-zemin'; yer(zemin, 6, 186, 351, 204);
+      ust.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a}px ${z.ustY}px, ${b}px ${z.ustY}px, ${b}px 100%, ${a}px 100%, ${a}px ${z.ustY}px)`;
+      alt.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a}px 0, ${b}px 0, ${b}px ${z.altY}px, ${a}px ${z.altY}px, ${a}px 0)`;
+      const zemin = document.createElement('div'); zemin.className = 'ke-yuva-zemin'; yer(zemin, z.sol + a, 186, b - a, 204);
       this.beceriCerceveleri = Array.from({ length: this.beceriYuvaSayisi }, (_, i) => {
         const x = i % 2 ? 184 : 14, y = 193 + Math.floor(i / 2) * 68, cerceve = document.createElement('div');
         cerceve.className = 'ke-yuva'; yer(cerceve, x, y, 60.2, 58.8);

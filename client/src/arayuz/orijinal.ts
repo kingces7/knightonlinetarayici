@@ -37,6 +37,16 @@ export function arayuzOlcegi(): number {
  */
 export function temizYazi(s: string): string { return /[^\u0000-\u007f]/.test(s) ? '' : s; }
 
+// Oyun içi pencereler oyuncunun ulusuna göre açılır (orijinal): Karus'ta re_el_* → re_ka_*, el_chat* / el_msgoutput* → ka_*.
+// Seçim, oluşturma ve ışınlanma pencerelerini çağıran kendi seçer. Ulus karakter seçilirken öğrenilir ve sekmede hatırlanır:
+// F5, /swap ve kapı geçişinde pencereler girişten önce yüklenir.
+const ULUSLU = /^(re_el_(?!characterselect|charactercreate|warp)|el_(chat|msgoutput))/;
+const ULUS_ANAHTARI = 'ke.ulus';
+export const karusMu = (): boolean => { try { return sessionStorage.getItem(ULUS_ANAHTARI) === '1'; } catch { return false; } };
+export function ulusKaydet(ulus: number): void { try { sessionStorage.setItem(ULUS_ANAHTARI, String(ulus)); } catch { /* depolama kapalı */ } }
+/** Kodun elle kullandığı atlasların ulus karşılığı (ör. ui_el_myinfo → ui_ka_myinfo). Parçaların atlas içindeki yeri farklı olabilir: UV'yi ulusa göre ver. */
+export const ulusDokusu = (ad: string): string => (karusMu() ? ad.replace('el_', 'ka_') : ad);
+
 export class UiPencere {
   readonly el = document.createElement('div');
   readonly ad: string;
@@ -138,8 +148,9 @@ export class UiPencere {
   }
 
   static async yukle(ad: string, klasor = '/arayuz'): Promise<UiPencere> {
-    const veri = (await (await fetch(`${klasor}/${ad}.json`)).json()) as PencereVeri;
-    return new UiPencere(veri);
+    const dosya = karusMu() && ULUSLU.test(ad) ? ad.replace('el_', 'ka_') : ad;
+    const veri = (await (await fetch(`${klasor}/${dosya}.json`)).json()) as PencereVeri;
+    return new UiPencere({ ...veri, ad }); // kod pencereyi istediği adla (re_el_*) tanır
   }
   /** Kodda kurulan pencere: oyunun doku parçalarından bizim yerleşimimiz (ör. Mastermind). */
   static kur(veri: PencereVeri): UiPencere { return new UiPencere(veri); }

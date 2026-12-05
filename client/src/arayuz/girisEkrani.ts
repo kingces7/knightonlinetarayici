@@ -1,6 +1,6 @@
 // Giriş ve karakter seçim ekranı (Aşama 4): oyunun kendi pencereleri (`co_login_us`: alttaki orijinal giriş çubuğu, `re_characterselect`) tam ekran bir katmanda gösterilir.
 // Akış: hesap/şifre → sunucuya bağlan → karakter seç → oyuna gir. Gerçek bağlantı `baglan` ile dışarıdan verilir (bu dosya yalnızca arayüzdür).
-import { UiPencere } from './orijinal';
+import { UiPencere, ulusKaydet } from './orijinal';
 import { KarakterOlustur } from './karakterOlustur';
 import { YuklemeEkrani } from './yuklemeEkrani';
 import type { OlusturmaAraclari } from '../ag/sunucu';
@@ -373,6 +373,7 @@ export class GirisEkrani {
       const goster = () => {
         const t = tahtalar(), k = t[sira];
         this.secimUlus = (t.find((x) => x) ?? { sinif: araclar.ulus === 2 ? 201 : 101 }).sinif < 200 ? 'ka' : 'el';
+        ulusKaydet(this.secimUlus === 'el' ? 2 : 1); // oyun içi pencereler bu ulusa göre açılır
         ui.goster(this.secimUlus); this.sahne.style.display = 'none'; // giriş resmi yerine 3B oda
         document.body.classList.toggle('ulus-el', this.secimUlus === 'el'); // imleç rengi
         void this.sahneyeGec('secim');

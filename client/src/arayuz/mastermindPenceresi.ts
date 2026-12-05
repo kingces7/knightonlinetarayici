@@ -1,7 +1,7 @@
 // Mastermind NPC penceresi (usta olma; kullanıcı kararı): ekranın solunda, envanter boyunda. Çerçeve, kapatma topuzu ve yuvalar
 // envanterin kendi dokusundan. Eşyalar iki yanda (2|2, kalanı altta ortada; 5'ten fazlaysa 3|3) + "Wake Up".
 // Yuva yalnız görseldir: eşya çantadan taşınmaz, sunucu Wake Up'ta alır.
-import { UiPencere, type Kutu, type PencereVeri, type Sade } from './orijinal';
+import { UiPencere, karusMu, type Kutu, type PencereVeri, type Sade } from './orijinal';
 import { kosulAl, ustaAnahtari, ustaSayisi } from '../oyun/ustaKosulu';
 import { esyaTablo, tumEsyalariYukle, type EsyaTanimi } from '../oyun/veri';
 import { MESLEK_YAZISI } from './ustalikPanosu';
@@ -14,7 +14,26 @@ export const MASTERMIND_EN = 364;
 const EN = MASTERMIND_EN, BOY = 572;
 
 // ---- doku parçaları: dokudaki piksel dikdörtgeni → penceredeki kutu
-const DOKULAR = { 'by_mykoinv.dxt': { w: 1366, h: 768 }, 'by_myko.dxt': { w: 1366, h: 768 }, 'ui_el_skill02.dxt': { w: 512, h: 512 } };
+const DOKULAR = { 'by_mykoinv.dxt': { w: 1366, h: 768 }, 'by_myko.dxt': { w: 1366, h: 768 }, 'ui_el_skill02.dxt': { w: 512, h: 512 }, 'ui_ka_skill02.dxt': { w: 512, h: 512 } };
+/**
+ * Ulusa göre parçalar: envanterin Karus çerçevesi aynı atlasta sağa kayık (kay), yuva karesi ve kapatma topuzu ayrı yerde;
+ * Wake Up düğmesi ulusun skill sekmesi düğmesidir (*_skill btn_public; normal, basılı, üzerinde, pasif). Yazı renkleri ulusun pencerelerinden.
+ */
+const ULUS = {
+  el: {
+    kay: [0, 0], sag: 0, yuva: [27, 58, 72, 104] as Kutu, topuz: [1289, 256, 1343, 295] as Kutu, kapatKutu: [335, 16, 356, 37] as Kutu,
+    kapat: [[566, 531, 587, 552], [587, 529, 608, 550], [610, 531, 631, 552], [566, 531, 587, 552]] as Kutu[],
+    d: 'ui_el_skill02.dxt', durumlar: [[102, 301, 172, 330], [102, 271, 172, 300], [102, 331, 172, 360], [102, 271, 172, 300]] as Kutu[], renk: 0xfffffcee,
+    baslik: 0xffffe9a8, sinif: 0xffe0b030, seviye: 0xfff4ecd2, ipucu: 0xffb9ab84, adet: '#ffe9a8',
+  },
+  ka: {
+    kay: [183, -2], sag: 1, yuva: [209, 65, 255, 111] as Kutu, topuz: [1288, 171, 1342, 210] as Kutu, kapatKutu: [334, 15, 355, 36] as Kutu,
+    kapat: [[630, 256, 651, 277], [651, 256, 672, 277], [672, 256, 693, 277], [630, 256, 651, 277]] as Kutu[],
+    d: 'ui_ka_skill02.dxt', durumlar: [[266, 2, 336, 32], [337, 2, 407, 32], [194, 2, 264, 32], [337, 2, 407, 32]] as Kutu[], renk: 0xff000000,
+    baslik: 0xffffffff, sinif: 0xffc0c0c0, seviye: 0xffebebeb, ipucu: 0xff9a9a9a, adet: '#ffffff',
+  },
+} as const;
+const ulus = () => ULUS[karusMu() ? 'ka' : 'el'];
 const resim = (d: keyof typeof DOKULAR, k: Kutu, [x0, y0, x1, y1]: Kutu, r?: number, ters = false): Sade => {
   const { w, h } = DOKULAR[d];
   return { t: 4, k, r, d, uv: [x0 / w, (ters ? y1 : y0) / h, x1 / w, (ters ? y0 : y1) / h] };
@@ -25,16 +44,17 @@ const dugme = (id: string, k: Kutu, d: keyof typeof DOKULAR, durumlar: Kutu[], .
 
 /** Envanterin çift bronz çerçevesi, dokuz parça: köşeler olduğu gibi, kenarlar uzatılır; alt taraf üstün aynası. */
 function cerceve(ust: number): Sade[] {
-  const K = 16, p = (k: Kutu, d: Kutu, ters = false) => resim('by_mykoinv.dxt', k, d, undefined, ters);
+  const { kay: [dx, dy], sag } = ulus(); // sag: Karus ızgarası sağ kenar dilimine taşıyor
+  const K = 16, p = (k: Kutu, [a, b, c, d]: Kutu, ters = false) => resim('by_mykoinv.dxt', k, [a + dx, b + dy, c + dx, d + dy], undefined, ters);
   return [
     p([K, ust + K, EN - K, BOY - K], [28, 30, 156, 55]),
     p([K, ust, EN - K, ust + K], [24, 8, 160, 24]), p([K, BOY - K, EN - K, BOY], [24, 8, 160, 24], true),
-    p([0, ust + K, K, BOY - K], [8, 24, 24, 224]), p([EN - K, ust + K, EN, BOY - K], [160, 24, 176, 224]),
-    p([0, ust, K, ust + K], [8, 8, 24, 24]), p([EN - K, ust, EN, ust + K], [160, 8, 176, 24]),
-    p([0, BOY - K, K, BOY], [8, 8, 24, 24], true), p([EN - K, BOY - K, EN, BOY], [160, 8, 176, 24], true),
+    p([0, ust + K, K, BOY - K], [8, 24, 24, 224]), p([EN - K, ust + K, EN, BOY - K], [160 + sag, 24, 176 + sag, 224]),
+    p([0, ust, K, ust + K], [8, 8, 24, 24]), p([EN - K, ust, EN, ust + K], [160 + sag, 8, 176 + sag, 24]),
+    p([0, BOY - K, K, BOY], [8, 8, 24, 24], true), p([EN - K, BOY - K, EN, BOY], [160 + sag, 8, 176 + sag, 24], true),
   ];
 }
-const cizgi = (y: number): Sade => resim('by_mykoinv.dxt', [18, y, EN - 18, y + 3], [24, 15, 160, 18]);
+const cizgi = (y: number): Sade => { const [dx, dy] = ulus().kay; return resim('by_mykoinv.dxt', [18, y, EN - 18, y + 3], [24 + dx, 15 + dy, 160 + dx, 18 + dy]); };
 
 /** Yuva merkezleri: ilk 2×yan eşya iki sütuna (sol, sağ, sol…), kalanı altta. Dönen: [x merkezi, üst]. */
 export function yuvaYerleri(adet: number): [number, number][] {
@@ -49,28 +69,29 @@ export function yuvaYerleri(adet: number): [number, number][] {
 }
 
 function pencereVerisi(yerler: [number, number][]): PencereVeri {
+  const u = ulus();
   const yuvalar = yerler.map(([x, y], i): Sade => ({
     t: 0, id: `yuva_${i}`, k: [x - 85, y, x + 85, y + 76], c: [
-      resim('by_mykoinv.dxt', [x - 25, y, x + 25, y + 51], [27, 58, 72, 104]), // envanterin yuva karesi
+      resim('by_mykoinv.dxt', [x - 25, y, x + 25, y + 51], u.yuva), // envanterin yuva karesi
       { t: 9, id: `simge_${i}`, k: [x - 22, y + 3, x + 22, y + 48] },
       yazi(`ad_${i}`, [x - 85, y + 51, x + 85, y + 63], 9, 0xffffffff),
-      yazi(`adet_${i}`, [x - 85, y + 63, x + 85, y + 76], 9, 0xffffe9a8, true),
+      yazi(`adet_${i}`, [x - 85, y + 63, x + 85, y + 76], 9, u.baslik, true),
     ],
   }));
-  const kapatKutu: Kutu = [335, 16, 356, 37], uyanKutu: Kutu = [112, 504, 252, 536];
+  const uyanKutu: Kutu = [112, 504, 252, 536];
   return {
     ad: 'mastermind', dokular: DOKULAR, kok: {
       t: 0, k: [0, 0, EN, BOY], c: [
         ...cerceve(38),
-        resim('by_mykoinv.dxt', [310, 0, EN, 39], [1289, 256, 1343, 295]), // envanterin kapatma topuzu
-        dugme('btn_close', kapatKutu, 'by_myko.dxt', [[566, 531, 587, 552], [587, 529, 608, 550], [610, 531, 631, 552], [566, 531, 587, 552]]),
-        yazi('baslik', [20, 56, EN - 20, 76], 13, 0xffffe9a8, true),
-        yazi('sinif', [30, 82, EN - 30, 114], 10, 0xffe0b030, false, false),
-        yazi('seviye', [20, 120, EN - 20, 136], 10, 0xfff4ecd2),
+        resim('by_mykoinv.dxt', [310, 0, EN, 39], u.topuz), // envanterin kapatma topuzu
+        dugme('btn_close', u.kapatKutu, 'by_myko.dxt', [...u.kapat]),
+        yazi('baslik', [20, 56, EN - 20, 76], 13, u.baslik, true),
+        yazi('sinif', [30, 82, EN - 30, 114], 10, u.sinif, false, false),
+        yazi('seviye', [20, 120, EN - 20, 136], 10, u.seviye),
         cizgi(146), ...yuvalar, cizgi(458),
-        yazi('ipucu', [20, 472, EN - 20, 488], 9, 0xffb9ab84),
-        dugme('btn_wake', uyanKutu, 'ui_el_skill02.dxt', [[102, 301, 172, 330], [102, 271, 172, 300], [102, 331, 172, 360], [102, 271, 172, 300]],
-          yazi('uyan', uyanKutu, 11, 0xfffffcee, true)),
+        yazi('ipucu', [20, 472, EN - 20, 488], 9, u.ipucu),
+        dugme('btn_wake', uyanKutu, u.d, [...u.durumlar],
+          yazi('uyan', uyanKutu, 11, u.renk, true)),
       ],
     },
   };
@@ -150,7 +171,7 @@ export class MastermindPenceresi {
     this.yuvalar.forEach((y, i) => {
       y.simge.style.opacity = y.dolu ? '1' : '0.4';
       this.p!.metin(`adet_${i}`, `x ${y.adet}${y.dolu ? '  ✓' : ''}`);
-      this.p!.alan(`adet_${i}`)!.style.color = y.dolu ? '#7ee06a' : '#ffe9a8';
+      this.p!.alan(`adet_${i}`)!.style.color = y.dolu ? '#7ee06a' : ulus().adet;
     });
     this.p?.dugmePasif('btn_wake', !this.hazir);
     const d = this.p?.alan('btn_wake'); if (d) d.style.filter = this.hazir ? '' : 'grayscale(1) brightness(.65)';

@@ -2,10 +2,14 @@
 // Quest ve Clan pencereleri bunları kendi dosyalarında taşır (re_el_page_quest: el süsü (1,2,55,41), şerit (0,40,286,81), X (9,18,29,38));
 // Character Report (re_el_page_state) ve Friend (re_el_page_friend) dosyalarında yoktur, bu yüzden aynı resimlerle buradan eklenir.
 // Konumlar pencere dosyasının koordinatlarındadır (kök sol kenarı çıkarılır); böylece sekmeler arasında geçerken X hep aynı yerde kalır.
-import type { UiPencere } from './orijinal';
+import { karusMu, ulusDokusu, type UiPencere } from './orijinal';
 
-const MYINFO = '/arayuz/doku/ui_el_myinfo.png';
-const X_DOKU = `/arayuz/doku/${encodeURIComponent('ui_el_transaction_person trade.png')}`;
+const doku = (ad: string): string => `/arayuz/doku/${encodeURIComponent(`${ulusDokusu(ad)}.png`)}`;
+// Parça yerleri *_page_quest dosyalarından: [u, v, en, boy, sol, üst]; X: [normal, üzerinde, basılı] u'ları ve v
+const CERCEVE = {
+  el: { suslu: [4, 3, 54, 39, 1, 2], serit: [4, 41, 286, 41, 0, 40], x: [38, 82, 60], xv: 56, xk: [9, 18, 20] },
+  ka: { suslu: [293, 5, 53, 39, -2, 1], serit: [2, 2, 286, 41, -3, 39], x: [39, 62, 86], xv: 43, xk: [4, 17, 22] },
+} as const;
 
 /** Doku parçasını (piksel UV) verilen kutuya oturan bir öğe yapar. Doku 512×512'dir. */
 function parca(url: string, u: number, v: number, uw: number, vh: number, sol: number, ust: number, w: number, h: number): HTMLElement {
@@ -21,19 +25,20 @@ function parca(url: string, u: number, v: number, uw: number, vh: number, sol: n
 export function ustCerceveEkle(p: UiPencere, kapat: () => void): void {
   const [kokSol] = p.kokKutu;
   const s = (x: number) => x - kokSol;
-  const el = parca(MYINFO, 4, 3, 54, 39, s(1), 2, 54, 39);
-  const serit = parca(MYINFO, 4, 41, 286, 41, s(0), 40, 286, 41);
+  const c = CERCEVE[karusMu() ? 'ka' : 'el'], myinfo = doku('ui_el_myinfo');
+  const [el, serit] = [c.suslu, c.serit].map(([u, v, w, h, x, y]) => parca(myinfo, u, v, w, h, s(x), y, w, h));
   for (const e of [serit, el]) e.style.zIndex = '1';
   p.el.append(serit, el);
 
   // Kapatma düğmesi: Quest penceresindekiyle aynı resim ve yer (20×20; normal, üzerinde, basılı)
-  const x = parca(X_DOKU, 38, 56, 20, 20, s(9), 18, 20, 20);
-  const goster = (u: number) => { x.style.backgroundPosition = `${-u}px ${-56}px`; };
+  const [xSol, xUst, boy] = c.xk, [normal, uzerinde, basili] = c.x;
+  const x = parca(doku('ui_el_transaction_person trade'), normal, c.xv, 20, 20, s(xSol), xUst, boy, boy);
+  const goster = (u: number) => { x.style.backgroundPosition = `${(-u * boy) / 20}px ${(-c.xv * boy) / 20}px`; };
   Object.assign(x.style, { zIndex: '5', cursor: 'pointer' });
   x.title = 'Close';
-  goster(38);
-  x.addEventListener('pointerenter', () => goster(82)); x.addEventListener('pointerleave', () => goster(38));
-  x.addEventListener('pointerdown', (e) => { e.stopPropagation(); goster(60); }); x.addEventListener('pointerup', () => goster(82));
+  goster(normal);
+  x.addEventListener('pointerenter', () => goster(uzerinde)); x.addEventListener('pointerleave', () => goster(normal));
+  x.addEventListener('pointerdown', (e) => { e.stopPropagation(); goster(basili); }); x.addEventListener('pointerup', () => goster(uzerinde));
   x.addEventListener('click', kapat);
   p.el.appendChild(x);
   p.sinirTemizle();

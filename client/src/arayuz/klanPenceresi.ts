@@ -1,7 +1,7 @@
 // Klan penceresi (re_el_clan_window): üye listesi ve yönetim düğmeleri. Protokol (WIZ_KNIGHTS_PROCESS) burada değil: veri `veri()` ile gelir, istekler `KlanIstekleri` ile gider.
 // Yetkiler sunucuyla aynı (KnightsManager.cpp, klan-atma.patch): davet ve atma lider/yardımcı (yardımcı, lideri ve yardımcıları atamaz); atama ve devir yalnız lider.
 import { cubukParcalari } from './mesajListesi';
-import type { UiPencere } from './orijinal';
+import { ulusDokusu, type UiPencere } from './orijinal';
 
 /** Sunucunun görev numaraları (GameDef.h): 1 lider, 2 yardımcı, 3 üye, 4 subay, 5 çırak. Adlar Texts_us 2714-2720. */
 export const KLAN_GOREVI = { LIDER: 1, YARDIMCI: 2 } as const;
@@ -154,7 +154,7 @@ export class KlanPenceresi {
     const simge = p.alan('img_symbol');
     if (simge) {
       simge.style.display = k ? '' : 'none';
-      if (k) simge.style.backgroundImage = `url("/arayuz/doku/el_grade_${Math.max(1, Math.min(5, k.derece))}.png")`;
+      if (k) simge.style.backgroundImage = `url("/arayuz/doku/${ulusDokusu('el_grade')}_${Math.max(1, Math.min(5, k.derece))}.png")`;
     }
     p.metin('text_clan_member_count', k && this.liste ? `Total users: ${uyeler.length}/${this.liste.azami}` : '');
     p.metin('text_current_member_count', k && this.liste ? `Current Connections: ${uyeler.filter((u) => u.cevrimici).length} users` : '');

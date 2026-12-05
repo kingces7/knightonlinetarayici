@@ -1,5 +1,7 @@
 // Karakterin baskın olduğu yetenek grubu (stat) pastel okyanus mavisiyle boyanır: karakter yaratma ekranında ve oyun içi karakter (stat) penceresinde.
 // Baskın stat, sınıfın başlangıç değerlerindeki (NewChrValue) en yüksek statlardır: Warrior STR + STA, Rogue DEX, Mage INT + Magic Power (sunucuda cha), Priest HP (sta) + INT.
+import { karusMu } from './orijinal';
+
 export type Stat = 'str' | 'sta' | 'dex' | 'int' | 'cha';
 
 /** Pastel, göz yormayan okyanus mavisi. */
@@ -34,6 +36,9 @@ export function statRengiUygula(el: HTMLElement | undefined, baskin: boolean): v
 export const SEKME_SECILI_RENK = '#c4c9ce';
 /** Üzerine gelinen sekmenin yazı rengi: orijinal skill sekmesi yazı rengi (re_el_skill: 0xFFFCDA81, krem). */
 export const SEKME_KREM = '#fcda81';
+/** Durum/skill sekmelerinin yazı renkleri. Karus'un açık taş düğmesinde pencere dosyasının kendi renkleri: siyah, basılı beyaz, üzerinde koyu kırmızı. */
+export const sekmeRenkleri = (): { normal: string; secili: string; uzerinde: string } =>
+  (karusMu() ? { normal: '#000000', secili: '#ffffff', uzerinde: '#910000' } : { normal: '#ffff80', secili: SEKME_SECILI_RENK, uzerinde: SEKME_KREM });
 /** Yazı düğümünün rengini verilen renge çevirir (null = özgün renk). */
 export function statRengiUygulaRenk(el: HTMLElement, renk: string | null): void {
   if (el.dataset.renk0 === undefined) el.dataset.renk0 = el.style.color;

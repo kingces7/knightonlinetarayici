@@ -65,6 +65,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 /* ---- Skill penceresi yuvaları: yalnız dolular, oyunun çerçevesi (dokuda 165,245 · 43×42) 1,4 kat ---- */
 .ke-yuva-zemin { position: absolute; background: rgba(0,0,0,.733); pointer-events: none; } /* zemin resminin kendi rengi ve saydamlığı */
 .ke-yuva { position: absolute; background: url(/arayuz/doku/ui_el_skill01.png) -231px -343px / 716.8px 716.8px; pointer-events: none; }
+body.ke-karus .ke-yuva { background-image: url(/arayuz/doku/ui_ka_skill01.png); background-position: -228px -344px; } /* Karus dokusunda 163,246 */
 
 /* ---- Skill penceresi, Master sekmesi: kilitli pano (ustalikPanosu.ts) ---- */
 .ke-usta { position: absolute; z-index: 3; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #100c07; border: 1px solid #8a6a2a; box-shadow: inset 0 0 0 1px #000, inset 0 0 26px #000; color: #f4ecd2; font: 12px Verdana, sans-serif; text-align: center; text-shadow: 1px 1px 0 #000; }
