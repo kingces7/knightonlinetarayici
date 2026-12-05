@@ -1,6 +1,7 @@
 // Düzenleyici için tür listeleri (bugger çekirdeği okur): donusturulmus/duzenleyici/npc-turleri.json ve canavar-turleri.json
 //   npm run duzenleyici-verisi      (SQL Server'da K_NPC ve K_MONSTER okunur; yalnız okuma)
-// model = sPid, boyut = sSize (yüzde): oyunda görünen değerler veritabanındakilerdir. NPC listesi ve İngilizce adlar client tablosundan (K_NPC_us.tbl).
+// model = sPid, boyut = sSize (yüzde): oyunda görünen değerler veritabanındakilerdir. NPC listesi ve İngilizce adlar client tablosundan (K_NPC_us.tbl);
+// tabloda olmayıp sahada duran NPC'ler (bizim eklediklerimiz: Traveller, GM Market…) veritabanındaki adıyla eklenir.
 import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI, oyunDisindaOlmali } from '../ortak/yollar.ts';
@@ -20,6 +21,12 @@ const npcTurleri = npcTbl.satirlar
     return { sid: s[0], ad: s[1] || '', model: db?.model ?? s[2], tur: s[3], seviye: s[4], boyut: db?.boyut };
   })
   .filter((x) => x.sid && x.ad && x.model);
+
+const tabloda = new Set(npcTurleri.map((x) => Number(x.sid)));
+for (const r of sqlSorgu('SELECT sSid, strName, sPid, byType, sLevel, sSize FROM K_NPC n WHERE EXISTS (SELECT 1 FROM K_NPCPOS1098 p WHERE p.NpcID = n.sSid AND p.ActType >= 100) ORDER BY sSid')) {
+  if (!tabloda.has(Number(r[0]))) npcTurleri.push({ sid: Number(r[0]), ad: r[1].trim(), model: Number(r[2]), tur: Number(r[3]), seviye: Number(r[4]), boyut: Number(r[5]) });
+}
+if (!npcTurleri.some((x) => Number(x.sid) === 31900 && x.ad === 'Traveller')) throw new Error('Traveller (31900) NPC listesine girmedi; dosyalar yazılmadı');
 
 const canavarTurleri = sqlSorgu('SELECT sSid, strName, sLevel, sPid, sSize FROM K_MONSTER ORDER BY sSid')
   .map((r) => ({ sid: Number(r[0]), ad: r[1].trim(), seviye: Number(r[2]), model: Number(r[3]), boyut: Number(r[4]) }));

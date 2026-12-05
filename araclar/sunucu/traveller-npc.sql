@@ -1,5 +1,5 @@
 -- "Traveller" NPC'si (sSid 31900, Moradon = bölge 21): eşya değişimi. Sunucu (yamalar/degisim.patch) ve client bu numarayı arar.
--- K_NPC kaydı [Blacksmith] Heppa'dan (14301) türetilir; model 11510 (pelerinli kadın).
+-- K_NPC kaydı [Blacksmith] Heppa'dan (14301) türetilir; model 31300 (şapkalı, çantalı yaşlı gezgin; traveller-model-2026-12-05.sql).
 -- Yer: (336,326), [Sundries]Zarta'nın 24 m kuzeydoğusu, Zarta'ya dönük. İlk yer (321,311) ağaç yapraklarının altındaydı: kamera NPC'yi göremiyordu.
 -- NPC'nin yeri değişirse npc.json ve GameServer BİRLİKTE yenilenmeli (client, sunucudaki NPC'yi 5 m içinde arar).
 -- Yedek: K_NPC_TRAVELLER_YEDEK_20261205 ve K_NPCPOS1098_TRAVELLER_YEDEK_20261205 (eklemeden önceki tabloların tamamı).
@@ -13,7 +13,7 @@ BEGIN TRANSACTION;
 IF NOT EXISTS (SELECT 1 FROM K_NPC WHERE sSid = 31900)
 BEGIN
   SELECT * INTO #n FROM K_NPC WHERE sSid = 14301;
-  UPDATE #n SET sSid = 31900, strName = 'Traveller', sPid = 11510;
+  UPDATE #n SET sSid = 31900, strName = 'Traveller', sPid = 31300;
   INSERT INTO K_NPC SELECT * FROM #n;
   DROP TABLE #n;
 END
