@@ -1,4 +1,4 @@
-// Örs (eşya yükseltme): orijinal re_ItemUpgrade penceresi (CUIItemUpgrade). Eşya soldaki yuvaya, parşömen ortadaki 3×3 ızgaraya sürüklenir
+// Örs (eşya yükseltme): orijinal re_ItemUpgrade penceresi (CUIItemUpgrade). Eşya soldaki yuvaya, parşömen (ve istenirse Trina) ortadaki 3×3 ızgaraya sürüklenir
 // ya da sağ tıkla konur. Onaydan sonra 31 karelik örs animasyonu oynar (zamanlama KnightOnline.exe'den: 0,1 sn tik, 0,5 sn giriş ve çıkış),
 // sonuç animasyonun sonunda yazılır. Kurallar ve paketler oyun mantığında (oyun/yukseltme.ts, OrsIslemleri).
 import { UiPencere } from './orijinal';
@@ -30,9 +30,9 @@ type Yuva = { k: 'canta' | 'izgara'; i: number } | { k: 'esya' | 'sonuc' };
 export class YukseltmePenceresi {
   private p: UiPencere | null = null;
   private kapali = false;
-  /** Çanta yuvaları: yükseltilecek eşya ve parşömen (`kare`: 3×3 ızgaradaki yeri). */
+  /** Çanta yuvaları: yükseltilecek eşya ve ızgaradaki malzemeler (en çok bir parşömen + bir Trina; `kare`: 3×3 ızgaradaki yeri). */
   private esya: number | null = null;
-  private parsomen: { canta: number; kare: number } | null = null;
+  private malzemeler: { canta: number; kare: number; trina: boolean }[] = [];
   /** Sonuç yuvasında görünen: önizleme ya da yükselen eşya. */
   private sonucEsya: EsyaTanimi | null = null;
   private soru: Promise<() => void> | null = null;
@@ -92,18 +92,27 @@ export class YukseltmePenceresi {
     return m;
   }
 
-  /** Çantadaki eşyayı yerine koyar: parşömen ızgaraya, diğerleri eşya yuvasına. */
+  private malzemeMi(canta: number): boolean { return this.k.istek.parsomenMi(canta) || this.k.istek.trinaMi(canta); }
+  private malzemeYuvalari(): number[] { return this.malzemeler.map((m) => m.canta).sort((a, b) => a - b); }
+
+  /** Çantadaki eşyayı yerine koyar: parşömen ve Trina ızgaraya, diğerleri eşya yuvasına. */
   private koy(canta: number, kare?: number): void {
     if (this.anim || !this.k.envanter()[canta]) return;
-    if (this.k.istek.parsomenMi(canta)) this.parsomen = { canta, kare: kare ?? this.parsomen?.kare ?? 0 };
-    else this.esya = canta;
+    if (!this.malzemeMi(canta)) this.esya = canta;
+    else {
+      // aynı türden eskisinin yerine geçer; istenen karede öbür malzeme varsa boş kareye
+      const trina = this.k.istek.trinaMi(canta), eski = this.malzemeler.find((m) => m.trina === trina), oteki = this.malzemeler.find((m) => m !== eski);
+      let yer = kare ?? eski?.kare ?? 0;
+      if (oteki?.kare === yer) yer = yer === 0 ? 1 : 0;
+      this.malzemeler = [...(oteki ? [oteki] : []), { canta, kare: yer, trina }];
+    }
     this.sonucEsya = null; this.ciz();
   }
 
   private cikar(y: Yuva): void {
     if (this.anim) return;
     if (y.k === 'esya') this.esya = null;
-    else if (y.k === 'izgara' && this.parsomen?.kare === y.i) this.parsomen = null;
+    else if (y.k === 'izgara' && this.malzemeler.some((m) => m.kare === y.i)) this.malzemeler = this.malzemeler.filter((m) => m.kare !== y.i);
     else return;
     this.sonucEsya = null; this.ciz();
   }
@@ -116,33 +125,35 @@ export class YukseltmePenceresi {
   private birak(kaynak: Yuva, hedef: Yuva | null): void {
     if (kaynak.k === 'canta') {
       if (!hedef || (hedef.k !== 'esya' && hedef.k !== 'izgara')) return;
-      if (this.k.istek.parsomenMi(kaynak.i) !== (hedef.k === 'izgara')) return; // eşya ızgaraya, parşömen eşya yuvasına konmaz
+      if (this.malzemeMi(kaynak.i) !== (hedef.k === 'izgara')) return; // eşya ızgaraya, malzeme eşya yuvasına konmaz
       this.koy(kaynak.i, hedef.k === 'izgara' ? hedef.i : undefined);
     } else if (kaynak.k === 'izgara' && hedef?.k === 'izgara') {
-      if (this.parsomen?.kare === kaynak.i) { this.parsomen.kare = hedef.i; this.ciz(); }
+      const m = this.malzemeler.find((x) => x.kare === kaynak.i); if (!m) return;
+      const dolu = this.malzemeler.find((x) => x.kare === hedef.i); if (dolu) dolu.kare = kaynak.i; // dolu kareye bırakılırsa yer değişir
+      m.kare = hedef.i; this.ciz();
     } else if (!hedef || hedef.k === 'canta') this.cikar(kaynak); // çantaya ya da dışarı bırakıldı
   }
 
   private onizle(): void {
     if (this.anim) return;
-    if (this.esya === null || !this.parsomen) { this.k.mesaj(UYMUYOR); return; }
-    const d = this.k.istek.denetle(this.esya, [this.parsomen.canta]);
+    if (this.esya === null || !this.malzemeler.length) { this.k.mesaj(UYMUYOR); return; }
+    const d = this.k.istek.denetle(this.esya, this.malzemeYuvalari());
     if (!d.tamam) { this.k.mesaj(d.neden); return; }
     this.sonucEsya = d.yeni; this.ciz();
   }
 
   private onayBas(): void {
     if (this.anim || this.soru) return;
-    if (this.esya === null || !this.parsomen) { this.k.mesaj(UYMUYOR); return; }
-    const d = this.k.istek.denetle(this.esya, [this.parsomen.canta]);
+    if (this.esya === null || !this.malzemeler.length) { this.k.mesaj(UYMUYOR); return; }
+    const d = this.k.istek.denetle(this.esya, this.malzemeYuvalari());
     if (!d.tamam) { this.k.mesaj(d.neden); return; }
-    const esya = this.esya, parsomen = this.parsomen.canta;
+    const esya = this.esya, malzemeler = this.malzemeYuvalari();
     this.soru = this.k.onayla(ORS_ONAY_SORUSU, (evet) => {
       this.soru = null;
       // kutu açıkken yuvalar değiştiyse eski soruya göre yükseltilmez
-      if (!evet || this.kapali || this.anim || this.esya !== esya || this.parsomen?.canta !== parsomen) return;
+      if (!evet || this.kapali || this.anim || this.esya !== esya || String(this.malzemeYuvalari()) !== String(malzemeler)) return;
       this.sonucEsya = null; this.ciz(); // çanta animasyon boyunca bu görünümde kalır (sonucu önceden göstermesin)
-      const neden = this.k.istek.yukseltmeDene(esya, [parsomen]);
+      const neden = this.k.istek.yukseltmeDene(esya, malzemeler);
       if (neden !== null) { this.k.mesaj(neden); return; }
       this.k.ipucuGizle(); this.tik = 0; this.cevap = null; this.yazildi = false;
       this.animGorunumu(-1, true);
@@ -162,7 +173,7 @@ export class YukseltmePenceresi {
       return;
     }
     if (kare < SON_KARE + 1 + CIKIS_TIK) return;
-    this.sonucEsya = this.cevap.yeni; this.esya = null; this.parsomen = null;
+    this.sonucEsya = this.cevap.yeni; this.esya = null; this.malzemeler = [];
     this.animBitir(); this.ciz();
   }
 
@@ -182,18 +193,21 @@ export class YukseltmePenceresi {
     const p = this.p; if (!p || this.anim) return;
     const env = this.k.envanter();
     if (this.esya !== null && !env[this.esya]) this.esya = null;
-    if (this.parsomen && !env[this.parsomen.canta]) this.parsomen = null;
-    const imza = JSON.stringify([env.map((e) => e && [e.sunucuNo ?? e.no, e.adet, e.simge]), this.esya, this.parsomen, this.sonucEsya?.sunucuNo ?? this.sonucEsya?.no, this.k.altin()]);
+    this.malzemeler = this.malzemeler.filter((m) => env[m.canta]);
+    const imza = JSON.stringify([env.map((e) => e && [e.sunucuNo ?? e.no, e.adet, e.simge]), this.esya, this.malzemeler,this.sonucEsya?.sunucuNo ?? this.sonucEsya?.no, this.k.altin()]);
     if (imza === this.imza) return;
     this.imza = imza;
     for (let i = 0; i < 28; i++) {
       let e = env[i];
       if (e && i === this.esya) e = null;
-      else if (e && i === this.parsomen?.canta) { const kalan = (e.adet ?? 1) - 1; e = kalan > 0 ? { ...e, adet: kalan } : null; }
+      else if (e && this.malzemeler.some((m) => m.canta === i)) {const kalan = (e.adet ?? 1) - 1; e = kalan > 0 ? { ...e, adet: kalan } : null; }
       yuvaCiz(this.k, p.alan(`a_slot_${i}`), e);
     }
     yuvaCiz(this.k, p.alan('a_upgrade'), this.esya === null ? null : env[this.esya]);
-    for (let i = 0; i < 9; i++) yuvaCiz(this.k, p.alan(`a_m_${i}`), this.parsomen?.kare === i ? { ...env[this.parsomen.canta]!, adet: 1 } : null);
+    for (let i = 0; i < 9; i++) {
+      const m = this.malzemeler.find((x) => x.kare === i);
+      yuvaCiz(this.k, p.alan(`a_m_${i}`), m ? { ...env[m.canta]!, adet: 1 } : null);
+    }
     yuvaCiz(this.k, p.alan('a_result'), this.sonucEsya);
     p.para('text_gold', this.k.altin().toLocaleString('en-US'));
   }
