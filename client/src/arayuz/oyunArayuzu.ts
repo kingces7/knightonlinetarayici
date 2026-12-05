@@ -40,7 +40,7 @@ import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/pr
 import { esyaBulSunucu, esyaTablo, esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar, premiumDurumu } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
 
-export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string }
+export interface Beceri { /** yakın dövüş skill'inin VURUŞ animasyonu (skill_magic_1 iAct[0]); hazırlık süresi olan skill'lerde hazırlık animasyonu ayrı, vuruş bunla oynar */ vurusAnim?: number; /** yakın dövüş kombo animasyonları (orijinal iAct[0..2]); yalnız birden çok vuruşlu skill'lerde */ kombo?: number[]; /** yakın dövüş skill'inin silah hasarı yüzdesi (skill_magic_1) */ hasarYuzde?: number; /** skill sayfası: ulus × 1000 + meslek × 10 (2010 El Morad Warrior, 2020 Rogue, 2030 Mage, 2040 Priest; Karus 1010–1040) */ sayfa?: number; no: number; ad: string; aciklama: string; seviye: number; msp: number; simge: string | null; /** oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1) */ anim?: number; /** fx.tbl numaraları: kendinde / hedefte / uçan efekt */ efektKendi?: number | null; efektHedef?: number | null; efektUcan?: number | null; /** elde silah şartı (kopru/protokol/beceri.ts silahEngeli) */ silah?: string; /** skill'in harcadığı eşya (ok, taş…; tablo dwExhaustItem) */ tuketim?: number }
 
 export interface ArayuzBaglami {
   kok: HTMLElement;
@@ -1418,14 +1418,19 @@ export class OyunArayuzu {
     for (const alan of this.cubukYuvalari()) {
       const i = this.cubukSira(alan);
       const no = this.cubukBeceri[this.cubukSayfa * 8 + i], b = this.sinifBecerileri.find((x) => x.no === no);
-      const ik = !b && no ? this.b.iksir?.(no) ?? null : null, ikVar = !!ik && o.envanter.some((e) => e && (e.sunucuNo ?? e.no) === ik.esya);
+      const ik = !b && no ? this.b.iksir?.(no) ?? null : null;
+      // Orijinal DisplayCountStr: harcanan eşyası olan yuvada (iksir, ok, taş…) envanterdeki toplam adet; premium iksirde (tür 255) kalan kullanım hakkı
+      const harcanan = ik?.esya ?? b?.tuketim;
+      const adet = harcanan ? o.envanter.reduce((t, e) => (e && (e.sunucuNo ?? e.no) === harcanan ? t + (iksirEsya.get(harcanan)?.esyaTuru === 255 ? e.suru ?? 0 : e.adet ?? 1) : t), 0) : null;
+      const yok = adet === 0, adetYazi = adet === null ? '' : String(adet);
+      if (alan.dataset.adet !== adetYazi) alan.dataset.adet = adetYazi; // yazı sol altta: stil.css .ui-t9[data-adet]
       const silahsiz = !!b && this.beceriSilahEngeli(b.no) !== null;
-      const imza = `${no}|${b && this.beceriAcik(b)}|${b ? o.skillPuanlari[(b.sayfa ?? 0) % 10] : 0}|${ikVar}|${silahsiz}`;
+      const imza = `${no}|${b && this.beceriAcik(b)}|${b ? o.skillPuanlari[(b.sayfa ?? 0) % 10] : 0}|${yok}|${silahsiz}`;
       if (alan.dataset.imza !== imza) {
         alan.dataset.imza = imza;
         alan.style.backgroundImage = b?.simge ? `url(/beceri/${b.simge})` : ik?.simge ? `url(${ik.simge})` : '';
         alan.style.backgroundSize = ik ? ESYA_SIMGE : '100% 100%'; alan.style.backgroundPosition = '0 0'; // eşya simgesi dokusunun yalnız sol-üst kısmı dolu (envanterle aynı ölçek)
-        alan.style.opacity = (b && o.seviye < b.seviye) || silahsiz || (ik && !ikVar) ? '0.45' : '1'; // silah şartı sağlanmıyorsa ya da iksir çantada kalmadıysa soluk (orijinal UpdateDisableCheck)
+        alan.style.opacity = (b && o.seviye < b.seviye) || silahsiz || yok ? '0.45' : '1'; // silah şartı sağlanmıyorsa ya da harcanan eşya çantada kalmadıysa soluk (orijinal UpdateDisableCheck)
         alan.removeAttribute('title');
       }
       alan.style.boxShadow = no && this.cubukSecili === this.cubukSayfa * 8 + i ? 'inset 0 0 0 2px #3dff3d' : '';
