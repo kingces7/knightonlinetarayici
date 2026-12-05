@@ -13,6 +13,5 @@ for (const s of [a, b]) await s.evaluate(() => window.ke.arayuz().genel.ac('re_e
 await a.screenshot({ path: 'E:/tmp/parti_a.png', clip: { x: 200, y: 20, width: 460, height: 420 } });
 const idB = await b.evaluate(() => window.ke.partiUyeleri().find((u) => /KoTest/i.test(u.ad))?.id ?? -1);
 await (process.env.DAGIT ? a.evaluate(() => window.ke.arayuz().b.partiDagit()) : b.evaluate((id) => window.ke.arayuz().b.partiAyril(id), idB)); await a.waitForTimeout(2500);
-console.log('ham A', JSON.stringify((await a.evaluate(() => window.__parti)).slice(-3)), 'ham B', JSON.stringify((await b.evaluate(() => window.__parti)).slice(-3)));
 console.log('B ayrıldıktan sonra A', await uyeler(a), '| B', await uyeler(b));
 await t.close();

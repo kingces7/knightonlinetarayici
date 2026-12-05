@@ -225,7 +225,7 @@ export class SunucuDunyasi {
       case WIZ.NESNE_OLAYI: this.kancalar.nesneOlayi?.(p.govde); break;
       case WIZ.SOHBET: this.kancalar.sohbet?.(sohbetPaketi(p.govde)); break;
       case WIZ.SOHBET_HEDEFI: this.kancalar.ozelHedef?.(ozelHedefCevabi(p.govde).bulundu); break;
-      case WIZ.PARTI: ((window as unknown as { __parti?: string[] }).__parti ??= []).push(Array.from(p.govde).map((x) => x.toString(16).padStart(2, '0')).join(' ')); this.kancalar.parti?.(partiPaketi(p.govde)); break;
+      case WIZ.PARTI: this.kancalar.parti?.(partiPaketi(p.govde)); break;
       case WIZ.PARTI_CAN_YAZISI: { const c = partiCanYazisi(p.govde); if (c) this.kancalar.parti?.(c); break; }
       case WIZ.SALDIRI: this.saldiri(saldiriSonucu(p.govde)); break;
       case WIZ.HEDEF_CAN: this.hedefCan(hedefCan(p.govde)); break;

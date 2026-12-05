@@ -390,7 +390,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] R ile seçili oyuncuya sürekli temel saldırı (yakın dövüş silahıyla; yayla sunucu R saldırısını reddeder — orijinal kural). Seçili oyuncunun canı hedef çerçevesinde (saniyede bir istenir).
 - [x] Parti: üye oluşunca parti penceresi kendiliğinden açılır; pencerede üyeye tıklamak onu seçer (buff/iyileştirme ona gider).
 - [ ] Kecoon Boss sunucuda yüklü değil: kullanıcı oyundan çıkınca `araclar\sunucu\sunucu-guncelle.ps1` (veritabanı + yeniden başlatma) çalıştırılacak.
-- [ ] Yay ile R temel saldırısı (PvP/canavar) — orijinalde ok atma ayrı yol; bakılacak.
+- [x] Yay ile R temel saldırısı (PvP/canavar): Archery skill yolu (sıralı madde 6, 2026-12-05). PvP canlı denenecek.
 
 ## NPC konuşma menüleri, boss ganimeti (2026-11-18)
 - [x] Inn Hostess ve [Sundries] için orijinal görünümlü konuşma menüsü (önce `duzDiyalog.ts` ile kendi çizimimizdi; 2026-11-19'da kaldırıldı, şimdi orijinal `re_Quest_Npc_Menu` penceresi). Test: `client/scripts/npcDiyalogTesti.mjs` (eski çizime göre yazılmıştı, güncellenmeli).
@@ -617,7 +617,7 @@ Ayrıntı: `docs/raporlar/2026-11-20-bolge-haritalari-fast.md`.
 - [x] **Silah ailesi — ağırlığa göre B ailesi (A2)** `karakter.ts silahAyarla(tip, solTip, agirlik)`: tek el kılıç/balta ≥ 5,0, gürz ≥ 8,0 (eşya ağırlığı 0,1 birimiyle 50/80) → B animasyonları (35-37, 71-73, 59-61); çift silah sağ ele göre (47-49). Üç çağrı yeri (kendi karakter, başkası, karakter önizleme) ağırlığı geçiyor. **İki el balta (32) artık orijinaldeki gibi BLUNT2H (62-64)** (eskiden tek el baltanın B ailesi 71-73 oynuyordu).
 - [x] Protokol: `kopru/protokol/digerSavas.ts` (+ `digerSavas.test.ts`, 6 test; kopru testleri 97/97). `tsc --noEmit` temiz.
 - Doğrulama (iki hesap, kotest/KoTestA ↔ kotest2/KoTestB, Edge headless, Moradon solucanları): A ekranında B'nin temel saldırısı (`saldiriOynat`, klip `87_attack_Punch0_A`, B silahsız), B'nin Stroke'u (`beceriAnimOynat(131)` + vuruş efekti 10002), Sprint (efekt 10029), canavarda `darbe1/darbe2`, B'nin Earth Worm'den darbesi (`ust:darbe1`), ölü poz 3 sn sonra hâlâ `olum2`, `canlan()` ile `bekle`. Silah ailesi klipleri (anlık okuma): kılıç 4,0→33 / 5,0→36; balta 4,9→69 / 5,0→72; gürz 7,9→57 / 8,0→60; çift hafif→45, ağır→48; iki el kılıç→51, iki el balta→63, mızrak→75, asa→39, silahsız→87. Görüntü: B'nin yumruk saldırısı A ekranında görüldü.
-- [ ] Yapılamadı / kalan: farklı silahlı iki oyuncu görseli (test karakterlerinde silah yok; klip adlarıyla doğrulandı); gerçek bir yakalamayla başka oyuncu paketlerinin örnek dosyası (`ornekler/`); yaylı temel saldırının Archery skill'i olması (A3, karar bekliyor); başka oyuncunun HP çubuğu yalnız hedef seçilince.
+- [ ] Yapılamadı / kalan: farklı silahlı iki oyuncu görseli (test karakterlerinde silah yok; klip adlarıyla doğrulandı); gerçek bir yakalamayla başka oyuncu paketlerinin örnek dosyası (`ornekler/`); başka oyuncunun HP çubuğu yalnız hedef seçilince.
 
 ## Moradon köprü/merdiven/kanal/bina (fast, 2026-11-21; devnotes 11, 13, 14, 19, 20)
 Ayrıntı ve kanıt: `docs/raporlar/2026-11-21-moradon-carpisma-fast.md`.
@@ -787,7 +787,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **3. Editörlere "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange; ross: Map Editor).**
 - [x] **4. Harita geçişindeki sabit 3,9 sn beklemeyi kısaltmak (bugger).** 3,9 sn 23 Kasım'da 0,5 sn'ye inmişti; şimdi sabit bekleme yok, sayfa bağlantı kapanınca yenileniyor (0,5 sn yalnız üst sınır). Moradon→Luferson onaydan oyunda hazıra 3,4–3,9 → 2,4–2,9 sn (2026-12-05).
 - [x] **5. Parti üyelerinin can değeri (WIZ_PARTY_HP 0xE8) işlenmesi (bugger + ross).** Parti penceresinde her üyenin can çubuğu üstünde "can/azami" yazıyor (dosyadaki `str_hp`; okunsun diye beyaz). Gerçek sunucuda doğrulandı (2026-12-05).
-- [ ] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).**
+- [x] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).** Elde yay/arbalet varken R, orijinaldeki gibi "Archery" skill'ini 1,45 sn arayla atar (ok harcanır, hedefe yürünmez, yürürken atılmaz). Gerçek sunucuda canavara karşı doğrulandı; oyuncuya karşı (PvP) canlı denenmedi (2026-12-05).
 - [x] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
 - [ ] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).**
 - [ ] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
