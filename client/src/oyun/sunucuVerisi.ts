@@ -2,7 +2,7 @@
 // Yalnızca `window.ke.sunucuyaBaglan()` çağrılınca devreye girer; varsayılan tek oyunculu mod değişmez.
 import type { BenimBilgim } from '../../../kopru/protokol/paketler.ts';
 import type { Arazi } from '../dunya/arazi';
-import { type EsyaTanimi, esyaBulSunucu } from './veri';
+import { type EsyaTanimi, esyaBulSunucu, kendiAdiAyarla } from './veri';
 import type { Oyuncu } from './varliklar';
 import { BOLGE_HARITASI, HARITALAR } from './haritalar';
 
@@ -16,6 +16,7 @@ export interface UygulamaOzeti {
 }
 
 export function sunucuVerisiniUygula(o: Oyuncu, m: BenimBilgim, arazi: Arazi, bolge: number, yuklenenHarita: string): UygulamaOzeti {
+  kendiAdiAyarla(m.ad); // envanter kopyalanmadan önce
   o.sinif = m.sinif; o.ulus = m.ulus; o.irk = m.irk; o.ulusPuani = m.ulusPuani; o.direnc = { ...m.direnc }; o.agirlik = m.agirlik; o.azamiAgirlik = m.azamiAgirlik;
   o.seviye = m.seviye;
   o.deneyim = Number(m.deneyim);

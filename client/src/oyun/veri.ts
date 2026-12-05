@@ -112,11 +112,20 @@ export let kurallar: OyuncuKurallari | null = null;
 export const YENI_KARAKTER = '110201';
 /** Sunucu modu: Item_Org_us.tbl'deki TÜM eşyalar (araclar: npm run tum-esyalar); sunucu her eşyayı verebilir/düşürebilir. */
 const tumEsya = new Map<number, EsyaTanimi>();
+let kendiAdim = '<selfname>';
+/** Hepa hatıra eşyalarının adındaki ve açıklamasındaki "<selfname>" kendi karakter adımızdır. Eşyalar kopyalanmadan ÖNCE çağır. */
+export const kendiAdiAyarla = (ad: string): void => { kendiAdim = ad; };
+function kendiAdli(t: EsyaTanimi): EsyaTanimi {
+  const { ad, aciklama } = t;
+  if (!/<selfname>/i.test(ad + aciklama)) return t;
+  const yaz = (s: string) => s.replace(/<selfname>/gi, () => kendiAdim);
+  return Object.defineProperties(t, { ad: { get: () => yaz(ad) }, aciklama: { get: () => yaz(aciklama) } });
+}
 export async function tumEsyalariYukle(): Promise<void> {
   void esyaEkYukle();
   if (tumEsya.size) return;
   try {
-    for (const e of await (await fetch('/esya/tum.json')).json() as EsyaTanimi[]) tumEsya.set(e.no, { ...e, ad: esyaAdiIngilizce(e.ad), simge: e.simge ? `/esya/${e.simge}` : '' }); // 'GÜNLÜK' (Türkçe 'günlük') bozuk karakterle gelir: İngilizce 'DAY'
+    for (const e of await (await fetch('/esya/tum.json')).json() as EsyaTanimi[]) tumEsya.set(e.no, kendiAdli({ ...e, ad: esyaAdiIngilizce(e.ad), simge: e.simge ? `/esya/${e.simge}` : '' })); // 'GÜNLÜK' (Türkçe 'günlük') bozuk karakterle gelir: İngilizce 'DAY'
   } catch { /* tüm liste yoksa yalnız küçük liste kullanılır */ }
 }
 /** Eşya ipucu ek bilgisi (araclar: npm run esya-ek): unique eşya numaraları ve sıfırdan farklı bonus/direnç/element alanları ([alanSırası, değer, ...]). */
