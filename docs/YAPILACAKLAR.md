@@ -16,8 +16,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 ## ⚒️ Upgrade (örs) sistemi (kullanıcı isteği, 2026-12-06)
 Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`) hazır; client'ta hiçbir şey yok, Magic Anvil NPC'leri haritada yok.
 **Kullanıcı kararları:** başarısızlıkta eşya yanar (orijinal); şans ve ücretler şimdilik veritabanındaki gibi (3. aşamada denge); yüksek + duyurusu olsun. Upgrade Editor istenmedi.
-- [ ] 1. aşama, normal yükseltme: protokol + oyun mantığı (bugger), örs penceresi + efekt/ses + duyuru gösterimi (ross), Magic Anvil Moradon (21) + El Morad (2) + Karus (1) (fast), denetim ve uçtan uca test (bold).
-- [ ] 2. aşama: takı yükseltme, Trina's Piece, rebirth, element kilidi açma, dispel.
+- [x] 1. aşama (4aec50e; güvenlik yaması `ors-guvenlik.patch`, canlı: bold 26/26, bugger pencereyle uçtan uca), normal yükseltme: protokol + oyun mantığı (bugger), örs penceresi + efekt/ses + duyuru gösterimi (ross), Magic Anvil Moradon (21) + El Morad (2) + Karus (1) (fast), denetim ve uçtan uca test (bold).
+- [ ] 2. aşama: takı yükseltme, Trina's Piece, rebirth, element kilidi açma, dispel (sunucuda takı/rebirth şimdilik kapalı, güvenlik yaması). Denenmedi (1. aşama): başkent örsleri, Trina/+7 başarılı sonuç, kiralık/kopya bayrağı. Açık soru (ross): ücret pencerede gösterilsin mi.
 - [ ] 3. aşama: şans/ücret dengesi (kullanıcıyla).
 - [ ] **Moradon II-V (bölge 22-25) ve Kecoon Valley (18) açılırsa (fast, 2026-12-06):** şu an oyuncu giremiyor (oraya götüren kapı/görev yok, kayıtlı karakter yok, kopya geçişi `GameServer.ini` `MORADON_ZONE=1` ile kapalı; yalnız GM). Açılmadan önce: 22-25'in kapıları (4013/4014) ve öteki nesne satırları eski Moradon noktalarından yeni haritaya taşınacak, 18'e örs satırı eklenecek.
 
