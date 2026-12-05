@@ -15,10 +15,10 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 
 ## Devir notu (2026-12-05 akşam, PC 21:05'te yeniden başladıktan sonra)
 
-- Drop +%40 test ayarı açık (); geri alma YAPILACAKLAR'ın en üstünde.
-- Son kurulum: GameServer = town yaması (User.cpp, taş 101/201 dışlaması kalktı) + buz/şimşek vuruş paketi (MagicInstance.cpp) + eksi direnç (User.cpp). Önceki exe: . Bekleyen derleme/restart yok.
+- Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
+- Son kurulum: GameServer = town yaması (User.cpp, taş 101/201 dışlaması kalktı) + buz/şimşek vuruş paketi (MagicInstance.cpp) + eksi direnç (User.cpp). Önceki exe: `calistir/yedek-exe/GameServer-town-buzsimsek-eksidirenc-oncesi.exe`. Bekleyen derleme/restart yok.
 - Luferson ölüm hatası çözüldü (Hera 13001 byGroup 0/act 1; canlı doğrulandı).
 - Açık işler: **bugger** Warrior tam skill testi (rapor docs/raporlar/; bulgular: MAGIC_TYPE1'de 56 skill çift satır, Binding/Provoke etki paketi yok), sonra öfke göstergesi + Stealth buff simgesi, iki oyunculu silah görünüm denemesi, C yamasının botla doğrulanması. **bold** town canlı testi + MP→cha (USERDATA) kontrolü. **ross** ve **fast** küçük YAPILACAKLAR maddeleri.
 - Kullanıcıya açık: Hoodwink (135 skill_twoH_sword_B) / Ruin (113 skill_axe01_B) animasyonunun hangi skill'lere bağlanacağı; doğuş taşı halkası hep görünsün mü.
 - Oturum adresleri yeniden başlatmada değişir: ListAgents ile bak (bugger, ross (UI), bold (performans), fast (harita)).
-- Çalışma ağacında commit'lenmeyecekler: , ,  (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki  (ross'un geçici dosyası).
+- Çalışma ağacında commit'lenmeyecekler: `.vscode/settings.json`, `harita-duzenlemeleri/*`, `ganimet-duzenlemeleri/gecmis.jsonl` (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki `_y.tmp.mjs` (ross'un geçici dosyası).
