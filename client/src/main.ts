@@ -983,11 +983,13 @@ async function basla(): Promise<void> {
     sunucuOturumu.gonder(WIZ.SOHBET, sohbetIstegi(tur, mesaj)); return true;
   };
   const DUYURU_TURLERI = new Set([7, 8, 11, 17, 24, 25, 26, 27, 28, 29]); // PUBLIC, WAR_SYSTEM, MONUMENT, ANNOUNCEMENT, CLAN/KROWAZ/DEATH/CHAOS duyuruları, ANNOUNCEMENT_WHITE
+  let girisSessizSonu = 0; // oyuna girince sohbet penceresi boş kalır (kullanıcı isteği): bu ana kadar yalnız oyuncuların yazdıkları sohbete düşer
   const sohbetSunucudan = (s: SohbetPaketi) => {
     if (s.tur === SOHBET_TURU.TICARET) { arayuz?.tuccarSohbetiYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); return; } // Bilgi penceresi → Merchant Chat sekmesi
     if (DUYURU_TURLERI.has(s.tur)) arayuz?.duyuruYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); // Recent Notices sekmesine de yazılır (sohbette görünmeye devam eder)
     const ad = { [SOHBET_TURU.GENEL]: 'Normal', [SOHBET_TURU.OZEL]: 'Private', [SOHBET_TURU.PARTI]: 'Party', [SOHBET_TURU.BAGIRMA]: 'Shout', [SOHBET_TURU.KLAN]: 'Clan' }[s.tur as number];
     const renk = { [SOHBET_TURU.OZEL]: '#8cff8c', [SOHBET_TURU.PARTI]: '#6bb8ff', [SOHBET_TURU.BAGIRMA]: '#ffa545', [SOHBET_TURU.KLAN]: '#ffe066' }[s.tur as number] ?? '#ffffff';
+    if (performance.now() < girisSessizSonu && (!s.gonderen || DUYURU_TURLERI.has(s.tur))) return;
     arayuz?.sohbetYaz(s.gonderen ? `[${ad ?? s.tur}] ${s.gonderen}: ${s.mesaj}` : s.mesaj, renk);
   };
   const ozelHedefSunucudan = (bulundu: boolean) => {
@@ -2167,8 +2169,8 @@ async function basla(): Promise<void> {
         },
         sifirlamaPenceresi: () => sifirlamaPenceresi.ac(),
         sifirlamaFiyati: (f) => sifirlamaPenceresi.fiyat(f),
-        // Duyurular Recent Notices sekmesine; klan/etkinlik başlıkları sohbete de (giriş duyurusu her girişte sohbeti doldurmasın)
-        duyuru: (satirlar, sohbette) => { for (const s of satirlar) { arayuz?.duyuruYaz(s); if (sohbette) arayuz?.sohbetYaz(s, '#ffe066'); } },
+        // Duyurular Recent Notices sekmesine; klan/etkinlik başlıkları sohbete de (girişteki ilk saniyelerde değil: GM List vb. sohbeti doldurmasın)
+        duyuru: (satirlar, sohbette) => { for (const s of satirlar) { arayuz?.duyuruYaz(s); if (sohbette && performance.now() >= girisSessizSonu) arayuz?.sohbetYaz(s, '#ffe066'); } },
         bolgeUyarisi: (m) => hud.mesaj(m, 'sistem'),
         etkinlik: (ad, sn) => hud.mesaj(`${ad} etkinliği başlıyor${sn ? ` (kayıt süresi ${Math.ceil(sn / 60)} dk)` : ''}. Tarayıcıdan henüz katılınamıyor.`, 'sistem'),
         durumDegisti: (durum, basladi, aktif) => {
@@ -2230,6 +2232,7 @@ async function basla(): Promise<void> {
         yenidenDogdu: (x, z) => { oyuncu.isinla(x, z, arazi); oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle'); },
       });
       const dunya = sunucuDunyasi;
+      girisSessizSonu = performance.now() + 5000; // biriken giriş paketleri akisaGec içinde işlenir: süre ondan önce başlar
       s.akisaGec((p) => dunya.paketIsle(p));
       mektupSayisiBekleniyor = true; mektupGonder(mektupSayisiIstegi()); // okunmamış mektup varsa zarf simgesi
       // Hareketi sunucuya bildir. Sunucu hız sınırı (User.cpp SpeedHackUser): haydut 9,0 m/sn, savaşçı/büyücü/rahip 6,7; sınır yalnız hız buff'ında (Sprint) dolar.

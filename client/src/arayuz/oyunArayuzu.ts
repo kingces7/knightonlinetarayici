@@ -160,7 +160,6 @@ const GOREV_PENCERELERI: Record<string, string> = {
 const ARKA_PLAN_SAYDAMLIK = 0.55;
 /** Oyundaki skill'lerin en yüksek seviyesi (temel sayfada seviye, ağaçlarda ağaç puanı): 70. */
 export const BECERI_EN_YUKSEK = 70;
-const SISTEM_SARI = '#e8e84a';
 const ESYA_SIMGE = '142.22% 142.22%';
 /** Görev ayrıntısı (av hedefi, ödül): fast'in ürettiği /oyun/gorev-ayrinti.json; anahtar görev numarası. Dosya yoksa ayrıntı paneli hiç açılmaz. */
 interface GorevAyrinti { hedefler?: { grup: number; adlar: string[]; adet: number }[]; oduller?: { ad: string; adet: number; simge?: string }[]; exp?: number; coin?: number; np?: number }
@@ -1653,7 +1652,6 @@ export class OyunArayuzu {
     const sabit = document.createElement('div'); sabit.className = 'sohbet-sabit'; sabit.textContent = 'atakum';
     Object.assign(sabit.style, { position: 'absolute', left: '0', width: '100%', top: '2px', textAlign: 'center', font: '500 13px/17px Verdana, sans-serif', color: '#ffe135', webkitTextStroke: '0.3px', textShadow: '1px 1px 2px #000', pointerEvents: 'none' });
     p.el.appendChild(sabit);
-    this.sohbetYaz("### KnightEmpire'a hoş geldin! Sohbet için Enter'a bas. ###", SISTEM_SARI);
   }
 
   private static readonly SOHBET_SEKME_KIMLIGI = { normal: 'btn_normal', private: 'btn_private', shout: 'btn_shout', party: 'btn_party_force', clan: 'btn_clan' } as const;
