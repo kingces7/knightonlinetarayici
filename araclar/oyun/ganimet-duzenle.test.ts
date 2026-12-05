@@ -56,10 +56,13 @@ test('veritabanı: kaydet, bayat kayıt reddi, geri al', { skip: !sql && 'SQL Se
     .map((r) => Number(r[0])).find((s) => !sahadaki.has(s));
   assert.ok(aday, 'uygun deneme canavarı yok');
   const { sid, sIndex } = canavarOku(aday);
+  const ozel = (s: number) => canavarListesi().find((c) => c.sid === s)?.ozel;
   try {
+    assert.deepEqual([ozel(32600), ozel(sid)], [true, false], 'bizim eklediğimiz canavar hep listede; dokunulmamış doğuşsuz olan değil');
     assert.ok(esyaAra('stiletto', 8, false).sonuc.some((e) => e.no === 110610008));
     const liste = bos(); liste[0] = { no: 379016000, oran: 100 };
     const k1 = dususKaydet(sid, null, liste)!;
+    assert.equal(ozel(sid), true, 'düşüşü değiştirilen canavar listede kalır');
     assert.deepEqual(canavarOku(sid).yuvalar, liste);
     assert.throws(() => dususKaydet(sid, null, liste), { kod: 409 });
     assert.equal(dususKaydet(sid, liste, liste), null, 'değişiklik yoksa yazılmaz');

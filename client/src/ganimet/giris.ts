@@ -7,7 +7,7 @@ import { esyaFiyatiAyarla, esyaSatisAyarla } from '../oyun/veri';
 interface Yuva { no: number; oran: number }
 interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 interface Saha { bolge: number; ad: string; adet: number }
-interface Canavar { sid: number; ad: string; seviye: number; model?: number; saha: Saha[] }
+interface Canavar { sid: number; ad: string; seviye: number; model?: number; saha: Saha[]; ozel?: boolean }
 interface Fiyat { alis: number; satis: number; kural: '' | 'tam' | 'npc' }
 interface Detay { sid: number; ad: string; seviye: number; sIndex: number; model?: number; bolge?: number; yuvalar: Yuva[] | null; satir: number; zarlar: Zar[]; paylasan: { sid: number; ad: string }[]; esyalar: Record<number, Esya>; gruplar: Record<number, number[]>; grupAdlari?: Record<number, string>; gorunumEksik: number[]; fiyatlar: Record<number, Fiyat> }
 interface GrupBilgisi { no: number; ad: string; icerik: number[]; esyalar: Record<number, Esya>; salt: boolean; kullanan: { sid: number; ad: string }[] }
@@ -80,7 +80,8 @@ function sayfayaGit(n: number): void { sayfa = n; listeCiz(); bul('liste').scrol
 function listeCiz(): void {
   const q = bul<HTMLInputElement>('ara').value.trim().toLowerCase(), yalniz = bul<HTMLInputElement>('sahada').checked;
   const arananlar = canavarlar.filter((c) => !q || c.ad.toLowerCase().includes(q) || String(c.sid).startsWith(q));
-  const uygun = yalniz ? arananlar.filter(slotta) : arananlar, gizli = arananlar.length - uygun.length;
+  // Listede ayrıca bizim eklediğimiz ve değiştirilen canavarlar (ozel) hep durur; aile kartları ve kopyalama yalnız slotta.
+  const uygun = yalniz ? arananlar.filter((c) => slotta(c) || c.ozel) : arananlar, gizli = arananlar.length - uygun.length;
   const sayfaAdedi = Math.max(1, Math.ceil(uygun.length / SAYFA_BOYU));
   sayfa = Math.min(sayfa, sayfaAdedi);
   const gorunen = uygun.slice((sayfa - 1) * SAYFA_BOYU, sayfa * SAYFA_BOYU);

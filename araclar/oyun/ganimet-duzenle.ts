@@ -9,6 +9,8 @@ import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
 import { ALANLAR } from './esya-ek.ts';
 
 export const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200, YENI_GRUP_BAS = 20000;
+/** Bizim eklediğimiz canavarların numarası buradan başlar (araclar/sunucu/*-boss.sql); özgün veride en büyük numara 32564. */
+const OZEL_CANAVAR_BAS = 32600;
 /** Eşya grubu: ad (JSON'da) ve içerik (yinelenen numara = o eşyanın payı artar). */
 export interface Grup { ad: string; icerik: number[] }
 export interface Yuva { no: number; oran: number }
@@ -199,14 +201,16 @@ export function grupKaydet(no: unknown, onceki: unknown, yeni: unknown): { no: n
 
 // ---- Canavarlar ----
 export function canavarListesi() {
+  // ozel: bizim eklediğimiz ya da düşüşü/zarı editörden değiştirilen canavar; sahada doğmasa da sayfanın listesinde kalır.
+  const degisen = new Set(gecmisOku().filter((k) => k.tur === 'dusus' || k.tur === 'zar').map((k) => k.sid));
   const bolgeAdi = new Map(sqlSorgu('SELECT ZoneNo, ISNULL(strZoneName, \'\') FROM ZONE_INFO1098').map((r) => [Number(r[0]), r[1].trim()]));
   const saha = new Map<number, { bolge: number; ad: string; adet: number }[]>();
   // NumNPC 0 olan satırdan sunucu hiç canavar doğurmaz (NpcThread.cpp döngüsü)
   for (const [bolge, sid, adet] of sqlSorgu('SELECT ZoneID, NpcID, SUM(NumNPC) FROM K_NPCPOS1098 WHERE ActType < 100 AND NumNPC > 0 GROUP BY ZoneID, NpcID ORDER BY ZoneID'))
     saha.set(Number(sid), [...(saha.get(Number(sid)) ?? []), { bolge: Number(bolge), ad: bolgeAdi.get(Number(bolge)) ?? '', adet: Number(adet) }]);
-  const liste = new Map<number, { sid: number; ad: string; seviye: number; model: number; saha: { bolge: number; ad: string; adet: number }[] }>();
+  const liste = new Map<number, { sid: number; ad: string; seviye: number; model: number; saha: { bolge: number; ad: string; adet: number }[]; ozel: boolean }>();
   for (const [sid, ad, seviye, model] of sqlSorgu('SELECT sSid, ISNULL(strName, \'\'), sLevel, sPid FROM K_MONSTER ORDER BY sSid'))
-    if (!liste.has(Number(sid))) liste.set(Number(sid), { sid: Number(sid), ad: ad.trim(), seviye: Number(seviye), model: Number(model), saha: saha.get(Number(sid)) ?? [] });
+    if (!liste.has(Number(sid))) liste.set(Number(sid), { sid: Number(sid), ad: ad.trim(), seviye: Number(seviye), model: Number(model), saha: saha.get(Number(sid)) ?? [], ozel: Number(sid) >= OZEL_CANAVAR_BAS || degisen.has(Number(sid)) });
   return [...liste.values()];
 }
 
