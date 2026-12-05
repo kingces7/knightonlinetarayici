@@ -209,6 +209,8 @@ export class KarakterModeli {
   private aile: [number, number, number, number, number] | null = null;
   /** Yürüme/koşma/geri animasyonları (hız buff'ında hızlanır: orijinalde animasyon hızı m_fMoveDelta ile çarpılır). */
   private static readonly HAREKET = new Set(['yuru', 'kos', 'geri']);
+  /** Saldırı hızı büyüsü çarpanı: temel vuruş klipleri (orijinal PSA_ATTACK) bu hızla oynar. */
+  saldiriCarpani = 1;
   private hareketCarpaniDeger = 1;
   get hareketCarpani(): number { return this.hareketCarpaniDeger; }
   set hareketCarpani(c: number) {
@@ -315,7 +317,7 @@ export class KarakterModeli {
     this.ustSaldiriAktif = true;
     const altEylem = this.karistirici.clipAction(alt); altEylem.reset(); altEylem.timeScale = this.aktif.timeScale; altEylem.play();
     this.aktif.crossFadeTo(altEylem, 0.05, false); this.aktif = altEylem;
-    const ustHiz = this.hizlar.get(saldiri.name) || 1; // üst gövde animasyonu kendi hızıyla (hareket animasyonunun hızıyla değil)
+    const ustHiz = (this.hizlar.get(saldiri.name) || 1) * (skillAd || klipAdi ? 1 : this.saldiriCarpani); // üst gövde animasyonu kendi hızıyla (hareket animasyonunun hızıyla değil)
     const ustEylem = this.karistirici.clipAction(ust); ustEylem.reset(); ustEylem.timeScale = ustHiz; ustEylem.setLoop(THREE.LoopOnce, 1); ustEylem.clampWhenFinished = false; ustEylem.play(); ustEylem.fadeIn(0.05);
     const ad = this.aktifAd;
     setTimeout(() => {
@@ -371,7 +373,8 @@ export class KarakterModeli {
     if (yay && animNo) { const ad = this.klipNo(animNo); if (ad) return this.oynat(ad, false, 0.08); } // yay: 26 = Shoot_Arrow_A (gerilme)
     // Skill tablosundaki animasyon numarası (iSelfAnimID1) oyuncu iskeletinde doğrudan animasyon numarasıdır (153 dribble, 154 shoot, 24 magic4…).
     // 26 (Shoot_Arrow_A) yakın dövüş skill'lerinde de yazılı: yay animasyonu silahla uyuşmaz, bu yüzden silahın saldırı animasyonu kullanılır (varsayım).
-    if (animNo && animNo !== 26) { const ad = this.klipNo(animNo); if (ad) return this.oynat(ad, false, 0.08); }
+    // klibi boş modeller de var (ör. El Morad savaşçı kadın/erkek 136, Blade of hate): karakter donmasın, silah saldırısına düşülür
+    if (animNo && animNo !== 26 && this.numaraSure(animNo) > 0.05) return this.oynat(this.klipNo(animNo)!, false, 0.08);
     return this.oynatRastgele('saldir', 2, false, 0.08);
   }
   /** `onek0..onek(adet-1)` animasyonlarından var olan birini rastgele oynatır (ör. darbe0-2, olum0-1, saldir0-1). */
@@ -408,7 +411,7 @@ export class KarakterModeli {
     yeni.reset();
     yeni.setLoop(tekrar ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
     yeni.clampWhenFinished = !tekrar;
-    yeni.timeScale = (hiz > 0 ? hiz : 1) * (KarakterModeli.HAREKET.has(ad) ? this.hareketCarpani : 1);
+    yeni.timeScale = (hiz > 0 ? hiz : 1) * (KarakterModeli.HAREKET.has(ad) ? this.hareketCarpani : ad.startsWith('saldir') ? this.saldiriCarpani : 1);
     yeni.play();
     if (this.aktif && this.aktif !== yeni) this.aktif.crossFadeTo(yeni, gecis, false);
     this.aktif = yeni;

@@ -63,7 +63,9 @@ function main(): number {
       } catch { /* sonraki aday */ }
     }
     const ad = String(s[2] || s[1]).trim();
-    liste.push({ no, ad: ad.charAt(0).toUpperCase() + ad.slice(1), aciklama: String(s[3]).replace(/\|\s*/g, ' ').trim(), seviye: Number(s[15]), msp: Number(s[17]), sayfa: SAYFA, sira: simgeNo % 100, anim: Number(s[21]) === 0 && tip1.has(no) ? tip1.get(no) : Number(s[4]), vurusAnim: tip1.get(no), kombo: (kombolar.get(no)?.length ?? 0) > 1 ? kombolar.get(no) : undefined, efektKendi: Number(s[7]) || null, efektHedef: Number(s[12]) || null, efektUcan: Number(s[11]) || null, simge, silah: silahKurali(SAYFA, Number(s[19]), Number(s[26]), Number(s[27])), tuketim: Number(s[20]) || undefined });
+    // Vuruş animasyonu (iAct) yalnız istemci tablosunda türü 1 olan skill'de oynar (sunucu türü farklı olabilir: 106725 Blade of hate sunucuda 3)
+    const vurus = Number(s[26]) === 1 || Number(s[27]) === 1 ? tip1.get(no) : undefined;
+    liste.push({ no, ad: ad.charAt(0).toUpperCase() + ad.slice(1), aciklama: String(s[3]).replace(/\|\s*/g, ' ').trim(), seviye: Number(s[15]), msp: Number(s[17]), sayfa: SAYFA, sira: simgeNo % 100, anim: Number(s[21]) === 0 && vurus !== undefined ? vurus : Number(s[4]), vurusAnim: vurus, kombo: (kombolar.get(no)?.length ?? 0) > 1 ? kombolar.get(no) : undefined, efektKendi: Number(s[7]) || null, parcaKendi: Number(s[8]), efektKendi2: Number(s[9]) || undefined, efektHedef: Number(s[12]) || null, parcaHedef: Number(s[13]), efektUcan: Number(s[11]) || null, simge, silah: silahKurali(SAYFA, Number(s[19]), Number(s[26]), Number(s[27])), tuketim: Number(s[20]) || undefined });
   }
   // Kullanıcı kararı: yakın dövüş skill'lerinde (Stroke, Slash, Crash, Piercing — tüm sınıflar) kendinde parıltı yok; tablodaki 2601 heal_cast yalnızca iyileştirme skill'lerinde kalır.
   for (const b of liste) if (tip1.has(Number(b.no)) && b.efektKendi === 2601) b.efektKendi = null;

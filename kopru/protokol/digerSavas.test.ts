@@ -43,8 +43,8 @@ test('skill düşmana mı: yakın dövüş ve okçuluk her zaman, büyü hasarı
   assert.equal(beceriDusmana(4, 7), false); // buff
 });
 
-test('skill animasyon fazı: okçuluk ve hazırlıklı skill hazırlıkta; anlık yakın dövüş etkide; anlık büyü/buff animasyonsuz', () => {
+test('skill animasyon fazı: okçuluk ve hazırlıklı skill hazırlıkta; anlık yakın dövüş etkide; diğer anlık büyüler animasyonsuz', () => {
   assert.equal(beceriAnimFazi(2, 0), 'hazirlik'); assert.equal(beceriAnimFazi(3, 15), 'hazirlik');
-  assert.equal(beceriAnimFazi(1, 0), 'etki'); assert.equal(beceriAnimFazi(7, 0), 'etki');
+  assert.equal(beceriAnimFazi(1, 0), 'etki'); assert.equal(beceriAnimFazi(7, 0), null); // Binding: anlık tip 7 animasyonsuz
   assert.equal(beceriAnimFazi(3, 0), null); assert.equal(beceriAnimFazi(4, 0), null);
 });

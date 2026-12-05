@@ -41,10 +41,10 @@ export function beceriFazi(komut: number): BeceriFazi {
 export function beceriDusmana(tip: number, moral: number): boolean { return tip === 1 || tip === 2 || (tip === 3 && moral === 7); }
 
 /**
- * Skill animasyonu hangi fazda oynar? Okçuluk (tip 2) ve hazırlık süresi olan skill'lerde hazırlıkta; anlık skill'lerde (hazırlık 0) yalnız yakın dövüş (tip 1) ve tip 7 etkide.
+ * Skill animasyonu hangi fazda oynar? Okçuluk (tip 2) ve hazırlık süresi olan skill'lerde hazırlıkta; anlık skill'lerde (hazırlık 0) yalnız yakın dövüş (tip 1) etkide (orijinal MagicSkillMng: diğer anlık skill'ler yalnız ETKİ paketi yollar).
  * `hazirlik` skill tablosundaki hazırlık süresidir (0,1 sn birimi).
  */
 export function beceriAnimFazi(tip: number, hazirlik: number): 'hazirlik' | 'etki' | null {
   if (tip === 2 || hazirlik > 0) return 'hazirlik';
-  return tip === 1 || tip === 7 ? 'etki' : null;
+  return tip === 1 ? 'etki' : null;
 }

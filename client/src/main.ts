@@ -453,7 +453,22 @@ async function basla(): Promise<void> {
     }
     return toplam;
   };
-  const efektNo = (no: number) => ({ ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null, ucan: null }, ...(sprintMi(no) ? { kendi: null } : {}) });
+  const efektNo = (no: number) => ({ ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null, ucan: null, kendi2: null, parcaKendi: -1, parcaHedef: -1 }, ...(sprintMi(no) ? { kendi: null } : {}) });
+  type EfektSahibi = { grup: THREE.Group; model: { kemikBul(i: number): THREE.Object3D | null } | null };
+  /** Orijinal eklem kuralı (CN3FXBundleGame): −1 ayak; ≥ 0 o eklem; modelde yoksa gövde (0). */
+  const eklemNoktasi = (v: EfektSahibi, parca: number) => (parca < 0 ? null : v.model?.kemikBul(parca) ?? v.model?.kemikBul(0) ?? null);
+  /**
+   * Hazırlık efekti (iSelfFX1): hazırlık boyunca eklemde oynar, hazırlık bitince söner, bozulunca durdurulur (orijinal MsgSend_MagicProcess TriggerBundle → SuccessCast/FailCast Stop).
+   * iSelfPart1 iki eklem taşıyabilir (7012 = 12 ve 7: iki el).
+   */
+  const hazirlikEfekti = (no: number, v: EfektSahibi, sn: number) => {
+    const e = efektNo(no); if (!e.kendi) return;
+    const ikinci = Math.trunc(Math.abs(e.parcaKendi) / 1000);
+    for (const p of ikinci ? [e.parcaKendi % 1000, ikinci] : [e.parcaKendi % 1000]) void efektler.oynat(e.kendi, v.grup, { sure: sn, azamiSure: sn, nokta: eklemNoktasi(v, p), zeminKokte: true });
+  };
+  const hazirlikEfektiniDurdur = (no: number, kok: THREE.Object3D) => { const id = efektNo(no).kendi; if (id) efektler.durdur(id, kok); };
+  /** İkinci kendi efekti (iSelfFX2, yalnız bazı ok skill'leri; tabloda eklemi hep 0): ok bırakılırken. */
+  const birakmaEfekti = (no: number, v: EfektSahibi) => { const id = efektNo(no).kendi2; if (id) void efektler.oynat(id, v.grup, { nokta: eklemNoktasi(v, 0), zeminKokte: true }); };
   /** Sunucu modunda skill: isteği yollar; MP/hasar/buff sonucunu sunucu bildirir (0x18, 0x22, 0x31). Burada yalnız animasyon, ses ve istek vardır. */
   /** Süreli büyü (hazırlık > 0): hazırlanırken hedef/skill; yürümek iptal eder. */
   let buyuHazirlik: { no: number; hedefId: number } | null = null;
@@ -465,6 +480,7 @@ async function basla(): Promise<void> {
     if (!buyuHazirlik) return;
     sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.BASARISIZ, buyuHazirlik.no, benimSoketNo, benimSoketNo, [0, 0, 0, -100]));
     oyuncu.beceriBekleme.delete(buyuHazirlik.no); // bozulan büyüyü sunucu saymaz: hemen yeniden denenebilir
+    hazirlikEfektiniDurdur(buyuHazirlik.no, oyuncu.grup);
     buyuHazirlik = null; oyuncu.animKilidi = 0; beceriKilidi = 0;
   };
   /**
@@ -515,6 +531,7 @@ async function basla(): Promise<void> {
     const tahminiUcus = asil ? Math.max(0.25, Math.min(0.7, oyuncu.konum.distanceTo(asil.konum) / 28)) : 0;
     // basışta ETKİ'nin tahmini anıyla kurulur; ETKİ gidince kesin değerle düzeltilir
     beklemeKur(simdiSn() + (v.tip === 2 && asil ? 1.05 + tahminiUcus + 0.05 : sure > 0 ? sure + (v.tip === 1 ? 0.35 : efektNo(no).ucan ? tahminiUcus : 0) : 0));
+    const yakin = v.tip === 1 || !!arayuz?.beceriVurusAnim(no); // istemci tablosunda yakın dövüş (sunucu türü 3 olsa da: Blade of hate 106725)
     if (sure > 0 || (v.tip === 2 && asil)) yurumeyiDurdur(); // hazırlıklı skill ve okçuluk; anlık skill'ler (Sprint, vuruşlar) yürümeyi kesmez
     if (asil) { if (hedef) oyuncu.savastanBeri = 0; if (!hareketEdiyor) oyuncu.bak(asil.konum); }
     const adimSayisi = arayuz?.beceriKombo(no)?.length ?? 1;
@@ -524,12 +541,13 @@ async function basla(): Promise<void> {
       const veri = () => [Math.round(asil.konum.x), Math.round(asil.grup.position.y), Math.round(asil.konum.y), 1];
       gonder(BECERI_KOMUTU.HAZIRLAMA);
       if (!hareketEdiyor) { oyuncu.animKilidi = 1.4; oyuncu.model?.beceriOynat(arbalet ? 28 : animNo ?? 26, true); }
+      hazirlikEfekti(no, oyuncu, 1.05);
       beceriKilitle(1.05 + 0.1, no); // SuccessCast: m_fDelay = 0,1 (yay)
       setTimeout(() => {
         if (buyuHazirlik !== hazirlik || oyuncu.olu) return; buyuHazirlik = null; // nesne kimliği: bozulup yeniden başlayan atışta eski zamanlayıcı işlemez
         if (!hareketEdiyor) oyuncu.animKilidi = Math.max(0.15, oyuncu.model?.beceriOynat(arbalet ? 29 : 27) ?? 0); // orijinal MsgRecv_Flying: bırakma animasyonu ANI_SHOOT_ARROW_B (uçuşta)
         sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.UCUS, no, benimSoketNo, hedefId, veri()));
-        ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
+        ucanEfektOynat(efektNo(no).ucan, oyuncu.grup, hedefGrup); birakmaEfekti(no, oyuncu);
         const ucus = Math.max(0.25, Math.min(0.7, oyuncu.konum.distanceTo(asil.konum) / 28));
         setTimeout(() => { beklemeKur(simdiSn()); sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, no, benimSoketNo, hedefId, veri())); }, ucus * 1000 + 50);
       }, 1050);
@@ -538,6 +556,7 @@ async function basla(): Promise<void> {
       gonder(BECERI_KOMUTU.HAZIRLAMA);
       beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : 0.3), no); // hazırlık + (kombo adımları | m_fDelay 0,3)
       if (!hareketEdiyor) { oyuncu.model?.beceriOynat(animNo); oyuncu.animKilidi = sure; } // hazırlık hareketi son karede bekler (orijinal m_fCastFreezeTime), hazırlık bitince kesilir (SuccessCast → iSelfAnimID2)
+      hazirlikEfekti(no, oyuncu, sure);
       setTimeout(() => {
         if (buyuHazirlik !== hazirlik) return; buyuHazirlik = null; // iptal edildi (yürüdün ya da öldün)
         if (oyuncu.olu) return;
@@ -551,8 +570,8 @@ async function basla(): Promise<void> {
       }, sure * 1000);
     } else {
       gonder(BECERI_KOMUTU.ETKI);
-      if (v.tip === 1 && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) beceriKilitle(adimSayisi * KOMBO_ADIMI, no); // orijinal ProcessCombo: kombo adımı başına 1,2 sn
-      if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) oyuncu.animKilidi = beceriAnimiOynat(no, animNo); // duruyorken de koşarken/yürürken de AYNI (tam gövde) skill animasyonu; bitince hareket animasyonuna döner
+      if (yakin && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) beceriKilitle(adimSayisi * KOMBO_ADIMI, no); // orijinal ProcessCombo: kombo adımı başına 1,2 sn
+      if (yakin && (hedef || animNo)) oyuncu.animKilidi = beceriAnimiOynat(no, animNo); // duruyorken de koşarken/yürürken de AYNI (tam gövde) skill animasyonu; bitince hareket animasyonuna döner
     }
     if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
   };
@@ -578,13 +597,13 @@ async function basla(): Promise<void> {
     const hedefKonum = hedefCanavar?.konum ?? hedefDigeri?.konum ?? (benimHedef ? oyuncu.konum : null);
     const hedefGrup = hedefCanavar?.grup ?? hedefDigeri?.grup ?? (benimHedef ? oyuncu.grup : null);
     const animNo = animSec(p.no, o.silahTipi);
-    const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut), animFazi = beceriAnimFazi(v.tip, v.hazirlik ?? 0);
+    const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut), animFazi = beceriAnimFazi(v.tip !== 2 && arayuz?.beceriVurusAnim(p.no) ? 1 : v.tip, v.hazirlik ?? 0);
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz === 'hazirlik') {
-      if (animFazi === 'hazirlik') { if (v.tip === 2) o.beceriAnimOynat(animNo ?? 26, true); else o.beceriAnimOynat(animNo); }
+      if (animFazi === 'hazirlik') { if (v.tip === 2) o.beceriAnimOynat(animNo ?? 26, true); else o.beceriAnimOynat(animNo); hazirlikEfekti(p.no, o, v.tip === 2 ? 1.05 : (v.hazirlik ?? 0) * 0.1); }
     } else if (faz === 'ucus') {
       ucanEfektOynat(efektNo(p.no).ucan, o.grup, hedefGrup);
-      if (v.tip === 2) o.beceriAnimOynat(27); // okçuluk: bırakma animasyonu (ANI_SHOOT_ARROW_B)
+      if (v.tip === 2) { o.beceriAnimOynat(27); birakmaEfekti(p.no, o); } // okçuluk: bırakma animasyonu (ANI_SHOOT_ARROW_B)
       const vurus = v.tip === 1 ? arayuz?.beceriVurusAnim(p.no) : undefined;
       if (vurus) digerBeceriAnimi(o, p.no, vurus, true);
     } else if (faz === 'etki') {
@@ -638,6 +657,7 @@ async function basla(): Promise<void> {
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
+      if (!benim && kaynak) hazirlikEfektiniDurdur(p.no, kaynak);
       if (benim) {
         // Orijinal MsgRecv_Fail bekleme sayacına dokunmaz: anlık (kombo) skill reddedilse de, ıskalayan (-104) her skill'de de bekleme ve kombo kilidi sürer.
         const kural = kurallar?.beceri[String(p.no)];
@@ -649,19 +669,23 @@ async function basla(): Promise<void> {
     }
     if (p.komut !== BECERI_KOMUTU.ETKI) return;
     const e = efektNo(p.no), v = kurallar?.beceri[String(p.no)];
-    if (e.kendi && kaynak) void efektler.oynat(e.kendi, kaynak, { sure: v?.tip4 ? 1.2 : 0.6 });
+    const hazirlikli = !!v && (v.tip === 2 || (v.hazirlik ?? 0) > 0); // kendi efekti hazırlıkta oynadı
+    if (e.kendi && kaynak && !hazirlikli) void efektler.oynat(e.kendi, kaynak, { sure: v?.tip4 ? 1.2 : 0.6 });
     const hedefGrup = p.hedef === benimSoketNo ? oyuncu.grup : sunucuDunyasi?.canavarlar.get(p.hedef)?.grup ?? sunucuDunyasi?.oyuncular.get(p.hedef)?.grup ?? null;
     const kivilcim = e.hedef === 10002 && hedefGrup === kaynak; // tablodaki vuruş kıvılcımı, kendine uygulanan buff/iyileştirmede anlamsız: oynatılmaz
     if (e.hedef && hedefGrup && !kivilcim) {
       // Orijinal (PlayerBase::ProcessAttack, NeedStrike): yakın dövüş skill'inde vuruş efekti hedefte animasyonun vuruş karesinde çıkar, skill'in başlangıcında değil.
       const kullanan = benim ? null : sunucuDunyasi?.oyuncular.get(p.kullanan) ?? null;
       const gecikme = v?.tip === 1 ? (benim ? oyuncu.model : kullanan?.model)?.numaraVurus(animSec(p.no, benim ? undefined : kullanan?.silahTipi) ?? 0) ?? 0 : 0;
-      const oynat = () => { if (hedefGrup.parent) void efektler.oynat(e.hedef!, hedefGrup, v?.tip4 ? { sure: 1.2 } : { sure: 0.15, azamiSure: 0.25 }); };
+      // orijinal iTargetPart: vurulanın eklemi; kendine uygulanan skill'de eklem yoksa (255) ayak
+      const hedefV = p.hedef === benimSoketNo ? oyuncu : sunucuDunyasi?.canavarlar.get(p.hedef) ?? sunucuDunyasi?.oyuncular.get(p.hedef);
+      const nokta = !hedefV || e.parcaHedef < 0 ? null : hedefGrup === kaynak ? hedefV.model?.kemikBul(e.parcaHedef) ?? null : eklemNoktasi(hedefV, e.parcaHedef);
+      const oynat = () => { if (hedefGrup.parent) void efektler.oynat(e.hedef!, hedefGrup, { ...(v?.tip4 ? { sure: 1.2 } : { sure: 0.15, azamiSure: 0.25 }), nokta, zeminKokte: true }); };
       if (gecikme > 0.02) setTimeout(oynat, gecikme * 1000); else oynat();
     }
-    if (benim && v?.tip4) { // buff sunucuda kabul edildi
+    if (p.hedef === benimSoketNo && v?.tip4) { // buff sunucuda kabul edildi (sunucu her hedefe ayrı yollar: başkasının bana yaptığı da, ör. Slow)
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
-      oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, sure: v.tip4.sure });
+      oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
     }
   };
   // ---- Alan skill'i hedefleme (ör. Provoke): skill'e basınca yerde etki alanı halkası imleci izler; sol tık atar, sağ tık / Esc / skill'e tekrar basmak iptal eder.
@@ -744,7 +768,7 @@ async function basla(): Promise<void> {
     } else if (v.tip4) {
       // Buff skill'lerinde (Sprint, Defense…) karakter animasyonu oynatılmaz (kullanıcı isteği); yalnız efekt çıkar.
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== no);
-      oyuncu.buflar.push({ no, ad: v.ad, bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, sure: v.tip4.sure });
+      oyuncu.buflar.push({ no, ad: v.ad, bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
       if (efektId?.hedef) void efektler.oynat(efektId.hedef, oyuncu.grup, { sure: 1.2 }); // buff'ta hedef efekti de kullanana uygulanır
     }
   };
@@ -1659,6 +1683,7 @@ async function basla(): Promise<void> {
 
   let saldiriBildirildi = false;
   const vurusZamanlayici: { kalan: number; hedef: Canavar; beceri?: BeceriKurali; hedefEfekt?: number | null }[] = [];
+  let sonVurusAni = 0; // son R darbe paketinin gideceği an
   const oyuncuGuncelle = (dt: number) => {
     oyuncu.model?.guncelle(dt);
     oyuncu.savastanBeri += dt;
@@ -1668,7 +1693,7 @@ async function basla(): Promise<void> {
     oyuncu.blinkUygula(); // giriş koruması: orijinaldeki alfa titreşimi
     oyuncu.model?.giyimAyarla(giyimEkipmani(oyuncu.ekipman), modeldenIrk(oyuncu.modelNo));
     oyuncu.model?.silahAyarla(elSilahiTipi(oyuncu.ekipman), solSilahTipi(oyuncu.ekipman), oyuncu.ekipman[6]?.agirlik ?? 0);
-    if (oyuncu.model) oyuncu.model.hareketCarpani = oyuncu.hizCarpani;
+    if (oyuncu.model) { oyuncu.model.hareketCarpani = oyuncu.hizCarpani; oyuncu.model.saldiriCarpani = oyuncu.saldiriCarpani; }
     if (oyuncu.model) oyuncu.model.savasDurusu = !!oyuncu.hedef && !oyuncu.hedef.olu;
     void oyuncu.model?.plugTak('sag', oyuncu.ekipman[6]?.no ?? 0);
     void oyuncu.model?.plugTak('sol', oyuncu.ekipman[8]?.no ?? 0);
@@ -1739,7 +1764,7 @@ async function basla(): Promise<void> {
       if (okNo) return; // yayda yakın vuruş yok (aşağıdaki ok dalı)
       // Orijinal (PlayerMySelf::Tick): skill adımı sürerken (m_iSkillStep > 0) sürekli saldırı bekler, adım bitince kendiliğinden devam eder.
       if (oyuncu.saldiriSayaci > 0 || oyuncu.animKilidi > 0) return;
-      oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); // silahın gecikmesi (eşya tablosu)
+      oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah, oyuncu.saldiriCarpani); // silahın gecikmesi (eşya tablosu) / saldırı hızı büyüsü
       oyuncu.savastanBeri = 0;
       let animSure = 0;
       // Süren vuruş klibi yarıda kesilip baştan başlatılmaz (orijinal PSA_ATTACK döngüsü; devnotes 26): klip bitince saldiriAnimDongusu yenisini başlatır.
@@ -1747,7 +1772,10 @@ async function basla(): Promise<void> {
       else oyuncu.model?.ustSaldiri(); // orijinal: hareket ederken saldırı ANI_ATTACK_WITH_WEAPON_WHEN_MOVE (yalnız üst gövde)
       ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
       // Orijinal: darbe, silahın hareket izi hedefe değdiği anda (saldırı animasyonunun ortalarında) işler; sabit 0,45 sn yerine klibin ≈%55'i.
-      vurusZamanlayici.push({ kalan: animSure > 0 ? Math.max(0.2, Math.min(0.8, animSure * 0.55)) : 0.45, hedef: h });
+      // darbe anı değişse de (klip yeni başladıysa ≤0,8, sürerken 0,45) iki R paketi 0,95 sn'den sık gitmez: sunucu erken geleni sessizce yok sayar
+      const kalan = Math.max(animSure > 0 ? Math.max(0.2, Math.min(0.8, animSure * 0.55)) : 0.45, sonVurusAni + 0.95 - simdiSn());
+      sonVurusAni = simdiSn() + kalan;
+      vurusZamanlayici.push({ kalan, hedef: h });
     };
     /** Rastgele A0/A1 vuruş klibini başlatır (orijinal JudgeAnimationAttack: breath + 1 + rand()%2); süresini döndürür. */
     const saldiriAnimiBaslat = (): number => oyuncu.model?.oynat(Math.random() < 0.5 ? 'saldir0' : 'saldir1', false, 0.08) ?? 0;
@@ -1789,7 +1817,7 @@ async function basla(): Promise<void> {
       // Yalnız dururken buraya gelinir: orijinalde basılı yürüme tuşu hazırlığı zaten her seferinde bozar.
       kovalama = false;
       if (!(oyuncu.hedef ?? pvpHedef)!.olu && oyuncu.saldiriSayaci <= 0 && !buyuHazirlik && beceriKilidi <= simdiSn()) {
-        oyuncu.saldiriSayaci = (kurallar!.beceri[String(okNo)].hazirlik ?? 0) * 0.1 + 0.15;
+        oyuncu.saldiriSayaci = ((kurallar!.beceri[String(okNo)].hazirlik ?? 0) * 0.1 + 0.15) / oyuncu.saldiriCarpani; // orijinal: yayda da m_fAttackDelta'ya bölünür
         beceriKullan(okNo);
       }
       if (oyuncu.animKilidi <= 0) oyuncu.model?.oynat('bekle');
@@ -1803,7 +1831,7 @@ async function basla(): Promise<void> {
       } else {
         oyuncu.bak(pvpHedef.konum);
         if (oyuncu.saldiriSayaci <= 0 && oyuncu.animKilidi <= 0 && !pvpHedef.olu) {
-          oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); oyuncu.savastanBeri = 0;
+          oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah, oyuncu.saldiriCarpani); oyuncu.savastanBeri = 0;
           if (!oyuncu.model?.saldiriKlibiSuruyor()) saldiriAnimiBaslat();
           ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
           const id = pvpHedef.kimlik; setTimeout(() => { sunucuOturumu?.gonder(WIZ.SALDIRI, saldiriIstegi(id, (oyuncu.silah?.gecikme ?? 100) + 10, mesafeBildir(oyuncu.silah))); sunucuOturumu?.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(id)); }, 350);

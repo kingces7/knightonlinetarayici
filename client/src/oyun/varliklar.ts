@@ -601,9 +601,11 @@ export class Oyuncu extends Varlik {
   /** Skill/büyü animasyonu sürerken (sn) boşta animasyonu araya girmez. */
   animKilidi = 0;
   beceriBekleme = new Map<number, number>();
-  buflar: { no: number; ad: string; bitis: number; hiz: number; ac: number; /** toplam süre (sn): buff göstergesindeki geri sayım dairesi için */ sure?: number }[] = [];
+  buflar: { no: number; ad: string; bitis: number; hiz: number; ac: number; saldiriHizi?: number; /** toplam süre (sn): buff göstergesindeki geri sayım dairesi için */ sure?: number }[] = [];
   /** Koşma/yürüme hız çarpanı (sunucu m_bSpeedAmount / 100); buff yoksa 1. */
   get hizCarpani(): number { return this.buflar.reduce((m, b) => Math.max(m, b.hiz > 0 ? b.hiz / 100 : 1), 1); }
+  /** Saldırı hızı büyüsü (orijinal BUFFTYPE_ATTACKSPEED, m_fAttackDelta = yüzde / 100; ör. Slow 70): son uygulanan geçerli, yoksa 1. */
+  get saldiriCarpani(): number { const b = [...this.buflar].reverse().find((x) => x.saldiriHizi && x.saldiriHizi !== 100); return b ? b.saldiriHizi! / 100 : 1; }
   /** Buff'lardan gelen ek savunma (sunucu m_sACAmount). */
   get acEk(): number { return this.buflar.reduce((t, b) => t + b.ac, 0); }
   /** Harcanan tüm statü puanlarını geri alır (başlangıç değerlerine döner); iade edilen puanı döndürür. */

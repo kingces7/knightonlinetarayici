@@ -118,4 +118,4 @@ export function beceriVurusu(o: SavasOyuncusu, c: CanavarDegerleri, t: { vurus: 
 }
 
 /** Silahın vuruş aralığı (sn): eşya tablosundaki gecikme/100; silahsızken 1 sn (sunucu: delaytime < 100 reddedilir). */
-export function vurusAraligi(silah: EsyaTanimi | null): number { return (silah?.gecikme || 100) / 100; }
+export function vurusAraligi(silah: EsyaTanimi | null, hizCarpani = 1): number { return Math.max(0.95, (silah?.gecikme || 100) / 100 / hizCarpani); } // hızCarpani: orijinal m_fAttackDelta; sunucu iki R vuruşu arasında en az 0,9 sn ister (PLAYER_R_HIT_REQUEST_INTERVAL)

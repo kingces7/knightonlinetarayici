@@ -514,6 +514,9 @@ Toplam C++ (cpp/h): Client 449 dosya; WarFare + N3Base ≈ **117 bin satır**, S
 | `.gtd` ↔ `.smd` | Yükseklik ızgarası yalnız Moradon ailesinde x/z yer değiştirmiş (`smd.md`) |
 | Sürüm 7 doku/harita | `.gtt` 960 karo ve `.tct` 22 dosya şifreli (parola `KnightOnline.exe` dizelerinden bulundu) |
 | Tarayıcı testi | Headless/`?sessiz`; Edge portunu paylaşma (9444); bitince süreçleri kapat; oyun içi kabul testini kullanıcı yapar |
+| Skill efektleri | `araclar/` içinde `npm run efekt` temel + terfi sayfalarını dönüştürür. Eklem: `iSelfPart1`/`iTargetPart` (−1 ayak, 7012 = 12 ve 7, iki el). Hazırlık efekti hazırlıkta oynar, `efekt.ts durdur` ile kesilir |
+| Skill vuruş animasyonu | Sunucu türüne değil istemci tablosundaki türe bakılır (`vurusAnim`; 106725 Blade of hate sunucuda tür 3) |
+| R vuruş aralığı | Silah gecikmesi ÷ saldırı hızı, en az 0,95 sn (sunucu 0,9 ister); pakete giden gecikme alanı küçültülmez (sunucu reddeder) |
 
 ### 5.2 Hesaplar ve test (şifreler hiçbir belgeye yazılmaz)
 

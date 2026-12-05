@@ -36,7 +36,7 @@ interface Tanecik {
 interface ParcaDurumu {
   p: FxParca; dokular: THREE.Texture[]; olusumSayaci: number; taneler: Tanecik[]; mesh?: THREE.Object3D; mats?: THREE.SpriteMaterial[]; bitti: boolean;
 }
-interface Ornek { yon: number; azami: number | null; veri: FxVeri; kok: THREE.Object3D; nokta: THREE.Object3D | null; kok0: THREE.Vector3; t: number; sure: number; parcalar: ParcaDurumu[]; grup: THREE.Group; olcek: number }
+interface Ornek { zeminKokte: boolean; yon: number; azami: number | null; veri: FxVeri; kok: THREE.Object3D; nokta: THREE.Object3D | null; kok0: THREE.Vector3; t: number; sure: number; parcalar: ParcaDurumu[]; grup: THREE.Group; olcek: number }
 
 export class EfektYoneticisi {
   private onbellek = new Map<number, Promise<FxVeri | null>>();
@@ -60,15 +60,19 @@ export class EfektYoneticisi {
 
   /**
    * Efekti `kok` nesnesinin bulunduğu yerde (`nokta` verilirse o kemiğin yerinde, yönü yine `kok`tan) oynatır. `sure`: yayılan parçalara ne kadar süre yeni parçacık yaptıracağı (sn); varsayılan paket ömrü, en çok 2 sn.
+   * `zeminKokte`: `nokta` bir kemik olsa da zemin tahtaları ayak hizasında çizilir (orijinal N3FXPartBottomBoard zemin yüksekliğini kullanır).
    * Dönen değer yoksa (efekt yok/çözülemedi) false.
    */
-  async oynat(id: number, kok: THREE.Object3D, secenek: { sure?: number; olcek?: number; azamiSure?: number; nokta?: THREE.Object3D | null } = {}): Promise<boolean> {
+  async oynat(id: number, kok: THREE.Object3D, secenek: { sure?: number; olcek?: number; azamiSure?: number; nokta?: THREE.Object3D | null; zeminKokte?: boolean } = {}): Promise<boolean> {
     const veri = await this.veri(id); if (!veri) return false;
     const grup = new THREE.Group(); this.sahne.add(grup);
     const parcalar = veri.parcalar.map((p): ParcaDurumu => ({ p, dokular: p.dokular.map((d) => this.doku(d)), olusumSayaci: p.olusumAraligi ?? 0, taneler: [], bitti: false }));
-    this.aktif.push({ yon: new THREE.Euler().setFromQuaternion(kok.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, azami: secenek.azamiSure ?? null, veri, kok, nokta: secenek.nokta ?? null, kok0: (secenek.nokta ?? kok).getWorldPosition(new THREE.Vector3()), t: 0, sure: secenek.sure ?? Math.min(veri.omur || 2, 2), parcalar, grup, olcek: secenek.olcek ?? 1 });
+    this.aktif.push({ zeminKokte: secenek.zeminKokte ?? false, yon: new THREE.Euler().setFromQuaternion(kok.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, azami: secenek.azamiSure ?? null, veri, kok, nokta: secenek.nokta ?? null, kok0: (secenek.nokta ?? kok).getWorldPosition(new THREE.Vector3()), t: 0, sure: secenek.sure ?? Math.min(veri.omur || 2, 2), parcalar, grup, olcek: secenek.olcek ?? 1 });
     return true;
   }
+
+  /** Bu kökte oynayan `id` efektini hemen söndürür (orijinal s_pFX->Stop: hazırlık bozulunca). */
+  durdur(id: number, kok: THREE.Object3D): void { for (const o of this.aktif) if (o.veri.id === id && o.kok === kok) o.azami = Math.min(o.azami ?? Infinity, o.t); }
 
   private malzeme(p: FxParca, harita: THREE.Texture | undefined): THREE.SpriteMaterial {
     const m = new THREE.SpriteMaterial({ map: harita ?? null, transparent: true, depthWrite: false, fog: false });
@@ -154,7 +158,7 @@ export class EfektYoneticisi {
       }
       const g = s.mesh as THREE.Mesh, m = g.material as THREE.MeshBasicMaterial, ol = o.olcek;
       g.scale.set(Math.max(0, (p.boyutX ?? 1) + (p.olcekHizX ?? 0) * t) * ol, Math.max(0, (p.boyutZ ?? 1) + (p.olcekHizZ ?? 0) * t) * ol, 1);
-      g.position.set(yayici.x, o.kok0.y + 0.05 + (p.aralik ?? 0), yayici.z); m.opacity = alfa; m.map = s.dokular[kare] ?? null; m.needsUpdate = true;
+      g.position.set(yayici.x, (o.zeminKokte ? o.kok.getWorldPosition(new THREE.Vector3()).y : o.kok0.y) + 0.05 + (p.aralik ?? 0), yayici.z); m.opacity = alfa; m.map = s.dokular[kare] ?? null; m.needsUpdate = true;
     } else if (p.tur === 3 && p.meshler?.length) {
       if (!s.mesh) {
         const kap = new THREE.Group(); s.mesh = kap; o.grup.add(kap); s.mats = [];

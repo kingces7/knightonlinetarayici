@@ -1,5 +1,5 @@
 // Skill efektleri: .fxb paketlerini (fxb.ts, OpenKO kaynağından) web biçimine çevirir.
-//   npm run efekt            -> dört sınıfın temel skill sayfalarındaki efektler
+//   npm run efekt            -> dört sınıfın temel ve terfi skill sayfalarındaki efektler
 //   npm run efekt -- 2601 701  -> belirtilen fx.tbl numaraları
 // Çıktı: donusturulmus/web/efekt/fx/<numara>.json + efekt/doku/<ad>.png (parça doku kareleri). Mesh parçaları (tür 3): .n3shape → .n3pmesh geometrisi JSON'a gömülür.
 import fs from 'node:fs';
@@ -12,18 +12,22 @@ import { dokuKareleri, fxbOku, type FxParca } from './fxb.ts';
 import { pmeshOku, shapeOku } from '../model/n3.ts';
 
 const SAYFALAR = [2010, 2020, 2030, 2040, 1010, 1020, 1030, 1040]; // dört sınıfın temel skill sayfaları
+const terfiSayfasi = (p: number) => (p >= 1050 && p <= 1129) || (p >= 2050 && p <= 2129); // terfi sayfaları (beceriler.ts ile aynı)
 const guvenli = (yol: string) => yol.toLowerCase().replace(/\.dxt$/, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
 /** FX mesh parçası: .n3shape'in her parçasının .n3pmesh geometrisi ve doku kareleri. */
 function meshOku(od: OyunDosyalari, shapeYolu: string, hedef: string, yazilan: Set<string>): unknown[] {
   const sh = shapeOku(od.oku(shapeYolu));
+  // Bazı shape'ler mesh/doku için eski klasörü yazıyor; dosya shape'in kendi klasöründe duruyor.
+  const klasor = shapeYolu.replace(/[^\\/]*$/, '');
+  const bul = (y: string) => (od.var(y) ? y : klasor + y.replace(/^.*[\\/]/, ''));
   return sh.parcalar.map((sp) => {
-    const m = pmeshOku(od.oku(sp.mesh));
+    const m = pmeshOku(od.oku(bul(sp.mesh)));
     const dokular: string[] = [];
     for (const d of sp.dokular) {
       if (!d) continue;
       const ad = guvenli(d);
-      if (!yazilan.has(ad)) { const png = dokuPng(od, d, 256); if (png) fs.writeFileSync(path.join(hedef, 'doku', `${ad}.png`), png.png); yazilan.add(ad); }
+      if (!yazilan.has(ad)) { const png = dokuPng(od, bul(d), 256); if (png) fs.writeFileSync(path.join(hedef, 'doku', `${ad}.png`), png.png); yazilan.add(ad); }
       dokular.push(`efekt/doku/${ad}.png`);
     }
     const r = (a: ArrayLike<number>) => Array.from(a, (v) => Math.round(v * 10000) / 10000);
@@ -39,7 +43,7 @@ function main(): number {
   if (!idler.length) {
     const kume = new Set<number>([603, 30401, 30402]); // 603: skill sıfırlama/terfi parlaması; 30401/30402: seviye atlama (Karus/El Morad)
     for (const s of tbldenOku(od.oku('Data/SkillMagicTable_us.tbl'), 'windows-1252').satirlar) {
-      if (!SAYFALAR.includes(Number(s[16])) || Number(s[15]) <= 0) continue;
+      if (!terfiSayfasi(Number(s[16])) && (!SAYFALAR.includes(Number(s[16])) || Number(s[15]) <= 0)) continue;
       for (const i of [7, 9, 11, 12]) if (Number(s[i]) > 0) kume.add(Number(s[i]));
     }
     idler = [...kume].sort((a, b) => a - b);

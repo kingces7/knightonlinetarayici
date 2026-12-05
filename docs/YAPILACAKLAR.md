@@ -10,7 +10,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
   - Geri alma: ini'de `DROP=0` yap; canlıda GM ile `+drop_add 0` yaz (ya da yeniden başlat).
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
-- [ ] Map Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast).
+- [ ] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast).
 - [ ] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
 - [ ] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
 - [ ] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross).
@@ -49,7 +49,10 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 ## 🏃 Hareket ve savaş denetimi (2026-12-05, bold)
 Rapor: [raporlar/2026-12-05-bold-hareket-savas.md](raporlar/2026-12-05-bold-hareket-savas.md).
 - [x] Hançerle R saldırısı hiç işlemiyordu (006820f); yürürken vuruşta yön şartı, dönüş paketi, oturunca hedefin kalması (2bcdfe1).
-- [ ] Saldırı hızı büyüleri (Slow, Rage, Attack Speed Scroll, Madness) vuruş aralığını değiştirmiyor (skill sistemi).
+- [x] Saldırı hızı büyüleri (Slow…) artık R vuruş aralığını ve animasyonunu değiştiriyor (bugger, 2026-12-05; rapor [raporlar/2026-12-05-bugger-skill-animasyon.md](raporlar/2026-12-05-bugger-skill-animasyon.md)).
+  - [ ] Hız parşömenleri (Rage, Attack Speed, Madness) client’ta kullanılamıyor.
+  - [ ] Sunucu büyüyü erken kaldırınca (MAGIC_DURATION_EXPIRED, ör. Cure curse) client buff’ı süresi dolana kadar tutuyor.
+  - [ ] Başka oyuncuların saldırı hızı ekranda gösterilmiyor; orijinalde hız büyüsü hazırlık süresini ve kombo adımını da değiştirir (uygulanmadı).
 - [ ] Kullanıcı kararı: saldırı menzili 5 m mi kalsın, orijinaldeki ≈2–3 m mi?
 - [ ] Kullanıcı kararı: canavara çift tık / Ctrl+tık ile saldırı eklensin mi?
 - [ ] Kullanıcı kararı: "Savaş sırasında oturamazsın" (bizim eklememiz, orijinalde yok) kalsın mı?
@@ -732,7 +735,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] **KARAR (müdür/kullanıcı):** `senkronOlcum.mjs` içindeki `kotest` test şifresi commit 39431ef'te ve GitHub'da; şifreyi değiştir ya da geçmişi yeniden yaz.
 - [ ] `araclar/sunucu/test-karakter-sil-genel.sql` kotestg1-3'ün tüm karakterlerini siler: başkaları kendi karakterleri için kullanmamalı.
 - [x] Harita geçişi ölçüldü (bold, 2. tur): Moradon→Luferson onaydan sayfa yenilemeye 4,2 sn (3,9 sn sabit bekleme), toplam tahmini 10-13 sn. EMC geçişi ve `?giris=1` uçtan uca tek ölçüm yapılmadı.
-- [ ] Gerçek ağda 73-108 MB harita indirmesi (newfreezone_b nesneler.glb 45 MB tek dosya): sunucu tarafı sıkıştırma (karolar/karakter %22-24'e iner) ve parça parça yükleme düşünülmeli.
+- [x] Gerçek ağda 73-108 MB harita indirmesi: oyuncu sürümü sunucusu artık sıkıştırarak ve önbellekli gönderiyor (2026-12-05, "Sonraki 10 madde" 10).
 - [x] Savaşlı bellek testi: GPU sızıntısı bulundu ve düzeltildi (`bellekSalla`; canavar/oyuncu/ganimet kutusu dispose edilmiyordu, dakikada ~300 doku). İki hesaplı ağ trafiği ölçüldü: ihmal edilebilir (~4 paket/sn).
 - [x] Npc, efekt, ganimet kutusu, harita değişimi GPU denetimi (bold, 3. tur): efekt geometrisi sızıntısı (halka/şerit) düzeltildi, Npc/uçan nesne/harita değişimi temiz.
 - [x] Harita geçişindeki sabit 3,9 sn bekleme (`main.ts` `bolgeDegisimi`/`haritayaGec`): kaldırıldı (bkz. "Sıralı 10 madde" 4).
@@ -787,7 +790,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **Sunucu takas açıkları (bugger, 2026-12-04):** client kapatıyor ama sunucu denetlemiyor; tarayıcı client'ı kolayca değiştirilebildiği için önemli. (a) satır sınırı aşılınca eşya düşülüp kayboluyor (yalnız ekleyenin eşyası, değiştirilmiş client gerekir), (b) aynı yığın iki yuvadan birleşiyor, (c) uzaklaşınca sunucu takası bitirmiyor (ölüm/ışınlanma/kopmada bitiriyor; bold doğruladı), (d) ağırlık eksik sayılıyor. Ciddiyet: a > b > c, d. Çoğaltma görülmedi. **Kapatıldı (2026-12-04):** `takas-aciklari.patch` derlendi; dört açık gerçek sunucuda ham paketlerle doğrulandı.
 - [x] Client sunucu bağlantısının kopmasını fark etmiyordu (bugger, 2026-12-04): kopunca (seçim ekranı ya da oyun) "Bağlantı Koptu" kutusu, OK ile giriş ekranı; kapalı bağlantıya gönderim hata fırlatmaz.
 - [x] Giriş sahnesi küçüğü (bold, 2026-12-04): indirme ~9,3 MB, canavar.glb'nin 7,3 MB'ı PNG doku; internete açılmadan önce sıkıştırılmalı (KTX2/WebP). (F5'te gereksiz sahne indirme ve kapanan sahnenin bellekte kalması 2026-12-04 giderildi.) Sıkıştırma yapıldı (2026-12-05, sıralı madde 7; WebP, 8,3 → 1,6 MB).
-- [ ] **Yayına çıkmadan önce (bold, 2026-12-05; müdür kararı):** (a) harita/karakter dokularında kayıplı sıkıştırma (`client` `npm run doku-sikistir` betiği; ekran görüntüsü ≥46 dB ile dokular ~3 kat küçülür, ama doku başına ortanca 38 dB: yakından bakılan duvar/zırhta fark olabilir) — **kullanıcı önce/sonra görüntülerine gözle bakıp karar verecek**; (b) dosyaları sunucudan sıkıştırarak gönderme (HTTP gzip/brotli: JSON tabloları, yazı tipi, arazi verisi, model geometrisi).
+- [ ] **Yayına çıkmadan önce (bold, 2026-12-05; müdür kararı):** (a) harita/karakter dokularında kayıplı sıkıştırma (`client` `npm run doku-sikistir` betiği; ekran görüntüsü ≥46 dB ile dokular ~3 kat küçülür, ama doku başına ortanca 38 dB: yakından bakılan duvar/zırhta fark olabilir) — **kullanıcı önce/sonra görüntülerine gözle bakıp karar verecek**; (b) ~~dosyaları sunucudan sıkıştırarak gönderme~~ yapıldı (2026-12-05, `client/scripts/oyuncuSunucu.mjs`).
 - [x] **Ölüm penceresi orijinale benzemiyor (ross, 2026-12-04):** orijinal koddan bulunup uyarlanacak. ross bulgusu: OpenKO 1299'da co_dead kapalı (yalnız MessageBox + OK); Myko'da ayrıca re_resurrection.uif var. Kullanıcı seçimi bekleniyor. Yapıldı: resmî el_messagebox_us (yalnız O K), kullanıcının ekran görüntüsüyle (ross, 8905929).
 - [x] **Werewolf +8 zar düşürmesi (bugger + fast, 2026-12-04, kullanıcı tarifi):** sunucu genelinde her 50. Werewolf kesiminde, oyuncu ganimet kutusunu açınca 1-100 zar; 1-25 kazanır → 4 eşyadan biri (Wood Staff, Two-Handed Sword, Stiletto (upgrade item olanı), Maul; hepsi +8). Normal ganimet aynen kalır. Eşya/canavar numaraları fast, sunucu yaması bugger, derleme müdür. Devrede, genel ZAR_DUSUSU tablosuyla doğrulandı (bugger, 2026-12-04).
 - [x] **Werewolf +8 zarı (kullanıcı isteği, 2026-12-04):** `werewolf-zar.patch` + genellemesi `zar-genel.patch` (tür başına `ZAR_DUSUSU` tablosu, `araclar/sunucu/zar-dususu.sql`) hazır, +8 eşya kayıtları eklendi; tablo SQL'i, derleme, yeniden başlatma ve gerçek sunucuda deneme bekliyor.
@@ -822,7 +825,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 
 ## Sonraki 10 madde (kullanıcı, 2026-12-05) — sıralı listenin ilk 7'si bitince başlanacak
 - [x] **1. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** İncelendi (2026-12-05): bu istemcinin `skill_magic_1.tbl` dosyasında bütün skill'ler tek adım (`iNumCombo` 0/1), yani çok vuruşlu zincir verisi yok; tek adımlık animasyon (≈1,2 sn), 1,2 sn kombo kilidi ve R'nin bekleyip sürmesi zaten orijinal gibi. Düzeltilen tek fark: sunucu reddi ("failed"/"Missed") skill beklemesini siliyordu.
-  - [ ] Ayrı bulgu: Blade of hate / Blade of Hell / Berserk Echo (savaşçı usta skill'leri) animasyon 136'yı kullanıyor; dönüştürülmüş modelde bu klip boş (0 sn), karakter 0,8 sn donuk duruyor. `.n3anim` tarafı incelenecek.
+  - [x] Ayrı bulgu: Blade of hate / Blade of Hell animasyonu El Morad kadın/erkek savaşçıda boştu (donuyordu): artık silah vuruşu oynuyor (bugger, 2026-12-05; bizim kararımız, orijinal dosyada da boş). Skill denetimi raporu: [raporlar/2026-12-05-bugger-skill-animasyon.md](raporlar/2026-12-05-bugger-skill-animasyon.md).
+  - [ ] Skill efektleri tek tek gözle karşılaştırılmadı; başka oyuncunun hazırlık efekti, gerçek Slow ve ikinci ok efekti canlı denenmedi. Anlık güçlendirmelerde kendi efekti (Defense) eski karar gereği duruyor: orijinalde oynamaz.
 - [ ] **2. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
   - [x] Sunucu açıkları ve protokol (bugger, 2026-12-05; gerçek sunucuda doğrulandı).
   - [ ] Arayüz (ross).
@@ -833,4 +837,4 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] **7. Parti skill'leri ve parti sohbeti içeriği (bugger).**
 - [ ] **8. Silah türüne göre bekleme/saldırı/skill animasyonu seçimi (bugger).**
 - [ ] **9. Arazinin `.tlt` gölge/ışık haritası katmanı (fast).**
-- [ ] **10. Büyük haritaların parça parça yüklenmesi (newfreezone_b 45 MB tek dosya) (bold).**
+- [x] **10. Büyük haritaların parça parça yüklenmesi (newfreezone_b 45 MB tek dosya) (bold).** Ölçüldü (2026-12-05): bu bilgisayarda 4,2 sn (indirme 0,7 sn, nesne işleme 0,8 sn); sorun yalnız gerçek ağdaki indirme. Parça parça yükleme YAPILMADI (kazancı yok). Yerine oyuncu sürümü sunucusu br/gzip + ETag: ilk açılışta ağdan 57,6 MB (≈87 yerine), ikinci açılışta 0 MB. `nesneler.glb`nin 45 MB'ının 38'i PNG doku: kalan kazanç yalnız aşağıdaki kayıplı sıkıştırmada (bu haritada ≈12 MB; kayıpsız WebP PNG'den büyük çıktı).
