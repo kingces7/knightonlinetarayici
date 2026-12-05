@@ -455,10 +455,10 @@ export class SunucuDunyasi {
     }
     const c = this.canavarlar.get(s.saldiran);
     if (c && s.hedef === this.benimSoketNo && o) { // canavar bize saldırdı
-      c.bak(o.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
+      c.agSaldiriOynat(o.konum);
       this.kancalar.canavarSaldirdi?.(c);
     } else if (c && hedefOyuncu) { // canavar başka bir oyuncuya saldırdı
-      c.bak(hedefOyuncu.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
+      c.agSaldiriOynat(hedefOyuncu.konum);
       if (yorum.darbe) hedefOyuncu.darbeOynat();
     }
   }

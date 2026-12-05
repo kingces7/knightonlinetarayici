@@ -626,6 +626,7 @@ async function basla(): Promise<void> {
       return;
     }
     if (p.komut !== BECERI_KOMUTU.ETKI) return;
+    if (!benim) sunucuDunyasi?.canavarlar.get(p.kullanan)?.agSaldiriOynat(p.hedef === benimSoketNo ? oyuncu.konum : sunucuDunyasi.oyuncular.get(p.hedef)?.konum, true); // canavar büyüsü (sunucu anlık büyüde yalnız ETKİ yollar)
     const v = kurallar?.beceri[String(p.no)];
     const hedefGrup = p.hedef === benimSoketNo ? oyuncu.grup : sunucuDunyasi?.canavarlar.get(p.hedef)?.grup ?? sunucuDunyasi?.oyuncular.get(p.hedef)?.grup ?? null;
     const hedefV = p.hedef === benimSoketNo ? oyuncu : sunucuDunyasi?.canavarlar.get(p.hedef) ?? sunucuDunyasi?.oyuncular.get(p.hedef);

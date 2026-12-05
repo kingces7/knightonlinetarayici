@@ -255,15 +255,23 @@ export class Canavar extends Varlik {
     this.can = 0; this.durum = 'olu'; this.oluSuresi = 0; this.agHedef = null;
     this.model?.oynatRastgele('olum', 2, false, 0.1);
   }
+  /** Sunucu canavarının saldırı/büyü hareketi sürerken (sn) yürüme, bekleme ve darbe üstüne yazmaz. */
+  private animKilidi = 0;
+  /** Sunucu canavarı saldırdı ya da büyü attı: hedefe döner, hareketi sonuna kadar oynar. Büyüde modelin büyü hareketi, yoksa saldırı. */
+  agSaldiriOynat(hedef?: THREE.Vector2, buyu = false): void {
+    if (this.olu || !this.model) return;
+    if (hedef) this.bak(hedef);
+    this.animKilidi = (buyu && this.model.oynatRastgele('buyu', 2, false, 0.1)) || this.model.oynatRastgele('saldir', 2, false, 0.1);
+  }
   /** Sunucu canavarı: vuruş alınca darbe animasyonu (hasar sunucudan gelir). */
   agDarbe(): void {
-    if (this.olu || !this.model) return;
+    if (this.olu || !this.model || this.animKilidi > 0) return;
     this.model.oynatRastgele('darbe', 3, false, 0.05);
     setTimeout(() => { if (!this.olu && this.model?.aktifAd.startsWith('darbe')) this.model.oynat('bekle'); }, 400);
   }
   /** Sunucu canavarı: yeniden doğdu (aynı kimlikle yeniden göründü). */
   agCanlan(x: number, z: number): void {
-    this.konum.set(x, z); this.can = this.enCok; this.durum = 'gez'; this.oluSuresi = 0; this.agHedef = null;
+    this.konum.set(x, z); this.can = this.enCok; this.durum = 'gez'; this.oluSuresi = 0; this.agHedef = null; this.animKilidi = 0;
     this.grup.visible = true; this.model?.oynat('bekle', true, 0); // geçişsiz: ölü yatış pozundan "kalkma" görünmesin, canavar doğrudan ayakta belirsin
   }
 
@@ -279,14 +287,15 @@ export class Canavar extends Varlik {
     this.model?.guncelle(dt);
     if (this.olu) { this.oluSuresi += dt; return false; }
     if (this.agModu) {
+      const kilit = this.animKilidi > 0; if (kilit) this.animKilidi -= dt;
       if (this.agHedef && this.agHiz > 0) {
         // Orijinal PlayerNPC::Tick: sunucu canavarı çarpışma/eğim denetimi OLMADAN sunucunun verdiği noktaya yürür (konumun sahibi sunucu). Eskiden yuru() duvara/yamaca takılıp duruyor, sunucu ilerlemeye devam edince >6 m fark "ışınlanma" oluyordu.
         const fark = GECICI.copy(this.agHedef).sub(this.konum), uzak = fark.length(), adim = Math.max(this.agHiz, uzak / 1.5) * dt; // geride kalırsa 1,5 sn'de (PACKET_INTERVAL_MOVE) yetişir
         if (uzak > 0.05) this.bak(this.agHedef);
         const bitti = uzak <= adim; if (bitti) this.konum.copy(this.agHedef); else this.konum.add(fark.multiplyScalar(adim / uzak));
-        this.model?.oynat(this.agHiz > 3.5 ? 'kos' : 'yuru');
-        if (bitti) { this.agHedef = null; this.model?.oynat('bekle'); }
-      } else if (this.model?.aktifAd !== 'bekle') this.model?.oynat('bekle');
+        if (!kilit) this.model?.oynat(this.agHiz > 3.5 ? 'kos' : 'yuru');
+        if (bitti) { this.agHedef = null; if (!kilit) this.model?.oynat('bekle'); }
+      } else if (!kilit && this.model?.aktifAd !== 'bekle') this.model?.oynat('bekle');
       return false;
     }
     const uzaklik = this.konum.distanceTo(oyuncu.konum);

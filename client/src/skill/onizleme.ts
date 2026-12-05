@@ -250,8 +250,8 @@ export class SkillOnizleme {
     const etki = () => {
       this.yazi.textContent = 'Etki';
       faz('etki');
-      // canavarlar oyunda büyü yaparken animasyon oynatmaz; editörde hangi skill'in atıldığı görünsün diye anlık büyüde saldırı hareketi yapılır
-      if (s.canavar && !v.hazirlik && v.tip !== 1 && !beceri.vurusAnim) kullanan.kilitle(kullanan.model.oynatRastgele('saldir', 2, false, 0.1));
+      // oyundaki gibi (varliklar.ts agSaldiriOynat): canavar büyü atarken büyü hareketi, yoksa saldırı
+      if (s.canavar && !v.hazirlik && v.tip !== 1 && !beceri.vurusAnim) kullanan.kilitle(kullanan.model.oynatRastgele('buyu', 2, false, 0.1) || kullanan.model.oynatRastgele('saldir', 2, false, 0.1));
       etkiEfektleri(this.efektler, g.efekt, v, kullanan.grup, vurulan.grup, vurulan.model, () => kullanan.model.numaraVurus(g.animNo ?? 0), sonra);
       if (hedef && s.dusman) hedef.model.darbeOynat();
       sonra(() => { this.yazi.textContent = ''; }, 1.5);
