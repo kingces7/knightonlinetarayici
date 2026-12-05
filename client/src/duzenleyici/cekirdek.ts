@@ -574,7 +574,10 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       const s = this.secili; // araç okuna basıldıysa sürüklenen seçili öğedir
       this.tikla = { x: e.clientX, y: e.clientY, oge: this.tc.axis && s ? { tur: s.tur, id: s.id } : this.tikBul(e.clientX, e.clientY), son: this.gecmis.at(-1) };
     });
-    dom.addEventListener('pointermove', (e) => { if (this.tikla?.oge && surukleme(e)) this.silmeAlani?.durum(true, this.silmeAlani.icinde(e.clientX, e.clientY)); });
+    dom.addEventListener('pointermove', (e) => {
+      if (!(e.buttons & 1) && (this.tikla || this.tc.dragging)) { this.tc.pointerUp(null); birak(); return; } // sol tuş pencere dışında bırakılmış: sürükleme olduğu yerde biter
+      if (this.tikla?.oge && surukleme(e)) this.silmeAlani?.durum(true, this.silmeAlani.icinde(e.clientX, e.clientY));
+    });
     dom.addEventListener('pointercancel', birak);
     dom.addEventListener('pointerup', (e) => {
       const t = this.tikla, suruklendi = surukleme(e); birak();

@@ -9,10 +9,10 @@ const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string }[] = [
 ];
 // W A S D Q E, Shift, sağ tuş ve tekerlek kameranındır (çekirdek dinler); burada yalnız anlatılır.
 const KISAYOLLAR: [string, string][] = [
-  ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
+  ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak (fare kilitlenir; bırakınca ya da Esc ile çözülür)'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
   ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
   ['Ctrl+C / Ctrl+V', 'Seçili öğeyi kopyala / imlecin olduğu yere yapıştır'],
-  ['F', 'Seçili öğenin yanına git'], ['Haritadakiler: tıkla', 'Öğeyi seç ve yanına git'],
+  ['F', 'Seçili öğenin yanına git'], ['T', 'Tam ekran aç / kapat'], ['Haritadakiler: tıkla', 'Öğeyi seç ve yanına git'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
   ['Listeden haritaya sürükle', 'Bırakılan yere ekle (nesne, NPC, canavar bölgesi)'],
   ['Haritadan sol panele sürükle', 'Öğeyi sil / kaldır (Ctrl+Z geri getirir)'],
@@ -89,6 +89,8 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const sahipsizD = dugme('', '', () => c.sahipsizGoster?.(!c.sahipsizAcik));
   cubuk.appendChild(h('span', 'dz-bosluk'));
   const durum = h('span', 'dz-durum'); cubuk.appendChild(durum);
+  const tamEkran = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch((e) => console.warn('Tam ekran açılamadı', e));
+  dugme('⛶ Tam ekran', 'Tam ekran aç/kapat (T)', tamEkran);
   dugme('? Kısayollar', 'Kısayol yardımı (F1)', () => yardim.classList.toggle('acik'));
 
   // ---- Sol panel: kütüphane / NPC / canavar ----
@@ -410,6 +412,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     else if (ctrl || e.altKey) return;
     else if (e.key === 'Delete') c.sil(); else if (e.key === 'F1') yardim.classList.toggle('acik');
     else if (e.code === 'KeyF') c.odakla?.();
+    else if (e.code === 'KeyT') { if (!e.repeat) tamEkran(); }
     else if (e.key === 'Escape') { if (haritalar.classList.contains('acik')) haritalar.classList.remove('acik'); else if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
     else { const a = ARACLAR.find((x) => x.kod === e.code); if (!a) return; c.aracSec(a.arac); }
     e.preventDefault();

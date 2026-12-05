@@ -1,5 +1,5 @@
 // Düzenleyici için serbest uçan kamera: W/S ileri-geri, A/D yan, Q/E aşağı-yukarı, Shift hızlı (HER ZAMAN; yalnız bir kutuya yazılırken değil);
-// SAĞ FARE TUŞU BASILIYKEN sürükle = bakış; tekerlek = imlecin gösterdiği noktaya yaklaş/uzaklaş. Araç kısayollarını (1-4, Delete, Ctrl+…) arayüz dinler.
+// SAĞ FARE TUŞU BASILIYKEN sürükle = bakış (fare kilitlenir, pencereden çıkmaz; tuş bırakılınca ya da Esc ile çözülür); tekerlek = imlecin gösterdiği noktaya yaklaş/uzaklaş. Araç kısayollarını (1-4, Delete, Ctrl+…) arayüz dinler.
 import * as THREE from 'three';
 
 /** Klavye bir yazı alanına mı gidiyor (sayı/arama kutusu, liste)? Kaydırıcı ve onay kutusu odaktayken kamera çalışır. */
@@ -23,16 +23,29 @@ export class UcanKamera {
     kamera.rotation.order = 'YXZ';
     addEventListener('keydown', (e) => { if (!yaziAlani(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) this.tuslar.add(e.code); });
     addEventListener('keyup', (e) => this.tuslar.delete(e.code));
-    addEventListener('blur', () => this.tuslar.clear()); // Alt+Tab'ta takılı tuş kalmasın
+    // Odak giderse keyup/pointerup gelmeyebilir: basılı tuşlar ve bakış sıfırlanır (Alt+Tab, sekme değiştirme, tarayıcı menüsü).
+    addEventListener('blur', () => this.sifirla());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.sifirla(); });
+    addEventListener('contextmenu', (e) => { if (!e.defaultPrevented) this.sifirla(); }); // tuvaldeki sağ tık aşağıda engellenir; gerçek bir menü açılırsa keyup'ı o yutar
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement === dom) { if (!this.bakiyor) document.exitPointerLock(); } // tuş, kilit gelmeden bırakıldı
+      else if (this.bakiyor) this.sifirla(); // kilidi biz değil tarayıcı çözdü (Esc, Alt+Tab)
+    });
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (e) => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // sahneye tıklayınca odak kutudan kalkar: W/A/S/D yazıya gitmez
       if (e.button === 2 && this.etkin) { this.bakiyor = true; this.onceki = { x: e.clientX, y: e.clientY }; dom.setPointerCapture(e.pointerId); }
     });
-    dom.addEventListener('pointerup', (e) => { if (e.button === 2) { this.bakiyor = false; dom.releasePointerCapture(e.pointerId); } });
+    // Kilit, pointerdown'da değil mousedown'da istenir: yoksa aynı basışta TransformControls'ün setPointerCapture çağrısı hata fırlatır.
+    dom.addEventListener('mousedown', (e) => { if (e.button === 2 && this.bakiyor) Promise.resolve(dom.requestPointerLock?.()).catch(() => {}); }); // verilmezse (ör. Esc'ten hemen sonra) kilitsiz bakış sürer
+    dom.addEventListener('pointerup', (e) => { if (e.button === 2) this.bakisBitir(); });
     dom.addEventListener('pointermove', (e) => {
-      if (!this.bakiyor || !this.etkin) return;
-      this.yatay -= (e.clientX - this.onceki.x) * 0.003; this.dikey = THREE.MathUtils.clamp(this.dikey - (e.clientY - this.onceki.y) * 0.003, -1.5, 1.5);
+      if (!this.bakiyor) return;
+      if (!(e.buttons & 2)) { this.bakisBitir(); return; } // sağ tuş pencere dışında (ya da sol tuş basılıyken) bırakılmış
+      if (!this.etkin) return;
+      const kilitli = document.pointerLockElement === dom; // kilitliyken clientX/Y donar, hareket movementX/Y ile gelir
+      const dx = kilitli ? e.movementX : e.clientX - this.onceki.x, dy = kilitli ? e.movementY : e.clientY - this.onceki.y;
+      this.yatay -= dx * 0.003; this.dikey = THREE.MathUtils.clamp(this.dikey - dy * 0.003, -1.5, 1.5);
       this.onceki = { x: e.clientX, y: e.clientY }; this.donusUygula();
     });
     dom.addEventListener('wheel', (e) => {
@@ -50,6 +63,13 @@ export class UcanKamera {
     const uzaklik = THREE.MathUtils.clamp(this.hedefUzakligi?.(ekran) ?? 60, 4, 600);
     this.kamera.position.addScaledVector(this.isin.ray.direction, uzaklik * (1 - Math.pow(0.85, THREE.MathUtils.clamp(centik, -3, 3))));
   }
+
+  private bakisBitir(): void {
+    this.bakiyor = false;
+    if (document.pointerLockElement === this.dom) document.exitPointerLock();
+  }
+
+  private sifirla(): void { this.tuslar.clear(); this.bakisBitir(); }
 
   private donusUygula(): void { this.kamera.rotation.set(this.dikey, this.yatay, 0); }
 

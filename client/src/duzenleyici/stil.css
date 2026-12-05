@@ -8,7 +8,7 @@
 .dz-bosluk { flex: 1; }
 .dz-durum { color: #b9ab84; font-size: 12px; margin-right: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dz-cubuk .dz-dugme { white-space: nowrap; }
-@media (max-width: 1120px) { .dz-cubuk { gap: 3px; padding: 0 4px; } .dz-cubuk .dz-dugme { padding: 5px 6px; } .dz-cubuk .dz-ayrac { margin: 0 1px; } }
+@media (max-width: 1500px) { .dz-cubuk { gap: 3px; padding: 0 4px; } .dz-cubuk .dz-dugme { padding: 5px 6px; } .dz-cubuk .dz-ayrac { margin: 0 1px; } }
 /* Harita seçici: düğmenin altına açılan liste her şeyin üstünde */
 .dz-cubuk .dz-harita-dugme { text-align: left; }
 .dz-haritalar { display: none; position: absolute; left: 16px; top: 46px; width: 230px; max-height: calc(100% - 60px); overflow-y: auto; z-index: 100; flex-direction: column; gap: 2px; padding: 4px; pointer-events: auto; color-scheme: dark; background: #0f1217; border: 1px solid #8f6128; border-radius: 3px; box-shadow: 0 6px 18px #000c; }
