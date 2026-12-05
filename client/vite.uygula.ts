@@ -1,5 +1,5 @@
 // Map Editor "Oyuna uygula" uç noktası (yalnız Vite GELİŞTİRME sunucusunda; güvenlik kuralları: vite.yerel.ts).
-//   GET  /__uygula/<harita>  -> { npc, canavar, duvar, uyarilar, oyundakiler, mesgul }  (kayıtlı düzenlemede bekleyenler, oyunculara saldıracak NPC uyarıları, oyundaki karakterler)
+//   GET  /__uygula/<harita>  -> { npc, canavar, tur (ad/boy), duvar, uyarilar, oyundakiler, mesgul }  (kayıtlı düzenlemede bekleyenler, oyunculara saldıracak NPC uyarıları, oyundaki karakterler)
 //   POST /__uygula/<harita>  -> { tamam, ozet, kayit }  araclar/harita/duzenleme-uygula.ts (--sina, sonra --uygula); veritabanı ya da sunucu ızgarası değiştiyse GameServer yeniden başlatılır
 // Aynı anda tek uygulama. Veritabanı işi, yedek ve "ya hep ya hiç" kuralı araçtadır; burada yalnız sırayla çalıştırılır.
 import { execFile } from 'node:child_process';
@@ -27,7 +27,7 @@ export function uygulaUcNoktasi(kok: string): Plugin {
     const klasor = path.join(kok, 'donusturulmus', 'web', 'harita', harita);
     if (!/^[a-z0-9_]+$/.test(harita) || !fs.existsSync(path.join(klasor, 'arazi.json'))) throw hata('Bilinmeyen harita', 400);
     const dosya = path.join(kok, 'harita-duzenlemeleri', `${harita}.json`);
-    if (!fs.existsSync(dosya)) return { npc: 0, canavar: 0, duvar: false, uyarilar: [] as string[] };
+    if (!fs.existsSync(dosya)) return { npc: 0, canavar: 0, tur: 0, duvar: false, uyarilar: [] as string[] };
     const oku = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''));
     const d = duzenlemeDenetle(oku(dosya), harita, haritaGenisligi(oku(path.join(klasor, 'arazi.json'))));
     const c = await modul<typeof import('../araclar/harita/carpisma-uygula.ts')>('araclar', 'harita', 'carpisma-uygula.ts');
@@ -38,7 +38,7 @@ export function uygulaUcNoktasi(kok: string): Plugin {
       const s = await modul<typeof import('../araclar/harita/npc-saldiri.ts')>('araclar', 'harita', 'npc-saldiri.ts');
       uyarilar = s.npcUyarilari(d.npc, bolge, await sorgu());
     }
-    return { npc: d.npc.length, canavar: d.canavar.length, duvar: c.carpismaDurumu(d, path.join(klasor, 'carpisma.bin')) === 'gerekli', uyarilar };
+    return { npc: d.npc.length, canavar: d.canavar.length, tur: d.turler?.length ?? 0, duvar: c.carpismaDurumu(d, path.join(klasor, 'carpisma.bin')) === 'gerekli', uyarilar };
   }
 
   const sorgu = async () => (await modul<typeof import('../araclar/tarama/sql.ts')>('araclar', 'tarama', 'sql.ts')).sqlSorgu;
@@ -56,7 +56,7 @@ export function uygulaUcNoktasi(kok: string): Plugin {
 
   async function uygula(harita: string) {
     const b = await bekleyen(harita);
-    if (!b.npc && !b.canavar && !b.duvar) throw hata('Bu haritada oyuna uygulanacak bekleyen değişiklik yok.', 409);
+    if (!b.npc && !b.canavar && !b.tur && !b.duvar) throw hata('Bu haritada oyuna uygulanacak bekleyen değişiklik yok.', 409);
     const kayit: string[] = [];
     const arac = (mod: '--sina' | '--uygula') => calistir(process.execPath, [path.join(kok, 'araclar', 'harita', 'duzenleme-uygula.ts'), harita, mod], kok);
     const sonuc = (tamam: boolean, ozet: string) => ({ tamam, ozet, kayit: kayit.join('\n') });

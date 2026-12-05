@@ -56,8 +56,9 @@ export function isaretYaz(dosya: string, isaret: CarpismaIsareti): void {
  * Veritabanına uygulanan NPC/canavar kayıtlarını dosyadan çıkarır ve uygulamaNo'yu yazar. Dosya YENİDEN okunur: araç çalışırken editörün
  * kaydettiği nesneler ve yeni (uygulanmamış) NPC/canavar kayıtları korunur; yalnız uygulananlarla birebir aynı olanlar atılır.
  */
-export function uygulananlariCikar(dosya: string, harita: string, genislik: number, uygulanan: Pick<HaritaDuzenlemesi, 'npc' | 'canavar'>, uygulamaNo: number): void {
+export function uygulananlariCikar(dosya: string, harita: string, genislik: number, uygulanan: Pick<HaritaDuzenlemesi, 'npc' | 'canavar' | 'turler'>, uygulamaNo: number): void {
   const guncel = duzenlemeDenetle(jsonOku(dosya), harita, genislik);
   const kalan = <T>(hepsi: T[], cikan: T[]): T[] => { const k = new Set(cikan.map((x) => JSON.stringify(x))); return hepsi.filter((x) => !k.has(JSON.stringify(x))); };
-  atomikYaz(dosya, JSON.stringify({ ...guncel, npc: kalan(guncel.npc, uygulanan.npc), canavar: kalan(guncel.canavar, uygulanan.canavar), uygulamaNo }, null, 2));
+  const turler = kalan(guncel.turler ?? [], uygulanan.turler ?? []);
+  atomikYaz(dosya, JSON.stringify({ ...guncel, npc: kalan(guncel.npc, uygulanan.npc), canavar: kalan(guncel.canavar, uygulanan.canavar), turler: turler.length ? turler : undefined, uygulamaNo }, null, 2));
 }

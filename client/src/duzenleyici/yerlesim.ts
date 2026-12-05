@@ -6,17 +6,19 @@
 import * as THREE from 'three';
 import type { Arazi } from '../dunya/arazi';
 import { Npc } from '../oyun/varliklar';
-import type { CanavarDuzenlemesi, NpcDuzenlemesi } from './duzenlemeDenetle';
+import type { CanavarDuzenlemesi, NpcDuzenlemesi, TurDuzenlemesi } from './duzenlemeDenetle';
 import { yonDuzelt } from './yonHalkasi';
 
-export interface TurBilgisi { sid: number; ad: string; seviye?: number; model?: number; boyut?: number }
+/** dbAd = veritabanındaki (oyunda görünen) ad; yer/adet = bütün haritalardaki doğuş satırı ve sayı; adYerleri = adı konum satırından okunan NPC'lerde ad başına satır (duzenleyici-verisi.ts). */
+export interface TurBilgisi { sid: number; ad: string; seviye?: number; model?: number; boyut?: number; dbAd?: string; listeAdi?: string; yer?: number; adet?: number; adYerleri?: Record<string, number> }
+export interface TurAdBoy { ad: string; boyut: number }
 export interface NpcTemel { sid: number; ad?: string; x: number; z: number; yon?: number; model?: number; boyut?: number }
 export interface BolgeTemel { sid: number; x: number; z: number; alan: number; adet: number; dogus: number; yon?: number }
 
 export interface NpcDurumu { x: number; z: number; yon: number; silindi: boolean }
 export interface BolgeDurumu { x: number; z: number; alan: number; adet: number; dogus: number; yon: number; silindi: boolean }
 /** Görünen kısım: `govde` = model yokken/uzakta işaret; `varlik` = yüklenmiş oyun modeli (`varlik.secimKutusu` tıklama alanı). */
-interface Gorunum { isaret: THREE.Group; govde: THREE.Mesh; etiket: THREE.Sprite; modelNo: number; boyut: number; varlik?: Npc; modelIstendi?: boolean }
+interface Gorunum { isaret: THREE.Group; govde: THREE.Mesh; etiket: THREE.Sprite; modelNo: number; boyut: number; /** veritabanındaki ad: tür değişikliğinin anahtarı */ ozgunAd: string; varlik?: Npc; modelIstendi?: boolean; modelBoyu?: number }
 export interface NpcOgesi extends NpcDurumu, Gorunum { tur: 'npc'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; yon: number }; ok: THREE.Mesh }
 export interface BolgeOgesi extends BolgeDurumu, Gorunum { tur: 'canavar'; id: string; sid: number; ad: string; seviye?: number; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; eskiYon: number; cizgi: THREE.Line }
 export type Oge = NpcOgesi | BolgeOgesi;
@@ -49,10 +51,11 @@ export class YerlesimKatmani {
   readonly npcler: NpcOgesi[] = [];
   readonly bolgeler: BolgeOgesi[] = [];
   private npcSayac = 0; private bolgeSayac = 0;
-  private readonly canavarAdlari: Map<number, string>;
+  /** Kaydedilecek ad/boy değişiklikleri; anahtar "tur:sid:özgün ad". */
+  private readonly turDegisiklikleri = new Map<string, TurDuzenlemesi>();
 
   constructor(private arazi: Arazi, readonly npcTurleri: TurBilgisi[], readonly canavarTurleri: TurBilgisi[]) {
-    this.canavarAdlari = new Map(canavarTurleri.map((t) => [t.sid, t.ad]));
+    for (const t of [...npcTurleri, ...canavarTurleri]) { t.dbAd ??= t.ad; t.listeAdi = t.ad; }
   }
 
   npcTuru(sid: number): TurBilgisi | undefined { return this.npcTurleri.find((t) => t.sid === sid); }
@@ -79,6 +82,8 @@ export class YerlesimKatmani {
   // ---------------------------------------------------------------- NPC
   /** `kayit`: haritadaki özgün NPC kaydı (model ve boyut oradan); yeni konan NPC'de tür listesinden. */
   npcOlustur(sid: number, ad: string, x: number, z: number, yon: number, silindi: boolean, id?: string, kayit?: NpcTemel): NpcOgesi {
+    const ozgunAd = kayit?.ad ?? this.npcTuru(sid)?.dbAd ?? ad; // oyunda görünen veritabanı adıdır (client tablosundaki liste adı farklı olabilir)
+    if (!kayit) ad = this.turDegisiklikleri.get(`npc:${sid}:${ozgunAd}`)?.ad ?? ozgunAd;
     const g = new THREE.Group();
     const govde = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 10).translate(0, 0.9, 0), new THREE.MeshBasicMaterial({ color: 0x4aa3ff }));
     const ok = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 8).rotateZ(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe46b })); // +x yönü = bakış yönü
@@ -86,7 +91,7 @@ export class YerlesimKatmani {
     const etiket = etiketUret(ad); etiket.position.y = 3.2;
     g.add(govde, ok, etiket); this.grup.add(g);
     const tur = this.npcTuru(sid), ayni = this.npcler.find((n) => n.sid === sid); // aynı türden haritadaki NPC'nin boyutu
-    const o: NpcOgesi = { tur: 'npc', id: id ?? `nn${++this.npcSayac}`, sid, ad, x, z, yon, silindi, isaret: g, govde, ok, etiket, modelNo: kayit?.model ?? tur?.model ?? 0, boyut: kayit?.boyut ?? tur?.boyut ?? ayni?.boyut ?? 100 };
+    const o: NpcOgesi = { tur: 'npc', id: id ?? `nn${++this.npcSayac}`, sid, ad, x, z, yon, silindi, isaret: g, govde, ok, etiket, modelNo: kayit?.model ?? tur?.model ?? 0, boyut: kayit?.boyut ?? tur?.boyut ?? ayni?.boyut ?? 100, ozgunAd };
     g.userData.oge = o; this.npcler.push(o); this.npcCiz(o);
     return o;
   }
@@ -101,10 +106,13 @@ export class YerlesimKatmani {
   // ---------------------------------------------------------------- oyun modelleri
   private async modelYukle(o: Oge): Promise<void> {
     o.modelIstendi = true;
+    const boyut = o.modelBoyu = o.boyut;
     const v = new Npc({ sid: o.sid, ad: o.ad, x: o.x, z: o.z, yon: 0, model: o.modelNo, boyut: o.boyut, tur: 0, satis: 0 }); // canavarda da aynı yükleme: model + boyut + bekleme + tıklama alanı
     try { await v.modelYukle(); } catch { return; } // model dosyası yok: işaret kalır
     v.model!.guncelle(0); // bekleme pozunun ilk karesi (canlandırılmayan uzak model T pozunda kalmasın)
     v.model!.kok.traverse((n) => { n.raycast = () => undefined; }); // tıklama oyundaki gibi görünmez isabet silindirine; deri ağını ışınlamak pahalı
+    if (boyut !== o.modelBoyu) { v.bellekSalla(); return; } // bu sırada boy yine değişti: yeni yükleme sürüyor
+    if (o.varlik) { o.isaret.remove(o.varlik.grup.parent!); o.varlik.bellekSalla(); }
     const tutucu = new THREE.Group(); tutucu.add(v.grup); // 5G sürüklemesinin ölçek telafisi burada: dönmüş model eğrilmez
     o.varlik = v; o.isaret.add(tutucu);
     this.modelYerlestir(o);
@@ -146,7 +154,7 @@ export class YerlesimKatmani {
 
   // ---------------------------------------------------------------- canavar bölgesi
   bolgeOlustur(sid: number, x: number, z: number, alan: number, adet: number, dogus: number, silindi: boolean, id?: string, yon = 0): BolgeOgesi {
-    const ad = this.canavarAdlari.get(sid) ?? `Monster ${sid}`;
+    const ad = this.canavarTuru(sid)?.ad ?? `Monster ${sid}`;
     const g = new THREE.Group();
     const elmas = new THREE.Mesh(new THREE.OctahedronGeometry(0.7).translate(0, 1, 0), new THREE.MeshBasicMaterial({ color: 0xff9f40 }));
     const cizgi = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff6a3d }));
@@ -154,7 +162,7 @@ export class YerlesimKatmani {
     const tur = this.canavarTuru(sid), seviye = tur?.seviye;
     const etiket = etiketUret(ad, `${seviye === undefined ? '' : ` Sv ${seviye}`} ×${adet}`); etiket.position.y = 3.2;
     g.add(elmas, cizgi, etiket); this.grup.add(g);
-    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, seviye, x, z, alan, adet, dogus, yon, eskiYon: yon, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100 };
+    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, seviye, x, z, alan, adet, dogus, yon, eskiYon: yon, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100, ozgunAd: tur?.dbAd ?? ad };
     g.userData.oge = o; this.bolgeler.push(o); this.bolgeCiz(o);
     return o;
   }
@@ -173,10 +181,38 @@ export class YerlesimKatmani {
     o.cizgi.geometry.dispose(); o.cizgi.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(nok, 3));
     this.modelYerlestir(o);
   }
-  private etiketiYenile(o: BolgeOgesi): void {
+  private etiketiYenile(o: Oge): void {
     const eski = o.etiket; const y = eski.position.y;
     o.isaret.remove(eski); eski.material.map?.dispose(); eski.material.dispose();
-    o.etiket = etiketUret(o.ad, `${o.seviye === undefined ? '' : ` Sv ${o.seviye}`} ×${o.adet}`); o.etiket.position.y = y; o.isaret.add(o.etiket);
+    o.etiket = etiketUret(o.ad, o.tur === 'npc' ? '' : `${o.seviye === undefined ? '' : ` Sv ${o.seviye}`} ×${o.adet}`); o.etiket.position.y = y; o.isaret.add(o.etiket);
+  }
+
+  // ---------------------------------------------------------------- tür: ad ve boy (bütün haritaları etkiler; K_NPC / K_MONSTER)
+  /** Öğenin türünün veritabanındaki (özgün) ve şimdiki ad/boyu. */
+  turDurumu(o: Oge): { eski: TurAdBoy } & TurAdBoy {
+    const k = this.turDegisiklikleri.get(`${o.tur}:${o.sid}:${o.ozgunAd}`);
+    return { eski: { ad: o.ozgunAd, boyut: k?.eski.boyut ?? o.boyut }, ad: o.ad, boyut: o.boyut };
+  }
+  /** Türün ad/boyunu bu haritadaki bütün eşlerine ve tür listesine yazar; özgününe dönerse kayıt silinir. `modeliKur` false: sürükleme önizlemesi (model yalnız ölçeklenir). */
+  turYaz(tur: Oge['tur'], sid: number, eski: TurAdBoy, yeni: TurAdBoy, modeliKur = true): void {
+    const anahtar = `${tur}:${sid}:${eski.ad}`, adDegisti = yeni.ad !== eski.ad, boyDegisti = tur === 'canavar' && yeni.boyut !== eski.boyut;
+    if (adDegisti || boyDegisti) this.turDegisiklikleri.set(anahtar, { tur, sid, eski: { ad: eski.ad, ...(boyDegisti ? { boyut: eski.boyut } : {}) }, ...(adDegisti ? { ad: yeni.ad } : {}), ...(boyDegisti ? { boyut: yeni.boyut } : {}) });
+    else this.turDegisiklikleri.delete(anahtar);
+    for (const o of tur === 'npc' ? this.npcler : this.bolgeler) {
+      if (o.sid !== sid || o.ozgunAd !== eski.ad) continue;
+      if (o.ad !== yeni.ad) { o.ad = yeni.ad; this.etiketiYenile(o); }
+      if (tur !== 'canavar') continue;
+      o.boyut = yeni.boyut; o.varlik?.model!.kok.scale.setScalar(yeni.boyut / 100);
+      if (modeliKur && o.modelIstendi && o.modelBoyu !== o.boyut) void this.modelYukle(o); // tıklama alanı ve etiket yüksekliği yeni boya göre
+    }
+    const t = tur === 'npc' ? this.npcTuru(sid) : this.canavarTuru(sid);
+    if (t?.dbAd === eski.ad) { t.ad = adDegisti ? yeni.ad : t.listeAdi!; if (tur === 'canavar') t.boyut = yeni.boyut; } // sonradan eklenenler de yeni ad/boyla
+  }
+  /** Değişiklik bütün haritalarda kaç yeri etkiler (tür listesi üretildiği andaki sayılar). */
+  turEtkisi(o: Oge): { yer?: number; adet?: number; ayniAdli: number } {
+    const liste = o.tur === 'npc' ? this.npcTurleri : this.canavarTurleri, t = liste.find((x) => x.sid === o.sid);
+    const ad = o.ozgunAd.trim();
+    return { yer: t?.adYerleri ? t.adYerleri[o.ozgunAd.trimEnd()] ?? 0 : t?.yer, adet: o.tur === 'canavar' ? t?.adet : undefined, ayniAdli: liste.filter((x) => x.sid !== o.sid && x.dbAd?.trim() === ad).length };
   }
 
   // ---------------------------------------------------------------- durum okuma/yazma (geri al/yinele ve araç için)
@@ -211,8 +247,15 @@ export class YerlesimKatmani {
 
   // ---------------------------------------------------------------- dosya
   /** Düzenleme dosyasındaki npc/canavar kayıtlarını uygular; uygulanamayanlar için uyarı iletileri döndürür (özgün kayıtla `eski` uyuşmazsa atlanır). */
-  dosyadanUygula(npc: NpcDuzenlemesi[], canavar: CanavarDuzenlemesi[]): string[] {
+  dosyadanUygula(npc: NpcDuzenlemesi[], canavar: CanavarDuzenlemesi[], turler: TurDuzenlemesi[] = []): string[] {
     const uyari: string[] = [];
+    for (const k of turler) { // önce tür: aşağıda eklenenler yeni ad/boyla kurulur
+      const ornek = (k.tur === 'npc' ? this.npcler : this.bolgeler).find((o) => o.sid === k.sid && o.ozgunAd === k.eski.ad);
+      const t = k.tur === 'npc' ? this.npcTuru(k.sid) : this.canavarTuru(k.sid);
+      if (!ornek && t?.dbAd !== k.eski.ad) uyari.push(`Ad/boy değişikliği (sid ${k.sid}, "${k.eski.ad}") şimdiki veriyle uyuşmuyor.`);
+      const boyut = ornek?.boyut ?? t?.boyut ?? 100, eski = { ad: k.eski.ad, boyut: k.eski.boyut ?? boyut };
+      this.turYaz(k.tur, k.sid, eski, { ad: k.ad ?? eski.ad, boyut: k.boyut ?? eski.boyut });
+    }
     for (const k of npc) {
       if (k.islem === 'ekle') { this.npcOlustur(k.sid, this.npcTuru(k.sid)?.ad ?? `NPC ${k.sid}`, k.x, k.z, k.yon, false); continue; }
       const o = this.npcler.find((x) => x.kayit === k.kayit);
@@ -229,7 +272,7 @@ export class YerlesimKatmani {
   }
 
   /** Özgün hâlinden farklı olan kayıtlar: düzenleme dosyasındaki `npc` ve `canavar` dizileri. */
-  kayitlar(): { npc: NpcDuzenlemesi[]; canavar: CanavarDuzenlemesi[] } {
+  kayitlar(): { npc: NpcDuzenlemesi[]; canavar: CanavarDuzenlemesi[]; turler: TurDuzenlemesi[] } {
     const npc: NpcDuzenlemesi[] = [], canavar: CanavarDuzenlemesi[] = [];
     for (const o of this.npcler) {
       if (o.kayit === undefined || !o.eski) { if (!o.silindi) npc.push({ islem: 'ekle', sid: o.sid, x: o.x, z: o.z, yon: yonDuzelt(o.yon) }); continue; }
@@ -243,6 +286,6 @@ export class YerlesimKatmani {
       if (o.silindi) canavar.push({ islem: 'sil', kayit: o.kayit, eski: e, ...e });
       else if (o.x !== e.x || o.z !== e.z || o.alan !== e.alan || o.adet !== e.adet || o.dogus !== e.dogus || o.yon !== o.eskiYon) canavar.push({ islem: 'degistir', kayit: o.kayit, eski: e, sid: e.sid, x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus, ...(o.yon !== o.eskiYon ? { yon: o.yon } : {}) });
     }
-    return { npc, canavar };
+    return { npc, canavar, turler: [...this.turDegisiklikleri.keys()].sort().map((k) => this.turDegisiklikleri.get(k)!) };
   }
 }

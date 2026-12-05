@@ -10,6 +10,19 @@ export interface NpcDuzenlemesi { islem: 'ekle' | 'tasi' | 'sil'; kayit?: number
 /** Canavar bölgesi düzenlemesi: `kayit` = harita/<ad>/canavar.json yerlesim[] sırası. Bölge KAREDİR (sunucu NpcThread): x,z merkez, alan yarı kenar (iRange), dogus saniye (RegTime). */
 export interface CanavarDuzenlemesi { islem: 'ekle' | 'degistir' | 'sil'; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; sid: number; x: number; z: number; alan: number; adet: number; dogus: number; /** yalnız yön değiştirildiyse (0-359); yoksa veritabanındaki kalır */ yon?: number }
 
+/** NPC/canavar TÜRÜ değişikliği (K_NPC / K_MONSTER): bütün haritaları etkiler. `eski` = düzenleyicinin gördüğü veritabanı değerleri; `boyut` (yüzde) yalnız canavarda. */
+export interface TurDuzenlemesi { tur: 'npc' | 'canavar'; sid: number; eski: { ad: string; boyut?: number }; ad?: string; boyut?: number }
+export const AD_SINIRI = 40;
+export const BOY_SINIRI = [10, 1000] as const;
+/** Yeni ad yazılabilir mi; değilse Türkçe nedeni. Veritabanı sütunu Latin1: ş ğ ı İ saklanamaz. */
+export function adHatasi(ad: string): string | null {
+  if (!ad || ad !== ad.trim()) return 'Ad boş olamaz; başında ya da sonunda boşluk olamaz.';
+  if (ad.length > AD_SINIRI) return `Ad en çok ${AD_SINIRI} harf olabilir.`;
+  if (/[ğĞşŞıİ]/.test(ad)) return 'ş, ğ, ı, İ harfleri veritabanına yazılamıyor; bu harfleri kullanma (ç, ö, ü olur).';
+  if (!/^[\x20-\x7e\xa0-\xff]+$/.test(ad) || /[|$]/.test(ad)) return 'Adda yalnız Latin harfleri, sayılar ve noktalama olabilir (| ve $ olmaz).';
+  return null;
+}
+
 export interface HaritaDuzenlemesi {
   surum: 1;
   harita: string;
@@ -24,6 +37,8 @@ export interface HaritaDuzenlemesi {
   };
   npc: NpcDuzenlemesi[];
   canavar: CanavarDuzenlemesi[];
+  /** Ad / boy değişiklikleri (yoksa alan hiç yazılmaz). */
+  turler?: TurDuzenlemesi[];
   /** Düzenleme yapıldığı andaki harita/<ad>/npc.json ve canavar.json'un kayıt sayısı + özeti: dosya (dışa aktarım) sonradan değiştiyse npc/canavar işlemleri reddedilir/uygulanmaz. */
   npcTaban?: Taban;
   canavarTaban?: Taban;
@@ -94,6 +109,25 @@ const npcAlanlari = (g: number): Alanlar => [['sid', 0, 1e6, true], ['x', 0, g, 
 const eskiNpcAlanlari = (g: number): Alanlar => npcAlanlari(g).map((a): Alanlar[number] => (a[0] === 'yon' ? ['yon', -32768, 32767, true] : a));
 const canavarAlanlari = (g: number, alanEn: number): Alanlar => [['sid', 0, 1e6, true], ['x', 0, g, true], ['z', 0, g, true], ['alan', alanEn, 200, true], ['adet', 1, 100, true], ['dogus', 5, 32767, true]];
 
+function turDenetle(o: unknown, yer: string): TurDuzenlemesi {
+  if (!nesneMi(o) || (o.tur !== 'npc' && o.tur !== 'canavar') || !sayi(o.sid, 0, 1e6, true)) throw new Error(`${yer}: tur (npc|canavar) ya da sid geçersiz`);
+  const e = o.eski;
+  // eski ad veritabanında ne yazıyorsa odur; yalnız SQL'e sorunsuz girebilmesi denetlenir
+  if (!nesneMi(e) || typeof e.ad !== 'string' || e.ad.length > 150 || /[\x00-\x1f]|\$\(/.test(e.ad)) throw new Error(`${yer}: eski.ad geçersiz`);
+  const k: TurDuzenlemesi = { tur: o.tur, sid: o.sid, eski: { ad: e.ad } };
+  if (o.ad !== undefined) {
+    const neden = typeof o.ad === 'string' ? adHatasi(o.ad) : 'Ad yazı olmalı.';
+    if (neden) throw new Error(`${yer}: ${neden}`);
+    k.ad = o.ad as string;
+  }
+  if (o.boyut !== undefined) {
+    if (o.tur !== 'canavar' || !sayi(o.boyut, BOY_SINIRI[0], BOY_SINIRI[1], true) || !sayi(e.boyut, 0, 32767, true)) throw new Error(`${yer}: boy geçersiz (yalnız canavarda, ${BOY_SINIRI[0]}-${BOY_SINIRI[1]}, eski.boyut ile)`);
+    k.boyut = o.boyut; k.eski.boyut = e.boyut as number;
+  }
+  if (k.ad === undefined && k.boyut === undefined) throw new Error(`${yer}: değişen ad ya da boy yok`);
+  return k;
+}
+
 /** Dosyayı denetler ve YALNIZ bilinen alanlarla temizlenmiş hâlini döndürür; geçersizse nedenini söyleyen bir Error fırlatır. */
 export function duzenlemeDenetle(x: unknown, harita: string, genislik = 4096): HaritaDuzenlemesi {
   if (!nesneMi(x)) throw new Error('dosya bir nesne değil');
@@ -123,6 +157,9 @@ export function duzenlemeDenetle(x: unknown, harita: string, genislik = 4096): H
     if (!sayi(yon, 0, 359, true)) throw new Error(`canavar[${i}]: yon geçersiz (0-359, tam sayı)`);
     return { ...k, yon };
   });
+  if (x.turler !== undefined && !Array.isArray(x.turler)) throw new Error('turler bir dizi olmalı');
+  const turler = ((x.turler as unknown[] | undefined) ?? []).map((e, i) => turDenetle(e, `turler[${i}]`));
+  if (new Set(turler.map((t) => `${t.tur}:${t.sid}:${t.eski.ad}`)).size !== turler.length) throw new Error('turler: aynı tür birden çok kez geçiyor');
   if (x.kokSayisi !== undefined && !(Number.isInteger(x.kokSayisi) && (x.kokSayisi as number) >= 0)) throw new Error('kokSayisi geçersiz');
   if (x.kokOzeti !== undefined && !(typeof x.kokOzeti === 'string' && /^[0-9a-f]{8}$/.test(x.kokOzeti))) throw new Error('kokOzeti geçersiz');
   const taban = (t: unknown, ad: string): Taban | undefined => {
@@ -139,6 +176,6 @@ export function duzenlemeDenetle(x: unknown, harita: string, genislik = 4096): H
   return {
     surum: 1, harita, ...(carpisma ? { carpisma: { uygulamaNo: carpisma.uygulamaNo, ozet: carpisma.ozet, istemci: carpisma.istemci } } : {}),
     ...(npcTaban ? { npcTaban } : {}), ...(canavarTaban ? { canavarTaban } : {}), ...(x.uygulamaNo !== undefined ? { uygulamaNo: x.uygulamaNo as number } : {}), ...(x.bolge !== undefined ? { bolge: x.bolge as number } : {}), ...(x.kokSayisi !== undefined ? { kokSayisi: x.kokSayisi as number } : {}), ...(x.kokOzeti !== undefined ? { kokOzeti: x.kokOzeti as string } : {}),
-    nesneler: { degisti, silindi, eklendi }, npc, canavar,
+    nesneler: { degisti, silindi, eklendi }, npc, canavar, ...(turler.length ? { turler } : {}),
   };
 }

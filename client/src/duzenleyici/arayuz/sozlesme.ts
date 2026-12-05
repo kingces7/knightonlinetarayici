@@ -19,6 +19,8 @@ export interface SeciliOge {
   olcek: Vec3;
   /** Yalnız `tur === 'canavar'`. */
   bolge?: CanavarBolgesi;
+  /** NPC / canavarda: TÜRÜN adı ve (canavarda) boyu; değişiklik bütün haritaları etkiler. `yer` = doğuş satırı, `adet` = canavar sayısı, `ayniAdli` = aynı adlı başka tür (etkilenmez). */
+  turBilgi?: { sid: number; ad: string; boyut?: number; yer?: number; adet?: number; ayniAdli: number; degisti: boolean };
   /** Yalnız `tur === 'nesne'` ve çarpışma verisi yüklüyse: nesnenin duvarının ne kadar kesin bilindiği ("Duvar: kesin / şablon / yaklaşık / yok"). */
   duvar?: 'kesin' | 'sablon' | 'yaklasik' | 'yok';
   /** Duvarın yüz sayıları: o = client (kırmızı; ekranda ve panelde yalnız bu). s = sunucu: çizilmez ve panelde yazılmaz (sunucu çarpışmayı kullanmıyor). `duvar` client duvarına göredir. */
@@ -38,7 +40,8 @@ export interface DuzenleyiciCekirdegi {
   /** Son hata iletisi (Türkçe); 'hata' olayı gelince gösterilir (geçersiz sayı, kayıt başarısız, henüz olmayan özellik). */
   readonly sonHata?: string;
   /** Kayıtlı düzenleme dosyasında sunucuya henüz uygulanmamış NPC / canavar işlem sayıları (dosyanın `npc` ve `canavar` dizi uzunlukları; yükleme ve kayıttan sonra güncel). */
-  readonly bekleyen?: { npc: number; canavar: number };
+  readonly bekleyen?: { npc: number; canavar: number; tur?: number };
+  turDegistir?(d: { ad?: string; boyut?: number }): void;
   /** Çarpışma gösterimi (veri yüklüyse): hiçbir nesneye ait olmayan duvarlar gri gösteriliyor mu; açıp kapatmak için `sahipsizGoster`. `sahipsizYuz` = o duvarların yüz sayıları (o client: yalnız bu çizilir ve yazılır; s sunucu: gizli). */
   readonly sahipsizAcik?: boolean;
   readonly sahipsizYuz?: { s: number; o: number };

@@ -27,7 +27,7 @@ export function yerelIstek(istek: import('node:http').IncomingMessage): boolean 
 
 const ozet = (x: unknown): string => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 12);
 /** "<nesneler>.<NPC+canavar>"; dosya yoksa (ya da okunamıyorsa) boş düzenlemenin sürümü. */
-const surumHesapla = (d: HaritaDuzenlemesi | null): string => `${ozet(d?.nesneler ?? { degisti: [], silindi: [], eklendi: [] })}.${ozet([d?.npc ?? [], d?.canavar ?? []])}`;
+const surumHesapla = (d: HaritaDuzenlemesi | null): string => `${ozet(d?.nesneler ?? { degisti: [], silindi: [], eklendi: [] })}.${ozet(d?.turler?.length ? [d.npc, d.canavar, d.turler] : [d?.npc ?? [], d?.canavar ?? []])}`;
 
 export function duzenlemeUcNoktasi(kok: string): Plugin {
   const veriKlasoru = path.join(kok, 'donusturulmus', 'duzenleyici');
@@ -80,7 +80,7 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
           // (2) İstek NPC/canavar işlemi içermiyor ama uygulamaNo diskteki ile aynı değil (bayat sekme yalnız nesne kaydediyor): yalnız nesneler yazılır; diskteki npc, canavar, npcTaban,
           //     canavarTaban ve uygulamaNo OLDUĞU GİBİ korunur (taze sekmenin/aracın verisi ezilmez). uygulamaNo her durumda sunucudan gelir, istemciden yazılmaz.
           const mevcutD = diskOku(genislik);
-          const mevcutNo = mevcutD?.uygulamaNo ?? 0, islemVar = d.npc.length > 0 || d.canavar.length > 0, bayatSekme = (d.uygulamaNo ?? 0) !== mevcutNo;
+          const mevcutNo = mevcutD?.uygulamaNo ?? 0, islemVar = d.npc.length > 0 || d.canavar.length > 0 || !!d.turler, bayatSekme = (d.uygulamaNo ?? 0) !== mevcutNo;
           if (islemVar) {
             if (bayatSekme) return bitir(409, 'Veri değişti: NPC/canavar kayıtları bu sayfa açıkken veritabanına uygulandı. Sayfayı yenileyin (kaydedilmemiş NPC/canavar değişiklikleriniz yenilenince kaybolur).');
             const okuListe = (f: string, anahtar: string): Record<string, unknown>[] | null => { try { return (JSON.parse(fs.readFileSync(path.join(harita, f), 'utf8').replace(/^﻿/, '')) as Record<string, Record<string, unknown>[]>)[anahtar]; } catch { return null; } };
@@ -93,7 +93,7 @@ export function duzenlemeUcNoktasi(kok: string): Plugin {
           if (gelenNesne !== nesneSurumu || (!bayatSekme && gelenYer !== yerSurumu)) return bitir(409, 'Başka bir sekmede değişiklik var, yeniden yükleyin. Hiçbir şey yazılmadı (yenileyince bu sekmedeki kaydedilmemiş değişiklikler kaybolur).');
           let korundu = false;
           if (!islemVar && bayatSekme && mevcutD) { // bayat sekme yalnız nesne kaydediyor: diskteki NPC/canavar bölümü ve tabanlar korunur
-            d = { ...d, npc: mevcutD.npc, canavar: mevcutD.canavar, npcTaban: mevcutD.npcTaban, canavarTaban: mevcutD.canavarTaban, bolge: mevcutD.bolge ?? d.bolge };
+            d = { ...d, npc: mevcutD.npc, canavar: mevcutD.canavar, turler: mevcutD.turler, npcTaban: mevcutD.npcTaban, canavarTaban: mevcutD.canavarTaban, bolge: mevcutD.bolge ?? d.bolge };
             korundu = true;
           }
           d = { ...d, uygulamaNo: mevcutNo, carpisma: mevcutD?.carpisma }; // çarpışma işaretini yalnız araç yazar

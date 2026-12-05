@@ -66,6 +66,7 @@
 .dz-eksen span { color: #f0d48a; width: 10px; }
 .dz-eksen input { width: 100%; min-width: 0; background: #0b0d10; color: #fff; border: 1px solid #6b5a32; border-radius: 2px; padding: 5px; font: inherit; font-size: 14px; user-select: text; }
 .dz-eksen input:focus, .dz-arama:focus { outline: 1px solid #ffd34d; }
+.dz-tur-alani { margin-bottom: 4px; } .dz-tur-alani span { width: 46px; flex: none; }
 .dz-bos { color: #b9ab84; font-size: 13px; line-height: 1.4; }
 .dz-duvar-ad { cursor: help; text-decoration: underline dotted #8f6128; width: fit-content; }
 .dz-duvar-sayi { display: flex; align-items: center; gap: 5px; color: #b9ab84; font-size: 12px; margin-top: 3px; }

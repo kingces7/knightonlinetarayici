@@ -5,14 +5,14 @@ import type { Arac, CanavarBolgesi, DuzenleyiciCekirdegi, ListeOgesi, OgeTuru, S
 
 const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string; ipucu?: string }[] = [
   { arac: 'sec', ad: 'Seç', tus: '1', kod: 'Digit1' }, { arac: 'tasi', ad: 'Taşı', tus: '2', kod: 'Digit2' },
-  { arac: 'dondur', ad: 'Döndür', tus: '3', kod: 'Digit3', ipucu: 'Döndür: NPC ve canavarı halkasından sürükle (Shift: 15° adım)' }, { arac: 'olcekle', ad: 'Ölçek', tus: '4', kod: 'Digit4' },
+  { arac: 'dondur', ad: 'Döndür', tus: '3', kod: 'Digit3', ipucu: 'Döndür: NPC ve canavarı halkasından sürükle (Shift: 15° adım)' }, { arac: 'olcekle', ad: 'Ölçek', tus: '4', kod: 'Digit4', ipucu: 'Ölçek: nesneyi büyüt/küçült; canavarda halkayı dışa/içe sürükle (boy)' },
   { arac: 'yayilma', ad: '5G', tus: '5', kod: 'Digit5', ipucu: 'Ne kadar açık olursa canavarlar etrafa o kadar fazla yayılır' },
 ];
 // W A S D Q E, Shift, sağ tuş ve tekerlek kameranındır (çekirdek dinler); burada yalnız anlatılır.
 const KISAYOLLAR: [string, string][] = [
   ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak (fare kilitlenir; bırakınca ya da Esc ile çözülür)'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
   ['1 / 2 / 3 / 4 / 5', 'Seç / Taşı / Döndür / Ölçek / 5G aracı'], ['5G + sürükle', 'Canavarların yayılma genişliği'],
-  ['Döndür + halkayı sürükle', 'NPC/canavarı döndür (Shift: 15° adım)'], ['Ctrl+D (Çoğalt)', 'Tıkladığın yerlere kopya koy (Esc: bitir)'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
+  ['Döndür + halkayı sürükle', 'NPC/canavarı döndür (Shift: 15° adım)'], ['Ölçek + halkayı sürükle', 'Canavarın boyu: dışa büyür, içe küçülür (Shift: 10 adım)'], ['Ctrl+D (Çoğalt)', 'Tıkladığın yerlere kopya koy (Esc: bitir)'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
   ['Ctrl+C / Ctrl+V', 'Seçili öğeyi kopyala / imlecin olduğu yere yapıştır'],
   ['F', 'Seçili öğenin yanına git'], ['T', 'Tam ekran aç / kapat'], ['Haritadakiler: tıkla', 'Öğeyi seç ve yanına git'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
@@ -23,7 +23,7 @@ const KISAYOLLAR: [string, string][] = [
 const YANSIMA = [
   'Nesneler: oyun sayfası yenilenince.',
   'Duvarlar: "Oyuna uygula" deyince, oyun sayfası yenilenince.',
-  'NPC/canavar: "Oyuna uygula" deyince (oyun sunucusu yeniden başlar).',
+  'NPC/canavar, ad ve boy: "Oyuna uygula" deyince (oyun sunucusu yeniden başlar).',
 ];
 const LISTE_SINIRI = 200;
 const BOLGE_ALANLARI: [keyof CanavarBolgesi, string][] = [['x1', 'X1'], ['z1', 'Z1'], ['x2', 'X2'], ['z2', 'Z2'], ['adet', 'Adet'], ['dogma', 'Doğma (sn)']];
@@ -270,6 +270,17 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   }
   alanlar.appendChild(bolgeGrubu);
   const yonNotu = h('div', 'dz-bos', 'Dolaşan canavar yürümeye başlayınca yürüdüğü yöne döner.'); grupSatirlari.get('donus')!.appendChild(yonNotu);
+  // Seçili NPC/canavarın türü: ad ve boy bütün haritalardaki eşlerini etkiler
+  const turGrubu = h('div', 'dz-grup'); turGrubu.appendChild(h('div', 'dz-grup-baslik', 'Tür (bütün haritalar)'));
+  const turKutusu = (ad: string, ozellik: Partial<HTMLInputElement>, yolla: (k: HTMLInputElement) => void) => {
+    const et = h('label', 'dz-eksen dz-tur-alani'); et.appendChild(h('span', '', ad));
+    const k = h('input', '', '', ozellik); k.onchange = () => { yolla(k); degerleriDoldur(); }; k.onkeydown = (e) => { if (e.key === 'Enter') k.blur(); };
+    et.appendChild(k); turGrubu.appendChild(et); return { et, k };
+  };
+  const turAdi = turKutusu('Ad', { type: 'text', maxLength: 40, spellcheck: false }, (k) => { if (k.value.trim()) c.turDegistir?.({ ad: k.value.trim() }); k.blur(); });
+  const turBoyu = turKutusu('Boy %', { type: 'number', step: '5', min: '10', max: '1000', title: '100 = normal boy' }, (k) => { if (Number.isFinite(k.valueAsNumber)) c.turDegistir?.({ boyut: k.valueAsNumber }); });
+  const turEtkisi = h('div', 'dz-bos'); turGrubu.appendChild(turEtkisi);
+  alanlar.appendChild(turGrubu);
   // Seçili nesnenin duvarı (çarpışma); secili.duvar yalnız çarpışma verisi yüklüyse dolu
   const duvarGrubu = h('div', 'dz-grup'); alanlar.appendChild(duvarGrubu);
   const duvarAdi = h('div', 'dz-duvar-ad'); const duvarYuzu = h('span');
@@ -290,6 +301,18 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     const s: SeciliOge | null = c.secili; if (!s) return;
     for (const [g, dizi] of kutular) dizi.forEach((k, i) => { if (document.activeElement !== k && s[g]) k.value = yuvarla(s[g][i]); });
     if (s.bolge) for (const [alan, k] of bolgeSecili) if (document.activeElement !== k) k.value = yuvarla(s.bolge[alan]);
+    const t = s.turBilgi;
+    turGrubu.style.display = t ? '' : 'none';
+    if (t) {
+      if (document.activeElement !== turAdi.k) turAdi.k.value = t.ad;
+      turBoyu.et.style.display = t.boyut === undefined ? 'none' : '';
+      if (t.boyut !== undefined && document.activeElement !== turBoyu.k) turBoyu.k.value = String(t.boyut);
+      turEtkisi.textContent = [
+        `${t.boyut === undefined ? 'Bu ad' : 'Bu ad ve boy'} ${!t.yer ? 'bu türün bütün doğuşlarında' : `bütün haritalardaki ${t.yer} doğuş noktasında${t.adet ? ` (${t.adet} canavar)` : ''}`} değişir (sid ${t.sid}).`,
+        t.ayniAdli ? `Aynı adlı ${t.ayniAdli} başka tür var; onlar değişmez.` : '',
+        t.degisti ? 'Henüz oyunda değil: Kaydet, sonra Oyuna uygula.' : '',
+      ].filter(Boolean).join(' ');
+    }
     duvarGrubu.style.display = s.duvar ? '' : 'none';
     if (s.duvar) {
       const [ad, aciklama] = DUVAR_AD[s.duvar];
@@ -338,7 +361,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     const b = c.bekleyen;
     bilgi.textContent = hataMetni || geciciMetin || [
       kayitYapildi && !kirli ? `Kaydedildi. ${YANSIMA.join(' ')}` : '',
-      b && b.npc + b.canavar > 0 ? `Oyuna uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi.` : '',
+      b && b.npc + b.canavar + (b.tur ?? 0) > 0 ? `Oyuna uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi${b.tur ? `, ${b.tur} ad/boy değişikliği` : ''}.` : '',
     ].filter(Boolean).join('\n');
     bilgi.hidden = !bilgi.textContent; bilgi.classList.toggle('hata', hataMetni !== '');
   }
@@ -383,10 +406,10 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     uygulaniyor = true;
     let basladi = false;
     try {
-      const d = await uygulaIste<{ npc: number; canavar: number; duvar: boolean; uyarilar?: string[]; oyundakiler: string[]; mesgul: boolean }>();
+      const d = await uygulaIste<{ npc: number; canavar: number; tur?: number; duvar: boolean; uyarilar?: string[]; oyundakiler: string[]; mesgul: boolean }>();
       if (d.mesgul) return bildir('Şu an bir uygulama sürüyor; bitmesini bekle.');
-      if (!d.npc && !d.canavar && !d.duvar) return bildir('Oyuna uygulanacak bekleyen değişiklik yok.');
-      const ne = [d.npc && `${d.npc} NPC işlemi`, d.canavar && `${d.canavar} canavar işlemi`, d.duvar && 'duvarlar'].filter(Boolean).join(', ');
+      if (!d.npc && !d.canavar && !d.tur && !d.duvar) return bildir('Oyuna uygulanacak bekleyen değişiklik yok.');
+      const ne = [d.npc && `${d.npc} NPC işlemi`, d.canavar && `${d.canavar} canavar işlemi`, d.tur && `${d.tur} ad/boy değişikliği (bütün haritalarda)`, d.duvar && 'duvarlar'].filter(Boolean).join(', ');
       const kim = d.oyundakiler.length ? `Şu an oyunda: ${d.oyundakiler.join(', ')}` : 'Şu an oyunda kimse yok.';
       const u = d.uyarilar ?? [];
       const dikkat = u.length ? `\n\nDİKKAT:\n${u.slice(0, 8).join('\n')}${u.length > 8 ? `\n… ve ${u.length - 8} uyarı daha` : ''}` : '';
