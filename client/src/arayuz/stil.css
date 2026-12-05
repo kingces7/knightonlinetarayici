@@ -53,6 +53,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiket { font-family: 'MGBasic', 'Segoe UI', sans-serif; font-weight: 700; position: absolute; left: 0; top: 0; text-align: center; font-size: 12px; color: #ff8080; /* orijinal GameProcMain.cpp:2788: canavar (ulus 0) adı XRGB(255,128,128) */ text-shadow: 0 1px 2px #000, 0 0 2px #000; white-space: nowrap; }
 .etiket.npc { color: #9fe3ff; font-weight: 400; }
 .etiket.oyuncu { color: #5aa9ff; font-size: 15px; font-weight: 600; }
+.etiket.oyuncu.dost { color: rgb(128, 128, 255); } /* orijinal GameProcMain.cpp:2510: başka oyuncunun adı, aynı ulus / düşman */
+.etiket.oyuncu.dusman { color: rgb(255, 96, 96); }
 .etiket.oyuncu.parti { color: #ffe84a; }
 /* Sahnedeki ad etiketleri: orijinal ad yazı tipi MG Basic, kalın değil (KnightOnline.exe + Option.ini [FontState] State=1, IdBold=0). Boy kullanıcı isteğiyle orijinalden (12pt) büyük. "KILLS" sayacı bu kurallara girmez. */
 .etiketler .etiket { font-family: 'MGBasic', 'Segoe UI', sans-serif; font-weight: 400; font-size: 18px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
