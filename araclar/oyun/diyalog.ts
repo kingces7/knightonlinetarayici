@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI } from '../ortak/yollar.ts';
+import { bolgeAdiGuncelle } from '../../client/src/oyun/kapiAdlari.ts';
 
 /** Tırnaklı alanları (iç içe virgül/çift tırnak) destekleyen basit CSV ayrıştırıcı. */
 function csvOku(metin: string): string[][] {
@@ -49,5 +50,5 @@ for (const s of csvOku(fs.readFileSync(path.join(CIKTI_DIZINI, 'tablolar', 'Data
 }
 if (rehber[gorev['1:60']] !== 'Beast Hunt') throw new Error('görev adı eşlemesi bozuk: görev 60 "Beast Hunt" olmalı (tablo sütunu kaymış olabilir)');
 const hedef = path.join(CIKTI_DIZINI, 'web', 'oyun'); fs.mkdirSync(hedef, { recursive: true });
-fs.writeFileSync(path.join(hedef, 'diyalog.json'), JSON.stringify({ talk, menu, yardimci, gorev, rehber }));
+fs.writeFileSync(path.join(hedef, 'diyalog.json'), bolgeAdiGuncelle(JSON.stringify({ talk, menu, yardimci, gorev, rehber })));
 console.log(`diyalog.json: ${Object.keys(talk).length} diyalog metni, ${Object.keys(menu).length} düğme yazısı, ${Object.keys(yardimci).length} görev NPC'si`);

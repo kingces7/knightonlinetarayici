@@ -1,0 +1,28 @@
+--- GameServer/Npc.cpp.orig
++++ GameServer/Npc.cpp
+@@ -1297,7 +1297,7 @@
+ 	if (GetZoneID() == ZONE_RONARK_LAND && m_sNid == 22189)
+ 	{
+ 		Packet result;
+-		std::string buffer = string_format("%s Ronark Land Haritasinda Dogdu", m_strName.c_str());
++		std::string buffer = string_format("%s Colony Zone Haritasinda Dogdu", m_strName.c_str());
+ 		ChatPacket::Construct(&result, (uint8)ChatType::WAR_SYSTEM_CHAT, &buffer);
+ 		g_pMain->Send_All(&result);
+ 	}
+@@ -7069,14 +7069,14 @@
+ 		case 66: sZoneName = "Oreads"; break;
+ 		case 67: sZoneName = "Test Zone"; break;
+ 		case 69: sZoneName = "Snow War"; break;
+-		case 71: sZoneName = "Ronark Land"; break;
++		case 71: sZoneName = "Colony Zone"; break;
+ 		case 72: sZoneName = "Ardream"; break;
+ 		case 73: sZoneName = "Ronark Land Base"; break;
+ 		case 74: sZoneName = "Test Zone"; break;
+ 		case 75: sZoneName = "Krowaz Domion"; break;
+ 		case 76: sZoneName = "Knight Royale"; break;
+ 		case 77: sZoneName = "Clan War Ardream"; break;
+-		case 78: sZoneName = "Clan War Ronark Land"; break;
++		case 78: sZoneName = "Clan War Colony Zone"; break;
+ 		case 81: sZoneName = "Monster Stone"; break;
+ 		case 82: sZoneName = "Monster Stone"; break;
+ 		case 83: sZoneName = "Monster Stone"; break;

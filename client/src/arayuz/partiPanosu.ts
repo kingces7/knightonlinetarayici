@@ -34,7 +34,7 @@ const DURUM_DEGERI: PanoFiltresi['durum'][] = [0, 2, 3];
 const BOLGE_DEGERI = [0, 1, 2, 21, 11, 12, 71, 72, 61, 62, 63, 64, 30, 73, 86];
 const BOLGE_ADI: Record<number, string> = {
   1: 'Luferson Castle', 2: 'EL Morad Castle', 21: 'Moradon', 22: 'Moradon', 23: 'Moradon', 24: 'Moradon', 25: 'Moradon', 11: 'Karus Islant', 12: 'El Morad Islant',
-  13: 'Karus Islant', 14: 'Karus Islant', 15: 'El Morad Islant', 16: 'El Morad Islant', 71: 'Ronark Land', 72: 'Ardream', 61: 'Napaies Gorge', 62: 'Alseids Prairie',
+  13: 'Karus Islant', 14: 'Karus Islant', 15: 'El Morad Islant', 16: 'El Morad Islant', 71: 'Colony Zone', 72: 'Ardream', 61: 'Napaies Gorge', 62: 'Alseids Prairie',
   63: 'Niads Corridor', 64: 'Nereids Island', 30: 'Delos', 73: 'Ronark Land Base', 86: 'Under the Castle',
 };
 

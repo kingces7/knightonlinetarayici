@@ -39,7 +39,7 @@ function h<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif = '', metin =
 /** Erişime kapalı bölgeler listede çıkmaz: ZONE_INFO1098 Status=0 olanlar (Ardream'ler, Ronark Land Base 73), 73'ün kapısı olmayan aynı haritalı ikizi 108 ve oyundan kaldırılan Prison 92. */
 const KAPALI_BOLGELER = new Set([72, 73, 77, 92, 108, 115]);
 /** Bir harita klasörünü birden çok bölge kullanır; ad en küçük açık bölge numarasınınkidir. 'moradon'da o "Kecoon Valley" olduğundan elle. */
-const HARITA_ADLARI: Record<string, string> = { moradon: 'Moradon II' };
+const HARITA_ADLARI: Record<string, string> = { moradon: 'Moradon II', freezone_b_2012event: 'Clan War Colony Zone' };
 /** bolgeler.json → seçicideki haritalar (bölge numarası sırasıyla, adlar orijinal İngilizce). */
 async function haritalariOku(): Promise<{ klasor: string; ad: string }[]> {
   const bolgeler = (await (await fetch('/harita/bolgeler.json')).json()) as Record<string, { ad: string; bolgeAdi: string }>;
