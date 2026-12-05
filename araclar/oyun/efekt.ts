@@ -53,7 +53,7 @@ function main(): number {
   for (const s of tbldenOku(od.oku('Data/fx.tbl'), 'windows-1252').satirlar) fx.set(Number(s[0]), String(s[2]));
   let idler = process.argv.slice(2).map(Number).filter((n) => n > 0);
   if (!idler.length) {
-    const kume = new Set<number>([603, 30401, 30402]); // 603: skill sıfırlama/terfi parlaması; 30401/30402: seviye atlama (Karus/El Morad)
+    const kume = new Set<number>([603, 30401, 30402, 10100, 10101]); // 603: skill sıfırlama/terfi parlaması; 30401/30402: seviye atlama (Karus/El Morad); 10100/10101: örste eşya yandı / yükseldi
     for (const s of tbldenOku(od.oku('Data/SkillMagicTable_us.tbl'), 'windows-1252').satirlar) {
       if (!terfiSayfasi(Number(s[16])) && (!SAYFALAR.includes(Number(s[16])) || Number(s[15]) <= 0)) continue;
       for (const i of [7, 9, 11, 12]) if (Number(s[i]) > 0) kume.add(Number(s[i]));

@@ -18,6 +18,9 @@ import { UiPencere, arayuzOlcegi, karusMu, ulusDokusu, ulusKaydet } from './orij
 import { KarakterOnizleme } from './karakterOnizleme';
 import type { GanimetKutusu, Oyuncu, YuvaKonumu } from '../oyun/varliklar';
 import type { EsyaTanimi } from '../oyun/veri';
+import type { OrsIslemleri, OrsSonucu } from '../oyun/yukseltme';
+import { YukseltmePenceresi } from './yukseltmePenceresi';
+import { esyaAdi } from './esyaBilgisi';
 import { MagazaPenceresi } from './magazaPenceresi';
 import { adetKutusu } from './adetKutusu';
 import { yuvaSurukle } from './yuvaSurukle';
@@ -113,6 +116,8 @@ export interface ArayuzBaglami {
   pazar?: PazarIstekleri;
   /** "Traveller" eşya değişimi (0xF1); bağlı değilse "henüz hazır değil". */
   degisim?: DegisimIstekleri;
+  /** Örs, eşya yükseltme (yukseltmePenceresi.ts); bağlı değilse "henüz hazır değil". */
+  ors?: OrsIslemleri;
   /** Dost listesi sunucuda (WIZ_FRIEND_PROCESS); false = sunucu bağlantısı yok. */
   dost?: (istek: { tur: 'liste' } | { tur: 'ekle' | 'sil'; ad: string }) => boolean;
   /** Seçili diğer oyuncunun kimliği (yoksa null): Party düğmesi davet mi, parti penceresi mi diye bakar. */
@@ -493,6 +498,7 @@ export class OyunArayuzu {
     const rakam = /^Digit([1-8])$/.exec(kod);
     if (rakam) { this.cubukKullan(Number(rakam[1]) - 1); return true; }
     if (kod === 'Escape' && this.degisimPenceresi) { this.degisimPenceresi.kapat(); return true; }
+    if (kod === 'Escape' && this.orsPencere) { this.orsPencere.kapat(); return true; }
     if (kod === 'Escape' && this.pazarAlis) { this.pazarAlis.kapat(); return true; }
     if (kod === 'Escape' && this.alisTezgahi?.aramaKapat()) return true;
     if (kod === 'Escape' && this.magazaYeni?.acik) { this.magazaYeni.kapat(); return true; }
@@ -847,7 +853,7 @@ export class OyunArayuzu {
   takasAc(karsiAd: string): void {
     this.takasKapat();
     for (const a of [...this.acik]) this.ac(a, false);
-    this.genel.kapat('re_el_cmdlist'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); this.degisimPenceresi?.kapat();
+    this.genel.kapat('re_el_cmdlist'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); this.degisimPenceresi?.kapat(); this.orsPencere?.kapat();
     this.takas = new TakasPenceresi(this.b.kok, {
       envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
       ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
@@ -866,7 +872,7 @@ export class OyunArayuzu {
   }
   private npcPencereAcilis = 0;
   /** Mağaza ya da banka (NPC penceresi) açık mı? */
-  npcPencereAcik(): boolean { return !!this.mastermind || !!this.degisimPenceresi || !!this.pazarAlis || !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
+  npcPencereAcik(): boolean { return !!this.mastermind || !!this.degisimPenceresi || !!this.orsPencere || !!this.pazarAlis || !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
   private diyalog: DiyalogPenceresi | null = null;
   /** NPC diyalog menüsü (sunucudan gelen SelectMsg): pencere ilk kullanımda yüklenir. */
   diyalogGoster(npcAdi: string, konusmaNo: number, dugmeler: number[]): void {
@@ -1074,6 +1080,31 @@ export class OyunArayuzu {
   /** Envanter güncellendikten SONRA çağrılmalı. */
   degisimSonucu(sonuc: number, no: number): void { this.degisimPenceresi?.sonuc(sonuc, no); }
 
+  // ---------------------------------------------------------------- örs (yukseltmePenceresi.ts); main.ts sunucu onayında orsAc'ı, cevap gelince orsSonucu'nu çağırır
+  private orsPencere: YukseltmePenceresi | null = null;
+  orsAc(): void {
+    const istek = this.b.ors; if (!istek) { this.yok(); return; }
+    this.orsPencere?.kapat();
+    for (const a of [...this.acik]) this.ac(a, false);
+    this.genel.kapat('re_el_cmdlist'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); this.degisimPenceresi?.kapat(); this.mastermindKapat(); this.tamirModuKapat();
+    this.npcPencereAcilis = performance.now();
+    this.orsPencere = new YukseltmePenceresi({
+      kok: this.b.kok, istek, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
+      ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
+      sonucYaz: (s) => this.orsIletisi(s), onayla: (soru, cevap) => onayKutusu(document.body, soru, 'Yes', 'No', cevap),
+      olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
+      sohbetAc: () => { if (this.katli.sohbet) this.katla('sohbet', false); this.sohbetGiris?.focus(); }, kapandi: () => { this.orsPencere = null; },
+    });
+  }
+  orsSonucu(s: OrsSonucu): void { if (!this.orsPencere?.sonuc(s)) this.orsIletisi(s); }
+  /** Orijinal sohbet renkleri: başarı mavimsi, yanma pembe; retler sistem iletisi. */
+  private orsIletisi(s: OrsSonucu): void { if (s.kod === 0 || s.kod === 1) this.sohbetYaz(s.metin, s.kod === 1 ? '#8080ff' : '#ff00ff'); else this.b.mesaj(s.metin); }
+  /** Herkese giden yükseltme duyurusu (WIZ_LOGOSSHOUT): orijinal gibi sohbete; başarı eşyanın ad renginde, yanma kırmızı (Texts_us 30532/30533). */
+  orsDuyurusu(oyuncuAdi: string, esyaNo: number, basarili: boolean): void {
+    const e = esyaAdi(esyaBulSunucu(esyaNo));
+    this.sohbetYaz(`${oyuncuAdi} has ${basarili ? 'succeeded' : 'failed'} to upgrade ${e.adMetni}.`, basarili ? e.renk : '#ff0000');
+  }
+
   // ---------------------------------------------------------------- satıcı (pazarPenceresi.ts) ve alıcı (alisPazari.ts) pazarı; main.ts aşağıdaki yöntemleri paket geldikçe çağırır
   private pazarNesnesi: PazarSistemi | null = null;
   private alisTezgahi: AlisTezgahi | null = null;
@@ -1085,7 +1116,7 @@ export class OyunArayuzu {
       ipucu: (e, ev, satin) => this.b.ipucuGoster(e, ev, satin), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m), yok: () => this.yok(),
       onayla: (soru, evet) => void onayKutusu(document.body, soru, 'Yes', 'No', (e) => { if (e) evet(); }),
       olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
-      hazirlaniyor: () => { for (const a of [...this.acik]) this.ac(a, false); this.genel.kapat('re_el_cmdlist'); this.genel.kapat('re_el_store_select'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); this.degisimPenceresi?.kapat(); },
+      hazirlaniyor: () => { for (const a of [...this.acik]) this.ac(a, false); this.genel.kapat('re_el_cmdlist'); this.genel.kapat('re_el_store_select'); this.magazaYeni?.kapat(); this.diyalog?.kapat(); this.degisimPenceresi?.kapat(); this.orsPencere?.kapat(); },
     };
   }
   /** Command > Merchant: "Merchant Menu"; pazar açıkken doğrudan kapatma sorusu. */
@@ -1220,6 +1251,7 @@ export class OyunArayuzu {
     this.mastermindKapat();
     for (const a of [...this.acik]) this.ac(a, false);
     this.degisimPenceresi?.kapat();
+    this.orsPencere?.kapat();
     this.pazarAlis?.kapat();
     if (this.magazaYeni?.acik) this.magazaYeni.kapat();
     if (this.diyalog?.acik) this.diyalog.kapat();
@@ -1231,6 +1263,7 @@ export class OyunArayuzu {
     if (performance.now() - this.npcPencereAcilis < 400) return;
     this.mastermindKapat();
     this.degisimPenceresi?.kapat();
+    this.orsPencere?.kapat();
     this.pazarAlis?.kapat();
     if (this.magazaYeni?.acik) this.magazaYeni.kapat();
     if (this.acik.has('depo')) this.ac('depo', false);
@@ -2416,6 +2449,7 @@ export class OyunArayuzu {
     this.hedefCiz(); this.ganimetCiz();
     this.magazaYeni?.ciz();
     this.degisimPenceresi?.ciz();
+    this.orsPencere?.ciz();
     this.mastermind?.guncelle(this.b.oyuncu.envanter);
     if (this.acik.has('depo')) this.depoCiz();
     if (this.acik.has('envanter')) {

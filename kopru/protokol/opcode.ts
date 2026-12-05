@@ -82,6 +82,10 @@ export const WIZ = {
   ISINLA: 0x1e,
   /** Bölge değişimi (0x27): alt komut 1 yükleniyor, 2 yüklendi, 3 ışınlanma (sunucu → client: bölge, x, z). */
   BOLGE_DEGISIMI: 0x27,
+  /** Örs (eşya yükseltme, yukseltme.ts). */
+  ESYA_YUKSELT: 0x5b,
+  /** Sunucu → client: sunucu çapında duyuru (WIZ_LOGOSSHOUT); yükseltme duyurusu yukseltme.ts. */
+  LOGOS: 0x7d,
   /** Harita nesnesi olayı (0x33): kapı/kolu/ışınlanma kapısı kullanma. */
   NESNE_OLAYI: 0x33,
   /** Işınlanma listesi (0x4B): sunucu → client kapı listesi (alt 1) / sonuç (alt 2); client → sunucu seçim. */

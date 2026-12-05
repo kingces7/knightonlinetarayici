@@ -13,6 +13,7 @@ import {
   type KullaniciBilgisi, type NpcBilgisi,
 } from '../../../kopru/protokol/paketler.ts';
 import { WIZ } from '../../../kopru/protokol/opcode.ts';
+import { orsDuyurusu, orsPaketi, type OrsPaketi } from '../../../kopru/protokol/yukseltme.ts';
 import { donusPaketi } from '../../../kopru/protokol/hareket.ts';
 import { partiCanYazisi, partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
 import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
@@ -133,6 +134,8 @@ export interface SavasKancalari {
   ozelHedef?: (bulundu: boolean) => void;
   /** Işınlanma kapısı: kapı listesi / sonuç (WIZ_WARP_LIST), bölge değişimi (WIZ_ZONE_CHANGE), nesne olayı reddi (WIZ_OBJECT_EVENT). */
   isinlanma?: (p: IsinlanmaPaketi) => void; bolgeDegisimi?: (govde: Uint8Array) => void; nesneOlayi?: (govde: Uint8Array) => void;
+  /** Örs penceresi/sonucu (WIZ_ITEM_UPGRADE) ve sunucu çapında yükseltme duyurusu (WIZ_LOGOSSHOUT). */
+  ors?: (p: OrsPaketi) => void; orsDuyurusu?: (d: { basarili: boolean; ad: string; no: number }) => void;
 }
 
 /** Sunucu: ABNORMAL_BLINKING = 4 (WIZ_STATE_CHANGE tür 3; ya da kullanıcı kaydındaki anormal durum), BLINK_TIME = 10 sn; süre dolunca sunucu normal (1) durumunu yollar. */
@@ -238,6 +241,8 @@ export class SunucuDunyasi {
       case WIZ.ISINLANMA_LISTESI: this.kancalar.isinlanma?.(isinlanmaPaketi(p.govde)); break;
       case WIZ.BOLGE_DEGISIMI: this.kancalar.bolgeDegisimi?.(p.govde); break;
       case WIZ.NESNE_OLAYI: this.kancalar.nesneOlayi?.(p.govde); break;
+      case WIZ.ESYA_YUKSELT: { const z = orsPaketi(p.govde); if (z) this.kancalar.ors?.(z); break; }
+      case WIZ.LOGOS: { const d = orsDuyurusu(p.govde); if (d) this.kancalar.orsDuyurusu?.(d); break; }
       case WIZ.SOHBET: this.kancalar.sohbet?.(sohbetPaketi(p.govde)); break;
       case WIZ.SOHBET_HEDEFI: this.kancalar.ozelHedef?.(ozelHedefCevabi(p.govde).bulundu); break;
       case WIZ.PARTI: this.kancalar.parti?.(partiPaketi(p.govde)); break;

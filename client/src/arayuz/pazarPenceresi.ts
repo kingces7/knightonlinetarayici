@@ -322,7 +322,7 @@ export class PazarAlisveris {
 export const pazarAcHatasi = (kod: number): string => (kod === 30 ? 'Pazar açmak için seviyen yetersiz.' : kod === -2 ? 'Ölüyken pazar açılamaz.' : kod === -3 ? 'Takas sırasında pazar açılamaz.' : 'Pazar açılamadı.');
 
 /** Pazar pencerelerinin yeri: ekranın ortası (kullanıcı isteği); görev çubuğunun üstüne sığacak ölçekte. */
-export function ortayaYerlestir(p: UiPencere, k: PazarKancalari): void {
+export function ortayaYerlestir(p: UiPencere, k: Pick<PazarKancalari, 'olcek' | 'altBos'>): void {
   const [sl, st, sr, sb] = p.sinir();
   p.olcekAyarla(Math.max(0.4, Math.min(k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - k.altBos() - 14) / (sb - st))));
   const [l2, t2, r2, b2] = p.sinir(), en = (r2 - l2) * p.olcek, boy = (b2 - t2) * p.olcek;
@@ -330,7 +330,7 @@ export function ortayaYerlestir(p: UiPencere, k: PazarKancalari): void {
   p.el.style.top = `${Math.max(4, Math.min((innerHeight - boy) / 2, innerHeight - k.altBos() - boy)) - t2 * p.olcek}px`;
 }
 
-export function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {
+export function yuvaCiz(k: Pick<PazarKancalari, 'ipucu' | 'ipucuGizle'>, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {
   if (!el) return;
   el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0'; el.style.cursor = e ? 'pointer' : 'default';
   el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : ''; // yığın adedi sol altta (stil.css .ui-t9[data-adet])

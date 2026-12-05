@@ -42,6 +42,8 @@ import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/pr
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
 import { alisAcIstegi, alisKapatIstegi, alisKurIstegi, alisListeIstegi, alisSatIstegi, pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
 import { degisimListesiIstegi, degisimUygulaIstegi, GEZGIN_SSID } from '../../kopru/protokol/degisim.ts';
+import { orsEfekti, orsMu } from '../../kopru/protokol/yukseltme.ts';
+import { orsSistemi } from './oyun/yukseltme';
 import { KLAN, KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
 import { DONUS_ARALIGI, HareketGonderici, donusIstegi } from '../../kopru/protokol/hareket.ts';
@@ -790,6 +792,12 @@ async function basla(): Promise<void> {
     if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.SEHRE_DON, new Uint8Array(0)); return; }
     oyuncu.isinla(x, z, arazi); hud.mesaj('Returning to Town or a designated re-spawn point.', 'sistem');
   };
+  // Örs (eşya yükseltme): paketler ve kurallar oyun/yukseltme.ts, pencere arayüzde
+  const ors = orsSistemi({
+    oyuncu, gonder: (g) => sunucuOturumu?.gonder(WIZ.ESYA_YUKSELT, g),
+    engel: () => !sunucuOturumu || oyuncu.olu || pazarda() || takas.asama !== 'yok',
+    ac: () => arayuz?.orsAc(), sonuc: (s) => { envanterYenile(); arayuz?.orsSonucu(s); },
+  });
   try {
     const a = new OyunArayuzu({
       kok: document.getElementById('arayuz')!, oyuncu, kamera,
@@ -833,6 +841,7 @@ async function basla(): Promise<void> {
         devret: (ad) => { sunucuOturumu?.gonder(WIZ.KLAN, klanDevretIstegi(ad)); klanYenile(); },
       },
       klanKur: (ad) => { if (!/^[A-Za-z0-9_]+$/.test(ad) || adYasakli(ad)) arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); else if (sunucuOturumu) sunucuOturumu.gonder(WIZ.KLAN, klanKurIstegi(ad)); else klanIletisi(KLAN_KURMA_ILETI[6]); },
+      ors,
       degisim: { // "Traveller" eşya değişimi (0xF1); pencere degisimPenceresi.ts
         listeIste: () => sunucuOturumu?.gonder(WIZ.DEGISIM, degisimListesiIstegi()),
         uygula: (npcKimligi, kayit) => sunucuOturumu?.gonder(WIZ.DEGISIM, degisimUygulaIstegi(npcKimligi, kayit)),
@@ -1595,6 +1604,12 @@ async function basla(): Promise<void> {
     void tasSorusu?.then((kapat) => kapat()); // ikinci tıklama üst üste kutu açmaz
     tasSorusu = onayKutusu(document.body, TAS_SORUSU, 'Yes', 'No', (evet) => { if (evet) sunucuOturumu?.gonder(WIZ.NESNE_OLAYI, nesneOlayiIstegi(t.indeks)); });
   };
+  // Örs (Magic Anvil): sunucu NPC'si görünmez, görünen örs haritanın nesnesi; tıklama alanı NPC'nin konumunda. NPC daha öndeyse o tıklanır.
+  const tiklananOrs = (npcUzakligi = Infinity) => [...(sunucuDunyasi?.dostNpclar.values() ?? [])].find((d) => {
+    if (!orsMu(d.protoNo)) return false;
+    const p = new THREE.Vector3(d.x, arazi.yukseklikAl(d.x, d.z) + 1, -d.z);
+    return isin.ray.distanceSqToPoint(p) < 2.25 && isin.ray.origin.distanceTo(p) < npcUzakligi;
+  });
   const yalnizAscii = (m: string | undefined, yedek = ''): string => (m && !/[^\x20-\x7E]/.test(m) ? m : yedek); // Korece ya da bozuk yazı oyunda gösterilmez
   const kapiListesiGoster = (kapilarSunucu: { no: number; ad: string; duyuru?: string; bolge: number; ucret: number }[]) => {
     const indeks = sonKapiIndeksi;
@@ -1628,6 +1643,12 @@ async function basla(): Promise<void> {
     if (saticiVurus) { const s = digerOyuncular.find((d) => d.secimKutusu === saticiVurus.object); if (s) pazarBak(s); return; }
     // Sağ tık NPC'ye: yanına gider ve dükkânını/konuşmasını açar (sol tık yalnızca seçer)
     const npcVurus = isin.intersectObjects(npcler.map((x) => x.secimKutusu))[0];
+    const orsu = tiklananOrs(npcVurus?.distance);
+    if (orsu) { // sunucu menzili 10 m; cevap WIZ_ITEM_UPGRADE ile pencereyi açar
+      if (arayuz?.npcPencereAcik()) return;
+      if (Math.hypot(oyuncu.konum.x - orsu.x, oyuncu.konum.y - orsu.z) > KAPI_MENZILI) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
+      oyuncu.yuruHedef = null; sunucuOturumu?.gonder(WIZ.NESNE_OLAYI, nesneOlayiIstegi(orsu.protoNo, orsu.id)); return;
+    }
     if (npcVurus) {
       if (arayuz?.npcPencereAcik()) return; // bir NPC penceresi (mağaza, diyalog, banka, Zone List) açıkken başka NPC açılmaz: tıklama yok sayılır
       const n = npcler.find((x) => x.secimKutusu === npcVurus.object)!;
@@ -2228,7 +2249,15 @@ async function basla(): Promise<void> {
           else if (p.kod === 2) hud.mesaj(`You need to be at least level ${p.enDusukSeviye ?? '?'}.`, 'sistem');
           else if (p.kod !== 1) hud.mesaj(ISINLANMA_HATALARI[p.kod] ?? 'Bu kapıyı kullanamazsın.', 'sistem');
         },
-        nesneOlayi: (govde) => hud.mesaj(tasCevabi(govde) ?? 'Bu kapıyı kullanamazsın.', 'sistem'),
+        nesneOlayi: (govde) => {
+          const e = orsEfekti(govde); // bölgedeki herkese gelir: yükseltme efekti örsün üstünde
+          if (!e) { hud.mesaj(govde[0] === 8 ? 'You are too far away from the NPC.' : tasCevabi(govde) ?? 'Bu kapıyı kullanamazsın.', 'sistem'); return; }
+          const d = sunucuDunyasi?.dostNpclar.get(e.npcId); if (!d) return;
+          const nokta = new THREE.Object3D(); nokta.position.set(d.x, arazi.yukseklikAl(d.x, d.z), -d.z);
+          void efektler.oynat(e.basarili ? 10101 : 10100, nokta);
+        },
+        ors: (p) => ors.paket(p),
+        orsDuyurusu: (d) => { if (performance.now() >= girisSessizSonu) arayuz?.orsDuyurusu(d.ad, d.no, d.basarili); },
         bolgeDegisimi: (govde) => {
           const alt = govde[0];
           if (alt === BOLGE_DEGISIMI.ISINLANMA) {

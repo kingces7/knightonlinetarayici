@@ -460,6 +460,19 @@ Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo 
 - Oyuncunun gördüğü satır da gönderilir; sunucudaki farklıysa değişim yapılmaz. Tek istek = tek değişim.
 - NPC: `K_NPC` sSid 31900. Yalnız çantadaki eşya sayılır, takılı olan sayılmaz.
 
+## Örs / eşya yükseltme (`WIZ_ITEM_UPGRADE` 0x5B; `kopru/protokol/yukseltme.ts`)
+
+1. aşama: yalnız dört normal parşömen (379221000, 379205000, 379016000, 379021000). Sunucu: `ItemUpgradeSystem.cpp`; denetim: `docs/raporlar/2026-12-06-bold-ors-denetimi.md`.
+
+- **Açma:** client `WIZ_OBJECT_EVENT` 0x33 → `u16 örs proto no (5001–5005), u16 örs NPC kimliği` (10 m içinde). Sunucu `0x5B`: `u8 1, u16 NPC kimliği`. Uzaktan tıklamaya `0x33`: `u8 8, u8 0`.
+- **İstek** (client → sunucu): `u8 2, u8 tür (1 yükselt, 2 önizleme), u16 NPC kimliği, 10 × (i32 eşya no, i8 çanta yuvası 0–27)`. Sıra 0 eşya, 1 parşömen, 2 boş ya da Trina; boş sıra `0, -1`.
+- **Cevap:** `u8 2, u8 tür, u8 sonuç, [sonuç 0 ise u8 logos], n × (i32 eşya no, i8 yuva)`. Sonuç: 0 eşya yandı, 1 başarılı (ilk kayıt YENİ numara), 2 meşgul, 3 para yok, 4 uymuyor, 5 kiralık/mühürlü/bağlı.
+- Tüketilen parşömen ve yanan eşya için **ayrı paket gelmez**: client çantayı kendisi günceller; yeni eşyanın dayanıklılığı tamdır. Para `WIZ_GOLD_CHANGE` ile gelir.
+- İki istek arası en az 2 sn (önizleme de sayılır). Ölü / takasta / pazarda / madendeyken sunucu **cevap vermez**.
+- **Bölgeye efekt:** `0x33`: `u8 8, u8 sonuç, u16 NPC kimliği` (örs üstünde fx 10101 başarı, 10100 yanma).
+- **Duyuru** (`WIZ_LOGOSSHOUT` 0x7D, herkese): `u8 2, u8 5, u8 sonuç, u8 uzunluk + ad, u32 eşya no, i8 rütbe simgesi`. Yalnız `ITEM.UpgradeNotice` bayraklı eşyada; GM'in yükseltmesi duyurulmaz.
+- Kurallar client'ta `donusturulmus/web/oyun/ors.json` ile aynalanır (`oyuncu-disa-aktar.ps1`); `NEW_UPGRADE` ya da `ITEM_UPGRADE_SETTINGS` değişirse yeniden dışa aktarılır.
+
 ## Bilerek yok sayılan paketler (`WIZ_STORY` 0x81, `WIZ_USER_ACHIEVE` 0x99, `WIZ_CAPTCHA` 0xC0)
 
 - `0x81`: sunucu yalnız oyuna girişte, sabit `u32 0, u16 0` yollar (`CharacterSelectionHandler.cpp`). İçinde bilgi yok.

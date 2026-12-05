@@ -7,7 +7,7 @@
 #   - MAGIC_TYPE9: gizlenme / goz skill'lerinin turu ve suresi
 #   - K_MONSTER: herhangi bir bolgede yerlesimi olan butun canavar turleri + sunucunun yerlesimsiz dogurduklari (rastgele patronlar, cagirma asasi) (client burada olmayan turu HIC cizmez)
 # Kullanim (araclar klasorunde):  powershell -File sunucu\oyuncu-disa-aktar.ps1
-# Cikti: ..\donusturulmus\web\oyun\oyuncu.json
+# Cikti: ..\donusturulmus\web\oyun\oyuncu.json ve ors.json (yukseltme: NEW_UPGRADE + ITEM_UPGRADE_SETTINGS)
 param([string]$Sunucu = '.\SQLEXPRESS', [string]$Veritabani = 'LILITH_MYKO')
 $ErrorActionPreference = 'Stop'
 $depo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -56,6 +56,29 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
 # ikinci tur (Type2) oldugu icin beceri.tip4'e girmez. 47 = sersemletme: hizi 100'dur, client onu hiz icin degil kilitleme icin kullanir.
 $yavaslatma = @{}
 foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOIN MAGIC m ON m.MagicNum = t.iNum WHERE ((t.BuffType IN (22,28,40,52) AND t.Speed BETWEEN 1 AND 99) OR t.BuffType = 47) AND (m.Type1 = 4 OR m.Type2 = 4)')) { $yavaslatma[[string]$s.iNum] = @{ turu = [int]$s.BuffType; hiz = [int]$s.Speed } }
+# Ors (yukseltme) kurallari -> ors.json (okuyan: kopru/protokol/yukseltme.ts orsKurali). Dort normal parsomen; sunucu gibi
+# (esya, parsomen) basina ilk NEW_UPGRADE satiri; ayni hedeflere sahip esyalar tek grupta, numaralari fark olarak.
+$parsomen = @(379221000, 379205000, 379016000, 379021000)
+$ayar = New-Object System.Collections.ArrayList
+foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemReqCoins FROM ITEM_UPGRADE_SETTINGS')) {
+  $p = 0
+  if ($parsomen -contains [int]$s.ReqItemID1 -and [int]$s.ReqItemID2 -eq 0) { $p = [int]$s.ReqItemID1 } elseif ($parsomen -contains [int]$s.ReqItemID2 -and [int]$s.ReqItemID1 -eq 0) { $p = [int]$s.ReqItemID2 }
+  if ($p) { [void]$ayar.Add(@($p, [int]$s.ItemType, [int]$s.ItemGrade, [int]$s.ItemReqCoins)) }
+}
+$q = $c.CreateCommand(); $q.CommandTimeout = 300
+$q.CommandText = "SELECT i.Num, i.ItemType, i.byGrade, i.ItemClass, x.s, y.Num FROM (SELECT nOriginNumber o, nNewNumber n, nReqItem s, ROW_NUMBER() OVER (PARTITION BY nOriginNumber, nReqItem ORDER BY nIndex) r FROM NEW_UPGRADE WHERE nReqItem IN ($($parsomen -join ','))) x JOIN ITEM i ON i.Num = x.o JOIN ITEM y ON y.Num = x.n WHERE x.r = 1 AND i.ItemType IN (SELECT ItemType FROM ITEM_UPGRADE_SETTINGS) ORDER BY i.Num, x.s"
+$grup = @{}; $no = 0; $ozellik = ''; $farklar = New-Object System.Collections.Generic.List[string]
+function GrubaEkle { if ($no) { $a = "$ozellik|$($farklar -join ' ')"; if (-not $grup.ContainsKey($a)) { $grup[$a] = New-Object System.Collections.Generic.List[int] }; $grup[$a].Add($no) } }
+$r = $q.ExecuteReader()
+while ($r.Read()) {
+  $o = [int]$r[0]
+  if ($o -ne $no) { GrubaEkle; $no = $o; $ozellik = "$($r[1]),$($r[2]),$($r[3])"; $farklar.Clear() }
+  $farklar.Add("$($r[4] - 379000000):$([int]$r[5] - $o)")
+}
+GrubaEkle; $r.Close()
+$gruplar = @($grup.GetEnumerator() | Sort-Object Name | ForEach-Object { $p = $_.Key.Split('|'); $once = 0; $f = foreach ($e in $_.Value) { $e - $once; $once = $e }; , @($p[0], $p[1], ($f -join ',')) })
+ConvertTo-Json -InputObject @{ ayar = $ayar; grup = $gruplar } -Depth 4 -Compress | Set-Content -Encoding UTF8 (Join-Path $hedef 'ors.json')
+"Yazildi: ors.json (ayar: $($ayar.Count), grup: $($gruplar.Count))"
 $c.Close()
 $gecici = Join-Path $hedef 'oyuncu.json.yeni'
 @{ deneyim = $deneyim; katsayi = $katsayi; hasarAyar = $hasarAyar; canavar = $canavar; beceri = $beceri; yavaslatma = $yavaslatma } | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 $gecici

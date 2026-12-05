@@ -40,6 +40,7 @@ export function sunucuVerisiniUygula(o: Oyuncu, m: BenimBilgim, arazi: Arazi, bo
     if (!t.ad || t.ad.startsWith('Item ')) esyaEslesmeyen.push(e.no); // tabloda yok: yer tutucu yuvada durur
     esyaEslesen++;
     const kopya: EsyaTanimi = t.sayilabilir ? { ...t, adet: e.adet } : { ...t, suru: e.dayaniklilik };
+    if (e.bayrak) kopya.bayrak = e.bayrak;
     if (i < 14) o.ekipman[i] = kopya; else o.envanter[i - 14] = kopya;
   });
 

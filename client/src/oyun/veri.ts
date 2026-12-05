@@ -6,6 +6,7 @@ import { birKez } from './birKez.ts';
 
 export interface EsyaTanimi {
   /** Şimdiki dayanıklılık (sunucu: giyili/çanta yuvası kaydı ve WIZ_DURATION); yoksa azami (`dayanim`) sayılır. */ suru?: number;
+  /** Sunucu eşya bayrağı (1 kiralık, 3 kopya, 4 mühürlü, 8 bağlı); 0 ise yazılmaz. */ bayrak?: number;
   /** Görünüm kaynağı (Item_Org 7. sütun): zırh parçası dosya adı bundan türetilir (giyim/<ırk>/<kaynak>.glb); yoksa 0. */ kaynak?: number;
   /** Sunucudaki TAM eşya numarası (son 3 hane yükseltme/ek kodu); sunucuya giden her istekte bu kullanılır. Yerel eşyalarda yoktur. */ sunucuNo?: number;
   /** Ad sunucu listesinden geldi (ek.json `ad`): ipucu numaradan (+N) eklemez. */ sunucuAdi?: boolean;
