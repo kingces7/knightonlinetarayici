@@ -58,9 +58,9 @@ html.ed .dz-baslik { color: #ffe9a8; border-bottom-color: #756c5a; text-shadow: 
 /* ---- listeler, kutular ---- */
 html.ed .dz-liste, html.ed .dz-onizleme, html.ed .dz-haritalar, html.ed #onizleme { background-color: #000; border: 1px solid #6e6758; border-radius: 0; }
 html.ed .satir { border-radius: 0; }
-html.ed .satir:hover, html.ed .dz-satir:hover { background: #2a3454; }
-html.ed .satir.secili, html.ed .dz-satir.secili { background: var(--ed-dugme-basili) center / 100% 100% no-repeat, #3c5288; color: #fff; }
-html.ed .satir.secili small, html.ed .dz-satir.secili .dz-satir-ayrinti { color: #e6ecff; }
+html.ed .satir:hover, html.ed .dz-satir:hover { background: #3b3935; }
+html.ed .satir.secili, html.ed .dz-satir.secili { background: #6f6b66; color: #fff; } /* kül grisi (kullanıcı isteği 2026-12-05) */
+html.ed .satir.secili small, html.ed .dz-satir.secili .dz-satir-ayrinti { color: #f0ece4; }
 html.ed .dz-satir { border-bottom-color: #262218; }
 html.ed img.kucuk-resim { background: #000; border: 1px solid #4a4436; border-radius: 0; }
 html.ed .kutu { background: #1c1508; border-color: #8a7038; border-radius: 0; }
