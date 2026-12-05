@@ -683,7 +683,12 @@ async function basla(): Promise<void> {
       const oynat = () => { if (hedefGrup.parent) void efektler.oynat(e.hedef!, hedefGrup, { ...(v?.tip4 ? { sure: 1.2 } : { sure: 0.15, azamiSure: 0.25 }), nokta, zeminKokte: true }); };
       if (gecikme > 0.02) setTimeout(oynat, gecikme * 1000); else oynat();
     }
-    if (p.hedef === benimSoketNo && v?.tip4) { // buff sunucuda kabul edildi (sunucu her hedefe ayrı yollar: başkasının bana yaptığı da, ör. Slow)
+    // Yavaşlatma (Cold wave, Freeze…): ikinci türü 4 olan skill'de hasar paketi de bize gelir; buff paketini süre (veri[3]) ve hız (veri[5]) ayırır. Dirençle tutmazsa sunucu hiç yollamaz.
+    const yavas = kurallar?.yavaslatma?.[String(p.no)];
+    if (yavas && p.hedef === benimSoketNo && p.veri[3] > 0 && p.veri[5] === yavas.hiz) {
+      oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
+      oyuncu.buflar.push({ no: p.no, ad: v?.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + p.veri[3], hiz: yavas.hiz, ac: 0, sure: p.veri[3] });
+    } else if (p.hedef === benimSoketNo && v?.tip4) { // buff sunucuda kabul edildi (sunucu her hedefe ayrı yollar: başkasının bana yaptığı da)
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
       oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
     }
@@ -2161,7 +2166,7 @@ async function basla(): Promise<void> {
         seviyeAtlandi: () => envanterYenile(),
         seviyeEfekti,
         beceri: (p) => beceriSunucudan(p),
-        buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => kurallar?.beceri[String(b.no)]?.tip4?.turu !== tur); },
+        buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => (kurallar?.yavaslatma?.[String(b.no)]?.turu ?? kurallar?.beceri[String(b.no)]?.tip4?.turu) !== tur); },
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.mastermindKapat(); arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
         skillSifirlandi: (sonuc, fiyat) => {

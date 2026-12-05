@@ -3,6 +3,7 @@
 #   - COEFFICIENT: sinif katsayilari (can/mana ve vurus formulleri; sunucu kaynagi: UserHealtMagicSpSystem.cpp, UserAbilityHandler.cpp)
 #   - DAMAGE_SETTINGS: hasar carpanlari (Unit.cpp CUser::GetDamage)
 #   - MAGIC + MAGIC_TYPE1/4: dort sinifin temel skill sayfalari (Karus 1010-1040, El Morad 2010-2040) skill kurallari (MagicInstance.cpp ExecuteType1/ExecuteType4)
+#   - MAGIC_TYPE4: yavaslatan butun skill'ler (canavarlarinki dahil)
 #   - K_MONSTER: herhangi bir bolgede yerlesimi olan butun canavar turlerinin gercek degerleri (client burada olmayan turu HIC cizmez)
 # Kullanim (araclar klasorunde):  powershell -File sunucu\oyuncu-disa-aktar.ps1
 # Cikti: ..\donusturulmus\web\oyun\oyuncu.json
@@ -45,9 +46,13 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
   }
   $beceri[[string]$no] = $b
 }
+# Yavaslatma (sunucu m_bSpeedAmount'u 100'un altina indiren buff turleri: 22 donma, 28 Wall of Iron, 40 Cold wave ailesi, 52). Cogu skill'de
+# ikinci tur (Type2) oldugu icin beceri.tip4'e girmez.
+$yavaslatma = @{}
+foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOIN MAGIC m ON m.MagicNum = t.iNum WHERE t.BuffType IN (22,28,40,52) AND t.Speed BETWEEN 1 AND 99 AND (m.Type1 = 4 OR m.Type2 = 4)')) { $yavaslatma[[string]$s.iNum] = @{ turu = [int]$s.BuffType; hiz = [int]$s.Speed } }
 $c.Close()
 $gecici = Join-Path $hedef 'oyuncu.json.yeni'
-@{ deneyim = $deneyim; katsayi = $katsayi; hasarAyar = $hasarAyar; canavar = $canavar; beceri = $beceri } | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 $gecici
+@{ deneyim = $deneyim; katsayi = $katsayi; hasarAyar = $hasarAyar; canavar = $canavar; beceri = $beceri; yavaslatma = $yavaslatma } | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 $gecici
 # yeniKarakter bolumu olmadan client acilista cokuyor: once eklenir, sonra dosya yerine konur
 & node (Join-Path $depo 'araclar\oyun\oyuncu.ts') $gecici
 if ($LASTEXITCODE -ne 0) { throw 'oyuncu.ts basarisiz; eski oyuncu.json yerinde birakildi' }

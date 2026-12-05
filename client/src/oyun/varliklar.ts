@@ -7,6 +7,7 @@ import type { Arazi } from '../dunya/arazi';
 import { YAMAC_HARITALARI, dikYokus } from '../dunya/yamac';
 import { type CanavarTuru, type EsyaTanimi, YENI_KARAKTER, esyaBul, kurallar, rastgele } from './veri';
 import { type SavasOyuncusu, toplamSavunma, toplamVurus } from './savas';
+import { hizCarpaniHesapla } from '../../../kopru/protokol/beceri.ts';
 
 /** Modellerin "ileri" yönü için düzeltme (radyan). Knight Online modelleri sahnede -z'ye bakıyor. */
 export const YON_OFSET = Math.PI;
@@ -611,8 +612,8 @@ export class Oyuncu extends Varlik {
   animKilidi = 0;
   beceriBekleme = new Map<number, number>();
   buflar: { no: number; ad: string; bitis: number; hiz: number; ac: number; saldiriHizi?: number; /** toplam süre (sn): buff göstergesindeki geri sayım dairesi için */ sure?: number }[] = [];
-  /** Koşma/yürüme hız çarpanı (sunucu m_bSpeedAmount / 100); buff yoksa 1. */
-  get hizCarpani(): number { return this.buflar.reduce((m, b) => Math.max(m, b.hiz > 0 ? b.hiz / 100 : 1), 1); }
+  /** Koşma/yürüme hız çarpanı (sunucu m_bSpeedAmount / 100); buff yoksa 1, yavaşlatılmışsa 1'den küçük. */
+  get hizCarpani(): number { return hizCarpaniHesapla(this.buflar.map((b) => b.hiz)); }
   /** Saldırı hızı büyüsü (orijinal BUFFTYPE_ATTACKSPEED, m_fAttackDelta = yüzde / 100; ör. Slow 70): son uygulanan geçerli, yoksa 1. */
   get saldiriCarpani(): number { const b = [...this.buflar].reverse().find((x) => x.saldiriHizi && x.saldiriHizi !== 100); return b ? b.saldiriHizi! / 100 : 1; }
   /** Buff'lardan gelen ek savunma (sunucu m_sACAmount). */

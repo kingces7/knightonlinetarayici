@@ -76,5 +76,12 @@ export function bitenBuffTuru(govde: Uint8Array): number | null {
   return govde.length === 2 && govde[0] === BECERI_KOMUTU.BUFF_TURU ? govde[1] : null;
 }
 
+/** Aktif buff'ların hız yüzdelerinden yürüme/koşma çarpanı (0 = hıza etkisi yok). Yavaşlatma varsa o geçer (sunucu hızlanmanın üstüne yazar: m_bSpeedAmount), yoksa en hızlısı. */
+export function hizCarpaniHesapla(yuzdeler: Iterable<number>): number {
+  let hizli = 100, yavas = 100;
+  for (const y of yuzdeler) { if (y > 100) hizli = Math.max(hizli, y); else if (y > 0) yavas = Math.min(yavas, y); }
+  return (yavas < 100 ? yavas : hizli) / 100;
+}
+
 /** `WIZ_MSP_CHANGE (0x18)`: kendi manamız — `i16 azami, i16 mana`. */
 export function manaDegisti(govde: Uint8Array): { enCok: number; mana: number } { const o = new PaketOkuyucu(govde); return { enCok: o.i16(), mana: o.i16() }; }

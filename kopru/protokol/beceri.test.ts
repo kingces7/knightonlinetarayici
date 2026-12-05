@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriIstegi, beceriPaketi, bitenBuffTuru, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
+import { beceriIstegi, beceriPaketi, bitenBuffTuru, hizCarpaniHesapla, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
 
 test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
   const KALKAN = 60;
@@ -61,4 +61,10 @@ test('biten buff paketi: 2 baytlık [5][tür]; skill paketi sayılmaz', () => {
   assert.equal(bitenBuffTuru(new Uint8Array([5, 200])), 200);
   assert.equal(bitenBuffTuru(beceriIstegi(BECERI_KOMUTU.ETKI, 111615, 1, 2)), null);
   assert.equal(bitenBuffTuru(new Uint8Array([3, 6])), null);
+});
+
+test('hız çarpanı: en hızlı buff geçer, yavaşlatma varsa hızlanmayı ezer', () => {
+  assert.equal(hizCarpaniHesapla([]), 1);
+  assert.equal(hizCarpaniHesapla([0, 150, 200]), 2);
+  assert.equal(hizCarpaniHesapla([150, 65, 40, 0]), 0.4);
 });
