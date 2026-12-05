@@ -24,7 +24,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🧩 Kullanıcı görev listesi (2026-12-05, akşam)
 - [x] Oyuna girince sohbette sabit "atakum" dışında hiçbir şey yazmasın (ross, 5644e10): client karşılaması kaldırıldı; girişten sonraki ilk 5 sn gönderensiz/duyuru satırları (ör. "GM List") sohbete yazılmaz, Recent Notices'te durur. Oyuncu sohbeti hep görünür.
-- [ ] GM'in normal sohbeti "[12] ad: ..." diye görünüyor (ross fark etti, eskiden beri). Düzeltilmesi ayrı iş.
+- [x] GM'in normal sohbeti "[12] ad: ..." diye görünüyordu (ross, 2026-12-05): orijinal client gibi ön eksiz "ad: mesaj", açık mor (0xFFCD9BFF). Kalan farklar (istenirse): orijinal sohbet renkleri bizimkinden farklı (Private, Party, Clan, İttifak); GM bağırınca ikinci bir gönderensiz satır da geliyor.
 - [x] Warrior skill penceresinde "Fervor" yerine "Passion" (ross). Bitti (ross): puan panelindeki yazı değişti; sekme düğmesi zaten Passion diyordu.
 - [x] Skill penceresinde boş slotlar kalksın, dolu slotlar uygun biçimde büyüsün (ross). Bitti (ross): skill ağacı penceresinde boş alt sıra kalktı, simgeler 32→45 px. Soldaki 1–8 kısayol çubuğuna dokunulmadı (kullanıcıya soruldu).
 - [x] Bütün doğuş taşlarına portaldaki gibi yeşil halka (bold, d70345b): taşa tıklayınca çıkar; yarıçap etkileşim sınırı 9 m (sunucu 10 m), yani "içindeysen çalışır" alanı. Eğimde araziye yatar. Canlı sunucuda taş kaydetme denenmedi.
