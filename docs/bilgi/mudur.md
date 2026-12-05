@@ -16,7 +16,7 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 ## Devir notu (2026-12-05 akşam, PC 21:05'te yeniden başladıktan sonra)
 
 - Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
-- Son kurulum (23:05): GameServer = town + buz/şimşek + eksi direnç + `warrior-skill.patch` (Binding/Provoke etki paketi, Binding zorlaması, Boldness, girişte direnç; 5 dosya, yedekler `*.warrior-skill-oncesi`). Önceki exe: `calistir/yedek-exe/GameServer-warrior-skill-oncesi.exe`. Bekleyen derleme/restart yok.
+- Son kurulum (23:05): GameServer = town + buz/şimşek + eksi direnç + `warrior-skill.patch` (Binding/Provoke etki paketi, Binding zorlaması, Boldness, girişte direnç; 5 dosya, yedekler `*.warrior-skill-oncesi`). Önceki exe: `calistir/yedek-exe/GameServer-warrior-skill-oncesi.exe`. **Bekleyen restart:** Dragon tooth Mentor doğuş satırı (59fe79f) DB'de; sunucu belleğine restart ile geçer (oyunda kimse yokken ya da "şimdi başlat").
 - Luferson ölüm hatası çözüldü (Hera 13001 byGroup 0/act 1; canlı doğrulandı).
 - Açık işler: **bugger** Warrior tam skill testi (rapor docs/raporlar/; bulgular: MAGIC_TYPE1'de 56 skill çift satır, Binding/Provoke etki paketi yok), sonra öfke göstergesi + Stealth buff simgesi, iki oyunculu silah görünüm denemesi, C yamasının botla doğrulanması. **bold** town canlı testi + MP→cha (USERDATA) kontrolü. **ross** ve **fast** küçük YAPILACAKLAR maddeleri.
 - Kullanıcıya açık: Hoodwink (135 skill_twoH_sword_B) / Ruin (113 skill_axe01_B) animasyonunun hangi skill'lere bağlanacağı; doğuş taşı halkası hep görünsün mü.
