@@ -10,7 +10,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
   - Geri alma: ini'de `DROP=0` yap; canlıda GM ile `+drop_add 0` yaz (ya da yeniden başlat).
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
-- [ ] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast).
+- [x] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast, 2026-12-05). Sayfadan çıkınca resim ve model dosyası bellekten bırakılır, sıradaki eski çizimler iptal edilir; arama ve "yalnız 5 ve üzeri" 1. sayfaya döner. Eski "ilk 300" sınırı kalktı. İlk 100 canavarı gezince: bellekte 107 resim / 72 MB → 20 resim / 36 MB. Bilinen bedel: önceki sayfaya dönünce resimleri yeniden çizilir.
 - [ ] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
 - [ ] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
 - [ ] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross).
@@ -143,7 +143,7 @@ Veri dosyaları açık; kapalı olan, veriyi **nasıl kullanacağını** söyley
 
 Bilinmeyenler (bulunca işaretle):
 - [x] Varsayılan **kısayol tuşu tablosu** — OpenKO 1299 istemci kaynağından (`GameDef.h` eKeyMap, `GameProcMain.cpp`) alındı: 1-8 skill, F1-F8 sayfa, PageUp/PageDown sayfa ±1 (uçlarda durur), T koş/yürü, E otomatik ilerleme, R sürekli saldırı aç/kapa, C otur, I/K/U pencereler, M mini harita, H komut listesi, F10 yardım, Home/End kamera eğimi (45°/sn), Z en yakın düşman (ona döner). Sınama: `client/scripts/kisayolTesti.mjs`. Kalan: F9 bakış değiştirme (birinci şahıs kamerası yok), X en yakın partili (parti yok); Q/Tab hedef seçimi ve P/F/L/N pencere tuşları orijinalde yok, istek üzerine duruyor; ses aç/kapa artık Shift+M; A/D dönüş hızı bizde 2,4 rad/sn (orijinal 60°/sn) — kullanıcı kararı bekliyor.
-- [ ] **Silah türüne göre** bekleme/saldırı/skill animasyon seçimi (`breath_sword0`, `attack_sword0_A`… hangi eşya türü hangisini kullanıyor)
+- [x] **Silah türüne göre** bekleme/saldırı/skill animasyon seçimi (`client/src/dunya/karakter.ts SILAH_AILESI`; kural OpenKO 1299 `PlayerBase.cpp`'den; "Sonraki 10 madde" 8).
 - [ ] Animasyon **hız/geçiş/vuruş anı** kuralları, hareket ve koşma **hız sabitleri**, yürüme↔koşma geçişi
 - [ ] **Kamera** kuralları (mesafe, açı sınırları, çarpışma)
 - [~] **Skill efekti:** `.fxb` okuyucu (OpenKO kaynağından, %96) + oynatıcı yapıldı, skill kullanımına bağlı (Sprint, Defense, vuruş efekti çalışıyor). Kalan: 17 dosya, mesh parçaları, uçan efekt, ses — bkz. [formatlar/fxb.md](formatlar/fxb.md).
@@ -836,6 +836,6 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] **5. Luferson'un diğer iki yerleşimi (Linate, Bellua) ve El Morad'da eksik tüccarlar (fast).**
 - [x] **6. İşlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE (bold, 2026-12-05).** 0x69 zaten işleniyordu; diğerleri bilerek yok sayılıyor (docs/protokol.md). Açık kalan: başarım penceresi.
 - [ ] **7. Parti skill'leri ve parti sohbeti içeriği (bugger).**
-- [ ] **8. Silah türüne göre bekleme/saldırı/skill animasyonu seçimi (bugger).**
+- [x] **8. Silah türüne göre bekleme/saldırı/skill animasyonu seçimi (bugger, 2026-12-05).** Çift/tek/iki el, yay, asa, hançer, kalkan zaten orijinal kurala (`PlayerBase.cpp` JudgeAnimationBreath/Attack) uyuyordu. Düzeltilen: rahip gürzleri (tür 181, ≈104 eşya) kılıç gibi duruyordu → küt silah ailesi; yürürken vuruşta sağ el boşsa silahsız klip; seçili düşman ulustan oyuncuda da savaş duruşu (canlı iki oyuncuyla denenmedi).
 - [ ] **9. Arazinin `.tlt` gölge/ışık haritası katmanı (fast).**
 - [x] **10. Büyük haritaların parça parça yüklenmesi (newfreezone_b 45 MB tek dosya) (bold).** Ölçüldü (2026-12-05): bu bilgisayarda 4,2 sn (indirme 0,7 sn, nesne işleme 0,8 sn); sorun yalnız gerçek ağdaki indirme. Parça parça yükleme YAPILMADI (kazancı yok). Yerine oyuncu sürümü sunucusu br/gzip + ETag: ilk açılışta ağdan 57,6 MB (≈87 yerine), ikinci açılışta 0 MB. `nesneler.glb`nin 45 MB'ının 38'i PNG doku: kalan kazanç yalnız aşağıdaki kayıplı sıkıştırmada (bu haritada ≈12 MB; kayıpsız WebP PNG'den büyük çıktı).

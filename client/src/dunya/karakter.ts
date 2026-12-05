@@ -202,12 +202,13 @@ export class KarakterModeli {
     // 32 (iki el balta): orijinalde ANI_BLUNT2H (62-64); 71-73 tek el baltanın B ailesidir
     31: [68, 69, 70, 112, 113], 32: [62, 63, 64, 132, 133],
     41: [56, 57, 58, 120, 121], 42: [62, 63, 64, 122, 123],
+    181: [56, 57, 58, 120, 121], // rahip gürzü (sunucu WEAPON_KIND_MACE): küt silah ailesi
     51: [74, 75, 76, 126, 127], 52: [80, 81, 82, 124, 125], 70: [92, 96, 97, 0, 0], 71: [93, 96, 97, 0, 0],
     60: [98, 99, 100, 0, 0], // kalkan (ANI_SHIELD_BREATH_A, ATTACK_A0/A1)
     110: [0, 39, 39, 0, 0], // asa: özel duruş yok, saldırı hep ANI_DAGGER_ATTACK_A0 (orijinal JudgeAnimationAttack)
   };
   /** Ağır silah ailesi (orijinal ANI_*_BREATH_B / ATTACK_B0/B1): [bekleme, saldırı 1, saldırı 2]; skill hareketleri A ailesindekiyle aynı. Anahtar 1000 = çift silah. */
-  private static readonly SILAH_AILESI_B: Record<number, [number, number, number]> = { 21: [35, 36, 37], 31: [71, 72, 73], 41: [59, 60, 61], 1000: [47, 48, 49] };
+  private static readonly SILAH_AILESI_B: Record<number, [number, number, number]> = { 21: [35, 36, 37], 31: [71, 72, 73], 41: [59, 60, 61], 181: [59, 60, 61], 1000: [47, 48, 49] };
   private aile: [number, number, number, number, number] | null = null;
   /** Yürüme/koşma/geri animasyonları (hız buff'ında hızlanır: orijinalde animasyon hızı m_fMoveDelta ile çarpılır). */
   private static readonly HAREKET = new Set(['yuru', 'kos', 'geri']);
@@ -312,7 +313,7 @@ export class KarakterModeli {
     if (this.ustSaldiriAktif || this.oturAsama !== 'yok' || (this.aktifAd !== 'kos' && this.aktifAd !== 'yuru' && !(klipAdi && (this.aktifAd === 'bekle' || this.aktifAd === 'geri')))) return;
     // Skill kullanılırken skill tablosundaki animasyon (yürüyerek de) üst gövdede oynar; numara yoksa/26 ise silahın hareket-saldırısı (14).
     const skillAd = skillAnimNo && skillAnimNo !== 26 ? this.klipNo(skillAnimNo) : null;
-    const saldiri = (klipAdi ? this.klipler.get(klipAdi) : undefined) ?? (skillAd ? this.klipler.get(skillAd) : undefined) ?? [...this.klipler.values()][this.silahTipi === 0 ? 15 : 14], hareket = this.aktif?.getClip();
+    const saldiri = (klipAdi ? this.klipler.get(klipAdi) : undefined) ?? (skillAd ? this.klipler.get(skillAd) : undefined) ?? [...this.klipler.values()][[0, 1060, 70].includes(this.silahTipi) ? 15 : 14] /* 14/15 = MoveAttack_Weapon/Naked; sağ el boşsa (silahsız, yalnız kalkan, yay) 15 */, hareket = this.aktif?.getClip();
     if (!saldiri || !hareket || !this.aktif) return;
     const ust = this.bol(saldiri).ust, alt = this.bol(hareket).alt;
     if (!ust.tracks.length || !alt.tracks.length) return;
@@ -360,7 +361,7 @@ export class KarakterModeli {
     // Orijinal JudgeAnimationBreath: sağda kılıç/balta + solda kılıç/balta = çift silah (ANI_DUAL); sağ el boş + solda kalkan = kalkan duruşu; yoksa sağ eldeki silaha göre.
     const cift = (t: number) => t === 21 || t === 31;
     // Ağırlık (eşya tablosu siWeight, birim 0,1): sağ el kılıç/balta ≥ 5,0 ya da gürz ≥ 8,0 ise B ailesi (ağır duruş ve vuruşlar); çift silahta sağ elin ağırlığına göre.
-    const agir = (tip === 21 || tip === 31) ? agirlik >= 50 : tip === 41 ? agirlik >= 80 : false;
+    const agir = (tip === 21 || tip === 31) ? agirlik >= 50 : (tip === 41 || tip === 181) ? agirlik >= 80 : false;
     const anahtar = (cift(tip) && cift(solTip) ? 1000 : !tip && solTip === 60 ? 1060 : tip) + (agir ? 100000 : 0);
     if (anahtar === this.silahTipi) return;
     this.silahTipi = anahtar;

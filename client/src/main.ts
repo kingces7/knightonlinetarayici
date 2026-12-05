@@ -1694,7 +1694,7 @@ async function basla(): Promise<void> {
     oyuncu.model?.giyimAyarla(giyimEkipmani(oyuncu.ekipman), modeldenIrk(oyuncu.modelNo));
     oyuncu.model?.silahAyarla(elSilahiTipi(oyuncu.ekipman), solSilahTipi(oyuncu.ekipman), oyuncu.ekipman[6]?.agirlik ?? 0);
     if (oyuncu.model) { oyuncu.model.hareketCarpani = oyuncu.hizCarpani; oyuncu.model.saldiriCarpani = oyuncu.saldiriCarpani; }
-    if (oyuncu.model) oyuncu.model.savasDurusu = !!oyuncu.hedef && !oyuncu.hedef.olu;
+    if (oyuncu.model) oyuncu.model.savasDurusu = (!!oyuncu.hedef && !oyuncu.hedef.olu) || (!!secilenOyuncu && secilenOyuncu.ulus !== oyuncu.ulus && !secilenOyuncu.olu); // orijinal: hedef başka ulustansa (canavar ya da oyuncu)
     void oyuncu.model?.plugTak('sag', oyuncu.ekipman[6]?.no ?? 0);
     void oyuncu.model?.plugTak('sol', oyuncu.ekipman[8]?.no ?? 0);
     // Orijinal CommandEnableAttackContinous: sürekli saldırı hangi yoldan açılır ya da kapanırsa kapansın tek ileti (R, hedef değişimi/ölümü, ölüm…)
