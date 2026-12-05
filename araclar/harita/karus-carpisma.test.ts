@@ -42,3 +42,15 @@ test('yamaç kuralı: Luferson dağ sırtlarına tırmanılamaz (eskiden tırman
     assert.equal(yuru(d, x0, z0, [[x1, z1]]).vardi, false, `kurallı (${x0},${z0})`);
   }
 });
+// El Morad (kullanıcı kararı 2026-12-05): aynı kural; çarpışması .opd değil sunucu .smd'sinden.
+const E = 'elmo2004';
+const elmoVar = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'harita', E, 'arazi.bin'));
+test('yamaç kuralı: El Morad dağ sırtlarına tırmanılamaz, şehirde yürünür', { skip: !elmoVar }, () => {
+  assert.ok(YAMAC_HARITALARI.has(E));
+  const e = new Dunya(E, 'smd'), kuralsiz = Object.assign(new Dunya(E, 'smd'), { harita: 'kuralsiz' }) as Dunya;
+  for (const [x0, z0, x1, z1] of [[384, 440, 344, 440], [384, 1392, 424, 1392], [160, 1728, 160, 1768]]) {
+    assert.ok(yuru(kuralsiz, x0, z0, [[x1, z1]]).vardi, `kuralsız (${x0},${z0})`);
+    assert.equal(yuru(e, x0, z0, [[x1, z1]]).vardi, false, `kurallı (${x0},${z0})`);
+  }
+  assert.ok(yuru(e, 1595, 412, [[1600, 428]]).vardi, 'şehir');
+});

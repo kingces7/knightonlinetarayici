@@ -3,7 +3,7 @@
 // Kare köşegeni orijinaldeki gibi (ix+iz) çift/tek dönüşümlü. Ayrıntı ve ölçüm: docs/formatlar/smd.md "Yamaç".
 
 /** Kuralın açık olduğu haritalar (ölçülüp hiçbir NPC/canavar/kapı kaybettirmediği doğrulananlar). */
-export const YAMAC_HARITALARI = new Set(['karus2004']);
+export const YAMAC_HARITALARI = new Set(['karus2004', 'elmo2004']);
 const SINIR = Math.tan(Math.asin(0.643));
 
 /**
