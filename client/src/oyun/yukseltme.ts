@@ -58,6 +58,8 @@ const ILETI = {
 };
 /** Eşya bayrağı (sunucu ItemFlag) → ret iletisi: 1 kiralık, 3 kopya, 4 mühürlü, 8 bağlı. */
 const BAYRAK_ILETISI: Record<number, string> = { 1: 'You cannot upgrade a rented item.', 3: 'Items with duplicated serial number cannot be upgraded.', 4: 'Sealed items cannot be upgraded.', 8: ILETI.YAPILAMAZ };
+/** Takıya stat basan parşömenler: sunucu kapalı tutuyor. Pencere takı parşömeni sayar ki neden söylenebilsin. */
+const TAKI_KAPALI = [379160000, 379161000, 379162000, 379163000, 379164000];
 /** Sunucu meşgul olana cevap vermiyor: bu kadar beklenip pencere serbest bırakılır. */
 const CEVAP_SURESI_MS = 5000;
 
@@ -102,7 +104,8 @@ export function orsSistemi(b: OrsBaglami): OrsIslemleri & { paket: (p: OrsPaketi
   const takiSirasi = (takilar: number[], malzemeler: number[]) => takiSiralari(yuvadakiNo, takilar, malzemeler);
   const denetle = (esyaYuvasi: number, parsomenYuvalari: number[]): OrsDenetimi =>
     parsomenYuvalari.some((y) => turu(y, [ORS_REVERSE])) ? ret('Reverse parşömeni şimdilik kapalı.') : denetleSira(siralar(esyaYuvasi, parsomenYuvalari), 1);
-  const takiDenetle = (takilar: number[], malzemeler: number[]) => denetleSira(takiSirasi(takilar, malzemeler), 3);
+  const takiDenetle = (takilar: number[], malzemeler: number[]): OrsDenetimi =>
+    malzemeler.some((y) => turu(y, TAKI_KAPALI)) ? ret('Bu takı parşömeni şimdilik kapalı.') : denetleSira(takiSirasi(takilar, malzemeler), 3);
 
   /** Ön denetimden geçen isteği yollar; null = gitti, yazı = gitmeme nedeni. */
   const dene = (denetim: () => OrsDenetimi, s: () => Siralar, alt: 2 | 3): string | null => {
@@ -121,7 +124,7 @@ export function orsSistemi(b: OrsBaglami): OrsIslemleri & { paket: (p: OrsPaketi
     trinaMi,
     denetle,
     yukseltmeDene: (esyaYuvasi, parsomenYuvalari) => dene(() => denetle(esyaYuvasi, parsomenYuvalari), () => siralar(esyaYuvasi, parsomenYuvalari), 2),
-    takiParsomeniMi: (yuva) => turu(yuva, [ORS_TAKI_PARSOMENI]),
+    takiParsomeniMi: (yuva) => turu(yuva, [ORS_TAKI_PARSOMENI, ...TAKI_KAPALI]),
     takiTrinasiMi: (yuva) => turu(yuva, [ORS_TAKI_TRINASI]),
     takiDenetle,
     takiDene: (takilar, malzemeler) => dene(() => takiDenetle(takilar, malzemeler), () => takiSirasi(takilar, malzemeler), 3),
