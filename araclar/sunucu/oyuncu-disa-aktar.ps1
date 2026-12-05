@@ -46,5 +46,10 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
   $beceri[[string]$no] = $b
 }
 $c.Close()
-@{ deneyim = $deneyim; katsayi = $katsayi; hasarAyar = $hasarAyar; canavar = $canavar; beceri = $beceri } | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 (Join-Path $hedef 'oyuncu.json')
-"Yazildi: $(Join-Path $hedef 'oyuncu.json') (deneyim: $($deneyim.Count) seviye, sinif: $($katsayi.Count), canavar: $($canavar.Count))"
+$gecici = Join-Path $hedef 'oyuncu.json.yeni'
+@{ deneyim = $deneyim; katsayi = $katsayi; hasarAyar = $hasarAyar; canavar = $canavar; beceri = $beceri } | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 $gecici
+# yeniKarakter bolumu olmadan client acilista cokuyor: once eklenir, sonra dosya yerine konur
+& node (Join-Path $depo 'araclar\oyun\oyuncu.ts') $gecici
+if ($LASTEXITCODE -ne 0) { throw 'oyuncu.ts basarisiz; eski oyuncu.json yerinde birakildi' }
+Move-Item -Force $gecici (Join-Path $hedef 'oyuncu.json')
+"Yazildi:$(Join-Path $hedef 'oyuncu.json') (deneyim: $($deneyim.Count) seviye, sinif: $($katsayi.Count), canavar: $($canavar.Count))"
