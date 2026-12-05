@@ -34,6 +34,7 @@ import { grafikAyari, grafikDuzeyi } from '../oyun/grafik';
 import { DegisimPenceresi, type DegisimIstekleri } from './degisimPenceresi';
 import type { DegisimKaydi } from '../../../kopru/protokol/degisim.ts';
 import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
+import { ustalikPanosu } from './ustalikPanosu';
 import { AlisSatis, AlisTezgahi } from './alisPazari';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
@@ -224,6 +225,9 @@ export class OyunArayuzu {
   private sinifBecerileri: Beceri[] = [];
   private sekmeBeceriler: Beceri[][] = [[], [], [], [], []];
   private sekmeRengiUygula: () => void = () => {};
+  /** Master sekmesinin kilitli panosu ve usta olmayan sınıfın veri anahtarı (ustada null). */
+  private ustaPanosu: (anahtar: number | null) => void = () => {};
+  private ustaAnahtari: number | null = null;
   private beceriSekme = 0; private beceriSayfa = 0; private beceriYuvaSayisi = 6;
   /** Pasif skill (kullanılmaz, kendiliğinden etki eder: sunucu tablosunda tür 0 ve MP 0): skill ağacında yalnızca bilgi verir; çubuğa konmaz, basılmaz. */
   private pasifMi(no: number): boolean { const v = kurallar?.beceri[String(no)]; return !!v && v.tip === 0 && v.msp === 0; }
@@ -1452,8 +1456,22 @@ export class OyunArayuzu {
   private beceriSekmeleriniKur(sinif: number): void {
     const p = this.pencereler.beceri, m = sinif % 100, terfili = m >= 5 && m <= 12, usta = terfili && m % 2 === 0;
     const grup = [1, 5, 6].includes(m) ? ['blade', 'berserker'] : [2, 7, 8].includes(m) ? ['ranger', 'hunter'] : [3, 9, 10].includes(m) ? ['mage', 'sorcerer'] : ['cleric', 'shaman'];
-    p.gizleDesen(/^(btn_(mage|ranger|blade|cleric|reaper)\d|btn_master|btn_[4-7]$|img_(sorcerer|hunter|berserker|shaman|reaper)_\d|string_[4-7]$)/);
-    p.gizleMetin('Master');
+    p.gizleDesen(/^(btn_(mage|ranger|blade|cleric|reaper)\d|btn_[4-7]$|img_(sorcerer|hunter|berserker|shaman|reaper)_\d|string_[4-7]$)/);
+    // "Master" yazısı: puan panelindeki yalnız ustada, sekme düğmesindeki herkeste
+    const sekme = p.alan('btn_master');
+    for (const e of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (e.textContent?.trim() === 'Master') e.style.display = usta || sekme?.contains(e) ? 'flex' : 'none'; // 'flex': yaziCiz'in ortalaması korunur
+    // Master sekmesi herkese açık; usta olmayana kilitli pano (beceriCiz). Anahtar: ulus × 100 + meslek.
+    this.ustaAnahtari = usta ? null : Math.floor(sinif / 100) * 100 + (grup[0] === 'blade' ? 1 : grup[0] === 'ranger' ? 2 : grup[0] === 'mage' ? 3 : 4);
+    const adlar = ['btn_public', `btn_${grup[0]}0`, `btn_${grup[0]}1`, `btn_${grup[0]}2`, 'btn_master'];
+    const sekmeRengi = () => { // seçili sekmenin yazısı pastel, göz yormayan gri; diğerleri özgün renginde
+      adlar.forEach((id, i) => { for (const e of p.bul(id)) for (const y of e.querySelectorAll<HTMLElement>('.ui-yazi')) statRengiUygulaRenk(y, i === this.beceriSekme ? SEKME_SECILI_RENK : null); });
+    };
+    this.sekmeRengiUygula = sekmeRengi;
+    const sec = (s: number) => { this.beceriSekme = s; this.beceriSayfa = 0; this.beceriListesiniYenile(); this.beceriCiz(); sekmeRengi(); };
+    p.tikla.set('btn_public', () => sec(0));
+    p.goster('btn_master'); p.tikla.set('btn_master', () => sec(4));
+    for (const id of adlar) for (const e of p.bul(id)) e.querySelectorAll<HTMLElement>('.ui-yazi').forEach((y) => { if (/rgb\(69, 224, 252\)|#45e0fc/i.test(y.style.color)) { y.dataset.renk0 = '#f4ecd2'; y.style.color = '#f4ecd2'; } }); // sekme düğmelerinin mavi durum rengi açık krem
+    sekmeRengi();
     if (!terfili) return;
     // Ağaç puanı paneli (Attack | Defence / Fervor | Master): hücreleri ince altın çizgiler ayırır (pencere kutusunun koordinatlarıyla; kök sol kenarı çıkarılır)
     const [kokSol, kokUst] = p.kokKutu; p.el.querySelectorAll('.ke-agac-cizgi').forEach((e) => e.remove());
@@ -1462,23 +1480,13 @@ export class OyunArayuzu {
     cizgi(4, 122, 355, 1); cizgi(4, 142, 355, 1); // yatay: iki satır arası, panelin altı
     cizgi(181, 103, 1, 39); // dikey: iki sütun arası
     cizgi(3, 103, 1, 39); cizgi(360, 103, 1, 39); // sol ve sağ kenar (resimde yalnız üst kenar çerçevelidir)
-    const sekmeDugmeleri = [['btn_public'], [0, 1, 2].map((t) => `btn_${grup[0]}${t}`)].flat();
-    const sekmeRengi = () => { // seçili sekmenin yazısı pastel, göz yormayan gri; diğerleri özgün renginde
-      const adlar = ['btn_public', `btn_${grup[0]}0`, `btn_${grup[0]}1`, `btn_${grup[0]}2`, 'btn_master'];
-      adlar.forEach((id, i) => { for (const e of p.bul(id)) for (const y of e.querySelectorAll<HTMLElement>('.ui-yazi')) statRengiUygulaRenk(y, i === this.beceriSekme ? SEKME_SECILI_RENK : null); });
-    };
-    void sekmeDugmeleri;
-    this.sekmeRengiUygula = sekmeRengi;
-    const sec = (s: number) => { this.beceriSekme = s; this.beceriSayfa = 0; this.beceriListesiniYenile(); this.beceriCiz(); sekmeRengi(); };
-    p.tikla.set('btn_public', () => sec(0));
     for (let t = 0; t < 3; t++) {
       p.goster(`btn_${grup[0]}${t}`); p.goster(`img_${grup[1]}_${t}`); p.goster(`string_${4 + t}`); p.goster(`btn_${4 + t}`);
       p.tikla.set(`btn_${grup[0]}${t}`, () => sec(t + 1));
       p.tikla.set(`btn_${4 + t}`, () => this.b.skillPuaniVer?.(5 + t));
     }
-    for (const id of ['btn_public', 'btn_master', ...[0, 1, 2].map((t) => `btn_${grup[0]}${t}`)]) for (const e of p.bul(id)) e.querySelectorAll<HTMLElement>('.ui-yazi').forEach((y) => { if (/rgb\(69, 224, 252\)|#45e0fc/i.test(y.style.color)) { y.dataset.renk0 = '#f4ecd2'; y.style.color = '#f4ecd2'; } }); // sekme düğmelerinin mavi durum rengi açık krem
     sekmeRengi();
-    if (usta) { p.goster('btn_master'); p.goster('string_7'); p.goster('btn_7'); p.tikla.set('btn_master', () => sec(4)); p.tikla.set('btn_7', () => this.b.skillPuaniVer?.(8)); }
+    if (usta) { p.goster('string_7'); p.goster('btn_7'); p.tikla.set('btn_7', () => this.b.skillPuaniVer?.(8)); }
   }
   private cubukKullan(i: number): void { const no = this.cubukBeceri[this.cubukSayfa * 8 + i]; if (no !== null && no !== undefined) this.b.beceriKullan(no); }
   private cubukCiz(): void {
@@ -2146,7 +2154,7 @@ export class OyunArayuzu {
       Object.assign(dolgu.style, { position: 'absolute', left: '5px', top: `${parseFloat(art.style.top) + 100}px`, width: '352px', height: '46px', background: 'rgba(12,9,6,0.8)', borderTop: '1px solid #8a6a2a', borderBottom: '1px solid #8a6a2a', boxSizing: 'border-box', pointerEvents: 'none' });
       art.after(dolgu);
     }
-    for (const m of ['Master']) p.gizleMetin(m);
+    this.ustaPanosu = ustalikPanosu(p, (el, e) => this.yuvaIpucu(el, e));
     for (let i = 0; i < 8; i++) if (!p.alan(String(i))) { this.beceriYuvaSayisi = i; break; }
     // Fare tekerleği (Mouse3 topu): aşağı çevirince sonraki, yukarı çevirince önceki skill sayfası
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); ev.stopPropagation(); const yon = ev.deltaY > 0 ? 1 : ev.deltaY < 0 ? -1 : 0; if (!yon) return; const once = this.beceriSayfa; this.beceriSayfa += yon; this.beceriListesiniYenile(); if (this.beceriSayfa !== once) this.beceriCiz(); }, { passive: false });
@@ -2165,6 +2173,7 @@ export class OyunArayuzu {
 
   private beceriCiz(): void {
     const p = this.pencereler.beceri, o = this.b.oyuncu;
+    this.ustaPanosu(this.beceriSekme === 4 ? this.ustaAnahtari : null);
     p.metin('string_skillpoint', o.skillPuanlari[0] ?? 0);
     for (let t = 0; t < 4; t++) p.metin(`string_${4 + t}`, o.skillPuanlari[5 + t] ?? 0);
     const sayfaSayisi = Math.max(1, Math.ceil((this.sekmeBeceriler[this.beceriSekme]?.length ?? 0) / this.beceriYuvaSayisi));

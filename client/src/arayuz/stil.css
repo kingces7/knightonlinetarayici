@@ -62,6 +62,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiketler .etiket.oyuncu { font-size: 22px; }
 .etiketler .etiket small { display: block; font-family: Verdana, sans-serif; /* orijinal InfoStringSet: Verdana kalın */ font-size: 15px; font-weight: 700; color: #0f0; }
 
+/* ---- Skill penceresi, Master sekmesi: kilitli pano (ustalikPanosu.ts) ---- */
+.ke-usta { position: absolute; z-index: 3; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #100c07; border: 1px solid #8a6a2a; box-shadow: inset 0 0 0 1px #000, inset 0 0 26px #000; color: #f4ecd2; font: 12px Verdana, sans-serif; text-align: center; text-shadow: 1px 1px 0 #000; }
+.ke-usta-kilit { flex: none; width: 22px; height: 23px; margin: 4px auto 6px; background: url(/arayuz/doku/re_chatroom.png) -204px -10px; transform: scale(1.6); } /* oyunun asma kilidi (re_chatroom img_lock) */
+.ke-usta-baslik { color: #ffe9a8; font-size: 16px; font-weight: 700; }
+.ke-usta-yazi { color: #e0b030; }
+.ke-usta-kosul:empty { display: none; }
+.ke-usta-liste { flex: 1; min-height: 0; overflow-y: auto; text-align: left; border-top: 1px solid #8a6a2a; border-bottom: 1px solid #8a6a2a; padding: 4px 0; }
+.ke-usta-satir { display: flex; align-items: center; gap: 8px; padding: 3px 2px; border-bottom: 1px solid #2c2313; }
+.ke-usta-simge { flex: none; width: 34px; height: 34px; border: 1px solid #8a6a2a; background: #000 0 0 / 142.22% 142.22%; } /* eşya simgesi ölçeği: envanterdeki ESYA_SIMGE */
+.ke-usta-ad { flex: 1; }
+.ke-usta-adet { color: #ffe9a8; font-weight: 700; white-space: nowrap; }
+.ke-usta-bos { text-align: center; color: #b9ab84; padding-top: 40px; }
+.ke-usta-not { color: #b9ab84; font-size: 11px; }
+
 /* ---- Orijinal arayüz (UIF pencereleri) ---- */
 .ui-pencere { position: absolute; pointer-events: auto; user-select: none; }
 .ui-dugum { position: absolute; background-repeat: no-repeat; box-sizing: border-box; }
