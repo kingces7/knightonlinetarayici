@@ -125,14 +125,24 @@ function oku(nolar: number[], grupBul: (no: number) => Grup, adlar?: Map<number,
 }
 
 interface Kaynaklar { oyuncu: Map<number, Beceri>; canavar: Map<number, { adlar: Set<string>; model: number }>; esya: Map<number, number[]> }
+/** Sahada (açık ve haritası olan bölgelerde) doğan canavar 'm:<sSid>' ve NPC 'n:<sSid>' kayıtları. Ölçü: tarama DOS-16. */
+function sahadakiler(): Set<string> {
+  const harita = JSON.parse(fs.readFileSync(path.join(CIKTI_DIZINI, 'web', 'harita', 'bolgeler.json'), 'utf8').replace(/^﻿/, '')) as Record<string, unknown>;
+  return new Set(sqlSorgu(`SELECT DISTINCT p.ZoneID, p.NpcID, CASE WHEN p.ActType >= 100 THEN 'n' ELSE 'm' END FROM K_NPCPOS1098 p
+      JOIN ZONE_INFO1098 z ON z.ZoneNo = p.ZoneID AND z.Status = 1 WHERE p.NumNPC > 0`).filter(([bolge]) => harita[bolge]).map(([, sid, tur]) => `${tur}:${sid}`));
+}
 /** Hangi skill kimin: oyuncu (beceriler.json), canavar/NPC (K_MONSTER ve K_NPC.iMagic1..3), eşya (yığılan eşyanın Effect1/2'si). */
 function kaynaklar(): Kaynaklar {
   const oyuncu = new Map(beceriler().map((b) => [b.no, b]));
-  const canavar: Kaynaklar['canavar'] = new Map();
-  for (const [no, ad, model] of sqlSorgu(`SELECT x.v, RTRIM(m.strName), m.sPid FROM (SELECT sSid, strName, sPid, iMagic1, iMagic2, iMagic3 FROM K_MONSTER UNION ALL SELECT sSid, strName, sPid, iMagic1, iMagic2, iMagic3 FROM K_NPC) m
+  const canavar: Kaynaklar['canavar'] = new Map(), saha = sahadakiler();
+  for (const [no, tur, sid, ad, model] of sqlSorgu(`SELECT x.v, m.tur, m.sSid, RTRIM(m.strName), m.sPid FROM (SELECT 'm' tur, sSid, strName, sPid, iMagic1, iMagic2, iMagic3 FROM K_MONSTER UNION ALL SELECT 'n', sSid, strName, sPid, iMagic1, iMagic2, iMagic3 FROM K_NPC) m
       CROSS APPLY (VALUES (m.iMagic1), (m.iMagic2), (m.iMagic3)) x(v) WHERE x.v > 0 ORDER BY m.sSid`)) {
-    const k = canavar.get(Number(no)) ?? { adlar: new Set<string>(), model: Number(model) };
-    k.adlar.add(ad); canavar.set(Number(no), k);
+    const resimli = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'karakter', `${Number(model)}.glb`));
+    // Kullanıcı kararı (2026-12-05): resmi (modeli) olmayan VE sahada doğmayan canavar editörde yok; veritabanından silinmez.
+    if (!resimli && !saha.has(`${tur}:${sid}`)) continue;
+    const k = canavar.get(Number(no)) ?? { adlar: new Set<string>(), model: 0 };
+    k.adlar.add(ad); if (!k.model && resimli) k.model = Number(model);
+    canavar.set(Number(no), k);
   }
   const esya: Kaynaklar['esya'] = new Map();
   for (const [no, v] of sqlSorgu('SELECT i.Num, x.v FROM ITEM i CROSS APPLY (VALUES (i.Effect1), (i.Effect2)) x(v) WHERE x.v > 0 AND i.Countable = 1 ORDER BY i.Num')) {

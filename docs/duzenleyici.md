@@ -75,6 +75,7 @@ Moradon'daki "Traveller" NPC'sinin (K_NPC 31900) listesi: oyuncudan bir eşya (+
 
 ## Skill Editor (`/skill-editor.html`)
 Skill'lerin `MAGIC` / `MAGIC_TYPE1–4, 7` değerleri: mana, menzil, bekleme, hazırlık, ok isabeti, yavaşlatma/sersemletme tutma şansı, hasar/iyileştirme ve süreli etki sayıları. Gruplar: Karus, El Morad (sınıf → kademe → ağaç), Canavar/NPC, Eşya (iksir/parşömen). Kod: `araclar/oyun/skill-duzenle.ts` (+ `skill-duzenle.test.ts`), `client/vite.skill.ts`, `client/src/skill/` (`alanlar.ts` alan tanımları ve sınırlar, `giris.ts` sayfa, `onizleme*.ts` animasyon + efekt paneli, bold). Alanların anlamı: `docs/bilgi/skill-alanlari.md`.
+- Canavar/NPC listesi: resmi (modeli) olmayan **ve** sahada doğmayan (DOS-16 ölçüsü) canavar yok sayılır; başka kullananı kalmayan skill listede görünmez (kullanıcı isteği 2026-12-05; veritabanından silinmez). Model üretilirse kendiliğinden geri gelir.
 - **Yalnız sunucunun okuduğu alan düzenlenir;** etkisizler gri satırda nedeniyle yazılır. Yeni alan eklemeden önce sunucu kaynağında okunduğunu doğrula; sınırlar sunucudaki sayı tipine göredir.
 - Kopyalar (kutu işaretli gelir): aynı ad, sınıf ailesi ve sayfa numarası; Karus/El Morad. Novice ↔ Master birlikte, temel sınıf ayrı.
 - `MAGIC_TYPE1`'de bazı numaralar iki satır: yalnız sunucunun kullandığı ilk satır yazılır.

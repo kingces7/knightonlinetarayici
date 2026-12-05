@@ -102,6 +102,7 @@ try {
   for (const grup of ['Canavar', 'Eşya']) {
     await dugme('#suzgec', grup).click();
     console.log(grup, await s.locator('#sayac').innerText());
+    assert.equal(await s.locator('#liste span.beceri-simge').count(), 0, `${grup} listesinde resimsiz satır yok`);
     await s.locator('#liste .satir').first().click();
     await onizlendi(); await s.waitForTimeout(1500); // küçük resimler
     await goruntu(`skill-${grup === 'Eşya' ? 'esya' : 'canavar'}.png`);

@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { sqlSorgu } from '../tarama/sql.ts';
 import { BUFF_ALANLARI, hamDeger, ekranYazisi, kopyalar } from '../../client/src/skill/alanlar.ts';
-import { ayar, degisen, farkDenetle, geriAl, oyuncuYamala, skillBilgisi, skillKaydet, type HamSkill } from './skill-duzenle.ts';
+import { ayar, degisen, farkDenetle, geriAl, liste, oyuncuYamala, skillBilgisi, skillKaydet, type HamSkill } from './skill-duzenle.ts';
+import { CIKTI_DIZINI } from '../ortak/yollar.ts';
 
 const ham = (ek: Partial<HamSkill>): HamSkill => ({ no: 109009, ad: 'x', tip: 3, tip2: 0, moral: 7, hazirlik: 10, menzil: 40, mana: 15, ice: null, bekleme: 60, turler: {}, ...ek });
 const t3 = { DirectType: 1, Radius: 0, FirstDamage: -200, TimeDamage: 0, Duration: 0, AddDmgPercToUser: 0, AddDmgPercToNpc: 0 };
@@ -53,6 +54,13 @@ test('oyuncu.json yaması yalnız oyunun okuduğu yerlere yazar', () => {
   const o = { beceri: { 5: { msp: 1, tip1: { vurus: 100 }, tip3: { ilk: -5 } } as Record<string, unknown> }, yavaslatma: { 5: { hiz: 60 } } };
   oyuncuYamala(o, [{ skill: 5, degerler: { mana: 2, t1Vurus: 200, t3Ilk: -9, t4Hiz: 50, t1User: 7, t7Hasar: 3 } }]);
   assert.deepEqual(o, { beceri: { 5: { msp: 2, tip1: { vurus: 200 }, tip3: { ilk: -9 } } }, yavaslatma: { 5: { hiz: 50 } } });
+});
+
+// Başarısız olursa: sahada doğan bir canavarın modeli eksik demektir (node model/cli.ts <model no>).
+test('veritabanı: canavar listesindeki her skill’in resmi (modeli) var', () => {
+  const canavarlar = liste().filter((s) => s.grup === 'canavar');
+  assert.ok(canavarlar.length > 50);
+  assert.deepEqual(canavarlar.filter((s) => !s.model || !fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'karakter', `${s.model}.glb`))).map((s) => s.no), []);
 });
 
 test('veritabanı: MAGIC_TYPE1’de çift satırlı skill’de yalnız ilk satır yazılır, geri alınır', async () => {
