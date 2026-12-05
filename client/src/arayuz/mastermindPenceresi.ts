@@ -1,104 +1,159 @@
-// Mastermind NPC penceresi (usta olma; kullanıcı kararı): ekranın sağında, oyunun ödül penceresi (re_el_quest_requital).
-// Başlık + istenen her eşya için soluk simgeli bir satır + "Wake Up". Yuva yalnız görseldir: eşya çantadan taşınmaz, sunucu Wake Up'ta alır.
-import { UiPencere } from './orijinal';
-import { kosulAl, ustaAnahtari } from '../oyun/ustaKosulu';
+// Mastermind NPC penceresi (usta olma; kullanıcı kararı): ekranın solunda, envanter boyunda. Çerçeve, kapatma topuzu ve yuvalar
+// envanterin kendi dokusundan. Eşyalar iki yanda (2|2, kalanı altta ortada; 5'ten fazlaysa 3|3) + "Wake Up".
+// Yuva yalnız görseldir: eşya çantadan taşınmaz, sunucu Wake Up'ta alır.
+import { UiPencere, type Kutu, type PencereVeri, type Sade } from './orijinal';
+import { kosulAl, ustaAnahtari, ustaSayisi } from '../oyun/ustaKosulu';
 import { esyaTablo, tumEsyalariYukle, type EsyaTanimi } from '../oyun/veri';
 import { MESLEK_YAZISI } from './ustalikPanosu';
 
-type CantaEsyasi = { no: number; sunucuNo?: number; adet?: number } | null | undefined;
+type Canta = Parameters<typeof ustaSayisi>[0];
 export interface MastermindKancalari { uyandir: () => void; kapat: () => void; ipucu: (el: HTMLElement, e: EsyaTanimi) => void }
 
-export const MASTERMIND_GENISLIK = 246;
-// pencere dosyası: üst kenar 11, eşya satırı 48, alt düğme bölümü 40; başlık bölümü bizim
-const UST = 11, BASLIK = 122, SATIR = 48, ALT = 40;
+/** Envanter penceresinin görünen eni ve boyu (re_el_inventory, kapatma topuzu dahil). */
+export const MASTERMIND_EN = 364;
+const EN = MASTERMIND_EN, BOY = 572;
 
-const yazi = (sinif: string, metin: string): HTMLDivElement => { const e = document.createElement('div'); e.className = sinif; e.textContent = metin; return e; };
-const yeterli = (e: CantaEsyasi, no: number, adet: number): boolean => !!e && (e.sunucuNo ?? e.no) === no && (e.adet ?? 1) >= adet;
-/** Sunucu gibi (ustaEksigi): o eşyanın çantadaki ilk yığını sayılır. */
-const ilkYeterli = (canta: readonly CantaEsyasi[], no: number, adet: number): boolean => yeterli(canta.find((e) => e && (e.sunucuNo ?? e.no) === no), no, adet);
+// ---- doku parçaları: dokudaki piksel dikdörtgeni → penceredeki kutu
+const DOKULAR = { 'by_mykoinv.dxt': { w: 1366, h: 768 }, 'by_myko.dxt': { w: 1366, h: 768 }, 'ui_el_skill02.dxt': { w: 512, h: 512 } };
+const resim = (d: keyof typeof DOKULAR, k: Kutu, [x0, y0, x1, y1]: Kutu, r?: number, ters = false): Sade => {
+  const { w, h } = DOKULAR[d];
+  return { t: 4, k, r, d, uv: [x0 / w, (ters ? y1 : y0) / h, x1 / w, (ters ? y0 : y1) / h] };
+};
+const yazi = (id: string, k: Kutu, boy: number, renk: number, kalin = false, tekSatir = true): Sade =>
+  ({ t: 6, id, k, st: 0x800000 | 0x4000000 | (tekSatir ? 0x100000 : 0), y: { b: boy, c: renk, f: kalin ? 1 : 0, s: '', font: 'Verdana' } });
+const dugme = (id: string, k: Kutu, d: keyof typeof DOKULAR, durumlar: Kutu[], ...ek: Sade[]): Sade => ({ t: 1, id, k, c: [...durumlar.map((p, r) => resim(d, k, p, r)), ...ek] });
+
+/** Envanterin çift bronz çerçevesi, dokuz parça: köşeler olduğu gibi, kenarlar uzatılır; alt taraf üstün aynası. */
+function cerceve(ust: number): Sade[] {
+  const K = 16, p = (k: Kutu, d: Kutu, ters = false) => resim('by_mykoinv.dxt', k, d, undefined, ters);
+  return [
+    p([K, ust + K, EN - K, BOY - K], [28, 30, 156, 55]),
+    p([K, ust, EN - K, ust + K], [24, 8, 160, 24]), p([K, BOY - K, EN - K, BOY], [24, 8, 160, 24], true),
+    p([0, ust + K, K, BOY - K], [8, 24, 24, 224]), p([EN - K, ust + K, EN, BOY - K], [160, 24, 176, 224]),
+    p([0, ust, K, ust + K], [8, 8, 24, 24]), p([EN - K, ust, EN, ust + K], [160, 8, 176, 24]),
+    p([0, BOY - K, K, BOY], [8, 8, 24, 24], true), p([EN - K, BOY - K, EN, BOY], [160, 8, 176, 24], true),
+  ];
+}
+const cizgi = (y: number): Sade => resim('by_mykoinv.dxt', [18, y, EN - 18, y + 3], [24, 15, 160, 18]);
+
+/** Yuva merkezleri: ilk 2×yan eşya iki sütuna (sol, sağ, sol…), kalanı altta. Dönen: [x merkezi, üst]. */
+export function yuvaYerleri(adet: number): [number, number][] {
+  const yan = adet <= 5 ? 2 : 3, sutunda = Math.min(adet, 2 * yan), kalan = adet - sutunda;
+  const satir = Math.ceil(sutunda / 2) + (kalan > 0 ? 1 : 0), BLOK = 76, ALAN_UST = 152, ALAN = 304; // 4 satırda (7-8 eşya) da üst üste binmez
+  const aralik = Math.min(106, ALAN / satir), ilk = ALAN_UST + (ALAN - ((satir - 1) * aralik + BLOK)) / 2;
+  return Array.from({ length: adet }, (_, i) => {
+    const altta = i >= sutunda;
+    const x = altta ? (kalan === 1 ? EN / 2 : i === sutunda ? 91 : EN - 91) : i % 2 ? EN - 91 : 91;
+    return [x, Math.round(ilk + (altta ? satir - 1 : Math.floor(i / 2)) * aralik)];
+  });
+}
+
+function pencereVerisi(yerler: [number, number][]): PencereVeri {
+  const yuvalar = yerler.map(([x, y], i): Sade => ({
+    t: 0, id: `yuva_${i}`, k: [x - 85, y, x + 85, y + 76], c: [
+      resim('by_mykoinv.dxt', [x - 25, y, x + 25, y + 51], [27, 58, 72, 104]), // envanterin yuva karesi
+      { t: 9, id: `simge_${i}`, k: [x - 22, y + 3, x + 22, y + 48] },
+      yazi(`ad_${i}`, [x - 85, y + 51, x + 85, y + 63], 9, 0xffffffff),
+      yazi(`adet_${i}`, [x - 85, y + 63, x + 85, y + 76], 9, 0xffffe9a8, true),
+    ],
+  }));
+  const kapatKutu: Kutu = [335, 16, 356, 37], uyanKutu: Kutu = [112, 504, 252, 536];
+  return {
+    ad: 'mastermind', dokular: DOKULAR, kok: {
+      t: 0, k: [0, 0, EN, BOY], c: [
+        ...cerceve(38),
+        resim('by_mykoinv.dxt', [310, 0, EN, 39], [1289, 256, 1343, 295]), // envanterin kapatma topuzu
+        dugme('btn_close', kapatKutu, 'by_myko.dxt', [[566, 531, 587, 552], [587, 529, 608, 550], [610, 531, 631, 552], [566, 531, 587, 552]]),
+        yazi('baslik', [20, 56, EN - 20, 76], 13, 0xffffe9a8, true),
+        yazi('sinif', [30, 82, EN - 30, 114], 10, 0xffe0b030, false, false),
+        yazi('seviye', [20, 120, EN - 20, 136], 10, 0xfff4ecd2),
+        cizgi(146), ...yuvalar, cizgi(458),
+        yazi('ipucu', [20, 472, EN - 20, 488], 9, 0xffb9ab84),
+        dugme('btn_wake', uyanKutu, 'ui_el_skill02.dxt', [[102, 301, 172, 330], [102, 271, 172, 300], [102, 331, 172, 360], [102, 271, 172, 300]],
+          yazi('uyan', uyanKutu, 11, 0xfffffcee, true)),
+      ],
+    },
+  };
+}
 
 export class MastermindPenceresi {
-  readonly el = yazi('ke-mm', '');
-  /** Ekrandaki sol kenar: envanter bunun soluna açılır. */
-  readonly sol: number;
+  readonly el = document.createElement('div');
+  /** Ekrandaki sağ kenar: envanter bunun sağında kalır. */
+  readonly sag: number;
   private p: UiPencere | null = null;
-  private yuvalar: { satir: HTMLElement; simge: HTMLElement; durum: HTMLElement; no: number; adet: number; ad: string; dolu: boolean }[] = [];
+  private yuvalar: { satir: HTMLElement; simge: HTMLElement; no: number; adet: number; ad: string; dolu: boolean }[] = [];
 
-  constructor(kok: HTMLElement, olcek: number, npcAdi: string, sinif: number, private k: MastermindKancalari) {
-    this.sol = Math.max(0, innerWidth - MASTERMIND_GENISLIK * olcek - 6);
-    this.el.style.left = `${this.sol}px`;
+  /** `sol`, `ust`: ekrandaki sol üst köşe (üst kenar envanterle aynı), `olcek`: envanterin ölçeği (boylar eşit olsun). */
+  constructor(kok: HTMLElement, olcek: number, sol: number, ust: number, npcAdi: string, sinif: number, private k: MastermindKancalari) {
+    this.el.className = 'ke-mm';
+    this.sag = sol + EN * olcek;
+    this.el.style.left = `${sol}px`;
+    this.el.style.top = `${ust}px`;
     kok.appendChild(this.el);
     void this.kur(olcek, npcAdi, sinif);
   }
 
   private async kur(olcek: number, npcAdi: string, sinif: number): Promise<void> {
     const m = sinif % 100, anahtar = m <= 4 ? sinif : ustaAnahtari(sinif); // terfisiz sınıf da şartları görür
-    const [p, kosul] = await Promise.all([UiPencere.yukle('re_el_quest_requital'), kosulAl(anahtar), tumEsyalariYukle()]);
+    const [kosul] = await Promise.all([kosulAl(anahtar), tumEsyalariYukle()]);
     if (!this.el.isConnected) return; // yüklenirken kapatıldı
-    this.p = p;
-    const istenen = kosul?.esyalar ?? [], satirSayisi = Math.max(1, istenen.length), alt = UST + BASLIK + satirSayisi * SATIR;
-    for (let i = 0; i < 8; i++) {
-      const g = p.bul(`group_${i}`)[0]; if (!g) continue;
-      if (i >= satirSayisi) { g.style.display = 'none'; continue; }
-      g.style.top = `${UST + BASLIK + i * SATIR}px`;
-      const alan = g.querySelector<HTMLElement>('[data-id="area"]')!, ad = g.querySelector<HTMLElement>('[data-id="txt_first"] span')!, durum = g.querySelector<HTMLElement>('[data-id="txt_second"] span')!;
-      const istek = istenen[i];
-      if (!istek) { ad.textContent = 'Eşya listesi henüz hazır değil.'; durum.textContent = ''; continue; }
-      const e = esyaTablo(istek.no), adi = e?.ad ?? `Item ${istek.no}`;
-      ad.textContent = adi;
-      if (e) { Object.assign(alan.style, { backgroundImage: `url(${e.simge})`, backgroundSize: '142.22% 142.22%', backgroundPosition: '0 0' }); this.k.ipucu(alan, e); } // simge ölçeği: envanterdeki ESYA_SIMGE; konum sıfırlanmazsa pencere dosyasının kaydırması kalır
-      this.yuvalar.push({ satir: g, simge: alan, durum, no: istek.no, adet: istek.adet, ad: adi, dolu: false });
-    }
-    // başlık zemini: satır zemini (yan çerçeveli düz levha) dikine uzatılır
-    const zemin = p.bul('group_0')[0].firstElementChild!.cloneNode(false) as HTMLElement;
-    Object.assign(zemin.style, { left: '0', top: `${UST}px`, transformOrigin: '0 0', transform: `scaleY(${BASLIK / SATIR})` });
-    const baslik = yazi('ke-mm-baslik', '');
-    Object.assign(baslik.style, { top: `${UST}px`, height: `${BASLIK}px` });
-    baslik.append(yazi('ke-mm-ad', npcAdi), yazi('ke-mm-sinif', MESLEK_YAZISI[(anahtar % 100) - 1] ?? ''),
-      yazi('', kosul ? `Required Level : ${kosul.seviye}` : ''), yazi('', kosul ? `Coins : ${kosul.para.toLocaleString('en-US')}` : ''),
-      yazi('ke-mm-ipucu', 'Eşyaları sürükle, Wake Up\'a bas.'));
-    const kapat = yazi('ke-mm-kapat', ''); kapat.title = 'Close'; kapat.addEventListener('click', () => this.k.kapat());
-    p.el.append(zemin, baslik, kapat);
-    p.bul('group_bottom')[0].style.top = `${alt}px`;
-    for (const s of p.el.querySelectorAll('.ui-yazi span')) if (s.textContent === 'Confirm') s.textContent = 'Wake Up';
-    p.tikla.set('btn_close', () => { if (this.hazir) this.k.uyandir(); }); // pencere dosyasında alt düğmenin kimliği
-    p.el.style.height = `${alt + ALT}px`;
-    p.el.style.left = '0'; p.el.style.top = '0';
+    const istenen = (kosul?.esyalar ?? []).slice(0, 8); // shortcut: 8 yuva sığar (veride en çok 5)
+    const p = (this.p = UiPencere.kur(pencereVerisi(yuvaYerleri(istenen.length))));
+    p.metin('baslik', npcAdi);
+    p.metin('sinif', MESLEK_YAZISI[(anahtar % 100) - 1] ?? '');
+    p.metin('seviye', kosul ? `Required Level : ${kosul.seviye}` : '');
+    p.metin('ipucu', kosul ? 'Eşyaları sürükle, Wake Up\'a bas.' : 'Eşya listesi henüz hazır değil.');
+    p.metin('uyan', 'Wake Up');
+    this.yuvalar = istenen.map(({ no, adet }, i) => {
+      const satir = p.alan(`yuva_${i}`)!, simge = p.alan(`simge_${i}`)!, e = esyaTablo(no), ad = e?.ad ?? `Item ${no}`;
+      satir.style.pointerEvents = 'auto'; // yuvanın altındaki yazıya bırakmak da sayılır
+      p.metin(`ad_${i}`, ad);
+      if (e) { Object.assign(simge.style, { backgroundImage: `url(${e.simge})`, backgroundSize: '142.22% 142.22%', backgroundPosition: '0 0' }); this.k.ipucu(simge, e); } // simge ölçeği: envanterdeki ESYA_SIMGE
+      return { satir, simge, no, adet, ad, dolu: false };
+    });
+    p.tikla.set('btn_close', () => this.k.kapat());
+    p.tikla.set('btn_wake', () => { if (this.hazir) this.k.uyandir(); });
     p.olcekAyarla(olcek);
-    this.el.style.top = `${Math.max(6, (innerHeight - (alt + ALT) * olcek) / 2 - 60)}px`;
+    p.el.style.left = '0'; p.el.style.top = '0';
+    p.el.style.setProperty('--kay', '-140px'); // envanterin tersine soldan kayarak gelir
+    p.el.classList.add('kayan', 'kapali');
     this.el.appendChild(p.el);
+    void p.el.offsetWidth;
+    p.el.classList.remove('kapali');
     this.ciz();
   }
 
   private get hazir(): boolean { return this.yuvalar.length > 0 && this.yuvalar.every((y) => y.dolu); }
 
-  /** Bırakma hedefi: verilen eleman bir eşya satırının içindeyse satır numarası. */
+  /** Bırakma hedefi: verilen eleman bir yuvanın içindeyse yuva numarası. */
   yuvaBul(h: Element): number | null { const i = this.yuvalar.findIndex((y) => y.satir.contains(h)); return i < 0 ? null : i; }
 
-  /** Çantadan sürüklenen eşyayı yuvaya oturtur; olmazsa oyuncuya söylenecek neden döner. */
-  koy(i: number, canta: readonly CantaEsyasi[], kaynak: number): string | null {
+  /** Çantadan sürüklenen eşyayı yuvaya oturtur; olmazsa oyuncuya söylenecek neden döner. Sayım sunucununki (ustaSayisi). */
+  koy(i: number, canta: Canta, kaynak: number): string | null {
     const y = this.yuvalar[i], e = canta[kaynak]; if (!y) return null;
     if (!e || (e.sunucuNo ?? e.no) !== y.no) return `Bu yuvaya yalnız ${y.ad} konur.`;
-    if (!yeterli(e, y.no, y.adet)) return `Tek yığında en az ${y.adet} adet ${y.ad} gerekli.`;
-    if (!ilkYeterli(canta, y.no, y.adet)) return `Küçük ${y.ad} yığını daha önde: büyük yığını onun önüne taşı.`;
+    if (ustaSayisi(canta, y.no) < y.adet) {
+      if (!e.sayilabilir) return `Çantada ${y.adet} adet ${y.ad} olmalı.`;
+      return (e.adet ?? 1) < y.adet ? `Tek yığında en az ${y.adet} adet ${y.ad} gerekli.` : `Küçük ${y.ad} yığını daha önde: büyük yığını onun önüne taşı.`;
+    }
     y.dolu = true; this.ciz(); return null;
   }
 
   /** Her karede: oturtulan eşya çantadan gittiyse (satıldı, yok edildi, azaldı) yuva yine soluklaşır. */
-  guncelle(canta: readonly CantaEsyasi[]): void {
+  guncelle(canta: Canta): void {
     let degisti = false;
-    for (const y of this.yuvalar) if (y.dolu && !ilkYeterli(canta, y.no, y.adet)) { y.dolu = false; degisti = true; }
+    for (const y of this.yuvalar) if (y.dolu && ustaSayisi(canta, y.no) < y.adet) { y.dolu = false; degisti = true; }
     if (degisti) this.ciz();
   }
 
   private ciz(): void {
-    for (const y of this.yuvalar) {
+    this.yuvalar.forEach((y, i) => {
       y.simge.style.opacity = y.dolu ? '1' : '0.4';
-      y.durum.textContent = `x ${y.adet}${y.dolu ? '  ✓' : ''}`;
-      y.durum.style.color = y.dolu ? '#7ee06a' : '';
-    }
-    this.p?.dugmePasif('btn_close', !this.hazir);
-    const d = this.p?.bul('btn_close')[0]; if (d) d.style.filter = this.hazir ? '' : 'grayscale(1) brightness(.65)';
+      this.p!.metin(`adet_${i}`, `x ${y.adet}${y.dolu ? '  ✓' : ''}`);
+      this.p!.alan(`adet_${i}`)!.style.color = y.dolu ? '#7ee06a' : '#ffe9a8';
+    });
+    this.p?.dugmePasif('btn_wake', !this.hazir);
+    const d = this.p?.alan('btn_wake'); if (d) d.style.filter = this.hazir ? '' : 'grayscale(1) brightness(.65)';
   }
 
   kapat(): void { this.el.remove(); }

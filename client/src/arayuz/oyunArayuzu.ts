@@ -35,7 +35,7 @@ import { DegisimPenceresi, type DegisimIstekleri } from './degisimPenceresi';
 import type { DegisimKaydi } from '../../../kopru/protokol/degisim.ts';
 import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
 import { ustalikPanosu } from './ustalikPanosu';
-import { MastermindPenceresi } from './mastermindPenceresi';
+import { MASTERMIND_EN, MastermindPenceresi } from './mastermindPenceresi';
 import { AlisSatis, AlisTezgahi } from './alisPazari';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
@@ -429,16 +429,12 @@ export class OyunArayuzu {
     const p = this.pencereler[ad]; if (!p) return;
     if (acik && this.takas && ad === 'envanter') { this.b.mesaj('Takas sırasında envanter açılamaz.'); return; } // yuva değişirse sunucudaki takas bozulur
     if (acik) {
-      if (ad === 'beceri') this.mastermindKapat(); // skill penceresi de sağa açılır
+      if (ad === 'beceri' || ad === 'durum') this.mastermindKapat(); // skill envanterin yerine, karakter penceresi Mastermind'ın yerine açılır
       // Sağdan açılan pencereler (envanter, skill, Command) aynı yeri kullanır: biri açılınca öbürleri kapanır.
       if (ad === 'envanter' || ad === 'beceri') {
         this.genel?.kapat('re_el_cmdlist');
         for (const o of ['envanter', 'beceri'] as Ad[]) if (o !== ad && this.acik.has(o)) this.ac(o, false);
         this.sagYerineOturt(ad);
-      }
-      if (ad === 'envanter' && this.mastermind) { // Mastermind sağdayken envanter onun soluna
-        const [, , sag] = p.sinir(), [x, y] = p.ekranIcinde(this.mastermind.sol - 4 - sag * p.olcek, parseFloat(p.el.style.top) || 0);
-        p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
       }
       this.acik.add(ad); p.el.style.display = ''; p.el.style.zIndex = String(++this.z);
       void p.el.offsetWidth; // başlangıç konumu işlensin, sonra kayarak gelsin
@@ -895,13 +891,20 @@ export class OyunArayuzu {
   }
   diyalogKapat(): void { this.diyalog?.sessizKapat(); this.isinlanma?.kapat(); }
 
-  /** Mastermind NPC penceresi (usta olma): ekranın sağında açılır, envanter soluna gelir (mastermindPenceresi.ts). */
+  /** Mastermind NPC penceresi (usta olma): ekranın solunda, envanter sağda; ikisi aynı boyda ve hizada (mastermindPenceresi.ts). */
   private mastermind: MastermindPenceresi | null = null;
   mastermindAc(npcAdi: string, uyandir: () => void): void {
     this.mastermindKapat(); this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
-    this.mastermind = new MastermindPenceresi(this.b.kok, arayuzOlcegi(), npcAdi, this.b.oyuncu.sinif, { uyandir, kapat: () => this.mastermindKapat(), ipucu: (el, e) => this.yuvaIpucu(el, e) });
-    this.mastermind.el.style.zIndex = String(++this.z);
+    if (this.acik.has('durum')) this.ac('durum', false);
     this.ac('envanter', true);
+    const env = this.pencereler.envanter, [sol, ust] = env.sinir(), envUst = parseFloat(env.el.style.top) || 0;
+    // sol kenarda dikey skill çubuğu varsa hemen sağında açılır (mini haritadaki gibi); çubuk pencerenin içinden görünmesin
+    const c = this.cubuk, [cl, , cr] = c.sinir(), co = c.olcek || 1, k = c.el.getBoundingClientRect();
+    const mmSol = this.cubukDikey && k.left + cl * co < MASTERMIND_EN * env.olcek ? k.left + cr * co + 4 : 0;
+    this.mastermind = new MastermindPenceresi(this.b.kok, env.olcek, mmSol, envUst + ust * env.olcek, npcAdi, this.b.oyuncu.sinif, { uyandir, kapat: () => this.mastermindKapat(), ipucu: (el, e) => this.yuvaIpucu(el, e) });
+    this.mastermind.el.style.zIndex = String(++this.z);
+    // kullanıcı envanteri sola sürüklemişse üst üste binmesin: sağ kenara al
+    if ((parseFloat(env.el.style.left) || 0) + sol * env.olcek < this.mastermind.sag) env.el.style.left = `${env.ekranIcinde(innerWidth, envUst)[0]}px`;
   }
   mastermindKapat(): void {
     if (!this.mastermind) return;

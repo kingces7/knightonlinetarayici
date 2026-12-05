@@ -80,14 +80,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .ke-usta-bos { text-align: center; color: #b9ab84; padding-top: 40px; }
 .ke-usta-not { color: #b9ab84; font-size: 11px; }
 
-/* ---- Mastermind NPC penceresi (mastermindPenceresi.ts): ödül penceresi üstüne başlık ve çarpı ---- */
+/* ---- Mastermind NPC penceresi (mastermindPenceresi.ts): sol taraftaki kap ---- */
 .ke-mm { position: absolute; width: 0; height: 0; }
-.ke-mm-baslik { position: absolute; left: 8px; width: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; color: #f4ecd2; font: 11px/14px Verdana, sans-serif; text-shadow: 1px 1px 0 #000; pointer-events: none; }
-.ke-mm-ad { color: #ffe9a8; font-size: 15px; font-weight: 700; line-height: 18px; }
-.ke-mm-sinif { color: #e0b030; margin-bottom: 3px; }
-.ke-mm-ipucu { color: #b9ab84; margin-top: 3px; }
-.ke-mm-kapat { position: absolute; right: 5px; top: 14px; width: 20px; height: 20px; background: url(/arayuz/doku/ui_quest.png) -388px -324px; cursor: pointer; z-index: 2; } /* oyunun kapatma düğmesi (re_ringupgrade btn_close) */
-.ke-mm-kapat:hover { background-position: -409px -324px; }
 
 /* ---- Orijinal arayüz (UIF pencereleri) ---- */
 .ui-pencere { position: absolute; pointer-events: auto; user-select: none; }

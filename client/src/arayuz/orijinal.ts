@@ -9,7 +9,7 @@ export interface Sade {
   y?: { b: number; c: number; f: number; s: string; font: string };
   tk?: Kutu; c?: Sade[];
 }
-interface PencereVeri { ad: string; dokular: Record<string, { w: number; h: number }>; kok: Sade }
+export interface PencereVeri { ad: string; dokular: Record<string, { w: number; h: number }>; kok: Sade }
 
 const STIL = { sagaYasla: 0x400000, ortala: 0x800000, dikeyOrtala: 0x4000000, altaYasla: 0x2000000, tekSatir: 0x100000 };
 const dokuUrl = (d: string) => `/arayuz/doku/${encodeURIComponent(d.replace(/\.dxt$/i, '.png'))}`;
@@ -141,6 +141,8 @@ export class UiPencere {
     const veri = (await (await fetch(`${klasor}/${ad}.json`)).json()) as PencereVeri;
     return new UiPencere(veri);
   }
+  /** Kodda kurulan pencere: oyunun doku parçalarından bizim yerleşimimiz (ör. Mastermind). */
+  static kur(veri: PencereVeri): UiPencere { return new UiPencere(veri); }
 
   // ---------------------------------------------------------------- kurulum
   private kaydet(id: string | undefined, el: HTMLElement): void {
