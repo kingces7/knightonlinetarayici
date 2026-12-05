@@ -400,6 +400,8 @@ async function basla(): Promise<void> {
     hud.mesaj(otur ? 'Oturdun. Can ve mana hızla dolar.' : 'Ayağa kalktın.', 'sistem');
   };
   const kalk = () => { if (oyuncu.model?.oturuyor) { oyuncu.model.oturPozu(false); sunucuOturumu?.gonder(WIZ.DURUM_DEGISTI, oturmaIstegi(false)); } }; // sunucuya da bildirilir (yenilenme hızı oturma durumuna bağlı)
+  /** Sersemletme (MAGIC_TYPE4 BuffType 47; orijinal CPlayerMySelf::Stun): sürerken yürünmez, saldırılmaz, skill/iksir ve /town kullanılmaz. Tutup tutmadığını sunucu belirler. */
+  const sersem = () => oyuncu.buflar.some((b) => b.bitis > simdiSn() && kurallar?.yavaslatma?.[String(b.no)]?.turu === 47);
   const yuruKosDegistir = () => { kosuyor = !kosuyor; hud.mesaj(kosuyor ? 'Koşuyorsun.' : 'Yürüyorsun.', 'sistem'); };
   /** GM hızlanması: yetkisi GM olan karakter Shift'e basılı tutunca bu kat hızlanır. */
   const GM_SHIFT_HIZI = 5, GM_SHIFT2_HIZI = 7; // Shift: 5 kat; Shift + 2: 7 kat
@@ -635,6 +637,7 @@ async function basla(): Promise<void> {
     if (yavas && p.hedef === benimSoketNo && p.veri[3] > 0 && p.veri[5] === yavas.hiz) {
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
       oyuncu.buflar.push({ no: p.no, ad: v?.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + p.veri[3], hiz: yavas.hiz, ac: 0, sure: p.veri[3] });
+      if (yavas.turu === 47) { kalk(); hud.mesaj('Sersemledin!', 'sistem'); }
     } else if (p.hedef === benimSoketNo && v?.tip4) { // buff sunucuda kabul edildi (sunucu her hedefe ayrı yollar: başkasının bana yaptığı da)
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
       oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
@@ -666,6 +669,7 @@ async function basla(): Promise<void> {
   };
   const beceriKullan = (no: number) => {
     if (takas.asama === 'acik' || pazarda()) return; // orijinal: takas penceresi (ve pazar) açıkken kısayollar çalışmaz (sunucu da reddeder)
+    if (sersem()) return; // orijinal IsCasting: sersemken skill ve iksir sessizce atılmaz
     const iksir = iksirBeceri.get(no); if (iksir) { iksirKullan(iksir); return; } // çubuktaki iksir (orijinalde de çubuğa iksirin skill'i konur: UIHotKeyDlg dwEffectID1)
     const parsomen = parsomenler.get(no);
     if (parsomen && !oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === parsomen.esya)) return; // orijinal CheckValidCondition: çantada yoksa sessizce
@@ -747,7 +751,7 @@ async function basla(): Promise<void> {
   // Town: her haritanın kendi şehir noktası (haritalar.ts `sehir`). Sunucuda ışınlanma "durağan" hareket paketiyle bildirilir (test araçlarındaki yöntem).
   const sehreDon = () => {
     // Orijinal sunucu kuralı (CUser::Home): ölüyken, canı azami canın yarısının altındayken (kaçış engeli) ya da 1,2 sn'lik bekleme dolmadan town atılamaz.
-    if (oyuncu.olu) return;
+    if (oyuncu.olu || sersem()) return;
     if (oyuncu.can < oyuncu.enCok / 2) { hud.mesaj('Caution: HP is less than 50%, does not meet the required amount to be moved to town.', 'sistem'); return; }
     const simdi = performance.now(); if (simdi - sonSehirDonus < 1200) return; sonSehirDonus = simdi;
     const [x, z] = ayar.sehir ?? ayar.baslangic ?? SEHIR_NOKTASI;
@@ -1688,6 +1692,8 @@ async function basla(): Promise<void> {
     if (oyuncu.model) oyuncu.model.savasDurusu = (!!oyuncu.hedef && !oyuncu.hedef.olu) || (!!secilenOyuncu && secilenOyuncu.ulus !== oyuncu.ulus && !secilenOyuncu.olu); // orijinal: hedef başka ulustansa (canavar ya da oyuncu)
     void oyuncu.model?.plugTak('sag', oyuncu.ekipman[6]?.no ?? 0);
     void oyuncu.model?.plugTak('sol', oyuncu.ekipman[8]?.no ?? 0);
+    const sersemde = sersem();
+    if (sersemde) { oyuncu.saldiriyor = false; pvpSaldiriyor = false; } // iletiden önce: sersemken "Beginning attack" yazılmasın
     // Orijinal CommandEnableAttackContinous: sürekli saldırı hangi yoldan açılır ya da kapanırsa kapansın tek ileti (R, hedef değişimi/ölümü, ölüm…)
     const saldirida = !oyuncu.olu && (pvpSaldiriyor || (oyuncu.saldiriyor && !!oyuncu.hedef && !oyuncu.hedef.olu));
     if (saldirida !== saldiriBildirildi) { saldiriBildirildi = saldirida; hud.mesaj(saldirida ? `Beginning attack on ${pvpSaldiriyor ? secilenOyuncu?.ad : oyuncu.hedef?.tur.ad}` : 'Stop Attack', 'saldiri'); if (saldirida && oyuncu.hedef && !okAtisiNo() && oyuncu.konum.distanceTo(oyuncu.hedef.konum) > menzilDe(oyuncu.hedef)) hud.mesaj("Could not attack because you're facing the wrong direction or the target is too far. ", 'beceri'); }
@@ -1713,7 +1719,7 @@ async function basla(): Promise<void> {
       } else if (z) { oyuncu.yuruHedef = new THREE.Vector2(z.point.x, -z.point.z); acilacakKutu = null; acilacakNpc = null; } // seçili canavar/otomatik saldırı korunur (yürürken Z/R/skill kullanılabilir)
     }
     const takasta = takas.asama === 'acik' || pazarda(); // orijinal: takas penceresi (ve pazar) açıkken yürünmez ve saldırılmaz
-    if (takasta) { otoIleri = false; oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; }
+    if (takasta || sersemde) { otoIleri = false; oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; }
     const donusHam = takasta ? 0 : (tuslar.has('KeyA') ? 1 : 0) - (tuslar.has('KeyD') ? 1 : 0);
     // Sol + sağ tuş birlikteyken karakter kamerayla BİRLİKTE döner (WoW gibi): A/D kamerayı çevirir, karakter her kare kameranın baktığı yöne bakar.
     if (ikiTus && donusHam !== 0) kamera.aciEkle(donusHam * DIREKSIYON_HIZI * dt);
@@ -1724,7 +1730,7 @@ async function basla(): Promise<void> {
     if (otoIleri && (tuslar.has('KeyW') || tuslar.has('KeyS') || oyuncu.yuruHedef || oyuncu.olu || oyuncu.model?.oturuyor)) otoIleri = false;
     const basili = (k: string) => tuslar.has(k) && !(buyuHazirlik && bastirilanTuslar.has(k)); // büyü başlarken basılı olan tuş, hazırlık bitene dek yürütmez
     const tusYonu = (basili('KeyW') ? 1 : 0) - (basili('KeyS') ? 1 : 0); // W ileri, S geri (eskiden Math.max(0, …) geri yönü siliyordu)
-    const ilerigeri = takasta ? 0 : ikiTus || otoIleri ? Math.max(1, tusYonu) : tusYonu;
+    const ilerigeri = takasta || sersemde ? 0 : ikiTus || otoIleri ? Math.max(1, tusYonu) : tusYonu;
     if (oyuncu.hedef?.olu) oyuncu.hedef = null;
     if (!oyuncu.hedef) oyuncu.saldiriyor = false;
     oyuncu.saldiriSayaci = Math.max(0, oyuncu.saldiriSayaci - dt); // (eskiden yalnızca saldırı dalında düşüyordu: hedef ölünce saldırı duruşunda takılıyordu)

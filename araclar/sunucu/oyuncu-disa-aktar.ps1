@@ -47,9 +47,9 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
   $beceri[[string]$no] = $b
 }
 # Yavaslatma (sunucu m_bSpeedAmount'u 100'un altina indiren buff turleri: 22 donma, 28 Wall of Iron, 40 Cold wave ailesi, 52). Cogu skill'de
-# ikinci tur (Type2) oldugu icin beceri.tip4'e girmez.
+# ikinci tur (Type2) oldugu icin beceri.tip4'e girmez. 47 = sersemletme: hizi 100'dur, client onu hiz icin degil kilitleme icin kullanir.
 $yavaslatma = @{}
-foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOIN MAGIC m ON m.MagicNum = t.iNum WHERE t.BuffType IN (22,28,40,52) AND t.Speed BETWEEN 1 AND 99 AND (m.Type1 = 4 OR m.Type2 = 4)')) { $yavaslatma[[string]$s.iNum] = @{ turu = [int]$s.BuffType; hiz = [int]$s.Speed } }
+foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOIN MAGIC m ON m.MagicNum = t.iNum WHERE ((t.BuffType IN (22,28,40,52) AND t.Speed BETWEEN 1 AND 99) OR t.BuffType = 47) AND (m.Type1 = 4 OR m.Type2 = 4)')) { $yavaslatma[[string]$s.iNum] = @{ turu = [int]$s.BuffType; hiz = [int]$s.Speed } }
 $c.Close()
 $gecici = Join-Path $hedef 'oyuncu.json.yeni'
 @{ deneyim = $deneyim; katsayi = $katsayi; hasarAyar = $hasarAyar; canavar = $canavar; beceri = $beceri; yavaslatma = $yavaslatma } | ConvertTo-Json -Depth 5 -Compress | Set-Content -Encoding UTF8 $gecici

@@ -100,7 +100,7 @@ export interface BeceriKurali {
 }
 
 export interface OyuncuKurallari {
-  /** Yavaşlatan skill'ler (oyuncu-disa-aktar.ps1): MAGIC no → buff türü ve kalan hız yüzdesi. */ yavaslatma?: Record<string, { turu: number; hiz: number }>;
+  /** Yavaşlatan (ve sersemleten: tür 47, hız 100) skill'ler (oyuncu-disa-aktar.ps1): MAGIC no → buff türü ve kalan hız yüzdesi. */ yavaslatma?: Record<string, { turu: number; hiz: number }>;
   beceri: Record<string, BeceriKurali>;
   deneyim: Record<string, number>;
   katsayi: Record<string, { hp: number; mp: number; sp: number; ac: number; isabet: number; kacis: number; kisaKilic: number; jamadar: number; kilic: number; balta: number; sopa: number; mizrak: number; mace: number; asa: number; yay: number }>;

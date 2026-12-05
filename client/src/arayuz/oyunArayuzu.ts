@@ -1451,7 +1451,8 @@ export class OyunArayuzu {
     this.sekmeBeceriler = [
       temel,
       ...(terfili ? [5, 6, 7, 8].map((k) => sirala(this.tumBeceriler.filter((b) => b.sayfa === taban + k))) : [[], [], [], []]),
-    ];
+    // no − 80000 de skill olan satır, asa skill'inin sunucudaki iç eşidir (SKILLPACKET: yavaşlatma paketi); pencerede gösterilmez (basınca "failed").
+    ].map((l) => l.filter((b) => !this.tumBeceriler.some((x) => x.no === b.no - 80000)));
     this.sinifBecerileri = this.sekmeBeceriler.flat();
     this.beceriSekme = 0; this.beceriSayfa = 0; this.beceriListesiniYenile();
     this.beceriSekmeleriniKur(sinif);
@@ -1460,7 +1461,7 @@ export class OyunArayuzu {
   /** Skill'in hasar/etki bilgisi (sunucu tablolarından): yakın dövüş silah hasarının yüzdesi + sabit hasar, okçuluk yüzdesi, büyü hasarı/iyileştirme, alan skill'i hasarı. */
   private beceriHasarYazisi(no: number): string {
     const v = kurallar?.beceri[String(no)]; if (!v) return '';
-    if (v.tip1) { const y = this.beceriBul(no)?.hasarYuzde ?? v.tip1.vurus; return `Hasar: silah hasarının %${y} kadarı${v.tip1.ekHasar ? ` + ${v.tip1.ekHasar}` : ''}`; }
+    if (v.tip1) return `Hasar: silah hasarının %${v.tip1.vurus} kadarı${v.tip1.ekHasar ? ` + ${v.tip1.ekHasar}` : ''}`; // sunucunun değeri: Skill Editor değişikliği ipucuna yansır
     if (v.tip2v) return `Hasar: silah hasarının %${v.tip2v.hasar} kadarı (ok)`;
     if (v.tip3) {
       const t = v.tip3, parca: string[] = [];
