@@ -17,7 +17,7 @@ import { donusPaketi } from '../../../kopru/protokol/hareket.ts';
 import { partiCanYazisi, partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
 import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
 import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
-import { beceriPaketi, manaDegisti, spSinifi, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
+import { beceriPaketi, bitenBuffTuru, manaDegisti, spSinifi, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
 import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts';
 import { DURUM, STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
@@ -61,6 +61,8 @@ export interface SavasKancalari {
   parti?: (p: PartiPaketi) => void;
   /** Sunucudan skill paketi geldi (bölgedeki biri skill kullandı ya da reddedildi). */
   beceri?: (p: BeceriPaketi) => void;
+  /** Sunucu bizdeki bu türden süreli etkiyi kaldırdı (süresi doldu ya da temizlendi). */
+  buffBitti?: (tur: number) => void;
   /** Canavar ganimet bıraktı: torba no ve (biliniyorsa) canavarın yeri. */
   ganimetDustu?: (torbaNo: number, konum: { x: number; z: number; yaricap: number } | null, canavar: Canavar | null, zarli: boolean) => void;
   /** Kutu içeriği (0x24) ve alma cevabı (0x26) geldi. */
@@ -181,7 +183,7 @@ export class SunucuDunyasi {
       }
       case WIZ.HAREKET: { this.sayac.oyuncuHareket++; const h = kullaniciHareketi(p.govde); this.oyuncuHareketi(h.id, h.x, h.z, h.hiz, h.yanki); break; }
       case WIZ.DONUS: { const d = donusPaketi(p.govde); const o = this.oyuncular.get(d.id); o?.bak(new THREE.Vector2(o.konum.x + Math.cos(d.bakis), o.konum.y + Math.sin(d.bakis))); break; }
-      case WIZ.BECERI: this.kancalar.beceri?.(beceriPaketi(p.govde)); break;
+      case WIZ.BECERI: { const tur = bitenBuffTuru(p.govde); if (tur === null) this.kancalar.beceri?.(beceriPaketi(p.govde)); else this.kancalar.buffBitti?.(tur); break; }
       case WIZ.MANA_DEGISTI: this.manaGeldi(manaDegisti(p.govde)); break;
       case WIZ.ESYA_DUSTU: { const d = esyaDustu(p.govde); const c = this.canavarlar.get(d.canavarId); this.kancalar.ganimetDustu?.(d.torbaNo, c ? { x: c.konum.x, z: c.konum.y, yaricap: c.secimYaricapi } : null, c ?? null, d.zarli); break; }
       case WIZ.KUTU_AC: this.kancalar.kutuIcerigi?.(kutuIcerigi(p.govde)); break;

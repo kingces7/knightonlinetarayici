@@ -169,6 +169,7 @@ Komutlar: 1 hazırlama, 2 uçuş, 3 etki (client'ın gönderdiği ve başarıda 
 - Canavara skill (Type 1): `komut=3, kullanan=kendi soket no, hedef=canavar no`. Sunucu MP'yi düşer (0x18), hasarı 0x22 ile bildirir, çevreye 0x31 komut 3 yayar.
 - Buff (Type 4, Sprint/Defense): `hedef=kendimiz`. Kabulde 0x18 ile MP düşer, 0x31 komut 3 gelir; client buff'ı o zaman başlatır.
 - Hata: komut 4, `veri[3]` = −100…−104 (bkz. `BECERI_HATALARI` in `kopru/protokol/beceri.ts`).
+- **Etki kalktı (2 bayt):** `u8 5, u8 buff türü` (MAGIC_TYPE4.BuffType; 100 sürekli iyileştirme, 200 sürekli hasar bitti). Süre dolunca ve Cure / bless of God ile temizlenince gelir; client o türden buff simgesini ve etkisini kaldırır (`bitenBuffTuru`).
 - 0x18: `i16 enCokMana, i16 mana`.
 Canlı test (kotest): Stroke (201001) MP 19→17, 10 hasar; Sprint (201002) MP 24→19, buff aktif. Test betiği: `client/scripts/beceriSunucuTesti.mjs`.
 

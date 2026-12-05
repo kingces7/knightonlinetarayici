@@ -2128,6 +2128,7 @@ async function basla(): Promise<void> {
         seviyeAtlandi: () => envanterYenile(),
         seviyeEfekti,
         beceri: (p) => beceriSunucudan(p),
+        buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => kurallar?.beceri[String(b.no)]?.tip4?.turu !== tur); },
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
         skillSifirlandi: (sonuc) => {

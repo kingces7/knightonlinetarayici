@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriIstegi, beceriPaketi, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
+import { beceriIstegi, beceriPaketi, bitenBuffTuru, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
 
 test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
   const KALKAN = 60;
@@ -54,4 +54,11 @@ test('parti hedefli skill: seçili üye, yoksa parti penceresindeki üye; güçl
   assert.equal(partiHedefi(8, 1, uyeler, 9, 7), 9);
   assert.equal(partiHedefi(3, 1, uyeler, 1, 1), null, 'kendine sacrifice yok');
   assert.equal(partiHedefi(8, 1, uyeler, null, 55), null, 'partiden çıkmış üye sayılmaz');
+});
+
+test('biten buff paketi: 2 baytlık [5][tür]; skill paketi sayılmaz', () => {
+  assert.equal(bitenBuffTuru(new Uint8Array([5, 6])), 6);
+  assert.equal(bitenBuffTuru(new Uint8Array([5, 200])), 200);
+  assert.equal(bitenBuffTuru(beceriIstegi(BECERI_KOMUTU.ETKI, 111615, 1, 2)), null);
+  assert.equal(bitenBuffTuru(new Uint8Array([3, 6])), null);
 });

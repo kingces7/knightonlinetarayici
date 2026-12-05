@@ -68,5 +68,13 @@ export function beceriPaketi(govde: Uint8Array): BeceriPaketi {
   return { komut, no, kullanan, hedef, veri: Array.from({ length: 7 }, () => o.i16()) };
 }
 
+/**
+ * Sunucu süreli etkiyi kaldırdı (süresi doldu ya da temizlendi: Cure, bless of God): yine 0x31 ama yalnız 2 bayt `[5][u8 buff türü]` (MAGIC_TYPE4.BuffType;
+ * 100 = sürekli iyileştirme, 200 = sürekli hasar bitti). Normal skill paketiyse null.
+ */
+export function bitenBuffTuru(govde: Uint8Array): number | null {
+  return govde.length === 2 && govde[0] === BECERI_KOMUTU.BUFF_TURU ? govde[1] : null;
+}
+
 /** `WIZ_MSP_CHANGE (0x18)`: kendi manamız — `i16 azami, i16 mana`. */
 export function manaDegisti(govde: Uint8Array): { enCok: number; mana: number } { const o = new PaketOkuyucu(govde); return { enCok: o.i16(), mana: o.i16() }; }
