@@ -1,0 +1,101 @@
+{
+  "harita": "karus2004",
+  "bolge": 1,
+  "yedekTablo": "K_NPCPOS1098_YEDEK_20261205153550",
+  "uygulamaNo": 1,
+  "uygulanan": {
+    "npc": [],
+    "canavar": [
+      {
+        "islem": "degistir",
+        "sid": 452,
+        "x": 657,
+        "z": 1396,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 25,
+        "kayit": 3,
+        "eski": {
+          "sid": 452,
+          "x": 631,
+          "z": 1419,
+          "alan": 7,
+          "adet": 2,
+          "dogus": 25
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 1874,
+        "x": 1559,
+        "z": 117,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 60,
+        "kayit": 163,
+        "eski": {
+          "sid": 1874,
+          "x": 1594,
+          "z": 147,
+          "alan": 7,
+          "adet": 2,
+          "dogus": 60
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 1874,
+        "x": 1602,
+        "z": 226,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 60,
+        "kayit": 164,
+        "eski": {
+          "sid": 1874,
+          "x": 1602,
+          "z": 226,
+          "alan": 7,
+          "adet": 2,
+          "dogus": 60
+        }
+      },
+      {
+        "islem": "ekle",
+        "sid": 1877,
+        "x": 1656,
+        "z": 153,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      },
+      {
+        "islem": "ekle",
+        "sid": 1877,
+        "x": 1581,
+        "z": 177,
+        "alan": 10,
+        "adet": 1,
+        "dogus": 30
+      },
+      {
+        "islem": "ekle",
+        "sid": 1877,
+        "x": 1481,
+        "z": 131,
+        "alan": 10,
+        "adet": 1,
+        "dogus": 30
+      },
+      {
+        "islem": "ekle",
+        "sid": 501,
+        "x": 569,
+        "z": 1454,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      }
+    ]
+  }
+}

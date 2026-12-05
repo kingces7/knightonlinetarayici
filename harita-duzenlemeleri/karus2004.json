@@ -1,0 +1,22 @@
+{
+  "surum": 1,
+  "harita": "karus2004",
+  "npcTaban": {
+    "sayi": 36,
+    "ozet": "d7848555"
+  },
+  "canavarTaban": {
+    "sayi": 276,
+    "ozet": "0a0a147a"
+  },
+  "uygulamaNo": 1,
+  "kokSayisi": 2365,
+  "kokOzeti": "12ee0889",
+  "nesneler": {
+    "degisti": [],
+    "silindi": [],
+    "eklendi": []
+  },
+  "npc": [],
+  "canavar": []
+}

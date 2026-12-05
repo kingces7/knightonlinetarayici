@@ -2,221 +2,56 @@
   "surum": 1,
   "harita": "14th_oldmoradon",
   "npcTaban": {
-    "sayi": 23,
-    "ozet": "364af6ce"
+    "sayi": 24,
+    "ozet": "4d2c4ea3"
   },
   "canavarTaban": {
     "sayi": 79,
     "ozet": "292a78b5"
   },
-  "uygulamaNo": 1,
+  "uygulamaNo": 2,
   "bolge": 21,
   "kokSayisi": 2842,
   "kokOzeti": "a060f9bb",
   "nesneler": {
-    "degisti": [],
-    "silindi": [],
+    "degisti": [
+      {
+        "id": 2176,
+        "konum": [
+          326.04173329166645,
+          7.688486701869728,
+          310.1681082373819
+        ],
+        "donus": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "olcek": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "silindi": [
+      2156,
+      2155,
+      2180,
+      2181,
+      2157,
+      2154,
+      2179,
+      2160
+    ],
     "eklendi": []
   },
   "npc": [],
-  "canavar": [
-    {
-      "islem": "degistir",
-      "sid": 153,
-      "x": 139,
-      "z": 43,
-      "alan": 4,
-      "adet": 5,
-      "dogus": 30,
-      "kayit": 8,
-      "eski": {
-        "sid": 153,
-        "x": 132,
-        "z": 52,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 30
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 254,
-      "x": 296,
-      "z": 85,
-      "alan": 4,
-      "adet": 5,
-      "dogus": 30,
-      "kayit": 30,
-      "eski": {
-        "sid": 254,
-        "x": 309,
-        "z": 97,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 30
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 257,
-      "x": 83,
-      "z": 118,
-      "alan": 4,
-      "adet": 5,
-      "dogus": 30,
-      "kayit": 34,
-      "eski": {
-        "sid": 257,
-        "x": 92,
-        "z": 106,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 30
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 257,
-      "x": 117,
-      "z": 90,
-      "alan": 4,
-      "adet": 5,
-      "dogus": 30,
-      "kayit": 35,
-      "eski": {
-        "sid": 257,
-        "x": 110,
-        "z": 82,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 30
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 751,
-      "x": 251,
-      "z": 275,
-      "alan": 7,
-      "adet": 5,
-      "dogus": 20,
-      "kayit": 53,
-      "eski": {
-        "sid": 751,
-        "x": 232,
-        "z": 294,
-        "alan": 7,
-        "adet": 5,
-        "dogus": 20
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 752,
-      "x": 282,
-      "z": 258,
-      "alan": 7,
-      "adet": 5,
-      "dogus": 20,
-      "kayit": 54,
-      "eski": {
-        "sid": 752,
-        "x": 249,
-        "z": 280,
-        "alan": 7,
-        "adet": 5,
-        "dogus": 20
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 850,
-      "x": 172,
-      "z": 343,
-      "alan": 4,
-      "adet": 5,
-      "dogus": 20,
-      "kayit": 60,
-      "eski": {
-        "sid": 850,
-        "x": 162,
-        "z": 348,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 20
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 1671,
-      "x": 64,
-      "z": 201,
-      "alan": 9,
-      "adet": 5,
-      "dogus": 20,
-      "kayit": 73,
-      "eski": {
-        "sid": 1671,
-        "x": 55,
-        "z": 212,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 20
-      }
-    },
-    {
-      "islem": "sil",
-      "sid": 1671,
-      "x": 56,
-      "z": 196,
-      "alan": 3,
-      "adet": 5,
-      "dogus": 20,
-      "kayit": 74,
-      "eski": {
-        "sid": 1671,
-        "x": 56,
-        "z": 196,
-        "alan": 3,
-        "adet": 5,
-        "dogus": 20
-      }
-    },
-    {
-      "islem": "degistir",
-      "sid": 1671,
-      "x": 120,
-      "z": 60,
-      "alan": 4,
-      "adet": 5,
-      "dogus": 20,
-      "kayit": 75,
-      "eski": {
-        "sid": 1671,
-        "x": 77,
-        "z": 98,
-        "alan": 4,
-        "adet": 5,
-        "dogus": 20
-      }
-    },
-    {
-      "islem": "ekle",
-      "sid": 500,
-      "x": 22,
-      "z": 81,
-      "alan": 10,
-      "adet": 5,
-      "dogus": 30
-    },
-    {
-      "islem": "ekle",
-      "sid": 751,
-      "x": 228,
-      "z": 300,
-      "alan": 10,
-      "adet": 5,
-      "dogus": 30
-    }
-  ]
+  "canavar": [],
+  "carpisma": {
+    "uygulamaNo": 1,
+    "ozet": "f2cf572d2ed68b43bf84239be0be7fe86883f6dd5979ca2030f91b0227f2875f",
+    "istemci": "12eeffac1dc7d394c55a3fc133477de405ae4044d7246a4267cf0e451a14cdab"
+  }
 }
