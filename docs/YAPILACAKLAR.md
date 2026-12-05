@@ -18,7 +18,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [x] Editörlerde hız (bold, 2026-12-05): Drop Editor'de canavar seçimi 0,65–0,94 sn → 0,12–0,17 sn (çok büyük gruplu canavarda 0,43 sn); sebep ~10 ayrı `sqlcmd` süreciydi. Exchange (0,5 sn) ve Map Editor (1,9 sn, 3B harita) açılışında düzeltilecek yavaşlık yok.
 
 ## 🧩 Kullanıcı görev listesi (2026-12-05, akşam)
-- [ ] Oyuna girince sohbette sabit "atakum" dışında hiçbir şey yazmasın (ross).
+- [x] Oyuna girince sohbette sabit "atakum" dışında hiçbir şey yazmasın (ross, 5644e10): client karşılaması kaldırıldı; girişten sonraki ilk 5 sn gönderensiz/duyuru satırları (ör. "GM List") sohbete yazılmaz, Recent Notices'te durur. Oyuncu sohbeti hep görünür.
+- [ ] GM'in normal sohbeti "[12] ad: ..." diye görünüyor (ross fark etti, eskiden beri). Düzeltilmesi ayrı iş.
 - [ ] Warrior skill penceresinde "Fervor" yerine "Passion" (ross).
 - [ ] Skill penceresinde boş slotlar kalksın, dolu slotlar uygun biçimde büyüsün (ross).
 - [x] Bütün doğuş taşlarına portaldaki gibi yeşil halka (bold, d70345b): taşa tıklayınca çıkar; yarıçap etkileşim sınırı 9 m (sunucu 10 m), yani "içindeysen çalışır" alanı. Eğimde araziye yatar. Canlı sunucuda taş kaydetme denenmedi.
