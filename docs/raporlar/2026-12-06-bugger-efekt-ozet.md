@@ -41,7 +41,7 @@ Bütün kontroller **sunucusuz çizimle** yapıldı. Aşağıdaki liste oyunda b
 | Manes of fire'ın bir parçacık yolu dönmüyor | Yolu veren dosya oyun dosyalarında yok |
 | Complete healing ve Determination'da bir parça eksik | Dokusu iki istemcide de yok |
 | Blade of hate / Hell hareketi | Orijinalde boş; silah vuruşu oynatmak bizim kararımız |
-| Atış sunucudan reddedilirse (ör. ok bitti) izleyen yine ok görür | Yalnız izleyenin ekranında |
+| Atış sunucudan reddedilirse (menzil, zamanlama) izleyen yine ok görür | Yalnız izleyenin ekranında. Ok yetersizliği artık atışı baştan engeller (Multiple shot 3, Arrow shower 5 ok) |
 | Bazı efektler 1298'den farklı | Bizim istemcinin kendi efektleri; bilerek bırakıldı |
 | Boyut, hız ve görünüm gerçek 1298 istemcisiyle karşılaştırılmadı | Kurallar sızmış istemci kaynağından alındı |
 

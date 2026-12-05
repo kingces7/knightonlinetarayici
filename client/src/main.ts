@@ -555,7 +555,7 @@ async function basla(): Promise<void> {
     if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
   };
   // Sunucu ok skill'inde uçuşu (komut 2) bölgeye yaymaz: izleyen, hazırlıktan 1,06 sn sonra bırakma + uçan oku kendisi oynatır. Atan vazgeçerse (BASARISIZ ya da yeni hazırlık) iptal.
-  // shortcut: sunucunun yalnız atana bildirdiği uçuş reddi (ör. ok bitti) izleyende yine ok uçurur.
+  // shortcut: sunucunun yalnız atana bildirdiği uçuş reddi (menzil, zamanlama; ok sayısı atıştan önce denetlenir) izleyende yine ok uçurur; gerekirse sunucu bu reddi bölgeye yaymalı.
   const okBirakmalari = new Map<number, ReturnType<typeof setTimeout>>(); // atan kimliği → bekleyen bırakma
   const okBirakmaIptal = (id: number) => { clearTimeout(okBirakmalari.get(id)); okBirakmalari.delete(id); };
   /**
@@ -717,7 +717,9 @@ async function basla(): Promise<void> {
     let hedef: Canavar | null = null, dost: DigerOyuncu | null = null, uyeKimligi: number | undefined;
     if (v.tip === 2) { // okçuluk: yay (sol elde) ve ok gerekir
       if (!YAY_TURLERI.includes(oyuncu.ekipman[8]?.tip ?? 0) && !YAY_TURLERI.includes(oyuncu.ekipman[6]?.tip ?? 0)) { hud.mesaj('Skill failed - Improper item', 'beceri'); return; }
-      if (!oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === OK_NO && (e.adet ?? 1) > 0)) { hud.mesaj('Skill failed - Not enough item', 'beceri'); return; }
+      // Sunucu kuralı (CheckExistItem): tek yığında Multiple shot 3, Arrow shower 5 ok; Infinite Arrow (800606000) taşıyana sorulmaz. Eksikse atış hiç başlamasın: reddi izleyenler öğrenemiyor.
+      const tasiyor = (esya: number, adet: number) => oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === esya && (e.adet ?? 1) >= adet);
+      if (!tasiyor(OK_NO, efektNo(no).okSayisi ?? 1) && !tasiyor(800606000, 1)) { hud.mesaj('Skill failed - Not enough item', 'beceri'); return; }
       if (!sunucuOturumu) { hud.mesaj(`${v.ad} için sunucu bağlantısı gerekiyor.`, 'sistem'); return; }
     }
     const diger = v.tip === 0 || v.tip > 4; // terfi skill'leri: tür 0, 5–9 (iyileştirme, diriltme, dönüşüm…): hedef türü MORAL'den (7 düşman; 1–4 kendine/dosta), etkiyi sunucu uygular
