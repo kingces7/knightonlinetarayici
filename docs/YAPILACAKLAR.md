@@ -11,6 +11,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
+- [ ] **Skill Editor (kullanıcı isteği 2026-12-05):** editörlerimizle birebir aynı arayüz; bütün skill'lerin simgesi, vuruş animasyonu ve efekti görünür; hangi skill hangi sınıfın görülür; isabet/etki tutma şansı, menzil, mana ayarlanır (yavaşlatma şansı dahil). Lider fast (sayfa, DB yazma, geçmiş), bugger alan anlamları/sunucu kuralları, bold önizleme paneli (model + animasyon + .fxb).
+
 - [x] **Hız skill'leri (Sprint, Swift vb.) saldırı sırasında da kullanılabilsin** (kullanıcı isteği 2026-12-05, bugger, a4f8a84): engel client'taki ortak skill kilidiydi; yalnız hareket hızı buff'ları kilidi atlar. Canlı 7/7. Swift kısa süreli hazırlığı olduğu için gerilen oku iptal eder, atışlar sonra sürer.
 - [x] **Mastermind yeniden (kullanıcı isteği 2026-12-05):** bedel 200.000.000 Coin yerine 2 Gold bar (379068000; kullanıcı onayı); pencere solda açılır, envanter sağda, boyu envanter kadar; yuvalar 2|2 + altta 1 (5'ten fazla gereksinimde 3|3); oyunun UI asset'leriyle. Veri + Lua bugger, pencere ross, uygulama müdür. Gold bar kaynağı var: Sundries 100.000.000 Coin'e satıyor. Sunucu betiği + ustalik.json yayında (a4f8a84); pencere ross'ta. **Bitti (052a630) ve canlı denendi (bugger, 18/18):** 1 Gold bar'la ret; savaşçı ve rahip usta oldu, tam 2 Gold bar alındı, Coin değişmedi. Pencere skill çubuğunun sağında açılır (ross kararı). Denenmeyen: rogue/büyücü tarayıcıda, El Morad tarafı.
 
@@ -71,7 +73,7 @@ Rapor: [raporlar/2026-12-05-bold-hareket-savas.md](raporlar/2026-12-05-bold-hare
     - [ ] Müdür: SQL'i uygula, GameServer'ı yeniden başlat, `sunucu\magaza-disa-aktar.ps1` + `npm run magaza`.
   - [x] Sunucu büyüyü kaldırınca (2 baytlık `[5][tür]` paketi: Cure, bless of God, süre sonu) client okuyamıyordu, buff süresi dolana kadar kalıyordu; artık o türden buff silinir (bugger, 2026-12-05). Tarayıcıda gözle bakılmadı.
   - [x] Yavaşlatma etkisi (bugger, 2026-12-05): 90 skill (BuffType 22/28/40/52) client'ta uygulanıyor; kendi hızımız ve diğer oyunculara giden hız düşüyor, sunucu geri atmıyor, süre bitince tam hız; yavaşken Sprint reddedilir. Canlı 7/7.
-  - [ ] **Kullanıcı kararı:** oyunculara yavaşlatmanın tutma şansı `MAGIC.icelightrate`/10000; BuffType 40'ın 85 skill'inden 49'unda bu alan boş → oyuncuya hiç tutmuyor (Cold wave, Freeze, Chill dahil). Dolu olanlar %1–15 (Scream %35). Canavarlarda şans aranmıyor.
+  - [ ] **Kullanıcı cevabı: Skill Editor ile kendisi ayarlayacak.** oyunculara yavaşlatmanın tutma şansı `MAGIC.icelightrate`/10000; BuffType 40'ın 85 skill'inden 49'unda bu alan boş → oyuncuya hiç tutmuyor (Cold wave, Freeze, Chill dahil). Dolu olanlar %1–15 (Scream %35). Canavarlarda şans aranmıyor.
   - [ ] Başka oyuncuların saldırı hızı ekranda gösterilmiyor; orijinalde hız büyüsü hazırlık süresini ve kombo adımını da değiştirir (uygulanmadı).
 - [ ] Kullanıcı kararı: saldırı menzili 5 m mi kalsın, orijinaldeki ≈2–3 m mi?
 - [ ] Kullanıcı kararı: canavara çift tık / Ctrl+tık ile saldırı eklensin mi?
