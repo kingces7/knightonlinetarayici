@@ -569,7 +569,7 @@ export class OyunArayuzu {
       alan.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
       alan.style.backgroundSize = ESYA_SIMGE; alan.style.backgroundPosition = '0 0';
       alan.style.cursor = noah || e ? 'pointer' : 'default';
-      const coin = { no: 0, kaynak: 0, ad: 'Coin', aciklama: `${k.altin.toLocaleString('en-US')} Coin`, simge: '', tur: 'sarf', tip: 0, yuva: -1, hasar: 0, gecikme: 0, savunma: 0, fiyat: 0 } as unknown as EsyaTanimi; // ganimet penceresinde coin adı ipucuyla görünür
+      const coin = { no: 0, kaynak: 0, ad: '', aciklama: `${k.altin.toLocaleString('en-US')} Coin`, simge: '', tur: 'sarf', tip: 0, yuva: -1, hasar: 0, gecikme: 0, savunma: 0, fiyat: 0 } as unknown as EsyaTanimi; // ganimet penceresinde coin ipucu: başlıksız, yalnız miktar
       alan.onmouseenter = noah ? (ev) => this.b.ipucuGoster(coin, ev) : e ? (ev) => this.b.ipucuGoster(e, ev) : null; alan.onmouseleave = () => this.b.ipucuGizle();
       g.adet(kimlik, noah ? k.altin.toLocaleString('en-US') : '');
     });

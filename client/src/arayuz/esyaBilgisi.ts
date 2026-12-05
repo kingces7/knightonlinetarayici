@@ -42,7 +42,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   const nadir = !unique && esyaNadirMi(e), buyulu = !unique && !nadir && esyaBuyuluMu(e), uretim = !unique && esyaUretimMi(e); // Rare = sarı, Magic = mavi, Craft = yeşil (yükseltilemez)
   const yukseltme = !unique && !nadir && !buyulu && !uretim && /\(\+\d+\)\s*$/.test(adMetni);
   const ad = satir(adMetni, unique || nadir ? ALTIN : buyulu ? MAVI : uretim ? YESIL : yukseltme ? MOR : AKSA, true); // yığın adedi eşyanın üstünde zaten yazar: ipucu başlığında (N) yok
-  ad.classList.add('baslik'); kok.appendChild(ad);
+  ad.classList.add('baslik'); if (adMetni) kok.appendChild(ad);
   if (unique) kok.appendChild(satir('(Unique Item)', ALTIN, true));
   else if (nadir) kok.appendChild(satir('(Rare Item)', ALTIN, true));
   else if (buyulu) kok.appendChild(satir('(Magic Item)', MAVI, true));
