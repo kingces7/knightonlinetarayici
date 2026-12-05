@@ -17,11 +17,11 @@ const KISAYOLLAR: [string, string][] = [
   ['Listeden haritaya sürükle', 'Bırakılan yere ekle (nesne, NPC, canavar bölgesi)'],
   ['Haritadan sol panele sürükle', 'Öğeyi sil / kaldır (Ctrl+Z geri getirir)'],
 ];
-/** Değişikliğin oyuna ne zaman yansıdığı (müdür metni); alt satır ve F1 yardımı aynısını gösterir. Sunucu çarpışmayı kullanmaz: duvar yalnız client dosyasına yazılır. */
+/** Değişikliğin oyuna ne zaman yansıdığı; alt satır ve F1 yardımı aynısını gösterir. Sunucu çarpışmayı kullanmaz: duvar yalnız client dosyasına yazılır. */
 const YANSIMA = [
   'Nesneler: oyun sayfası yenilenince.',
-  'Duvarlar: müdür uygulayınca, oyun sayfası yenilenince.',
-  'NPC/canavar: müdür uygulayıp oyun sunucusunu yeniden başlatınca.',
+  'Duvarlar: "Oyuna uygula" deyince, oyun sayfası yenilenince.',
+  'NPC/canavar: "Oyuna uygula" deyince (oyun sunucusu yeniden başlar).',
 ];
 const LISTE_SINIRI = 200;
 const BOLGE_ALANLARI: [keyof CanavarBolgesi, string][] = [['x1', 'X1'], ['z1', 'Z1'], ['x2', 'X2'], ['z2', 'Z2'], ['adet', 'Adet'], ['dogma', 'Doğma (sn)']];
@@ -84,6 +84,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const yineleD = dugme('Yinele', 'Yinele (Ctrl+Y)', () => c.yinele());
   ayrac();
   const kaydetD = dugme('Değişiklikleri kaydet', 'Kaydet (Ctrl+S)', () => kaydet());
+  const uygulaD = dugme('Oyuna uygula', '', () => void oyunaUygula());
   const sahipsizAyrac = ayrac();
   const sahipsizD = dugme('', '', () => c.sahipsizGoster?.(!c.sahipsizAcik));
   cubuk.appendChild(h('span', 'dz-bosluk'));
@@ -316,6 +317,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     aracDugmeleri.forEach(({ a, d }) => d.classList.toggle('secili', c.arac === a.arac));
     silD.disabled = !c.secili; geriD.disabled = !c.geriAlinabilir; yineleD.disabled = !c.yinelenebilir;
     kaydetD.classList.toggle('kirli', kirli); kaydetD.disabled = !kirli;
+    uygulaD.disabled = kirli; uygulaD.title = kirli ? 'Önce kaydet (Ctrl+S)' : 'Kayıtlı değişiklikleri oyuna yazar; oyun sunucusu yeniden başlar';
     // sahipsizGoster çekirdekte veri olmasa da tanımlı; düğme yalnız gösterilecek duvar varsa görünür
     const y = c.sahipsizGoster ? c.sahipsizYuz : undefined;
     sahipsizD.hidden = sahipsizAyrac.hidden = !y?.o;
@@ -328,7 +330,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     const b = c.bekleyen;
     bilgi.textContent = hataMetni || geciciMetin || [
       kayitYapildi && !kirli ? `Kaydedildi. ${YANSIMA.join(' ')}` : '',
-      b && b.npc + b.canavar > 0 ? `Sunucuya uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi.` : '',
+      b && b.npc + b.canavar > 0 ? `Oyuna uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi.` : '',
     ].filter(Boolean).join('\n');
     bilgi.hidden = !bilgi.textContent; bilgi.classList.toggle('hata', hataMetni !== '');
   }
@@ -350,6 +352,43 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const kapat = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); kapat.onclick = () => yardim.classList.remove('acik'); kutu.appendChild(kapat);
   yardim.onclick = (e) => { if (e.target === yardim) yardim.classList.remove('acik'); };
 
+  // ---- Oyuna uygula (client/vite.uygula.ts) ----
+  // Pencere açıkken haritaya tıklanamaz ve kısayollar kapalıdır; uygulama sonrası sayfa yenilenir (editör eski veriyle kalmasın).
+  const uygulaPencere = h('div', 'dz-yardim'); kapsayici.appendChild(uygulaPencere);
+  const uygulaKutu = h('div', 'dz-yardim-kutu dz-uygula'); uygulaPencere.appendChild(uygulaKutu);
+  const pencere = (baslik: string, kayit: string, kapat?: () => void) => {
+    uygulaKutu.replaceChildren(h('div', 'dz-baslik', baslik));
+    if (kayit) uygulaKutu.appendChild(h('pre', '', kayit));
+    if (kapat) { const d = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); d.onclick = kapat; uygulaKutu.appendChild(d); }
+    uygulaPencere.classList.add('acik');
+  };
+  const uygulaIste = async <T>(init?: RequestInit): Promise<T> => {
+    const y = await fetch(`/__uygula/${harita}`, init);
+    const v = await y.json().catch(() => null) as (T & { hata?: string }) | null;
+    if (!y.ok || !v) throw new Error(v?.hata ?? 'Uygulama ucu yanıt vermedi: geliştirme sunucusunun yeniden başlatılması gerekiyor olabilir.');
+    return v;
+  };
+  let uygulaniyor = false;
+  async function oyunaUygula(): Promise<void> {
+    if (c.kirli || uygulaniyor) return;
+    uygulaniyor = true;
+    let basladi = false;
+    try {
+      const d = await uygulaIste<{ npc: number; canavar: number; duvar: boolean; oyundakiler: string[]; mesgul: boolean }>();
+      if (d.mesgul) return bildir('Şu an bir uygulama sürüyor; bitmesini bekle.');
+      if (!d.npc && !d.canavar && !d.duvar) return bildir('Oyuna uygulanacak bekleyen değişiklik yok.');
+      const ne = [d.npc && `${d.npc} NPC işlemi`, d.canavar && `${d.canavar} canavar işlemi`, d.duvar && 'duvarlar'].filter(Boolean).join(', ');
+      const kim = d.oyundakiler.length ? `Şu an oyunda: ${d.oyundakiler.join(', ')}` : 'Şu an oyunda kimse yok.';
+      if (!confirm(`Oyuna uygulanacak: ${ne}.\n\nOyun sunucusu yeniden başlayacak, oyundakiler düşer.\n${kim}\n\nDevam edilsin mi?`)) return;
+      basladi = true;
+      pencere('Uygulanıyor… 1-2 dakika sürebilir; sayfayı kapatma.', '');
+      const s = await uygulaIste<{ tamam: boolean; ozet: string; kayit: string }>({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      pencere(s.ozet, s.kayit, () => location.reload());
+    } catch (e) {
+      pencere('Oyuna uygulanamadı', (e as Error).message, () => (basladi ? location.reload() : uygulaPencere.classList.remove('acik')));
+    } finally { uygulaniyor = false; }
+  }
+
   // ---- Kopyala / yapıştır ----
   /** İmleç haritanın üstündeyse ekran noktası (panellerin üstündeyse yapıştırma kameranın baktığı yere gider). */
   let imlec: [number, number] | null = null;
@@ -362,6 +401,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const tus = (e: KeyboardEvent) => {
     // yazı alanına gidiyorsa karışma; kaydırıcı yazı alanı değildir (kamera da orada açık)
     const t = e.target as HTMLInputElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range' && e.key !== 'Escape') return;
+    if (uygulaPencere.classList.contains('acik')) return;
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); } else if (ctrl && e.code === 'KeyC') { kopyala(); } else if (ctrl && e.code === 'KeyV') { yapistir(); }
     else if (ctrl || e.altKey) return;

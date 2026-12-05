@@ -30,7 +30,9 @@ Kullanıcı kararları (2026-12-01): ilk sürümde **nesne taşı/döndür/ölç
 - Canavar bölgesi sunucuda **karedir** (NpcThread: merkez x,z ± `alan`); arayüz x1,z1,x2,z2 gösterir, büyük kenarı alıp kareye çevirir. `dogus` saniye.
 - `kokSayisi` + `kokOzeti`: glb sürüm bağı; uyuşmazsa nesne düzenlemeleri uygulanmaz (uyarı).
 - Denetim tek yerde: `client/src/duzenleyici/duzenlemeDenetle.ts` (uç nokta ve istemci aynı kodu kullanır).
-- Oyun (client) NPC/canavar işlemlerini kendisi uygulamaz: `araclar/harita/duzenleme-uygula.ts` veritabanına yazar, GameServer yeniden başlatılır, `npc.json`/`canavar.json` yeniden dışa aktarılır.
+- Oyun (client) NPC/canavar işlemlerini kendisi uygulamaz: `araclar/harita/duzenleme-uygula.ts` veritabanına yazar, GameServer yeniden başlatılır, `npc.json`/`canavar.json` yeniden dışa aktarılır. Kaydetmek (Ctrl+S) tek başına oyunu değiştirmez; yalnız nesne taşıma/silme/ekleme görüntüsü oyun sayfası yenilenince görünür.
+- **"Oyuna uygula" düğmesi** (2026-12-05, `client/vite.uygula.ts`, `/__uygula/<harita>`; yalnız geliştirme sunucusunda): onay penceresi oyunda olanların adlarını gösterir, sonra sırayla `--sina` → `--uygula` (yedekli SQL, çarpışma, karo, dışa aktarım, `oyuncu.json`, eksik model) → veritabanı ya da sunucu ızgarası değiştiyse GameServer yeniden başlatılır (`kopru/myko-durdur.ps1` + `myko-baslat.ps1`). Sonuç ve araç kaydı pencerede görünür; kapatınca editör yenilenir. Aynı anda tek uygulama. Test: `client/scripts/uygulaDugmesiTesti.mjs` (uygulama taklit edilir).
+- Bölge numarası: dosyada `bolge` yoksa ve haritayı birden çok bölge kullanıyorsa `npc.json`'un dışa aktarıldığı bölge seçilir (karus2004 → 1). Bölgede örneği olmayan NPC, o bölgedeki yerinde duran bir NPC satırından kopyalanır.
 - `id` = nesnenin `.opd` içindeki **sıra numarası** (kalıcı kimlik). Dönüştürücü her nesne düğümüne `extras.id` yazar; `EK_NESNELER` nesneleri ayrı kimlik alır. Kimlik, glb yeniden üretilse de değişmemeli.
 - Koordinatlar oyun dünyası koordinatı (metre; x, z sunucuyla aynı, y yükseklik).
 

@@ -9,8 +9,9 @@
 //   --uygula   SQL'i COMMIT eder (önce K_NPCPOS1098_YEDEK_<tarih+saat> yedeği). COMMIT'ten HEMEN sonra (dışa aktarımdan önce) uygulanan kayıtlar harita-duzenlemeleri/uygulanan/ altına arşivlenir,
 //              dosyadan çıkarılır ve dosyadaki uygulamaNo bir artırılır (açık eski editör sekmesi bundan sonra NPC/canavar kaydedemez, uç nokta 409 verir); sonra npc.json/canavar.json yeniden dışa aktarılır.
 //              Dışa aktarım başarısız olursa hata verilir ama kayıtlar dosyaya GERİ KONMAZ (çift uygulamayı önlemek için); dışa aktarımı elle çalıştırın.
-//   --bolge N  Sunucu bölgesi (ZoneID). Haritanın .smd adı ZONE_INFO1098'de tek bölgeye denk geliyorsa gerekmez; birden çok bölgeye denk geliyorsa dosyadaki "bolge" alanı ya da --bolge ZORUNLUDUR.
-//              Verilen bölgenin ZONE_INFO1098'deki .smd adı bu haritanınkiyle aynı değilse araç durur. GameServer'ı YENİDEN BAŞLATMAZ: yeni yerleşim ancak yeniden başlatınca yüklenir (müdür yapar).
+//   --bolge N  Sunucu bölgesi (ZoneID). Haritanın .smd adı ZONE_INFO1098'de tek bölgeye denk geliyorsa gerekmez; birden çok bölgeye denk geliyorsa dosyadaki "bolge" alanı, --bolge ya da o yoksa
+//              npc.json'un dışa aktarıldığı bölge (editörün gördüğü veri) kullanılır. Verilen bölgenin ZONE_INFO1098'deki .smd adı bu haritanınkiyle aynı değilse araç durur.
+//              GameServer'ı YENİDEN BAŞLATMAZ: yeni yerleşim ancak yeniden başlatınca yüklenir (Map Editor'deki "Oyuna uygula" bunu client/vite.uygula.ts ile yapar).
 // Güvenlik: şema denetimi düzenleyici ve uç noktayla AYNI kod (client/src/duzenleyici/duzenlemeDenetle.ts); bölge numarası haritanın sunucu.json'undaki .smd adından ZONE_INFO1098'den bulunur
 // (bulunamazsa ya da birden çok eşleşirse durur); sid'ler K_NPC / K_MONSTER'da bulunmalı; her UPDATE/DELETE tam 1 satırı etkilemeli (değilse işlem geri alınır); sayısal değerlerin hepsi tam sayıdır (şema zorlar). Düzenleme dosyasındaki npcTaban/canavarTaban, haritanın şimdiki npc.json/canavar.json'uyla uyuşmuyorsa araç durur (editör eski veriyle düzenlemiş).
 // Test için KE_VERITABANI ortam değişkeni veritabanı adını değiştirir (varsayılan LILITH_MYKO).
@@ -148,8 +149,10 @@ if (istenen.length) { // açıkça belirtilen bölge: ZONE_INFO1098'deki .smd'si
   if (smd.toLowerCase() !== kaynak.toLowerCase()) dur(`Bölge ${Z}'nin .smd'si "${smd}", bu haritanınki "${kaynak}": farklı harita, durduruldu`);
 } else {
   if (adaylar.length === 0) dur(`"${kaynak}" için ZONE_INFO1098'de Status=1 bölge bulunamadı`);
-  if (adaylar.length > 1) dur(`"${kaynak}" birden çok bölgeye denk geliyor (${adaylar.join(', ')}): düzenlemenin hangi bölgeye gideceğini --bolge <no> ya da dosyadaki "bolge" alanıyla belirtin`);
-  Z = adaylar[0];
+  // aynı haritayı birden çok bölge kullanıyorsa (karus2004: 1,5,6): editörün gördüğü veri hangi bölgeden dışa aktarıldıysa o
+  const aktarilan = Number(/bolge (\d+)$/.exec((oku(path.join(haritaKlasoru, 'npc.json')) as { kaynak?: string }).kaynak ?? '')?.[1]);
+  if (adaylar.length > 1 && !adaylar.includes(aktarilan)) dur(`"${kaynak}" birden çok bölgeye denk geliyor (${adaylar.join(', ')}): düzenlemenin hangi bölgeye gideceğini --bolge <no> ya da dosyadaki "bolge" alanıyla belirtin`);
+  Z = adaylar.length > 1 ? aktarilan : adaylar[0];
 }
 
 // ---------------------------------------------------------------- önceki dışa aktarım güncel mi? (editörün gördüğü veri = veritabanı)
@@ -169,8 +172,10 @@ const NPC_SATIRI = 'ActType >= 100'; // NPC kaydı (npc.json dışa aktarımıyl
 const npcEsles = (sid: number, e: { x: number; z: number; yon: number }) => `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND ${NPC_SATIRI} AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND byDirection=${tam(e.yon, 'yon')}`;
 const canEsles = (sid: number, e: { x: number; z: number; alan: number; adet: number; dogus: number }) =>
   `ZoneID=${Z} AND NpcID=${tam(sid, 'sid')} AND ActType<100 AND LeftX=${tam(e.x, 'x')} AND TopZ=${tam(e.z, 'z')} AND iRange=${tam(e.alan, 'alan')} AND NumNPC=${tam(e.adet, 'adet')} AND RegTime=${tam(e.dogus, 'dogus')}`;
-/** Yeni satırın kopyalanacağı şablon: aynı sid'in satırı (önce bu bölgedekini), yoksa bu bölgede aynı byActType'lı bir satır. */
-const sablonNpc = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} AND p.${NPC_SATIRI} ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.${NPC_SATIRI} AND n.byActType=(SELECT byActType FROM K_NPC WHERE sSid=${sid}) ORDER BY p.ID))`;
+/** Yeni satırın kopyalanacağı şablon: aynı sid'in satırı (önce bu bölgedekini), yoksa bu bölgede aynı byActType'lı bir satır. NPC'de o da yoksa (ör. Moradon'a "Guard")
+ *  bu bölgedeki sıradan, yerinde duran bir NPC satırı (en yaygın doğma süreli). */
+const sablonDuran = () => `(SELECT TOP 1 MIN(p.ID) FROM K_NPCPOS1098 p WHERE p.ZoneID=${Z} AND p.ActType=100 AND p.RegenType=0 AND p.DotCnt=0 AND p.Room=0 AND p.DungeonFamily=0 AND p.SpecialType=0 AND p.TrapNumber=0 GROUP BY p.RegTime ORDER BY COUNT(*) DESC, p.RegTime)`;
+const sablonNpc = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} AND p.${NPC_SATIRI} ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.${NPC_SATIRI} AND n.byActType=(SELECT byActType FROM K_NPC WHERE sSid=${sid}) ORDER BY p.ID), ${sablonDuran()}))`;
 const sablonCan = (sid: number) => `ISNULL((SELECT TOP 1 p.ID FROM K_NPCPOS1098 p WHERE p.NpcID=${sid} AND p.ActType<100 ORDER BY CASE WHEN p.ZoneID=${Z} THEN 0 ELSE 1 END, p.ID), (SELECT TOP 1 p.ID FROM K_NPCPOS1098 p JOIN K_MONSTER m ON m.sSid=p.NpcID WHERE p.ZoneID=${Z} AND p.ActType<100 AND m.byActType=(SELECT byActType FROM K_MONSTER WHERE sSid=${sid}) ORDER BY p.ID))`;
 
 interface Is { no: number; tur: 'npc' | 'canavar'; ozet: string; sorgu: string; beklenen: 'tek-satir' | 'sablon' }
@@ -297,10 +302,20 @@ console.log(`Düzenleme dosyasındaki npc/canavar kayıtları temizlendi (arşiv
 const carpismaTamam = carpismaUygula(); // isaretYaz dosyayı yeniden okur: yukarıda yazılan npc/canavar korunur
 console.log('Dışa aktarım yenileniyor…');
 let aktarimTamam = true;
-for (const betik of ['npc-disa-aktar.ps1', 'canavar-disa-aktar.ps1']) {
-  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(KOK, 'araclar', 'sunucu', betik), '-Bolge', String(Z), '-Harita', harita, '-Veritabani', VT], { encoding: 'utf8', windowsHide: true });
+const aktar = (betik: string, ...p: string[]) => {
+  const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(KOK, 'araclar', 'sunucu', betik), ...p, '-Veritabani', VT], { encoding: 'utf8', windowsHide: true });
   console.log(`  ${betik}: ${r.status === 0 ? (r.stdout ?? '').trim().split(/\r?\n/).pop() : `HATA (${r.status}) ${(r.stderr ?? '').trim().slice(0, 300)}`}`);
   if (r.status !== 0) aktarimTamam = false;
+};
+for (const betik of ['npc-disa-aktar.ps1', 'canavar-disa-aktar.ps1']) aktar(betik, '-Bolge', String(Z), '-Harita', harita);
+if (canavarlar.length) aktar('oyuncu-disa-aktar.ps1'); // yeni canavar türü oyuncu.json'da yoksa client onu hiç çizmez
+// eklenen NPC/canavarın modeli yoksa üret (yoksa oyunda görünmez)
+const eklenen = (l: { islem: string; sid: number }[]) => l.filter((x) => x.islem === 'ekle').map((x) => tam(x.sid, 'sid')).join(',') || '-1';
+const glbYok = (m: number) => !fs.existsSync(path.join(KOK, 'donusturulmus', 'web', 'karakter', `${m}.glb`));
+const eksikModel = sqlCal(`SET NOCOUNT ON; SELECT sPid FROM K_NPC WHERE sSid IN (${eklenen(npcler)}) UNION SELECT sPid FROM K_MONSTER WHERE sSid IN (${eklenen(canavarlar)});`).map(Number).filter(glbYok);
+if (eksikModel.length) {
+  spawnSync(process.execPath, ['model/cli.ts', ...eksikModel.map(String)], { cwd: path.join(KOK, 'araclar'), windowsHide: true });
+  for (const m of eksikModel) console.log(glbYok(m) ? `  uyarı: model ${m} üretilemedi; o NPC/canavar oyunda görünmez.` : `  model ${m}.glb üretildi.`);
 }
 if (!aktarimTamam) {
   console.error(`\nDışa aktarım BAŞARISIZ. Veritabanı değişti ve kayıtlar dosyadan çıkarıldı (geri konmadı). Dışa aktarımı elle çalıştırın:`);
@@ -308,5 +323,5 @@ if (!aktarimTamam) {
   console.error(`  powershell -File araclar\\sunucu\\canavar-disa-aktar.ps1 -Bolge ${Z} -Harita ${harita}`);
   process.exit(1);
 }
-console.log('Tamam. Açık düzenleyici sayfalarını yenileyin. GameServer yeniden başlatılınca yeni yerleşim yüklenir (müdür yapar).');
+console.log('Tamam. Açık düzenleyici sayfalarını yenileyin. GameServer yeniden başlatılınca yeni yerleşim yüklenir.');
 if (!carpismaTamam) process.exit(1);
