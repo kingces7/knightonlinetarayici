@@ -19,6 +19,7 @@ Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`
 - [ ] 1. aşama, normal yükseltme: protokol + oyun mantığı (bugger), örs penceresi + efekt/ses + duyuru gösterimi (ross), Magic Anvil Moradon (21) + El Morad (2) + Karus (1) (fast), denetim ve uçtan uca test (bold).
 - [ ] 2. aşama: takı yükseltme, Trina's Piece, rebirth, element kilidi açma, dispel.
 - [ ] 3. aşama: şans/ücret dengesi (kullanıcıyla).
+- [ ] **Moradon II-V (bölge 22-25) ve Kecoon Valley (18) açılırsa (fast, 2026-12-06):** şu an oyuncu giremiyor (oraya götüren kapı/görev yok, kayıtlı karakter yok, kopya geçişi `GameServer.ini` `MORADON_ZONE=1` ile kapalı; yalnız GM). Açılmadan önce: 22-25'in kapıları (4013/4014) ve öteki nesne satırları eski Moradon noktalarından yeni haritaya taşınacak, 18'e örs satırı eklenecek.
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 

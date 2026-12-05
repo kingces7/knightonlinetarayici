@@ -1,0 +1,55 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -803,7 +803,8 @@
+ 	pNpc = g_pMain->GetNpcPtr(sNpcID, GetZoneID());
+ 
+ 	if (pNpc == nullptr
+-		|| pNpc->GetType() != NPC_ANVIL)
++		|| pNpc->GetType() != NPC_ANVIL
++		|| !isInRange(pNpc, MAX_OBJECT_RANGE)) // KnightEmpire: ors penceresini acan nesne olayiyla ayni menzil (10 m)
+ 		goto fail_return;
+ 
+ 	int32 snItemID[10]; int8 sbPos[10];
+@@ -860,6 +861,27 @@
+ 	}
+ 
+ 
++	// KnightEmpire (ors guvenligi): 1. asamada yalniz [esya, 4 normal parsomenden biri, bos ya da Trina]; kalan siralar bos, yuvalar ayri.
++	// Baska dizilimde NEW_UPGRADE / ayar eslesmesi parsomene bakmadan %100'luk satira dusuyordu; 9.-10. siradaki Trina tuketilmiyordu.
++	// Taki ve rebirth istekleri ayni fonksiyondan gectigi icin 2. asamaya kadar kapali.
++	{
++		bool gecerli = nUpgradeType == ITEM_UPGRADE
++			&& snItemID[0] > 0
++			&& (snItemID[1] == 379221000 || snItemID[1] == 379205000 || snItemID[1] == 379016000 || snItemID[1] == 379021000)
++			&& (snItemID[2] == 0 || snItemID[2] == ITEM_TRINA || snItemID[2] == ITEM_MIDDLE_CLASS_TRINA || snItemID[2] == ITEM_LOW_CLASS_TRINA)
++			&& nItems.size() == (snItemID[2] == 0 ? 2u : 3u); // 0-2. siradaki her esyanin gecerli bir canta yuvasi var
++		for (int i = 3; i < 10; i++)
++			if (snItemID[i] != 0)
++				gecerli = false;
++
++		std::set<int8> yuvalar;
++		foreach(itr, nItems)
++			yuvalar.insert(itr->second.bPos);
++
++		if (!gecerli || yuvalar.size() != nItems.size())
++			goto fail_return;
++	}
++
+ 	// Now we are about to put the data on our pointers, iterators that
+ 	// we are going to use for the rest of upgrade process.
+ 	OriginItem = nItems.begin(); // this is our first item in the map which is going to be upgraded.
+@@ -1213,14 +1235,6 @@
+ 
+ 		if (bType != UpgradeTypePreview)
+ 			UpgradeInsertLog(proto.Getnum(), nReqCoins, (uint8)pUserScroll, bResult, logitemid, logitemcount);
+-		for (int i = 0; i < 1; i++)
+-		{
+-			std::string UpgradeRateString = string_format("Rate -> %d", uint32((GenRate) / 100));
+-
+-			Packet chatpktt(WIZ_CHAT, (uint8)ChatType::PUBLIC_CHAT);
+-			chatpktt << GetNation() << GetSocketID() << uint8(0) << UpgradeRateString;
+-			this->Send(&chatpktt);
+-		}
+ 	}
+ 	result << bType << bResult;
+ 	if (bResult == UpgradeFailed && nUpgradeType != 3)
