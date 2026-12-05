@@ -25,3 +25,16 @@ Sunucuya oran kodu yazılmadı; `ITEM_UPGRADE_SETTINGS.SuccessRate` kullanılıy
 ## Sırada
 
 SQL + yama kurulunca canlı deneme: her sınıftan bir basım, düz yüksekte yanma, ikinci basım reddi, takı/silah reddi.
+
+## Canlı güvenlik testi (yama + SQL kurulu, 2026-12-06 02:19)
+
+Geçici `KoOrs` (GM değil), Moradon örsü, doğrudan paket.
+
+| Deneme | Sonuç |
+|---|---|
+| Silaha, takıya, rebirth zırha enchant; alt 3 ve alt 7 ile; boş 2.–3. sıra; Trina eklenmiş; aynı yuva iki kez; fazladan 6. sıra; zırha Reverse; örsten 31 m | hepsi kod 4; sonrasında envanter ve para birebir aynı |
+| İlk basım (Leather Pads +1, düşük STR) | kod 1 |
+| İkinci basım: HP, aynı parşömen, Blessed yüksek | hepsi kod 4 |
+| Son durum | yalnız 1 parşömen harcandı, para aynı, diğer eşyalar yerinde |
+
+Betik 19 kontrolün 17'sini "geçti", 2'sini "kaldı" saydı: o iki istekte cevap kod 4'tü ama aynı anda başka bir oyuncunun örs efekti paketi geldi (`admin` o sırada örsteydi; `LILITH_LOG.UPGRADE` 02:18:48 ve 02:18:55). Yükseltme kaydında `KoOrs` için yalnız tek başarılı basım var. İşlevsel deneme (başarı, düz yüksekte yanma) bugger'da. Geçici karakter silindi.
