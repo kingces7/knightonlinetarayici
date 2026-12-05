@@ -43,7 +43,7 @@ Kendi karakterinde ve diğer oyuncularda; klan bozulunca, ayrılınca ya da atı
 | Boya rengi | sunucunun R,G,B'si dokuyla çarpılıyor | **varsayım**: orijinal istemcinin boyama kodu elde yok |
 | Pelerin şekli | ırkın `cloak_0RR` modeli, sert ağ (kumaş fiziği yok) | kral pelerinleriyle aynı |
 
-- **Millet klanındaki herkes 1. derece kolluk takıyor** ("Human"/"Karus" klanları sunucuda 1. derece). Her yeni karakter bu klana girdiği için yeni karakterler de kolluklu doğuyor.
+- **Millet klanındaki herkes 1. derece kolluk takıyor** (kullanıcı kararı: böyle kalsın) ("Human"/"Karus" klanları sunucuda 1. derece). Her yeni karakter bu klana girdiği için yeni karakterler de kolluklu doğuyor.
 - Yeni kurulan klan 5. derece, pelerinsiz.
 - Üretim: `cd araclar && npm run pelerin` (9 pelerin modeli, 84 doku, 35 kolluk; ~6 MB). **Güncellemeden sonra bir kez çalıştırılmalı.** Eski `donusturulmus/web/pelerin/<ırk>_<kimlik>.glb` dosyaları artık kullanılmıyor.
 
@@ -51,9 +51,17 @@ Canlı deneme (görünmez, KoKlanA + KoKlanB): millet klanında kolluk var → a
 
 **Pelerin canlıda sunucudan gelmedi:** test klanı terfisiz olduğu için sunucu pelerin satmıyor. Pelerinli "katıldı" paketi tarayıcıya elden verildi; kaldırmalar gerçek sunucu paketleriyle oldu.
 
-Yapılmadı: pelerin satın alma/boyama penceresi ve `WIZ_CAPE` bildirimi (klan pelerin değiştirirse yeniden girene kadar eskisi görünür), derece değişimi bildirimi, 1–3. sıradaki klanların kolluk parıltısı, envanterdeki karakter önizlemesi. İttifaklı üyenin görünüm paketi client'ta hâlâ desteklenmiyor (önceden de öyleydi).
+Yapılmadı: pelerin satın alma/boyama penceresi, derece değişimi bildirimi, 1–3. sıradaki klanların kolluk parıltısı, envanterdeki karakter önizlemesi. İttifaklı üyenin görünüm paketi client'ta hâlâ desteklenmiyor (önceden de öyleydi).
 
 Gözlem (açıklanamadı): ikinci turun ilk denemesinde iki yeni karakterin millet klanından ayrılma isteği sunucuda işlenmedi (kayıtları değişmedi). Sonraki denemelerde tekrarlamadı; o denemede paketler kaydedilmiyordu.
+
+## Pelerin değişim bildirimi (üçüncü tur)
+
+Sunucu (`KnightCape.cpp`): pelerini değiştiren lidere `WIZ_CAPE 0x70`, klan üyelerine `WIZ_KNIGHTS_PROCESS` alt 36 (`SendUpdate`; terfi ve derece düşmesinde de yollanır). Client ikisini de işliyor: kendi pelerini ve görüşteki aynı klan üyeleri değişir; kral pelerini değişmez. Klan dışındakiler bildirim almıyor, üyeyi yeniden görünce öğreniyor (orijinal sunucu davranışı).
+
+Deneme: paket testleri + görünmez tarayıcıda iki geçici karaktere sunucu biçiminde paket elden verildi (boyalı pelerin takıldı; başka klan, klan 0 ve ret kodu etkisiz; 0xFFFF ile kalktı). Karakterler silindi.
+
+**Boya rengi canlıda doğrulanmadı.** Hiçbir klanın pelerini yok ve test klanı terfisiz. Terfi görevi 1–3. derece (en az 144.000 klan puanı) istiyor. Kısa yol: test klanında `KNIGHTS.Flag = 3` + sunucu yeniden başlatma; sonra lider `WIZ_CAPE` ile gerçek sunucudan boya yaptırabilir. Canlı doğrulama yalnız renk baytlarının ve iki bildirimin gerçekten geldiğini gösterir; **boyama formülü** (dokuyla çarpma) orijinal client olmadan doğrulanamaz.
 
 ## Dağıtmanın reddedildiği orijinal durumlar (değiştirilmedi)
 

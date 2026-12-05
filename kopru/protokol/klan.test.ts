@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PaketYazici } from './ikili.ts';
-import { KLAN_KURMA_ILETI, klanAtIstegi, klanDavetCevabi, klanDavetIstegi, klanHataIletisi, klanKurIstegi, klanKurmaPaketi, klanPaketi } from './klan.ts';
+import { KLAN_KURMA_ILETI, klanAtIstegi, klanDavetCevabi, klanDavetIstegi, klanHataIletisi, klanKurIstegi, klanKurmaPaketi, klanPaketi, pelerinCevabi } from './klan.ts';
 
 test('klan kurma isteği ve cevapları', () => {
   assert.deepEqual([...klanKurIstegi('Ab')], [1, 2, 0, 65, 98]);
@@ -39,4 +39,14 @@ test('davet, katılma, ayrılma, görev, devir ve retler', () => {
   assert.equal(klanPaketi(Uint8Array.of(39, 2, 65, 98)), null); // çevrimiçi bildirimi
   assert.equal(klanHataIletisi(2, 5), 'This user is already in a clan. ');
   assert.equal(klanHataIletisi(4, 5), 'This user is not in the clan. ');
+});
+
+test('pelerin değişimi: üyelere klan güncellemesi (36), lidere WIZ_CAPE', () => {
+  const uye = (pelerin: number) => new PaketYazici().u8(36).u16(3).u8(2).u16(pelerin).u8(192).u8(32).u8(16).u8(0).baytlar();
+  assert.deepEqual(klanPaketi(uye(102)), { tur: 'pelerin', klanNo: 3, pelerinNo: 102, pelerinRengi: 0xc02010 });
+  assert.equal(klanPaketi(uye(0xffff))?.tur === 'pelerin' && (klanPaketi(uye(0xffff)) as { pelerinNo: number }).pelerinNo, -1);
+  assert.equal(klanPaketi(Uint8Array.of(36)), null); // ittifakta rolü olmayan klan: gövdesiz
+  const lider = new PaketYazici().u16(1).u16(0).u16(3).u16(30).u8(1).u8(2).u8(3).u8(0).baytlar();
+  assert.deepEqual(pelerinCevabi(lider), { tur: 'pelerin', klanNo: 3, pelerinNo: 30, pelerinRengi: 0x010203 });
+  assert.equal(pelerinCevabi(new PaketYazici().i16(-6).baytlar()), null); // ret kodu
 });

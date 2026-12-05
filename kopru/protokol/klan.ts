@@ -34,7 +34,7 @@ export function klanKurmaPaketi(govde: Uint8Array): KlanKurmaPaketi | null {
 
 // ---------------------------------------------------------------- üyelik (KnightsManager.cpp, KnightsDatabaseHandler.cpp, Knights.cpp)
 /** Alt komutlar (`KnightsPacket`). 79 = liderlik devri bildirimi (istek 63). */
-export const KLAN = { KATIL: 2, AYRIL: 3, AT: 4, DAGIT: 5, YARDIMCI: 10, LISTE: 13, GOREV: 16, DAVET: 17, DEVRET_ISTEK: 63, DEVRET: 79 } as const;
+export const KLAN = { KATIL: 2, AYRIL: 3, AT: 4, DAGIT: 5, YARDIMCI: 10, LISTE: 13, GOREV: 16, DAVET: 17, GUNCELLE: 36, DEVRET_ISTEK: 63, DEVRET: 79 } as const;
 /** Sunucu görev numaraları: 1 lider, 2 yardımcı, 3 üye, 4 subay, 5 çırak. */
 export const KLAN_LIDER = 1;
 
@@ -57,7 +57,23 @@ export type KlanPaketi =
   | { tur: 'dagitildi' }                                        // yalnız lidere
   | { tur: 'gorev'; id: number; klanNo: number; gorev: number } // klanNo 0: klandan çıkarıldı
   | { tur: 'devredildi'; eski: string; yeni: string }          // klan üyelerine
+  | { tur: 'pelerin'; klanNo: number; pelerinNo: number; pelerinRengi: number } // klanın pelerini/boyası değişti
   | { tur: 'hata'; alt: number; kod: number };
+
+/** Pelerin bloğu (6 bayt): `u16 kimlik (0xFFFF yok), R, G, B, 0`. */
+function pelerinBlogu(o: PaketOkuyucu): { pelerinNo: number; pelerinRengi: number } {
+  const no = o.u16(), pelerinRengi = (o.u8() << 16) | (o.u8() << 8) | o.u8();
+  o.u8();
+  return { pelerinNo: no === 0xffff ? -1 : no, pelerinRengi };
+}
+
+/** `0x70 WIZ_CAPE` (pelerini değiştiren lidere): `u16 1, u16 ittifak, u16 klan, pelerin bloğu`. Ret (u16 ≠ 1) `null`. Kaynak: KnightCape.cpp HandleCapeChange. */
+export function pelerinCevabi(govde: Uint8Array): KlanPaketi | null {
+  const o = new PaketOkuyucu(govde);
+  if (o.u16() !== 1) return null;
+  o.u16(); // ittifak
+  return { tur: 'pelerin', klanNo: o.u16(), ...pelerinBlogu(o) };
+}
 
 /** Sunucu → client 0x3C (kurma dışındakiler). Tanınmayanlar (çevrimiçi bildirimi, pelerin…) `null`. */
 export function klanPaketi(govde: Uint8Array): KlanPaketi | null {
@@ -73,6 +89,8 @@ export function klanPaketi(govde: Uint8Array): KlanPaketi | null {
     });
     return { tur: 'liste', liste: { azami, uyeler } };
   }
+  // Klan üyelerine (CKnights::SendUpdate): klan, tür, pelerin bloğu. İttifakta rolü olmayan klana gövdesiz gelebilir.
+  if (alt === KLAN.GUNCELLE) { if (o.kalan < 9) return null; const klanNo = o.u16(); o.u8(); return { tur: 'pelerin', klanNo, ...pelerinBlogu(o) }; }
   if (alt === KLAN.DEVRET && o.kalan > 1) return { tur: 'devredildi', eski: o.yazi(), yeni: o.yazi() };
   if (alt !== KLAN.KATIL && alt !== KLAN.AYRIL && alt !== KLAN.AT && alt !== KLAN.DAGIT && alt !== KLAN.YARDIMCI && alt !== KLAN.GOREV && alt !== KLAN.DAVET && alt !== KLAN.DEVRET && alt !== KLAN.DEVRET_ISTEK) return null;
   const kod = o.u8();
@@ -84,8 +102,8 @@ export function klanPaketi(govde: Uint8Array): KlanPaketi | null {
   if (alt !== KLAN.KATIL) return null;
   // katılma: soket, klan, görev, bayrak, ittifak, 6 bayt pelerin, işaret sürümü, ad, derece, sıra
   const id = o.u16(), klanNo = o.u16(), gorev = o.u8(); o.u8(); o.u16();
-  const pelerin = o.u16(), pelerinRengi = (o.u8() << 16) | (o.u8() << 8) | o.u8(); o.u8(); o.i16();
-  return { tur: 'katildi', id, klanNo, gorev, ad: o.yazi(), derece: o.u8(), pelerinNo: pelerin === 0xffff ? -1 : pelerin, pelerinRengi };
+  const pelerin = pelerinBlogu(o); o.i16();
+  return { tur: 'katildi', id, klanNo, gorev, ad: o.yazi(), derece: o.u8(), ...pelerin };
 }
 
 /** `WIZ_AUTHORITY_CHANGE (0x58)`: `u8 1, u16 soket, u8 görev` (liderlik devrinde iki tarafa). */

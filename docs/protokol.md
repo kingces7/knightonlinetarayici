@@ -383,6 +383,7 @@ Kaynak: `KnightsManager.cpp`, `KnightsDatabaseHandler.cpp`, `Knights.cpp`; kod `
 | Ayrıl (3) / dağıt | `u8 3` (lider yollarsa dağıtılır) | `3, 1, soket, klan, görev`; lidere `5, 1` |
 | At (4), yardımcı (10), devir (63) | `u8 alt, ad` | başarıda doğrudan cevap yok (client listeyi yeniden ister); ret `alt, kod` |
 | Görev değişimi | — | `16, 1, soket, klan (0 = çıkarıldı), görev`; devirde `WIZ_AUTHORITY_CHANGE 0x58: 1, soket, görev`, klana `79, eski, yeni` |
+| Pelerin al/boya | `WIZ_CAPE 0x70: u8 0, i16 pelerin (−1: yalnız boya), R, G, B` (client'ta penceresi yok) | lidere `0x70: u16 1, u16 ittifak, u16 klan, u16 pelerin, R, G, B, 0` (ret: i16 hata < 0); klan üyelerine `0x3C: 36, u16 klan, u8 tür, u16 pelerin, R, G, B, 0` |
 
 Görevler: 1 lider, 2 yardımcı, 3 üye, 4 subay, 5 çırak. GM karakterler başkalarına görünmez: davet testi GM olmayanlarla yapılır.
 

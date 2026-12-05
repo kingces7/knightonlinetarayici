@@ -10,7 +10,7 @@ import { Kar } from './dunya/kar';
 import { duzenlemeYukle } from './duzenleyici/duzenleme';
 import { TakipKamerasi } from './dunya/kamera';
 import { animBilgisiYukle, pelerinBilgisiYukle, silahBilgisiYukle } from './dunya/karakter';
-import { klansizPelerin } from './dunya/pelerinDoku';
+import { KRAL_PELERINLERI, klansizPelerin } from './dunya/pelerinDoku';
 import { Hud } from './arayuz/hud';
 import { OyunArayuzu } from './arayuz/oyunArayuzu';
 import { Canavar, DigerOyuncu, GanimetKutusu, Npc, type NpcTanimi, type YuvaKonumu, Oyuncu, Varlik, acıyaYaklas } from './oyun/varliklar';
@@ -226,6 +226,7 @@ async function basla(): Promise<void> {
     else if (p.tur === 'davet') arayuz?.klanDaveti(p.klanAdi, (kabul) => sunucuOturumu?.gonder(WIZ.KLAN, klanDavetCevabi(kabul, p.davetci, p.klanNo)));
     else if (p.tur === 'hata') { if (p.alt !== KLAN.KATIL || p.kod !== 11 || klanim) klanIletisi(klanHataIletisi(p.alt, p.kod)); } // sunucu "declined"ı reddedene de yollar; davet eden klandadır
     else if (p.tur === 'devredildi') klanYenile();
+    else if (p.tur === 'pelerin') { if (p.klanNo && p.klanNo === klanim?.no && !KRAL_PELERINLERI.includes(gorunum.pelerinNo)) { gorunum.pelerinNo = p.pelerinNo; gorunum.renk = p.pelerinRengi; klanGiydir(); } }
     else if (p.tur === 'dagitildi' || (p.tur === 'ayrildi' && benim)) { klanim = null; arayuz?.klanDegisti(); klanGiydir(); hud.mesaj('Successfully quitted the clan. ', 'sistem'); }
     else if (p.tur === 'katildi' && benim) { if (klanim?.no !== p.klanNo) hud.mesaj('Successfully joined the clan. ', 'sistem'); klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; gorunum.pelerinNo = p.pelerinNo ?? -1; gorunum.renk = p.pelerinRengi ?? 0; arayuz?.klanDegisti(); klanGiydir(); } // sunucu bu paketi iki kez yollar (bölge + doğrudan)
     else if (p.tur === 'katildi' && p.klanNo === klanim?.no) klanYenile(); // klanıma biri katıldı (duyurusunu sunucu klan sohbetine yazar)

@@ -33,8 +33,8 @@ import { mektupPaketi, type MektupPaketi } from '../../../kopru/protokol/mektup.
 import { pazarPaketi, pazarYenilenecekler, type PazarPaketi } from '../../../kopru/protokol/pazar.ts';
 import { degisimPaketi, type DegisimPaketi } from '../../../kopru/protokol/degisim.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
-import { KLAN_LIDER, klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
-import { klansizPelerin } from '../dunya/pelerinDoku.ts';
+import { KLAN_LIDER, klanKurmaPaketi, klanPaketi, pelerinCevabi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
+import { KRAL_PELERINLERI, klansizPelerin } from '../dunya/pelerinDoku.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
@@ -277,6 +277,7 @@ export class SunucuDunyasi {
       case WIZ.PAZAR_GIRIS_CIKIS: this.kancalar.pazarYenile?.(pazarYenilenecekler(p.govde)); break;
       case WIZ.PAZAR: { const z = pazarPaketi(p.govde); if (z) this.kancalar.pazar?.(z); break; }
       case WIZ.DEGISIM: { const d = degisimPaketi(p.govde); if (d) this.kancalar.degisim?.(d); break; }
+      case WIZ.PELERIN: { const u = pelerinCevabi(p.govde); if (u) { this.klanEtiketi(u); this.kancalar.klan?.(u); } break; }
       case WIZ.YETKI: { const u = yetkiDegisti(p.govde); if (u) { this.klanEtiketi(u); this.kancalar.klan?.(u); } break; }
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
@@ -367,15 +368,26 @@ export class SunucuDunyasi {
 
   /** Çevredeki oyuncuların klan adı, pelerini ve kolluğu: katılma, ayrılma/atılma/dağıtma, görev (lider) değişimi. Kendimizinkini main.ts tutar. */
   private klanEtiketi(p: KlanPaketi): void {
+    // Klanın pelerini değişti: görüşteki üyeler yeni pelerini giyer. Sunucu bunu yalnız klan üyelerine yollar; klan dışındakiler üyeyi yeniden görünce öğrenir.
+    if (p.tur === 'pelerin') {
+      if (!p.klanNo) return;
+      for (const o of this.oyuncular.values()) {
+        const k = this.kayitlar.get(o);
+        if (k?.klanNo !== p.klanNo || KRAL_PELERINLERI.includes(k.pelerinNo)) continue; // kral kendi pelerinini taşır
+        k.pelerinNo = p.pelerinNo; k.pelerinRengi = p.pelerinRengi; this.gorunumUygula(o);
+      }
+      return;
+    }
     if (!('id' in p)) return;
     const o = this.oyuncular.get(p.id); if (!o) return;
     const k = this.kayitlar.get(o);
     if (p.tur === 'katildi') {
       o.klan = { ad: p.ad, gorev: p.gorev, derece: p.derece };
+      if (k) k.klanNo = p.klanNo;
       if (k && p.pelerinNo !== undefined) { k.pelerinNo = p.pelerinNo; k.pelerinRengi = p.pelerinRengi ?? 0; }
     } else if (p.tur === 'ayrildi' || p.klanNo === 0) {
       o.klan = null;
-      if (k) k.pelerinNo = klansizPelerin(k.pelerinNo);
+      if (k) { k.klanNo = 0; k.pelerinNo = klansizPelerin(k.pelerinNo); }
     } else { if (o.klan) o.klan = { ...o.klan, gorev: p.gorev }; return; }
     this.gorunumUygula(o);
   }
