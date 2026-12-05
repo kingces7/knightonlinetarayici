@@ -4,6 +4,11 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ---
 
+## 🧪 Test ayarı: droplar %40 artırıldı (2026-12-05, kullanıcı kararı)
+- [ ] **Geri alınacak** (kullanıcı "zamanı gelince" diyecek). Drop tablolarına dokunulmadı; eski oranlar olduğu gibi duruyor. Artış sunucunun drop etkinliği çarpanıyla yapıldı: canavar/NPC drop şansı ×1,4 (en çok %100). Zar mekaniği (sayaçlı) ve coin etkilenmiyor.
+  - Açık olduğu yerler: `oyun-dosyalari/derleme/calistir/GameServer.ini` → `[BONUS] DROP=40` (yedek: `GameServer.ini.drop40-oncesi`) ve canlı sunucuda `+drop_add 40` (odin ile gönderildi).
+  - Geri alma: ini'de `DROP=0` yap; canlıda GM ile `+drop_add 0` yaz (ya da yeniden başlat).
+
 ## 🟢 Şu an sıradaki
 
 - [x] **Sürüm 7 (şifreli) dokuların çözülmesi** — çözüldü (RC4, parola `KnightOnline.exe` içinde); 588 `.dxt`/`.tct` ve `.gtt` içindeki 960 karo dokusu okunuyor. Ayrıntı ve kanıtlar: [formatlar/model.md](formatlar/model.md).

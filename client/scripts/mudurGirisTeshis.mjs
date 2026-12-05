@@ -25,6 +25,10 @@ try {
   const ok = await s.waitForFunction(() => !document.body.dataset.girisAcik && window.ke?.oyuncu?.ad, null, { timeout: 90000 }).then(() => true).catch(() => false);
   console.log(z(), ok ? 'OYUNA GİRİLDİ' : 'OYUNA GİRİLEMEDİ');
   console.log(z(), 'durum:', JSON.stringify(await s.evaluate(() => ({ girisAcik: document.body.dataset.girisAcik, oyuncu: window.ke?.oyuncu?.ad, yazi: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) }))));
+  if (ok && process.env.KO_KOMUT) { // isteğe bağlı: girişten sonra sohbete bir GM komutu yaz (ör. +drop_add 40)
+    await bekle(2000); await s.keyboard.press('Enter'); await bekle(300); await s.keyboard.type(process.env.KO_KOMUT); await s.keyboard.press('Enter'); await bekle(2500);
+    console.log(z(), 'komut sonrası:', (await s.evaluate(() => document.body.innerText)).split('\n').filter((x) => /drop|event|bonus|%/i.test(x)).slice(-8).join(' | '));
+  }
   await s.screenshot({ path: process.env.KO_GORSEL ?? 'mudur-teshis.png' });
   await s.evaluate(() => window.ke?.sunucudanAyril?.()).catch(() => {});
   await bekle(1500);
