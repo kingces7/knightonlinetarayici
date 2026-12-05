@@ -537,6 +537,10 @@ async function basla(): Promise<void> {
     }
     if ((v.tip === 1 || v.tip === 7) && (hedef || animNo)) ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
   };
+  // Sunucu ok skill'inde uçuşu (komut 2) bölgeye yaymaz: izleyen, hazırlıktan 1,06 sn sonra bırakma + uçan oku kendisi oynatır. Atan vazgeçerse (BASARISIZ ya da yeni hazırlık) iptal.
+  // shortcut: sunucunun yalnız atana bildirdiği uçuş reddi (ör. ok bitti) izleyende yine ok uçurur.
+  const okBirakmalari = new Map<number, ReturnType<typeof setTimeout>>(); // atan kimliği → bekleyen bırakma
+  const okBirakmaIptal = (id: number) => { clearTimeout(okBirakmalari.get(id)); okBirakmalari.delete(id); };
   /**
    * Başka bir oyuncunun skill'i (sunucu bölgeye yayar: 1 hazırlık, 2 uçuş, 3 etki): kullananın skill animasyonu, uçan efekt ve vurulan canavar/oyuncunun darbe animasyonu.
    * Kendisinde/hedefte oynayan efektleri ETKI'de `beceriSunucudan` zaten ekler. Süreli ya da okçuluk skill'inde animasyon hazırlıkta, anlık skill'de etkide oynar (kendi akışımızla aynı).
@@ -550,8 +554,16 @@ async function basla(): Promise<void> {
     const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut);
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz !== 'hazirlik' && faz !== 'ucus' && faz !== 'etki') return;
-    fazOynat(faz, { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: arayuz?.beceriVurusAnim(p.no), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: efektNo(p.no) },
-      o, efektler, () => ucanEfektler.oynat(efektNo(p.no).ucan, o.grup, hedefGrup));
+    const g = { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: arayuz?.beceriVurusAnim(p.no), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: efektNo(p.no) };
+    const ucan = () => ucanEfektler.oynat(efektNo(p.no).ucan, o.grup, hedefGrup);
+    fazOynat(faz, g, o, efektler, ucan);
+    if (faz === 'hazirlik') {
+      okBirakmaIptal(p.kullanan);
+      if (v.tip === 2) okBirakmalari.set(p.kullanan, setTimeout(() => {
+        okBirakmalari.delete(p.kullanan);
+        if (!o.olu && sunucuDunyasi?.oyuncular.get(p.kullanan) === o) fazOynat('ucus', g, o, efektler, ucan);
+      }, 1060));
+    }
     if (faz === 'etki' && dusmana && p.hedef !== p.kullanan) { hedefCanavar?.agDarbe(); hedefDigeri?.darbeOynat(); }
   };
   /** Sunucudan gelen skill paketi: başarıda efektler (ve kendi buff'ımız), reddedilirse mesaj. */
@@ -601,6 +613,7 @@ async function basla(): Promise<void> {
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
       if (!benim && kaynak) hazirlikEfektiniDurdur(p.no, kaynak);
+      if (!benim) okBirakmaIptal(p.kullanan);
       if (benim) {
         // Orijinal MsgRecv_Fail bekleme sayacına dokunmaz: anlık (kombo) skill reddedilse de, ıskalayan (-104) her skill'de de bekleme ve kombo kilidi sürer.
         const kural = kurallar?.beceri[String(p.no)];
