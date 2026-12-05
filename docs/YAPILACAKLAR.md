@@ -15,7 +15,10 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
-- [ ] Warrior sınıfının bütün skill'leri için tam test: kabul, etki, animasyon/efekt, mana/bekleme, silah şartı; skill başına görüntü, kullanıcı animasyon kararı verecek (kullanıcı isteği 2026-12-05; bugger).
+- [x] Warrior sınıfının bütün skill'leri için tam test (bugger). Rapor: `docs/raporlar/2026-12-05-bugger-warrior-testi.md` (65933c5).
+- [ ] Warrior testinde bulunan 8 hatanın düzeltilmesi (bugger). Kullanıcı kararı: Binding, canavarı kendisini atan oyuncuya saldırtsın. Ardından öfke göstergesi.
+- [ ] Skill animasyon değişiklikleri, kullanıcı kararı 2026-12-05 (bugger): Hoodwink → Ruin vuruşu (113); Sword aura, Sword dancing ve Howling Sword → Hoodwink'in silaha uyan vuruşu (Flamberge ile 135); Carving → Thrust vuruşu (129).
+- [ ] Oyuncu adının üstünde klan adı kırmızı; klan başkanının adının altında yeşil çizgi. Renk, konum ve boyut orijinal dosyalardan alınacak (kullanıcı isteği 2026-12-05; ross).
 - [ ] Sersemletme/zayıflatma debuff'ında da "Zehirlendin!" yazıyor (sunucu bütün düşman type4 debuff'larında zehir durumu yolluyor; bugger gözlemi). **Kullanıcı kararı 2026-12-05:** zehir/yavaşlama sohbet yazıları kalkar, yalnız can çubuğu rengi kalır; Private/Party/Clan/İttifak sohbet renkleri orijinale (ross). Skill çubuğundaki boş yuvalar böyle kalır.
 - [x] Luferson kale girişi sütunlarındaki siyah kareli mavi "portal ateşi" kaldırılacak (2ddb32f; sonra kullanıcı kararıyla siyah karesiz ışıltı olarak geri geldi: c300390, 1864ea5); bütün haritalarda aynı türden yanlış yer taraması (kullanıcı isteği 2026-12-05; fast).
 
