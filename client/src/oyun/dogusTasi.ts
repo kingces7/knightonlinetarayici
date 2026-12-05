@@ -18,7 +18,9 @@ export function dogusTaslari(olaylar: NesneOlayi[], modelKutulari: THREE.Box3[])
     const kutu = new THREE.Box3();
     for (const b of modelKutulari) if (Math.hypot((b.min.x + b.max.x) / 2 - n.x, (b.min.z + b.max.z) / 2 + n.z) < 12) kutu.union(b);
     if (kutu.isEmpty()) kutu.setFromCenterAndSize(new THREE.Vector3(n.x, n.y + 2.5, -n.z), new THREE.Vector3(5, 5, 5));
-    return { indeks: n.indeks, konum: new THREE.Vector2(n.x, n.z), kutu };
+    // Modeli sunucu noktasından 5 m'den uzak taşta (Luferson 102) menzil modele göre ölçülür: veritabanı satırı model konumuna taşınır (araclar/sunucu/dogus-tasi-102-*.sql), sunucu.json (.smd) eski noktada kalır
+    const m = kutu.getCenter(new THREE.Vector3()), kayik = Math.hypot(m.x - n.x, m.z + n.z) > 5;
+    return { indeks: n.indeks, konum: kayik ? new THREE.Vector2(m.x, -m.z) : new THREE.Vector2(n.x, n.z), kutu };
   });
 }
 

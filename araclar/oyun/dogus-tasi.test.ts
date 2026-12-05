@@ -11,6 +11,8 @@ test('taş süzme ve tıklama kutusu', () => {
   const taslar = dogusTaslari([olay(102, 100, 200), olay(5, 0, 0, { tur: 5 }), olay(1001, 0, 0, { npc: 7 }), olay(103, 500, 500)], [kutu(92, -200)]);
   assert.deepEqual(taslar.map((t) => t.indeks), [102, 103]);
   assert.equal(taslar[0]!.kutu.max.x, 93); // 8 m ötedeki model kutusu
+  assert.deepEqual([taslar[0]!.konum.x, taslar[0]!.konum.y], [92, 200]); // 5 m'den uzak model: menzil modele göre
+  assert.deepEqual([taslar[1]!.konum.x, taslar[1]!.konum.y], [500, 500]);
   assert.equal(taslar[1]!.kutu.max.x, 502.5); // model yok: noktanın çevresi
   const isin = new THREE.Ray(new THREE.Vector3(92, 2, -150), new THREE.Vector3(0, 0, -1));
   assert.equal(tiklananTas(taslar, isin)?.indeks, 102);
