@@ -1,4 +1,4 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; font-family: 'Segoe UI', Tahoma, sans-serif; color: #eee; user-select: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; font-family: Verdana, 'Segoe UI', Tahoma, sans-serif; /* orijinal exe, MG Basic dışındaki her yazı tipi adını Verdana'ya çevirir (CDFont) */ color: #eee; user-select: none; }
 #oyun { display: block; width: 100vw; height: 100vh; }
 #arayuz { position: fixed; inset: 0; pointer-events: none; font-size: 13px; }
 #arayuz .panel, #arayuz button, #arayuz .yuva, #arayuz .satir { pointer-events: auto; }
@@ -43,7 +43,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .liste .satir:hover { background: #ffffff14; }
 .dugme { margin-top: 8px; width: 100%; padding: 6px; background: linear-gradient(#5a4a22, #3a2f14); color: #f5e3b0; border: 1px solid #8a7340; border-radius: 3px; cursor: pointer; }
 .dugme:hover { filter: brightness(1.2); }
-.ipucu { padding: 6px 14px 8px; min-width: 200px; max-width: 320px; border: 0; border-radius: 2px; box-shadow: none; background: rgba(6, 6, 10, .74) !important; font: 700 17px/1.32 'Segoe UI', Verdana, sans-serif; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none !important; z-index: 2147483000; background: linear-gradient(#1b1f27, #0f1217); }
+.ipucu { padding: 6px 14px 8px; min-width: 200px; max-width: 320px; border: 0; border-radius: 2px; box-shadow: none; background: rgba(6, 6, 10, .74) !important; font: 700 16px/1.32 Verdana, 'Segoe UI', sans-serif; /* orijinal: Verdana, 12pt kalın (Option.ini ToolTipHeight=12, ToolTipBold=1) */ text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none !important; z-index: 2147483000; background: linear-gradient(#1b1f27, #0f1217); }
 .ipucu, .ipucu * { font-weight: 700; } /* eşya bilgisi: bütün satırlar kalın (kullanıcı isteği); renkler yerinde kalır */
 .ipucu .st { color: #9fe39f; } .ipucu .ac { color: #bbb; font-size: 12px; margin: 4px 0; } .ipucu .fi { color: #ffd76b; font-size: 12px; }
 
@@ -54,15 +54,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiket.npc { color: #9fe3ff; font-weight: 400; }
 .etiket.oyuncu { color: #5aa9ff; font-size: 15px; font-weight: 600; }
 .etiket.oyuncu.parti { color: #ffe84a; }
-/* Sahnedeki ad etiketleri (kullanıcı isteği): biraz daha büyük ve ince; orijinal client'ın ad yazı tipi Arial (IDS_FONT_ID, CDFont). "KILLS" sayacı bu kurallara girmez. */
-.etiketler .etiket { font-family: Arial, 'Segoe UI', sans-serif; font-weight: 400; font-size: 18px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
+/* Sahnedeki ad etiketleri: orijinal ad yazı tipi MG Basic, kalın değil (KnightOnline.exe + Option.ini [FontState] State=1, IdBold=0). Boy kullanıcı isteğiyle orijinalden (12pt) büyük. "KILLS" sayacı bu kurallara girmez. */
+.etiketler .etiket { font-family: 'MGBasic', 'Segoe UI', sans-serif; font-weight: 400; font-size: 18px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
 .etiketler .etiket.oyuncu { font-size: 22px; }
-.etiketler .etiket small { display: block; font-size: 15px; font-weight: 700; color: #0f0; }
+.etiketler .etiket small { display: block; font-family: Verdana, sans-serif; /* orijinal InfoStringSet: Verdana kalın */ font-size: 15px; font-weight: 700; color: #0f0; }
 
 /* ---- Orijinal arayüz (UIF pencereleri) ---- */
 .ui-pencere { position: absolute; pointer-events: auto; user-select: none; }
 .ui-dugum { position: absolute; background-repeat: no-repeat; box-sizing: border-box; }
-.ui-yazi { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; line-height: 1.1; overflow: hidden; text-shadow: 0 1px 1px #0008; pointer-events: none; }
+button, input, select, textarea { font-family: inherit; }
+.ui-yazi { font-family: Verdana, 'Segoe UI', Tahoma, sans-serif; line-height: 1.1; overflow: hidden; text-shadow: 0 1px 1px #0008; pointer-events: none; }
 .ui-ilerleme { position: absolute; overflow: hidden; }
 .ui-t9 { pointer-events: auto; cursor: pointer; background-position: center; background-repeat: no-repeat; }
 .ui-t1 { pointer-events: auto; }
@@ -87,7 +88,7 @@ body.imlec-saldir, body.imlec-saldir * { cursor: url('/arayuz/doku/cursorattack.
 
 /* Yığınlanan eşyanın adedi (yuvanın sağ altı) */
 /* Eşya adedi her yerde ikonun SOL altında (kullanıcı kararı): data-adet yuvaları ve pencere dosyasının kendi adet yazıları (.ui-adet) */
-.ui-adet { justify-content: flex-start !important; text-align: left !important; padding-left: 2px; }
+.ui-adet { justify-content: flex-start !important; text-align: left !important; padding-left: 2px; overflow: visible; } /* Verdana geniş: uzun sayı birkaç piksel taşsın, kesilmesin */
 .ui-t9[data-adet]:not([data-adet=""])::after { content: attr(data-adet); position: absolute; left: 2px; bottom: 0; font: bold 11px Verdana, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 
 /* Sağ tuşla etrafa bakarken imleç gizlenir, bırakınca geri gelir */

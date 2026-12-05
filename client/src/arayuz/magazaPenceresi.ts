@@ -81,16 +81,16 @@ export class MagazaPenceresi {
     for (const el of p.tumDugmeler()) if (/close|cancel/i.test(el.dataset.id ?? '')) p.tikla.set(el.dataset.id!, () => this.kapat());
     for (const el of p.tumDugmeler()) { const id = (el.dataset.id ?? '').toLowerCase(); if (/^(btn_)?(page_?)?(up|prev)/.test(id)) p.tikla.set(el.dataset.id!, () => this.sayfaDegistir(-1)); else if (/^(btn_)?(page_?)?(down|next)/.test(id)) p.tikla.set(el.dataset.id!, () => this.sayfaDegistir(1)); }
     // Tamirci düğmesi
-    Object.assign(this.tamirDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '50px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 12px Segoe UI, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px' });
+    Object.assign(this.tamirDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '50px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 11px Verdana, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px' });
     this.tamirDugme.textContent = 'Repair'; this.tamirDugme.addEventListener('click', () => this.tamirModuDegistir(!this.tamirModu)); p.el.appendChild(this.tamirDugme);
     // GM dükkanı (GM Market) sekmesi: Normal → Upgrade +1…+9 → Unique (tıkla = sonraki, sağ tık = önceki); +N ve unique eşyalar orijinal renkleriyle (mor / sarı) görünür
-    Object.assign(this.sekmeDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '112px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 12px Segoe UI, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px', userSelect: 'none' });
+    Object.assign(this.sekmeDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '112px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 11px Verdana, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px', userSelect: 'none' });
     this.sekmeDugme.addEventListener('click', () => this.sekmeDegistir(1)); this.sekmeDugme.addEventListener('contextmenu', (ev) => { ev.preventDefault(); this.sekmeDegistir(-1); }); p.el.appendChild(this.sekmeDugme);
     // Kategori sekmeleri: "Store" başlığı ile mağaza ızgarasının arasında
     Object.assign(this.kategoriSeridi.style, { position: 'absolute', left: '22px', width: '296px', top: '71px', height: '22px', display: 'none', gap: '3px', zIndex: '2' });
     KATEGORILER.forEach((ad, i) => {
       const d = document.createElement('div'); d.textContent = ad; d.dataset.kategori = String(i);
-      Object.assign(d.style, { flex: '1', font: '700 11px Segoe UI, sans-serif', lineHeight: '20px', textAlign: 'center', border: '1px solid #8f6128', borderRadius: '3px', cursor: 'pointer', userSelect: 'none', pointerEvents: 'auto' });
+      Object.assign(d.style, { flex: '1', font: '700 10px Verdana, sans-serif', lineHeight: '20px', textAlign: 'center', border: '1px solid #8f6128', borderRadius: '3px', cursor: 'pointer', userSelect: 'none', pointerEvents: 'auto' });
       d.addEventListener('click', () => { this.soruKapat(); this.k.ipucuGizle(); this.kategori = i; this.sayfalariKur(this.kaynak); });
       this.kategoriSeridi.appendChild(d);
     });

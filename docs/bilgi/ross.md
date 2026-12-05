@@ -115,6 +115,7 @@ Not: kodda Karus (`re_ka_*`) varyantı yalnız seçim/oluşturma/ışınlanma i�
 - **Korece/bozuk yazı oyunda görünmez** (karar: ces). Pencere şablonlarındaki CP949 kalıntıları `orijinal.ts` ile atlanır; kapı adları `kapiAdlari.ts` ile İngilizce.
 - **Oyun içi yazılar İngilizce**, kullanıcıyla konuşma Türkçe. Eşya/harita/NPC adları çevrilmez.
 - **Para birimi "Coin"** (hiçbir yerde "Noah"); `paraBirimi.ts` güvenlik ağıdır.
+- **Yazı tipleri orijinalle aynı** (2026-12-05, `KnightOnline.exe` incelemesi): kafa üstü oyuncu/canavar/NPC/klan adları **MG Basic**, kalın değil (`Option.ini [FontState] State=1`; 0 olsaydı Verdana); diğer **her yazı Verdana** (exe `CDFont`, "MG Basic" dışındaki her adı Verdana yapar; `.uif` içindeki Gulim/Arial adları yok sayılır). Yeni yazıda `Segoe UI`/`Arial` kullanma.
 - Orijinal oyuna sadık kal: yeri, boyutu, dokusu orijinal pencerenin JSON'undaki gibi; orijinalde olmayan öğede mevcut görsel dili kullan (koyu kahve zemin, altın çerçeve `#8f6128`, açık sarı yazı `#ffe9a8`).
 - Kullanıcı "client" der ("istemci" demez). Kullanıcı kod yazmaz; "tam yetki": işi kendin yap.
 - Oyun içi kabul testini **kullanıcı** yapar; ajan yalnız tsc + kısa headless kontrol yapar.

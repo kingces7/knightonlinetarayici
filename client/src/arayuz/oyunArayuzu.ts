@@ -1548,7 +1548,7 @@ export class OyunArayuzu {
     if (e) {
       const g = document.createElement('input');
       g.type = 'text'; g.maxLength = 120; g.spellcheck = false; g.autocomplete = 'off';
-      Object.assign(g.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '12px Segoe UI, Tahoma, sans-serif', padding: '0 6px', pointerEvents: 'auto' });
+      Object.assign(g.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '11px Verdana, sans-serif', padding: '0 6px', pointerEvents: 'auto' });
       g.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') {
           const m = g.value.trim(); g.value = '';
@@ -1771,7 +1771,7 @@ export class OyunArayuzu {
     hazirla(ustKap); hazirla(altKap);
     const satir = (ad: string, renk: string): HTMLElement => {
       const s = document.createElement('div'); s.textContent = ad;
-      Object.assign(s.style, { color: renk, font: '600 14px Segoe UI, Tahoma, sans-serif', height: '20px', lineHeight: '20px', paddingLeft: '3px', cursor: 'pointer', border: '1px solid transparent', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap', boxSizing: 'border-box' });
+      Object.assign(s.style, { color: renk, font: '700 12px Verdana, sans-serif', height: '20px', lineHeight: '20px', paddingLeft: '3px', cursor: 'pointer', border: '1px solid transparent', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap', boxSizing: 'border-box' });
       s.addEventListener('pointerdown', (e) => e.stopPropagation()); return s;
     };
     // Sarı çerçeve: etkin bölgeyi (üst liste ya da alt liste) tamamen çevreler; Tab ile öbürüne geçer
@@ -1940,7 +1940,7 @@ export class OyunArayuzu {
         satir.style.pointerEvents = 'auto'; satir.style.cursor = f ? 'pointer' : 'default';
         satir.style.background = f && f.ad === this.dostSecili ? '#ffffff22' : '';
         satir.replaceChildren();
-        if (f) { const t = document.createElement('span'); t.textContent = f.ad; Object.assign(t.style, { position: 'absolute', left: '6px', top: '1px', font: 'bold 12px Segoe UI, Tahoma, sans-serif', color: RENK[f.durum === 0 ? 'cevrimdisi' : f.durum === 3 ? 'parti' : 'cevrimici'], textShadow: '0 1px 1px #000' }); satir.appendChild(t); }
+        if (f) { const t = document.createElement('span'); t.textContent = f.ad; Object.assign(t.style, { position: 'absolute', left: '6px', top: '1px', font: 'bold 11px Verdana, sans-serif', color: RENK[f.durum === 0 ? 'cevrimdisi' : f.durum === 3 ? 'parti' : 'cevrimici'], textShadow: '0 1px 1px #000' }); satir.appendChild(t); }
         satir.onclick = () => { this.dostSecili = f?.ad ?? null; ciz(); };
       }
     };
