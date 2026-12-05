@@ -1,0 +1,159 @@
+--- GameServer/MerchantHandler.cpp.orig
++++ GameServer/MerchantHandler.cpp
+@@ -1023,11 +1023,12 @@
+ 	if (errorCode == MERCHANT_OPEN_MERCHANTING)
+ 		BuyingMerchantClose();
+ 
++	// KE: dizi yalniz basarili acilista silinir (hata kodunda acik satici tezgahinin listesi siliniyordu)
+ 	if (errorCode == MERCHANT_OPEN_SUCCESS)
++	{
+ 		m_bBuyingMerchantPreparing = true;
+-
+-	memset(&m_arMerchantItems, 0, sizeof(m_arMerchantItems));
+-	DateTime time;
++		memset(&m_arMerchantItems, 0, sizeof(m_arMerchantItems));
++	}
+ }
+ 
+ void CUser::BuyingMerchantClose()
+@@ -1079,6 +1080,8 @@
+ 	if (!t_itemcount || t_itemcount > MAX_MERCH_ITEMS)
+ 		return;
+ 
++	memset(m_arMerchantItems, 0, sizeof(m_arMerchantItems)); // KE: yarida kalan onceki denemenin kayitlari kalmasin
++
+ 	for (int i = 0; i < t_itemcount; i++)
+ 	{
+ 		uint32 itemid, buying_price; uint16 item_count;
+@@ -1087,7 +1090,8 @@
+ 		if (pItem.isnull())
+ 			return;
+ 
+-		if (!item_count || !buying_price
++		if (!item_count || !buying_price || item_count > ITEMCOUNT_MAX
++			|| buying_price > COIN_MAX - totalamount // KE: toplam uint32'de tasmasin
+ 			|| (!pItem.m_bCountable && item_count != 1)
+ 			|| (itemid >= ITEM_NO_TRADE_MIN && itemid <= ITEM_NO_TRADE_MAX)
+ 			|| pItem.m_bRace == RACE_UNTRADEABLE || pItem.m_bCountable == 2) {
+@@ -1257,6 +1261,11 @@
+ 	if (pMerchant == nullptr || !pMerchant->isMerchanting() || pMerchant->isSellingMerchantingPreparing() || !pMerchant->isBuyingMerchant())
+ 		return;
+ 
++	// KE: kendi, uzaktaki ya da baska bolgedeki tezgah acilamaz
++	if (pMerchant == this || pMerchant->GetZoneID() != GetZoneID() || pMerchant->GetEventRoom() != GetEventRoom()
++		|| !isInRange(pMerchant, MAX_NPC_RANGE))
++		return;
++
+ 	if (pMerchant->plookersocketid >= 0) {
+ 		CUser* pLooker = g_pMain->GetUserPtr(pMerchant->plookersocketid);
+ 		if (pLooker && pLooker->isInGame()) {
+@@ -1264,6 +1273,7 @@
+ 			newpkt.SByte();
+ 			newpkt << int16(-7) << pLooker->GetName();
+ 			Send(&newpkt);
++			return; // KE: ikinci bakan ilkinin yerini aliyordu
+ 		}
+ 		else pMerchant->plookersocketid = -1;
+ 	}
+@@ -1305,6 +1315,11 @@
+ 	uint16 sStackSize, sRemainingStackSize;
+ 	uint8 bSellerSrcSlot, bMerchantListSlot;
+ 
++	// KE: satici oyunda, canli ve bostayken satabilir (takas / tezgah / maden / balik yokken)
++	if (!isInGame() || isDead() || isTrading() || isMerchanting() || isSellingMerchantingPreparing()
++		|| isBuyingMerchantingPreparing() || isStoreOpen() || isMining() || isFishing())
++		return;
++
+ 	CBot * pMerchant = g_pMain->m_BotArray.GetData(m_sMerchantsSocketID);
+ 	if (pMerchant != nullptr)
+ 	{
+@@ -1334,7 +1349,8 @@
+ 			|| pSellerItem->isDuplicate()
+ 			|| pSellerItem->isSealed()
+ 			|| pSellerItem->isBound()
+-			|| pSellerItem->isRented())
++			|| pSellerItem->isRented()
++			|| pSellerItem->isExpirationTime())
+ 			return;
+ 
+ 		// If it's not stackable, and we're specifying something other than 1
+@@ -1343,7 +1359,9 @@
+ 		if (proto.isnull() || (!proto.m_bCountable && sStackSize != 1))
+ 			return;
+ 
+-		// Do they have enough coins?
++		// KE: fiyat x adet uint32'de tasiyordu; para siniri asilirsa fazlasi yaniyordu
++		if (uint64(pWantedItem->nPrice) * sStackSize + m_iGold > COIN_MAX)
++			return;
+ 		nPrice = pWantedItem->nPrice * sStackSize;
+ 
+ 		// and give them all to me, me, me!
+@@ -1361,7 +1379,7 @@
+ 			memset(pWantedItem, 0, sizeof(_MERCH_DATA));
+ 
+ 		// If the seller's all out, remove their item.
+-		if (pSellerItem->sCount <= 0)
++		if (pSellerItem->sCount <= 0 || (proto.m_bKind == 255 && !proto.m_bCountable)) // KE: tur 255 esya butun gider
+ 			memset(pSellerItem, 0, sizeof(_ITEM_DATA));
+ 
+ 		// Update players
+@@ -1418,6 +1436,12 @@
+ 		if (pMerchant->GetMerchantState() != MERCHANT_STATE_BUYING || !pMerchant->isBuyingMerchant() || pMerchant->isSellingMerchantingPreparing())
+ 			return;
+ 
++		// KE: yalniz su an bakilan, ayni bolgedeki yakin tezgaha satilir
++		if (pMerchant == this || pMerchant->plookersocketid != GetID()
++			|| pMerchant->GetZoneID() != GetZoneID() || pMerchant->GetEventRoom() != GetEventRoom()
++			|| !isInRange(pMerchant, MAX_NPC_RANGE))
++			return;
++
+ 		pkt >> bSellerSrcSlot >> bMerchantListSlot >> sStackSize;
+ 
+ 		if (sStackSize == 0
+@@ -1440,7 +1464,8 @@
+ 			|| pSellerItem->isDuplicate()
+ 			|| pSellerItem->isSealed()
+ 			|| pSellerItem->isBound()
+-			|| pSellerItem->isRented())
++			|| pSellerItem->isRented()
++			|| pSellerItem->isExpirationTime())
+ 			return;
+ 
+ 		// If it's not stackable, and we're specifying something other than 1
+@@ -1449,6 +1474,14 @@
+ 		if (proto.isnull() || !proto.m_bCountable && sStackSize != 1)
+ 			return;
+ 
++		// KE: fiyat x adet uint32'de tasiyordu (alici 4 coine 10 esya alabiliyordu); satici para siniri
++		if (uint64(pWantedItem->nPrice) * sStackSize + (pWantedItem->isKC ? 0 : m_iGold) > COIN_MAX)
++			return;
++
++		// KE: alicinin tasima siniri
++		if (uint64(proto.m_sWeight) * sStackSize + pMerchant->m_sItemWeight > pMerchant->m_sMaxWeight)
++			return;
++
+ 		// Do they have enough coins?
+ 		nPrice = pWantedItem->nPrice * sStackSize;
+ 		if (pWantedItem->isKC && pMerchant->m_nKnightCash < nPrice)
+@@ -1485,6 +1518,12 @@
+ 		// Get the remaining stack size after purchase.
+ 		sRemainingStackSize = pSellerItem->sCount - sStackSize;
+ 
++		// KE: seri numarasi tasinmiyordu (sayilamayan esya saticidaki serisini korur)
++		if (!proto.isStackable())
++			pMerchantItem->nSerialNum = pSellerItem->nSerialNum ? pSellerItem->nSerialNum : g_pMain->GenerateItemSerial();
++		else if (!pMerchantItem->nNum)
++			pMerchantItem->nSerialNum = g_pMain->GenerateItemSerial();
++
+ 		// Now we give the buying merchant their wares.
+ 		pMerchantItem->nNum = pSellerItem->nNum;
+ 		pMerchantItem->sDuration = pSellerItem->sDuration;
+@@ -1499,7 +1538,7 @@
+ 			memset(pWantedItem, 0, sizeof(_MERCH_DATA));
+ 
+ 		// If the seller's all out, remove their item.
+-		if (pSellerItem->sCount <= 0)
++		if (pSellerItem->sCount <= 0 || (proto.m_bKind == 255 && !proto.m_bCountable)) // KE: tur 255 esya butun gider
+ 			memset(pSellerItem, 0, sizeof(_ITEM_DATA));
+ 
+ 		// TODO : Proper checks for the removal of the items in the array, we're now assuming everything gets bought
