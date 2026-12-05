@@ -1,0 +1,48 @@
+--- GameServer/MagicInstance.cpp
++++ GameServer/MagicInstance.cpp
+@@ -2687,6 +2687,14 @@
+ 	return false;
+ }
+ 
++// Vuruş (tür 1) paketini kendisi yollamayan skill'ler: paketi tür 4 (yavaşlatma/sersemletme) yollar.
++// Tür 4 paket yollamazsa (zar tutmadı ya da vuruş hedefi öldürdü) ExecuteType4 normal vuruş paketini yollar.
++static bool VurusPaketiTip4Bekler(uint32 no)
++{
++	return no == 105520 || no == 205520 || no == 106520 || no == 206520 || no == 106802 || no == 206802
++		|| no == 106820 || no == 206820 || no == 490220;
++}
++
+ bool MagicInstance::ExecuteType1()
+ {
+ 	if (!pSkillCaster || pSkill.isnull())
+@@ -2840,9 +2848,7 @@
+ 
+ 	sData[3] = (damage == 0 ? (int8)e_SkillMagicFailMsg::SKILLMAGIC_FAIL_ATTACKZERO : 0);
+ 
+-	if (pSkill.iNum == 106520 || pSkill.iNum == 106802 || pSkill.iNum == 206520
+-		|| pSkill.iNum == 105520 || pSkill.iNum == 205520 || pSkill.iNum == 206802
+-		|| pSkill.iNum == 106820 || pSkill.iNum == 206820 || pSkill.iNum == 490220)
++	if (VurusPaketiTip4Bekler(pSkill.iNum))
+ 		return bResult;
+ 
+ 	SendSkill();
+@@ -3729,7 +3735,10 @@
+ 	else
+ 	{
+ 		if (pSkillTarget == nullptr || (pSkillTarget && pSkillTarget->isPlayer() && pSkillTarget->isDead()) || (pSkillTarget && pSkillTarget->isPlayer() && TO_USER(pSkillTarget)->isBlinking() && !bIsRecastingSavedMagic))
++		{
++			if (pSkillTarget && pSkill.bType[0] == 1 && VurusPaketiTip4Bekler(pSkill.iNum)) SendSkill(); // vuruş öldürdüyse de paket gitsin
+ 			return false;
++		}
+ 
+ 		casted_member.push_back(pSkillTarget);
+ 	}
+@@ -4111,6 +4120,8 @@
+ 						TO_USER(pTarget)->SendUserStatusUpdate(status, UserStatusBehaviour::USER_STATUS_INFLICT);
+ 				}
+ 			}
++			else if (pSkill.bType[0] == 1 && VurusPaketiTip4Bekler(pSkill.iNum))
++				SendSkill(); // yavaşlatma tutmadı: yalnız etki uygulanmaz, vuruş paketi normal gider
+ 			if (pType->bBuffType == BUFF_TYPE_DECREASE_RESIST || pType->bBuffType == BUFF_TYPE_RESIS_AND_MAGIC_DMG)
+ 				SendSkill();
+ 		}
