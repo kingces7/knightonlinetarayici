@@ -81,7 +81,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   if (flash) for (const m of [flash.etki, FLASH_ORTAK, flash.sart]) kok.appendChild(satir(m, '#d0d0d0'));
   if (e.aciklama && !donanim && !(e.tip >= 91 && e.tip <= 94)) { const a = document.createElement('div'); aciklamaIsle(a, aciklamaIngilizce(e.aciklama), '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // <font>/<b> işaretleri gerçek renk/kalın olur; Türkçe kısımlar İngilizceye çevrilir (esyaAciklama.ts) // silah/zırhta açıklama gösterilmez
   if (e.fiyat > 0 || satin) {
-    const fiyat = !satin ? Math.max(1, satisFiyati(e)) : e.npcAlis ? vergiliTutar(e.fiyat, bolgeVergisi, e.sunucuNo ?? e.no) : e.fiyat;
+    const fiyat = !satin ? satisFiyati(e) : e.npcAlis ? vergiliTutar(e.fiyat, bolgeVergisi, e.sunucuNo ?? e.no) : e.fiyat;
     kok.appendChild(satir(`${satin ? 'Purchasing' : 'Selling'} Price : ${fiyat.toLocaleString('en-US')}`, satin && o && o.altin !== undefined && o.altin < fiyat ? KIRMIZI : AKSA)); // paran yetmiyorsa fiyat kırmızı
   }
   if (tamir > 0) kok.appendChild(satir(`Repair Cost : ${tamir.toLocaleString('en-US')}`, YESIL)); // tamir modunda eşyanın tamir ücreti

@@ -768,7 +768,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [ ] Başarım (achievement) penceresi yok (kullanıcı kararı: yapılsın mı?). Sunucu ilerlemeyi tutuyor ve kaydediyor: 454 başarım, 82'si eşya ödüllü, 133'ü unvanlı; penceresiz ödül alınamıyor, unvan seçilemiyor, "tamamlandı" bildirimi görünmüyor.
 - [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.).
 - [x] Bölge vergisi mağaza alış fiyatında gösteriliyor (ipucu, toplam, alınabilecek adet; bold, 2026-12-05). Bugün bütün oranlar vergisiz olduğu için ekranda fark görünmez.
-- [ ] Premium hesapta NPC'ye satış fiyatı ekranda düşük görünüyor: sunucu premium tipi 3–5, 7, 10–13'te alış / 4 öder, client alış / 6 gösterir (`satisFiyati`, client/src/oyun/veri.ts).
+- [x] Premium hesapta NPC'ye satış fiyatı sunucuyla aynı (alış / 4; bold, 2026-12-05). Aynı işte: bazı eşyalarda client'ın alış fiyatı sunucudan farklıydı (eşya verisi `npm run esya-ek` ile yeniden üretildi) ve 6 Coin'den ucuz eşya "1" görünüyordu. 103.815 eşyanın hepsinde ekran = sunucu hesabı.
 - [x] Körlük: ekran efekti yapılmayacak (kullanıcı kararı 2026-12-04: orijinal gibi efektsiz, yalnız durum bilgisi).
 - [x] Karar (kullanıcı, 2026-12-04: "sadece reklamı kaldır" — notice_up.txt boşaltıldı, yedek oyun-dosyalari/yedek/sunucu-dosyalari/; karşılama metni aynen): sunucunun giriş duyurusu (notice_up.txt) Myko reklamı (MykoNetwork, KESN bayileri) ve karşılama "Welcome to DiabloKO" diyor; KnightEmpire metniyle değiştirilsin mi? (sunucu dosyası/ayarı, müdür)
 - [ ] `docs/protokol.md`: sunucunun ürettiği 127 opcode'dan 50'si hiç belgelenmemiş (liste: `node araclar/performans/paket-kapsami.ts`).

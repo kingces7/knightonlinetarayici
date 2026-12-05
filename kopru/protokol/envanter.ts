@@ -82,6 +82,9 @@ export function premiumTamirUcreti(ucret: number, premium: number, klan: boolean
   return ucret;
 }
 
+/** NPC'ye satışta alış fiyatının bölündüğü sayı: PREMIUM_ITEM.ItemSellPercent > 0 olan türlerde 4, diğerlerinde 6 (ItemTrade; yalnız kişisel premium, klan premium'u saymaz). */
+export const satisBoleni = (premium: number): number => ([3, 4, 5, 7, 10, 11, 12, 13].includes(premium) ? 4 : 6);
+
 /** `WIZ_PREMIUM (0x71)` (PremiumSystem.cpp): alt 1 = kişisel premium listesi + kullanılan tür; alt 2 = klan premium'u (4 etkin, 0 bitti). Diğer alt kodlar boş. */
 export function premiumPaketi(govde: Uint8Array): { tur?: number; klan?: boolean } {
   const o = new PaketOkuyucu(govde); const alt = o.u8();

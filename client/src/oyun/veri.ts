@@ -1,7 +1,7 @@
 // Tek oyunculu mod verileri (canavar türleri, eşya listesi, seviye tablosu).
 // Not: Gerçek değerler sunucu veritabanında; sunucu bağlandığında oradan gelecek.
 
-import { premiumTamirUcreti, tamirUcreti } from '../../../kopru/protokol/envanter.ts';
+import { premiumTamirUcreti, satisBoleni, tamirUcreti } from '../../../kopru/protokol/envanter.ts';
 
 export interface EsyaTanimi {
   /** Şimdiki dayanıklılık (sunucu: giyili/çanta yuvası kaydı ve WIZ_DURATION); yoksa azami (`dayanim`) sayılır. */ suru?: number;
@@ -127,12 +127,12 @@ const ekBilgi = new Map<number, number[]>();
 const ekYukselt = new Map<number, number[]>(); // +N (1-9) → yükseltilmiş eşya numaraları
 const ekTamFiyat = new Set<number>(); // SellPrice = 1: mağazaya alış fiyatının tamamıyla satılır (coin, külçe vb.)
 const ekSatisNpc = new Map<number, number>(); // SellNpcType = 1: mağaza sabit fiyat öder
-/** Mağazaya satış birim fiyatı (sunucu NPCHandler.cpp ItemTrade): sabit NPC fiyatı → tam fiyat bayrağı → alış fiyatı / 6. `fiyat` = eşyanın alış fiyatı. */
+/** Mağazaya satış birim fiyatı (sunucu NPCHandler.cpp ItemTrade): sabit NPC fiyatı → tam fiyat bayrağı → alış fiyatı / 6 (satış yüzdeli premiumda / 4). Alış fiyatı sunucudaki gerçek değerdir (esyaDegeriUygula). */
 export function satisFiyati(e: { no: number; sunucuNo?: number; fiyat: number }): number {
   const no = e.sunucuNo ?? e.no;
   const sabit = ekSatisNpc.get(no); if (sabit) return sabit;
-  const alis = ekFiyat.get(no) ?? e.fiyat;
-  return ekTamFiyat.has(no) ? alis : Math.floor(alis / 6);
+  const alis = esyaDegeriUygula(e).fiyat;
+  return ekTamFiyat.has(no) ? alis : Math.floor(alis / satisBoleni(premiumDurumu.tur));
 }
 /** Bulunulan bölgenin vergi tarifesi (0x5E; 10 = vergisiz, sunucusuz modda hep 10). */
 export let bolgeVergisi = 10;

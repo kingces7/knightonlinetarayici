@@ -137,7 +137,7 @@ export class MagazaPenceresi {
     const e = this.k.envanter()[yuva]; if (!e) return;
     const n = e.adet ?? 1;
     if (!e.sayilabilir || n <= 1) { this.k.sat(yuva); return; }
-    this.soruKutusu(e, 'Please enter the quantity.', n, 'Sell', (adet) => this.k.sat(yuva, adet), (adet) => adet * Math.max(1, satisFiyati(e)));
+    this.soruKutusu(e, 'Please enter the quantity.', n, 'Sell', (adet) => this.k.sat(yuva, adet), (adet) => adet * satisFiyati(e));
   }
   /** Alış: kaç tane alınacağı sorulur (para ve boş yuvaya göre üst sınır). */
   private adetSor(e: EsyaTanimi): void {
