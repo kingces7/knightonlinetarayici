@@ -1,6 +1,6 @@
 // Exchange Editor sayfası (/exchange-editor.html): "Traveller" NPC'sinin "şunu getir → şunu al" listesi.
 // Sunucu tarafı: client/vite.degisim.ts + araclar/oyun/degisim-duzenle.ts. Ortak parçalar: ../ganimet/ortak.ts
-import { aramaAlani, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, pencereAc, pencereKapat, type Esya } from '../ganimet/ortak';
+import { aramaAlani, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, type Esya } from '../ganimet/ortak';
 
 interface DegisimEsyasi extends Esya { yigin: boolean }
 interface Degisim { istenen: number; istenenAdet: number; verilen: number; verilenAdet: number }
@@ -19,6 +19,13 @@ window.addEventListener('beforeunload', (e) => { if (satirlar.some(degisti)) e.p
 
 const azamiAdet = (no: number) => (esyalar[no] && !esyalar[no].yigin ? ENVANTER : ADET_AZAMI);
 const gecerli = (d: Degisim) => ([[d.istenen, d.istenenAdet], [d.verilen, d.verilenAdet]] as const).every(([no, n]) => no > 0 && Number.isInteger(n) && n >= 1 && n <= azamiAdet(no)) && d.istenen !== d.verilen;
+
+/** Başlıktaki düğme: bekleyen bütün satırlar; biri eksik ya da hatalıysa hiçbiri yazılmaz. */
+const baslikGuncelle = kaydetDugmesiKur(() => satirlar.some(degisti), async () => {
+  const bekleyen = satirlar.filter(degisti);
+  if (!bekleyen.every((s) => gecerli(s.taslak))) return alert('Eksik ya da hatalı satır var: düzeltin ya da o satırda "Vazgeç" deyin. Hiçbir şey kaydedilmedi.');
+  await kaydet(...bekleyen.map((s) => ({ s, yeni: s.taslak })));
+});
 
 async function yukle(): Promise<void> {
   const y = await istek<{ kayitlar: (Degisim & { no: number })[]; esyalar: Record<number, DegisimEsyasi> }>('liste');
@@ -51,10 +58,10 @@ function taraf(s: Satir, ad: 'istenen' | 'verilen', dugmeDurumu: () => void): HT
 }
 
 function satirCiz(s: Satir): HTMLElement {
-  const kaydetDugmesi = el('button', { className: 'ana kaydet', onclick: () => void kaydet(s, s.taslak) }, 'Kaydet');
+  const kaydetDugmesi = el('button', { className: 'ana kaydet', onclick: () => void kaydet({ s, yeni: s.taslak }) }, 'Kaydet');
   const vazgec = el('button', { onclick: () => { if (s.kayitli) s.taslak = { ...s.kayitli }; else satirlar = satirlar.filter((x) => x !== s); ciz(); } }, 'Vazgeç');
-  const dugmeDurumu = () => { kaydetDugmesi.disabled = !degisti(s) || !gecerli(s.taslak); vazgec.disabled = !degisti(s); };
-  const sil = el('button', { className: 'tehlike', disabled: !s.no, onclick: () => { if (confirm('Bu değişim silinsin mi? (Geçmişten geri alınabilir.)')) void kaydet(s, null); } }, 'Sil');
+  const dugmeDurumu = () => { kaydetDugmesi.disabled = !degisti(s) || !gecerli(s.taslak); vazgec.disabled = !degisti(s); baslikGuncelle(); };
+  const sil = el('button', { className: 'tehlike', disabled: !s.no, onclick: () => { if (confirm('Bu değişim silinsin mi? (Geçmişten geri alınabilir.)')) void kaydet({ s, yeni: null }); } }, 'Sil');
   const tr = el('tr', {},
     ...taraf(s, 'istenen', dugmeDurumu),
     el('td', { className: 'ok' }, '→'),
@@ -74,15 +81,23 @@ function ciz(): void {
     satirlar.length ? null : el('p', { className: 'kucuk' }, 'Henüz değişim yok.'),
     el('div', { className: 'dugmeler' }, el('button', { id: 'yeni', onclick: () => { mesaj = ''; satirlar.push({ no: 0, kayitli: null, taslak: { istenen: 0, istenenAdet: 1, verilen: 0, verilenAdet: 1 } }); ciz(); } }, '+ Yeni değişim')),
   ));
+  baslikGuncelle();
 }
 
-/** yeni = null: siler. */
-async function kaydet(s: Satir, yeni: Degisim | null): Promise<void> {
-  try {
-    const { uyari } = await istek<{ uyari?: string }>('kaydet', { no: s.no, onceki: s.kayitli, yeni });
-    mesaj = uyari ? `${uyari} ${UYGULA}` : UYGULA;
-  } catch (e) { return hataGoster(e); }
-  satirlar = satirlar.filter((x) => x !== s); // veritabanındaki hâli yeniden okunur
+/** Satırları sırayla yazar (yeni = null: siler). Hata olursa durur; yazılmayanlar taslakta kalır. */
+async function kaydet(...yazilacak: { s: Satir; yeni: Degisim | null }[]): Promise<void> {
+  const uyarilar = new Set<string>();
+  let yazilan = 0;
+  for (const { s, yeni } of yazilacak) {
+    try {
+      const { uyari } = await istek<{ uyari?: string }>('kaydet', { no: s.no, onceki: s.kayitli, yeni });
+      if (uyari) uyarilar.add(uyari);
+    } catch (e) { hataGoster(e); break; }
+    satirlar = satirlar.filter((x) => x !== s); // veritabanındaki hâli yeniden okunur
+    yazilan++;
+  }
+  if (!yazilan) return;
+  mesaj = [...uyarilar, UYGULA].join(' ');
   try { await yukle(); } catch (e) { hataGoster(e); }
 }
 

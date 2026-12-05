@@ -1,7 +1,7 @@
 // Ganimet düzenleyici sayfası (/drop-editor.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
 import { ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
 import { CanavarOnizleme, kucukResim } from './onizleme';
-import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
+import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
 import { esyaFiyatiAyarla } from '../oyun/veri';
 
 interface Yuva { no: number; oran: number }
@@ -49,7 +49,11 @@ const dususDegisti = () => !!detay && JSON.stringify(yuvalar) !== JSON.stringify
 const zarDegisti = () => !!detay && JSON.stringify(zarlar) !== JSON.stringify(detay.zarlar);
 const odulsuzZar = () => zarlar.some((z) => !z.esyalar.some(Boolean));
 const kirli = () => dususDegisti() || zarDegisti();
-window.addEventListener('beforeunload', (e) => { if (kirli()) e.preventDefault(); });
+/** Kaydedilmemiş her şey: düşüş ve zar taslakları ile yazılmış fiyatlar. */
+const bekleyen = () => kirli() || fiyatTaslak.size > 0;
+const fiyatGecerli = (yazi: string) => /^\d+$/.test(yazi) && Number(yazi) <= FIYAT_AZAMI;
+const baslikGuncelle = kaydetDugmesiKur(bekleyen, hepsiniKaydet);
+window.addEventListener('beforeunload', (e) => { if (bekleyen()) e.preventDefault(); });
 
 // ---- Canavar listesi ----
 // Küçük resimler yalnız görünen satırlar için çizilir (onizleme.ts: her model bir kez).
@@ -80,7 +84,7 @@ function listeCiz(): void {
 }
 
 async function sec(sid: number, sormadan = false): Promise<void> {
-  if (!sormadan && kirli() && !confirm('Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?')) return;
+  if (!sormadan && bekleyen() && !confirm('Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?')) return;
   if (!sormadan) mesaj = '';
   const baskasi = detay?.sid !== sid;
   try {
@@ -132,10 +136,11 @@ function fiyatHucresi(no: number): HTMLElement {
     const dugme = el('button', { className: 'ana' }, 'Fiyatı kaydet');
     const alt = el('div', {}, el('div', { className: 'uyari' }, 'Genel fiyattır: bütün mağazalar, satış ve tamir ücreti de değişir.'), dugme);
     const durum = () => {
-      const yazi = girdi.value.trim(), gecerli = /^\d+$/.test(yazi) && Number(yazi) <= FIYAT_AZAMI;
+      const yazi = girdi.value.trim(), gecerli = fiyatGecerli(yazi);
       girdi.classList.toggle('gecersiz', !gecerli);
       alt.hidden = gecerli && Number(yazi) === f.alis; dugme.disabled = !gecerli;
       if (alt.hidden) fiyatTaslak.delete(no); else fiyatTaslak.set(no, yazi);
+      baslikGuncelle();
     };
     girdi.oninput = durum;
     girdi.onkeydown = (o) => { if (o.key === 'Enter' && !alt.hidden && !dugme.disabled) dugme.click(); };
@@ -170,6 +175,7 @@ function dugmeDurumu(): void {
     const d = document.getElementById(id) as HTMLButtonElement | null;
     if (d) d.disabled = !degisti || hatali;
   }
+  baslikGuncelle();
 }
 
 // ---- Seçili canavar ----
@@ -177,6 +183,9 @@ function detayCiz(): void {
   const d = detay!;
   ipucuGizle();
   for (const [no, f] of Object.entries(d.fiyatlar)) esyaFiyatiAyarla(Number(no), f.alis);
+  // Listeden çıkan eşyanın yazılmış fiyatı da bırakılır: "kaydet" ekranda olmayan bir fiyatı yazmasın.
+  const sayfada = new Set(yuvalar.flatMap((y) => (y.no < GRUP_SINIRI ? gruplar[y.no] ?? [] : [y.no])));
+  for (const no of fiyatTaslak.keys()) if (!sayfada.has(no)) fiyatTaslak.delete(no);
   const aile = aileBolumu();
   bul('detay').replaceChildren(...[
     el('div', { className: 'ust' }, onizleme.kap, el('div', {},
@@ -234,7 +243,7 @@ function dususBolumu(): HTMLElement {
       el('button', { disabled: dolu.length >= YUVA, onclick: () => esyaPenceresi((e) => { bilinen[e.no] = e; ekle(e.no); }) }, '+ Eşya ekle'),
       el('button', { disabled: dolu.length >= YUVA, onclick: () => void grupPenceresi(ekle) }, '+ Grup ekle'),
       el('button', { onclick: yeniGrupPenceresi }, '+ Eşya grubu ekle'),
-      el('button', { id: 'dususKaydet', className: 'ana', onclick: () => void kaydet('dusus', { sid: detay!.sid, onceki: detay!.yuvalar, yeni: yuvalar }) }, 'Kaydet'),
+      el('button', { id: 'dususKaydet', className: 'ana', onclick: () => void kaydet(true, false) }, 'Kaydet'),
       el('button', { disabled: !dususDegisti(), onclick: () => { yuvalar = structuredClone(detay!.yuvalar ?? bosYuvalar()); detayCiz(); } }, 'Vazgeç')),
     el('small', {}, 'Her satır ayrı ayrı atılır. Premium ve drop etkinlikleri oranı artırır. Bir kutuya (para dahil) en çok 8 şey sığar.'));
 }
@@ -283,20 +292,44 @@ function zarBolumu(): HTMLElement {
     odulsuzZar() ? el('div', { className: 'uyari' }, 'Kaydetmek için her zara en az bir ödül ekleyin (ya da o zarı silin).') : el('span'),
     el('div', { className: 'dugmeler' },
       el('button', { disabled: zarlar.length >= ZAR_AZAMI, onclick: ekle }, '+ Zar düşüşü ekle'),
-      el('button', { id: 'zarKaydet', className: 'ana', onclick: () => void kaydet('zar', { sid: detay!.sid, onceki: detay!.zarlar, yeni: zarlar }) }, 'Kaydet'),
+      el('button', { id: 'zarKaydet', className: 'ana', onclick: () => void kaydet(false, true) }, 'Kaydet'),
       el('button', { disabled: !zarDegisti(), onclick: () => { zarlar = structuredClone(detay!.zarlar); detayCiz(); } }, 'Vazgeç')));
 }
 
-/** Kaydeder ve canavarı veritabanından yeniden okur; öbür bölümün kaydedilmemiş taslağı korunur. */
-async function kaydet(tur: 'dusus' | 'zar', govde: unknown): Promise<void> {
-  const digerTaslak = tur === 'dusus' ? (zarDegisti() ? structuredClone(zarlar) : undefined) : (dususDegisti() ? structuredClone(yuvalar) : undefined);
+/**
+ * İstenenleri sırayla yazar, canavarı veritabanından yeniden okur; yazılmayan taslaklar korunur.
+ * Hata olursa durur (hiçbir şey yazılmadıysa sayfaya dokunulmaz).
+ */
+async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: [number, string][] = []): Promise<void> {
+  const d = detay!;
+  let yuvaTaslagi = dususDegisti() ? structuredClone(yuvalar) : null, zarTaslagi = zarDegisti() ? structuredClone(zarlar) : null;
   const eskiBilinen = bilinen, eskiGruplar = gruplar;
-  try { await istek(tur, govde); } catch (e) { return hataGoster(e); }
-  mesaj = UYGULA;
-  await sec(detay!.sid, true);
-  if (digerTaslak === undefined) return;
-  if (tur === 'dusus') zarlar = digerTaslak as Zar[]; else yuvalar = digerTaslak as Yuva[];
+  const notlar = new Set<string>();
+  try {
+    if (dususYaz) { await istek('dusus', { sid: d.sid, onceki: d.yuvalar, yeni: yuvaTaslagi }); yuvaTaslagi = null; notlar.add(UYGULA); }
+    if (zarYaz) { await istek('zar', { sid: d.sid, onceki: d.zarlar, yeni: zarTaslagi }); zarTaslagi = null; notlar.add(UYGULA); }
+    for (const [no, yazi] of fiyatlar) {
+      const r = await istek<{ uyari?: string }>('fiyat', { sid: d.sid, esya: no, onceki: d.fiyatlar[no].alis, yeni: Number(yazi) });
+      fiyatTaslak.delete(no); notlar.add(r.uyari ?? `${bilinen[no]?.ad ?? no} fiyatı kaydedildi. ${FIYAT_UYGULA}`);
+    }
+  } catch (e) {
+    hataGoster(e);
+    if (!notlar.size) return;
+  }
+  mesaj = [...notlar].join(' ');
+  await sec(d.sid, true);
+  if (yuvaTaslagi) yuvalar = yuvaTaslagi;
+  if (zarTaslagi) zarlar = zarTaslagi;
   bilinen = { ...eskiBilinen, ...bilinen }; gruplar = { ...eskiGruplar, ...gruplar }; detayCiz();
+}
+
+/** Başlıktaki düğme: bekleyen her şey. Hatalı alan varsa hiçbiri yazılmaz; genel fiyat değişikliği ayrıca onaylatılır. */
+async function hepsiniKaydet(): Promise<void> {
+  const d = detay!, fiyatlar = [...fiyatTaslak].filter(([no]) => d.fiyatlar[no]);
+  if (document.querySelector('#detay input.hatali') || fiyatlar.some(([, yazi]) => !fiyatGecerli(yazi)) || (zarDegisti() && odulsuzZar()))
+    return alert('Önce kırmızı alanları düzeltin (her zarda en az bir ödül olmalı). Hiçbir şey kaydedilmedi.');
+  if (fiyatlar.length && !confirm(`Genel fiyat da değişecek (bütün mağazalar, satış ve tamir ücreti):\n${fiyatlar.map(([no, yazi]) => `${bilinen[no]?.ad ?? no}: ${sayi(d.fiyatlar[no].alis)} → ${sayi(Number(yazi))}`).join('\n')}\n\nKaydedilsin mi?`)) return;
+  await kaydet(dususDegisti(), zarDegisti(), fiyatlar);
 }
 
 async function gorunumYenile(dugme: HTMLButtonElement): Promise<void> {
@@ -488,7 +521,7 @@ async function gecmisPenceresi(): Promise<void> {
   /** Satıra tıklanınca: grup kaydı grup penceresini, diğerleri canavarın sayfasını açar. */
   const git = async (k: GecmisSatiri) => {
     if (k.tur === 'grup') return grupDuzenle(k.sid);
-    if (kirli() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
+    if (bekleyen() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
     pencere.close(); mesaj = ''; await sec(k.sid, true);
   };
   const baslik = (k: GecmisSatiri) => (k.tur === 'grup' ? `Eşya grubu ${k.sid} ${k.ad}`
@@ -499,7 +532,7 @@ async function gecmisPenceresi(): Promise<void> {
       el('div', {}, `${new Date(k.zaman).toLocaleString('tr-TR')} · ${baslik(k)}${k.geriAlma ? ' (geri alma)' : ''} `,
         el('button', { onclick: async (o) => {
           o.stopPropagation();
-          if (kirli() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
+          if (bekleyen() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
           try {
             const r = await istek<{ uyari?: string }>('geri-al', { no: k.no });
             mesaj = `Geri alındı. ${k.tur === 'fiyat' ? (r.uyari ?? FIYAT_UYGULA) : UYGULA}`;

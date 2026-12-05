@@ -26,6 +26,8 @@ input, select, button { font: inherit; color: inherit; background: #262d37; bord
 button, a.dugme { cursor: pointer; }
 a.dugme { color: inherit; text-decoration: none; background: #262d37; border: 1px solid #46515f; border-radius: 4px; padding: 4px 8px; }
 button:disabled { opacity: .4; cursor: default; }
+/* bekleyen değişiklik varken "Değişiklikleri kaydet" (Map Editor'deki .dz-dugme.kirli ile aynı) */
+button.kirli { background: linear-gradient(#ffd34d, #c9961f); color: #1b1307; border-color: #ffe9a8; box-shadow: 0 0 8px #ffd34daa; }
 button.ana { background: #2f6b3a; border-color: #4b9a5a; } button.tehlike { background: #6b2f2f; border-color: #9a4b4b; }
 input.kisa { width: 90px; } input.hatali { border-color: #e66; background: #3a2226; }
 .esya { display: flex; align-items: center; gap: 10px; }

@@ -69,6 +69,32 @@ export function pencereAc(baslik: string, ...icerik: Node[]): void {
   if (!pencere.open) pencere.showModal();
 }
 
+/**
+ * Başlıktaki "Değişiklikleri kaydet" düğmesi ve Ctrl+S. Dönen işlevi taslak her değiştiğinde çağır.
+ * Açık pencere varken Ctrl+S arkadaki sayfayı değil, pencerenin kendi Kaydet düğmesini (#grupKaydet) çalıştırır.
+ */
+export function kaydetDugmesiKur(bekleyen: () => boolean, kaydet: () => Promise<void>): () => void {
+  const dugme = bul<HTMLButtonElement>('kaydetDugme'), durum = bul('kayitDurumu');
+  let suruyor = false;
+  const guncelle = () => {
+    const kirli = bekleyen();
+    dugme.classList.toggle('kirli', kirli); dugme.disabled = !kirli || suruyor;
+    durum.textContent = kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı';
+  };
+  const bas = async () => {
+    if (suruyor || !bekleyen()) return;
+    suruyor = true; guncelle();
+    try { await kaydet(); } catch (e) { hataGoster(e); } finally { suruyor = false; guncelle(); }
+  };
+  dugme.onclick = () => void bas();
+  window.addEventListener('keydown', (o) => {
+    if (!(o.ctrlKey || o.metaKey) || o.key.toLowerCase() !== 's') return;
+    o.preventDefault(); // tarayıcının "sayfayı kaydet" penceresi açılmasın
+    if (pencere.open) pencere.querySelector<HTMLButtonElement>('#grupKaydet')?.click(); else void bas();
+  });
+  return guncelle;
+}
+
 /** Eşya arama alanı: sonuçlarda ad, simge ve numara; tıklanınca (uyarılıysa onaydan sonra) secildi. goruldu: her sonuç (adını saklamak için). */
 export function aramaAlani<E extends Esya>(ara: (sorgu: string) => Promise<{ toplam: number; sonuc: E[] }>, goruldu: (e: E) => void, secildi: (e: E) => void): { kutular: HTMLElement[]; odak: () => void } {
   const yazi = el('input', { placeholder: 'Eşya adı ya da numarası (en az 2 harf)', size: 36, className: 'esya-ara' });

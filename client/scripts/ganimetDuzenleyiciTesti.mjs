@@ -134,12 +134,20 @@ try {
   await s.locator('#pencere button', { hasText: 'düşüşlerine ekle' }).click();
   await s.locator('#detay summary', { hasText: 'Deneme grubu' }).waitFor({ timeout: 30000 });
   await dugme('Vazgeç').click();
+  // başlıktaki "Değişiklikleri kaydet": bekleyen yokken pasif; kırmızı alan varken hiçbir şey yazmaz; Ctrl+S kaydeder
+  const ust = s.locator('#kaydetDugme');
+  const kayitli = () => s.waitForFunction(() => document.getElementById('kaydetDugme').disabled && document.getElementById('kayitDurumu').textContent === 'Kayıtlı', null, { timeout: 90000 });
+  assert.ok(await ust.isDisabled(), 'bekleyen yokken kaydet düğmesi açık');
   await dugme('+ Eşya ekle').click(); await esyaSec('upgrade scroll');
   await s.locator('#pencere .sonuclar .satir').first().click();
+  assert.equal(await ust.getAttribute('class'), 'kirli'); assert.ok(await ust.isEnabled());
   const yuzde = s.locator('#detay table input.kisa').first();
   await yuzde.fill('abc'); assert.ok(await s.locator('#dususKaydet').isDisabled(), 'geçersiz yüzdede Kaydet açık kaldı');
-  await yuzde.fill('2,5'); await s.locator('#dususKaydet').click();
-  await s.locator('.kutu.tamam').waitFor({ timeout: 30000 });
+  await ust.click(); await s.waitForTimeout(300);
+  assert.match(hatalar.pop() ?? '', /kırmızı alanları/);
+  assert.equal((await al(`canavar?sid=${A}`)).yuvalar, null, 'hatalı alan varken yazıldı');
+  await yuzde.fill('2,5'); await s.keyboard.press('Control+s');
+  await s.locator('.kutu.tamam').waitFor({ timeout: 30000 }); await kayitli();
   assert.equal((await al(`canavar?sid=${A}`)).yuvalar[0].oran, 250);
 
   const zarlar = async (sid) => (await al(`canavar?sid=${sid}`)).zarlar;
@@ -186,12 +194,20 @@ try {
   await fiyatKutusu.locator('input').fill(String(eskiFiyat + 6000));
   assert.match(await fiyatKutusu.innerText(), /Genel fiyattır/);
   await goruntu('ganimet-fiyat.png');
+  // başlıktaki düğme genel fiyat değişikliğini onaylatır; "hayır" denince hiçbir şey yazılmaz
+  reddet = true; await ust.click(); await s.waitForTimeout(300); reddet = false;
+  assert.match(sonSoru, /Genel fiyat/);
+  assert.equal(await fiyatOku(), eskiFiyat, 'onaysız fiyat yazıldı');
+  assert.equal((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).length, 1, 'onaysız düşüş yazıldı');
   await fiyatKutusu.locator('button').click();
   await s.locator('.kutu.tamam', { hasText: '+reload_item' }).waitFor({ timeout: 90000 });
   assert.equal(await fiyatOku(), eskiFiyat + 6000);
   assert.match(await fiyatKutusu.innerText(), new RegExp(`satış: ${Math.floor((eskiFiyat + 6000) / 6).toLocaleString('tr-TR').replaceAll('.', '[.]')}`));
   assert.ok(!(await s.locator('#dususKaydet').isDisabled()), 'fiyat kaydı düşüş taslağını sildi');
+  // listeden çıkan eşyanın yazılmış fiyatı da bırakılır: görünmeyen bir şey "bekliyor" sayılmaz
+  await fiyatKutusu.locator('input').fill(String(eskiFiyat + 9000));
   await dugme('Vazgeç').click();
+  assert.ok(await ust.isDisabled(), 'listeden çıkan eşyanın fiyatı bekliyor kaldı');
   // geçmiş satırından sayfaya git, sonra fiyatı geri al
   await sec(550);
   await s.locator('#gecmisDugme').click();
@@ -234,6 +250,15 @@ try {
     await yenilendi; await s.waitForTimeout(500);
   }
   for (const sid of [A, B, C]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [null, []], `${sid} eski hâline dönmedi`); }
+  // başlıktaki düğme: düşüş taslağı ile yazılmış fiyat tek seferde kaydedilir (finally ikisini de geri alır)
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
+  await sec(B); await sec(A);
+  await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 7); await s.locator('#pencere .sonuclar .satir').first().click();
+  await fiyatKutusu.locator('input').waitFor({ timeout: 30000 });
+  await fiyatKutusu.locator('input').fill(String(eskiFiyat + 100));
+  await ust.click(); await kayitli();
+  assert.equal(await fiyatOku(), eskiFiyat + 100);
+  assert.deepEqual((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).map((y) => y.no), [fiyatEsyasi]);
   assert.deepEqual(hatalar, []);
   console.log(`GECTI (deneme canavarları ${A}, ${B}, ${C}); görüntüler: ${KLASOR}`);
 } catch (e) {

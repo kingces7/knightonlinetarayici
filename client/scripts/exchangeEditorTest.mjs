@@ -38,9 +38,16 @@ try {
   await s.locator('#yeni').waitFor({ timeout: 60000 });
   assert.equal(await s.title(), 'KnightEmpire — Exchange Editor');
   const sayi = () => s.locator('#detay table tr').count();
+  // başlıktaki "Değişiklikleri kaydet": bekleyen yokken pasif; eksik satır varken hiçbir şey yazmadan uyarır
+  const ust = s.locator('#kaydetDugme'), durum = () => s.locator('#kayitDurumu').innerText();
+  const kayitli = () => s.waitForFunction(() => document.getElementById('kaydetDugme').disabled && document.getElementById('kayitDurumu').textContent === 'Kayıtlı', null, { timeout: 30000 });
+  assert.ok(await ust.isDisabled()); assert.equal(await durum(), 'Kayıtlı');
   await s.locator('#yeni').click();
   const satir = s.locator('#detay table tr').last(), kaydet = satir.locator('button.kaydet');
   assert.ok(await kaydet.isDisabled(), 'eşyasız satır kaydedilebiliyor');
+  assert.equal(await ust.getAttribute('class'), 'kirli'); assert.match(await durum(), /Kaydedilmemiş/);
+  await ust.click(); await s.waitForTimeout(300);
+  assert.match(hatalar.pop() ?? '', /Eksik ya da hatalı satır/);
   const sec = async (taraf, aranan) => {
     await satir.locator('button', { hasText: /Eşya seç|Değiştir/ }).nth(taraf).click();
     await s.locator('#pencere input.esya-ara').fill(aranan);
@@ -59,8 +66,8 @@ try {
   await s.locator('#pencere .sonuclar .satir').first().click();
   const adet = satir.locator('input[type=number]').first();
   await adet.fill('29'); assert.ok(await kaydet.isDisabled(), 'yığılmayan eşyada 29 adet kabul edildi');
-  await adet.fill('10'); await kaydet.click();
-  await s.locator('.kutu.tamam').waitFor({ timeout: 30000 });
+  await adet.fill('10'); await s.keyboard.press('Control+s');
+  await s.locator('.kutu.tamam').waitFor({ timeout: 30000 }); await kayitli();
   const yeni = (await al('liste')).kayitlar.filter((k) => !once.some((o) => o.no === k.no));
   assert.equal(yeni.length, 1);
   assert.deepEqual([yeni[0].istenen, yeni[0].istenenAdet, yeni[0].verilen, yeni[0].verilenAdet], [379110000, 10, 379006000, 1]);
@@ -86,6 +93,14 @@ try {
     await yenilendi; await s.waitForTimeout(500);
   }
   assert.deepEqual((await al('liste')).kayitlar, once);
+  // başlıktaki düğme iki bekleyen satırı tek seferde yazar (deneme satırları finally'de silinir)
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
+  for (const n of ['2', '3']) {
+    await s.locator('#yeni').click(); await sec(0, '379110000'); await sec(1, '379006000');
+    await satir.locator('input[type=number]').first().fill('10'); await satir.locator('input[type=number]').nth(1).fill(n);
+  }
+  await ust.click(); await kayitli();
+  assert.deepEqual((await al('liste')).kayitlar.slice(once.length).map((k) => k.verilenAdet), [2, 3]);
   assert.deepEqual(hatalar, []);
   console.log(`GECTI; görüntüler: ${KLASOR}`);
 } finally {

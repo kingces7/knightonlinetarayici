@@ -778,12 +778,12 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **Map Editor harita seçici (ross):** o anki haritanın adını gösteren düğme; tıklayınca aşağı açılan, her zaman üstte duran listede diğer haritaların adları; seçilen haritaya geçilir. Kapalı bölgeler (72, 73, 77, 108, 115) listede yok (`arayuz.ts` `KAPALI_BOLGELER`).
 - [x] **Map Editor son harita (ross):** düzenleyici her açılışta en son kalınan haritada açılır (tarayıcıda saklanır).
 - [x] **İksir bekleme süreleri ayrı (bugger):** can ve mana iksirleri ayrı sayılıyor (client + `yamalar/iksir-ayri.patch`); gerçek sunucuda doğrulandı (`donusturulmus/test-bugger/iksir-sunucu.mjs`).
-- [ ] **Her editörde "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange Editor; ross: Map Editor):** uygun, hep görünen bir yerde; kaydedilmemiş değişiklik varken belirgin, yokken pasif. **Drop + Exchange tamam (fast, 2026-12-05):** üst çubukta (Ctrl+S de çalışır) bekleyen bütün taslakları tek seferde yazar; bir alan hatalıysa hiçbirini yazmaz; genel fiyat değişikliği ayrıca onaylatılır. Satır/bölüm "Kaydet" düğmeleri duruyor.
+- [x] **Her editörde "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange Editor; ross: Map Editor):** uygun, hep görünen bir yerde; kaydedilmemiş değişiklik varken belirgin, yokken pasif. **Drop + Exchange tamam (fast, 2026-12-05):** üst çubukta (Ctrl+S de çalışır) bekleyen bütün taslakları tek seferde yazar; bir alan hatalıysa hiçbirini yazmaz; genel fiyat değişikliği ayrıca onaylatılır. Satır/bölüm "Kaydet" düğmeleri duruyor.
 
 ## Sıralı 10 madde, kolaydan zora (müdür, 2026-12-05; kullanıcı isteği)
 - [x] **1. Moradon fiyatları vergisiz (müdür):** hazır yama `yamalar/moradon-fiyat-vergisiz.patch`; derle + yeniden başlat. → Zaten 5 Aralık 01:10 derlemesine girmişti (sMoradonTariff = 10; açılışta DB okunmuyor), devrede.
 - [x] **2. Shout = azami mananın 1/4'ü (müdür):** `ChatHandler.cpp` `m_MaxMp / 5` → `/ 4` (client zaten 4); derle + yeniden başlat. → `yamalar/shout-dortte-bir.patch` uygulandı, derlendi; yeniden başlatınca devrede.
-- [ ] **3. Editörlere "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange; ross: Map Editor).**
+- [x] **3. Editörlere "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange; ross: Map Editor).**
 - [x] **4. Harita geçişindeki sabit 3,9 sn beklemeyi kısaltmak (bugger).** 3,9 sn 23 Kasım'da 0,5 sn'ye inmişti; şimdi sabit bekleme yok, sayfa bağlantı kapanınca yenileniyor (0,5 sn yalnız üst sınır). Moradon→Luferson onaydan oyunda hazıra 3,4–3,9 → 2,4–2,9 sn (2026-12-05).
 - [x] **5. Parti üyelerinin can değeri (WIZ_PARTY_HP 0xE8) işlenmesi (bugger + ross).** Parti penceresinde her üyenin can çubuğu üstünde "can/azami" yazıyor (dosyadaki `str_hp`; okunsun diye beyaz). Gerçek sunucuda doğrulandı (2026-12-05).
 - [ ] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).**
