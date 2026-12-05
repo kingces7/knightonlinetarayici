@@ -1,0 +1,62 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -100,6 +100,29 @@
+ 	return UpgradeScrollType::InvalidScroll;
+ }
+ 
++static bool ReduceParsomeniMi(int32 no)
++{
++	return no == 379019000 || no == 379024000 || no == 379213000 || no == 379228000;
++}
++
++// KnightEmpire: Reduce sonucu kaynak esyayla ayni olmali; yalniz giyme sartlari (STR, STA, DEX, INT, CHA) dusmeli.
++// NEW_UPGRADE'de hasari dusuren / turu degistiren Reduce tarifleri var; sunucu ilk uyan satiri aldigi icin burada eleniyor.
++static bool YalnizSartDusuyor(const _ITEM_TABLE & a, const _ITEM_TABLE & b)
++{
++#define AYNI(x) (a.x == b.x)
++	return b.m_iNum != 0
++		&& AYNI(m_bKind) && AYNI(m_bSlot) && AYNI(m_bRace) && AYNI(m_bClass) && AYNI(m_ItemType) && AYNI(m_byGrade) && AYNI(ItemClass)
++		&& AYNI(m_sDamage) && AYNI(minDamage) && AYNI(maxDamage) && AYNI(m_sDelay) && AYNI(m_sRange) && AYNI(m_sWeight) && AYNI(m_sDuration) && AYNI(m_sAc)
++		&& AYNI(m_bReqLevel) && AYNI(m_bReqLevelMax) && AYNI(m_bReqRank) && AYNI(m_bReqTitle) && AYNI(m_bCountable) && AYNI(m_iEffect1) && AYNI(m_iEffect2) && AYNI(m_Bound)
++		&& AYNI(m_sHitrate) && AYNI(m_sEvarate) && AYNI(m_sDaggerAc) && AYNI(m_JamadarAc) && AYNI(m_sSwordAc) && AYNI(m_sClubAc) && AYNI(m_sAxeAc) && AYNI(m_sSpearAc) && AYNI(m_sBowAc)
++		&& AYNI(m_bFireDamage) && AYNI(m_bIceDamage) && AYNI(m_bLightningDamage) && AYNI(m_bPoisonDamage) && AYNI(m_bHPDrain) && AYNI(m_bMPDamage) && AYNI(m_bMPDrain) && AYNI(m_bMirrorDamage)
++		&& AYNI(m_sStrB) && AYNI(m_sStaB) && AYNI(m_sDexB) && AYNI(m_sIntelB) && AYNI(m_sChaB) && AYNI(m_MaxHpB) && AYNI(m_MaxMpB)
++		&& AYNI(m_bFireR) && AYNI(m_bColdR) && AYNI(m_bLightningR) && AYNI(m_bMagicR) && AYNI(m_bPoisonR) && AYNI(m_bCurseR)
++		&& b.m_bReqStr <= a.m_bReqStr && b.m_bReqSta <= a.m_bReqSta && b.m_bReqDex <= a.m_bReqDex && b.m_bReqIntel <= a.m_bReqIntel && b.m_bReqCha <= a.m_bReqCha
++		&& (b.m_bReqStr < a.m_bReqStr || b.m_bReqSta < a.m_bReqSta || b.m_bReqDex < a.m_bReqDex || b.m_bReqIntel < a.m_bReqIntel || b.m_bReqCha < a.m_bReqCha);
++#undef AYNI
++}
++
+ /**
+ * @brief	Packet handler for the standard item upgrade system.
+ *
+@@ -868,7 +891,7 @@
+ 
+ 	// KnightEmpire (ors guvenligi): her istek tek bicimli: [esya, malzemeler], kalan siralar bos, yuvalar ayri.
+ 	// Baska dizilimde NEW_UPGRADE / ayar eslesmesi parsomene bakmadan %100'luk satira dusuyordu; 9.-10. siradaki Trina tuketilmiyordu.
+-	// alt 2: [esya, normal parsomen, bos ya da Trina] ya da [esya, element / dispel / enchant parsomeni].
++	// alt 2: [esya, normal parsomen, bos ya da Trina] ya da [esya, element / dispel / enchant / Reduce parsomeni].
+ 	// enchant: yalniz zirh (Kind 210-240) ve kalkan (60) - hangisine hangisinin basilacagini NEW_UPGRADE tarifi belirler; stat bonusu olan esyaya basilmaz. Oran ITEM_UPGRADE_SETTINGS'ten.
+ 	// alt 3 (taki): [taki, ayni taki, ayni taki, Accessory Compound, bos ya da yuzuk Trina], yalniz +0 -> +1 (kullanici karari).
+ 	// Reverse (379256000), rebirth istegi (alt 7) ve rebirth esyalar (ItemType 11/12) kapali (kullanici karari).
+@@ -901,7 +924,7 @@
+ 			enchant = enchant && statsiz && (zirh || kaynak.m_bKind == 60);
+ 
+ 			bool trinaTamam = snItemID[2] == 0 || snItemID[2] == ITEM_TRINA || snItemID[2] == ITEM_MIDDLE_CLASS_TRINA || snItemID[2] == ITEM_LOW_CLASS_TRINA;
+-			gecerli = gecerli && ((normal && trinaTamam) || ((diger || enchant) && snItemID[2] == 0));
++			gecerli = gecerli && ((normal && trinaTamam) || ((diger || enchant || ReduceParsomeniMi(snItemID[1])) && snItemID[2] == 0));
+ 			dolu = snItemID[2] == 0 ? 2 : 3;
+ 		}
+ 		else if (nUpgradeType == ITEM_ACCESSORIES)
+@@ -982,6 +1005,11 @@
+ 					&& itr->second->ScrollNumber != snItemID[3])
+ 				continue;
+ 			}
++
++			// KnightEmpire (Reduce): yalniz giyme sarti dusen satir kabul edilir; yoksa "uymuyor", hicbir sey harcanmaz.
++			if (ReduceParsomeniMi(snItemID[1])
++				&& !YalnizSartDusuyor(proto, g_pMain->GetItemPtr(itr->second->NewItemNumber)))
++				continue;
+ 				
+ 			if (IsExistInMap(nItems, ITEM_TRINA)) // Trina Piece 
+ 				trina = true;
