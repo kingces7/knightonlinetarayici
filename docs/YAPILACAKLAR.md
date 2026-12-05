@@ -16,7 +16,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
 - [ ] Warrior sınıfının bütün skill'leri için tam test: kabul, etki, animasyon/efekt, mana/bekleme, silah şartı; skill başına görüntü, kullanıcı animasyon kararı verecek (kullanıcı isteği 2026-12-05; bugger).
-- [ ] Sersemletme/zayıflatma debuff'ında da "Zehirlendin!" yazıyor (sunucu bütün düşman type4 debuff'larında zehir durumu yolluyor; bugger gözlemi).
+- [ ] Sersemletme/zayıflatma debuff'ında da "Zehirlendin!" yazıyor (sunucu bütün düşman type4 debuff'larında zehir durumu yolluyor; bugger gözlemi). **Kullanıcı kararı 2026-12-05:** zehir/yavaşlama sohbet yazıları kalkar, yalnız can çubuğu rengi kalır; Private/Party/Clan/İttifak sohbet renkleri orijinale (ross). Skill çubuğundaki boş yuvalar böyle kalır.
 - [ ] Luferson kale girişi sütunlarındaki siyah kareli mavi "portal ateşi" kaldırılacak; bütün haritalarda aynı türden yanlış yer taraması (kullanıcı isteği 2026-12-05; fast).
 
 - [ ] Town kuralı: doğuş taşına kayıt yoksa town, bulunduğu haritanın kendi ulusu için olan şehir merkezi town noktasına götürür (kullanıcı kararı 2026-12-05; bold).
@@ -61,7 +61,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [x] Skill penceresinde boş slotlar kalksın, dolu slotlar uygun biçimde büyüsün (ross). Bitti (ross): skill ağacı penceresinde boş alt sıra kalktı, simgeler 32→45 px. Soldaki 1–8 kısayol çubuğuna dokunulmadı (kullanıcıya soruldu).
 - [x] Bütün doğuş taşlarına portaldaki gibi yeşil halka (bold, d70345b): taşa tıklayınca çıkar; yarıçap etkileşim sınırı 9 m (sunucu 10 m), yani "içindeysen çalışır" alanı. Eğimde araziye yatar. Canlı sunucuda taş kaydetme denenmedi.
 - [x] Portal yeşil halkası uymuyordu, düzeldi (bold, d70345b): yarıçap model boyundan tahmindi (1,6–10,9 m) → hepsi 6 m (client istek mesafesi; sunucu 10 m kabul eder). Halka ve tıklama kutusu yanlış z ile havadaydı (Moradon +3/+8 m, zindanlarda 59 m'ye kadar) → yerde. Canlı sunucuda geçiş denenmedi.
-- [x] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi; 59c10ee). Çevrimdışı denendi, gerçek sunucuda denenmedi. Mastermind NPC'si gelince panodaki NPC adı ve alt not güncellenecek.
+- [x] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi; 59c10ee). Çevrimdışı denendi, gerçek sunucuda denenmedi. Panodaki NPC adı ve alt not Mastermind olarak güncellendi.
 - [x] **Mastermind NPC'si (kullanıcı kararı 2026-12-05):** seviye 60 usta olma = orijinal ustalık eşyaları + 200.000.000 Coin; sağa yaslı pencerede eşyalar soluk yuvalara sürüklenir, "Wake Up". Eski ücretsiz yol (görev 273, Skaki vb.) kapanır. Yer: Luferson, El Morad, Colony Zone. Bölüşüm: fast NPC + yerleşim, ross pencere, bugger Lua + QUEST_HELPER SQL + bağlantı, müdür uygulama + restart. Usta skill şartlarını kullanıcı sonra kendisi düzenleyecek. **Bitti ve canlı denendi (bugger, 11/11):** Karus savaşçı Luferson'da sürükle → Wake Up → 105→106, 200M ve istenen adetler alındı; 4 noktanın hiçbiri saldırmıyor. Simge kayması düzeltildi (ross). Kalan: rogue/büyücü/rahip listeleri tarayıcıda denenmedi.
 
 ## 🟢 Şu an sıradaki
@@ -457,7 +457,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Sunucuda tanımı olmayan 88 skill sunucuya tanıtıldı (`araclar/sunucu/skill-tanit.ts` + `sql-calistir.ps1`; Wink, Cutting, Shock, Wind, Rage, Blade of hate… Warrior'da sunucuda denendi). Dribble/Shoot (tür 8 etkinlik skill'leri) gizlendi; tür 8'li skill'ler (ışınlanma/diriltme) sunucuya eklenmedi.
 - [x] Pasif skill'ler: sunucu bunları skill puanı eşiklerine göre `UserAbilityHandler.cpp` içinde uygular. Warrior Defense ağacı 55+ puanda savunmaya +13 verdiği doğrulandı. Diğer sınıfların pasifleri ve direnç bonusları ayrıca denenmedi.
 - [x] PvP skill'i: seçili başka oyuncuya (düşman skill'i) atılabilir; sunucu Moradon'da karşıt ulus oyuncularının birbirine saldırmasına izin verir (`yamalar/moradon-pvp.patch`). Temel saldırı (R) ve oyuncu seçip otomatik vurma yok, yalnızca skill. Öldürme sayacı Moradon'da istemci tarafında sayılır.
-- [~] Parti: üye listesi, kabul/davet, ayrılma/dağıtma/lider devri paketleri ve orijinal `re_el_party` penceresi (can/mana çubukları) yapıldı; iki hesapla denendi. Eksik: partiden çıkma paketine sunucu 2 kişilik partide cevap vermedi (dağıtma çalışıyor), parti skill'leri ve parti sohbeti (2026-12-05'te yapıldı, madde 7), üye can yazısı, parti HP'si HUD'da, parti aranıyor panosu.
+- [~] Parti: üye listesi, kabul/davet, ayrılma/dağıtma/lider devri paketleri ve orijinal `re_el_party` penceresi (can/mana çubukları) yapıldı; iki hesapla denendi. Eksik: partiden çıkma paketine sunucu 2 kişilik partide cevap vermedi (dağıtma çalışıyor), parti skill'leri. (Parti sohbeti, üye can yazısı, parti aranıyor panosu yapıldı; ross 2026-12-05.)
 
 ## Moradon paketi, PvP robotu, Kecoon Boss
 - [x] `moradon/` klasörü: `node araclar/oyun/moradon-paketi.ts` ile üretilir (canavar, drop, NPC, boss listeleri + görünüm paketi listesi).
@@ -825,7 +825,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] Dost listesi sunucuya bağlandı (`WIZ_FRIEND_PROCESS` 0x49; ekle/sil/durum/özel mesaj/parti, 24 kişi 3 sayfa; bugger, 2026-12-04). `client/scripts/rossDostEkleTesti.mjs` eski yerel listeye göre yazılmıştı: güncel değil.
 - [x] Duyuru (0x2E/0xC4), bölge kuralları ve durumlar (0x5E), etkinlik bildirimi (0x5F) işleniyor; 0x83 ve 0xE9 sessizce yutuluyor (bugger, 2026-12-04; docs/protokol.md).
 - [x] İşlenmeyen paketler kapatıldı (bold, 2026-12-05): 0x69 zaten işleniyordu (pazar); 0x81, 0x99, 0xC0 bilerek yok sayılıyor (docs/protokol.md "Bilerek yok sayılan paketler").
-- [ ] Başarım (achievement) penceresi yok (kullanıcı kararı: yapılsın mı?). Sunucu ilerlemeyi tutuyor ve kaydediyor: 454 başarım, 82'si eşya ödüllü, 133'ü unvanlı; penceresiz ödül alınamıyor, unvan seçilemiyor, "tamamlandı" bildirimi görünmüyor.
+- [ ] Başarım (achievement) penceresi yok (kullanıcı kararı 2026-12-05: **şimdilik hayır**, sonra). Sunucu ilerlemeyi tutuyor ve kaydediyor: 454 başarım, 82'si eşya ödüllü, 133'ü unvanlı; penceresiz ödül alınamıyor, unvan seçilemiyor, "tamamlandı" bildirimi görünmüyor.
 - [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.).
 - [x] Bölge vergisi mağaza alış fiyatında gösteriliyor (ipucu, toplam, alınabilecek adet; bold, 2026-12-05). Bugün bütün oranlar vergisiz olduğu için ekranda fark görünmez.
 - [x] Premium hesapta NPC'ye satış fiyatı sunucuyla aynı (alış / 4; bold, 2026-12-05). Aynı işte: bazı eşyalarda client'ın alış fiyatı sunucudan farklıydı (eşya verisi `npm run esya-ek` ile yeniden üretildi) ve 6 Coin'den ucuz eşya "1" görünüyordu. 103.815 eşyanın hepsinde ekran = sunucu hesabı.
