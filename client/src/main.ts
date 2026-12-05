@@ -27,7 +27,7 @@ import { EfektYoneticisi } from './dunya/efekt';
 import { sunucuyaBaglan, IpSiniriHatasi, type SunucuOturumu } from './ag/sunucu';
 import { SifirlamaPenceresi } from './arayuz/sifirlamaPenceresi';
 import { sifirlamaFiyatIstegi, sifirlamaIstegi } from '../../kopru/protokol/sinif.ts';
-import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI, otomatikGirisVar } from './arayuz/girisEkrani';
+import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI, YONETICI_ADI, otomatikGirisVar } from './arayuz/girisEkrani';
 import { girisBeklenir } from './oyun/girisMuzigi';
 import { duyguDegeri, duyguIstegi } from '../../kopru/protokol/komut.ts';
 import { TAKAS_COIN, TAKAS_KOMUTU, takasCevabi, takasEkleIstegi, takasIptalIstegi, takasIstegi, takasOnayIstegi, type TakasPaketi } from '../../kopru/protokol/takas.ts';
@@ -80,6 +80,8 @@ const mesafeBildir = (silah: EsyaTanimi | null) => bildirilenMesafe(silah ? esya
 let sonSehirDonus = -Infinity; // Town komutunun son kullanım zamanı (ms)
 let sonKayitIstegi = -Infinity; // Save komutunun son gönderimi (ms)
 const KAYIT_ARASI_MS = 300_000;
+/** `/swap admin`den önce oynanan normal karakter (`/swapchar` buraya döner); sekmeler arası kalıcı. */
+const NORMAL_KARAKTER_ANAHTARI = 'ke_normal_karakter';
 /** Town komutunun ışınlandığı Moradon şehir noktası (kullanıcı verdi). */
 const SEHIR_NOKTASI: [number, number] = [304, 341];
 /**
@@ -901,7 +903,16 @@ async function basla(): Promise<void> {
   const sohbetGonder = (mod: string, mesaj: string): boolean => {
     if (/^\/town\s*$/i.test(mesaj.trim())) { sehreDon(); return true; }
     if (!sunucuOturumu) return false;
-    const swap = /^\/swap\s+(\S+)\s*$/i.exec(mesaj.trim()); // "/swap <karakter>": aynı hesabın başka karakterine geçer (çıkış → yeniden otomatik giriş); "/swap admin" yönetici karakteridir
+    let swap = /^\/swap\s+(\S+)\s*$/i.exec(mesaj.trim()); // "/swap <karakter>": aynı hesabın başka karakterine geçer (çıkış → yeniden otomatik giriş); "/swap admin" yönetici karakteridir
+    if (swap?.[1].toLowerCase() === YONETICI_ADI && oyuncu.ad.toLowerCase() !== YONETICI_ADI) { try { localStorage.setItem(NORMAL_KARAKTER_ANAHTARI, oyuncu.ad); } catch { /* depolama kapalı */ } } // /swapchar dönülecek karakteri bilsin
+    if (/^\/swapchar\s*$/i.test(mesaj.trim())) { // "/swapchar": "/swap admin"in tersi; yönetici karakterden en son oynanan normal karaktere döner
+      if (oyuncu.ad.toLowerCase() !== YONETICI_ADI) { hud.mesaj('Zaten normal karakterindesin; yönetici karaktere geçmek için /swap admin yaz.', 'sistem'); return true; }
+      let son = ''; try { son = localStorage.getItem(NORMAL_KARAKTER_ANAHTARI) ?? ''; } catch { /* depolama kapalı */ }
+      const normaller = sunucuOturumu.karakterler.filter((k) => k.ad && k.ad.toLowerCase() !== YONETICI_ADI);
+      const hedef = normaller.find((k) => k.ad.toLowerCase() === son.toLowerCase()) ?? normaller[0];
+      if (!hedef) { hud.mesaj('Bu hesapta normal karakter yok.', 'sistem'); return true; }
+      swap = ['', hedef.ad] as unknown as RegExpExecArray;
+    }
     if (swap) {
       if (swap[1].toLowerCase() === oyuncu.ad.toLowerCase()) { hud.mesaj(`Zaten ${oyuncu.ad} ile oynuyorsun.`, 'sistem'); return true; }
       try { sessionStorage.setItem(SWAP_ANAHTARI, swap[1]); } catch { hud.mesaj('Karakter değiştirilemiyor: tarayıcı depolaması engelli.', 'sistem'); return true; }
