@@ -38,6 +38,7 @@
     "gorev-ayrinti": "node oyun/gorevAyrinti.ts",
     "silahlar": "node oyun/silahlar.ts",
     "magaza": "node oyun/magaza.ts",
+    "ustalik": "node oyun/ustalik.ts",
     "magaza-fiyat": "node oyun/magaza-fiyat-dogrula.ts",
     "tum-esyalar": "node oyun/tumEsyalar.ts",
     "ganimet": "powershell -ExecutionPolicy Bypass -File sunucu/ganimet-disa-aktar.ps1 && node oyun/ganimet.ts",
