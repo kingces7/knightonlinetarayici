@@ -1,0 +1,54 @@
+--- GameServer/MagicInstance.cpp
++++ GameServer/MagicInstance.cpp
+@@ -3624,7 +3624,8 @@ bool MagicInstance::ExecuteType3()
+ 			}
+ 		}
+ 
+-		if (!bSendLightningStunSkill)
++		// Yalnız hasar büyüsünde (tür 3, ikinci tür yok) paketi yollayacak başka adım yok (asa listesindeki specter/manes dahil).
++		if (!bSendLightningStunSkill && !(pSkill.bType[0] == 3 && pSkill.bType[1] == 0))
+ 		{
+ 			if (isStaffSkill(false) || isExtendedArcherSkill(false))
+ 			{
+@@ -3704,6 +3705,16 @@ bool MagicInstance::ExecuteType4()
+ 		else return false;
+ 	}
+ 
++	// Hasar + yavaşlatma/sersemletme büyüsünde (tür 3 + 4) oyuncuya vuruş paketini bu adım yollar. Etki tutmazsa süre ve hız 0 gider:
++	// hedef yavaşlamaz ama vuruş görünür. shortcut: alan büyüsünün öldürdüğü oyuncuya tek tek paket gitmez (yalnız alan paketi).
++	auto yalnizVurusPaketi = [&](Unit * pHedef)
++	{
++		if (pSkill.bType[0] != 3 || !pHedef->isPlayer())
++			return;
++		int16 sVurus[] = { sData[0], 1, sData[2], 0, sData[4], 0, sData[6] };
++		BuildAndSendSkillPacket(pSkillCaster->isPlayer() ? pSkillCaster : pHedef, true, sCasterID, pHedef->GetID(), bOpcode, nSkillID, sVurus);
++	};
++
+ 	if (sTargetID == -1)
+ 	{
+ 		std::vector<uint16> unitList;
+@@ -3737,6 +3748,7 @@ bool MagicInstance::ExecuteType4()
+ 		if (pSkillTarget == nullptr || (pSkillTarget && pSkillTarget->isPlayer() && pSkillTarget->isDead()) || (pSkillTarget && pSkillTarget->isPlayer() && TO_USER(pSkillTarget)->isBlinking() && !bIsRecastingSavedMagic))
+ 		{
+ 			if (pSkillTarget && pSkill.bType[0] == 1 && VurusPaketiTip4Bekler(pSkill.iNum)) SendSkill(); // vuruş öldürdüyse de paket gitsin
++			else if (pSkillTarget && pSkillTarget->isDead()) yalnizVurusPaketi(pSkillTarget); // büyü hasarı öldürdü
+ 			return false;
+ 		}
+ 
+@@ -3988,6 +4000,7 @@ bool MagicInstance::ExecuteType4()
+ 				goto fail_return;
+ 			}
+ 
++			yalnizVurusPaketi(*itr); // etki uygulanamadı (ör. hedefte yavaşlatma zaten var ve zar tutmadı)
+ 			continue;
+ 		}
+ 
+@@ -4122,6 +4135,8 @@ bool MagicInstance::ExecuteType4()
+ 			}
+ 			else if (pSkill.bType[0] == 1 && VurusPaketiTip4Bekler(pSkill.iNum))
+ 				SendSkill(); // yavaşlatma tutmadı: yalnız etki uygulanmaz, vuruş paketi normal gider
++			else
++				yalnizVurusPaketi(*itr);
+ 			if (pType->bBuffType == BUFF_TYPE_DECREASE_RESIST || pType->bBuffType == BUFF_TYPE_RESIS_AND_MAGIC_DMG)
+ 				SendSkill();
+ 		}

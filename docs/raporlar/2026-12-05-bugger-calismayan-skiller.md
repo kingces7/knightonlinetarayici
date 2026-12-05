@@ -47,7 +47,8 @@ A + B + C toplamı: yaklaşık **13–16 saat**.
 Buz ya da şimşek türü hasar büyüsü bir **oyuncuya** vurduğunda sunucu vuruş mesajını yavaşlatma/sersemletme adımına bırakıyor. O adım tutmazsa ya da büyüde yoksa hiç mesaj gitmiyor. Canavarlara karşı bu kural devreye girmiyor.
 
 - Botla görülen: 23 büyü cevapsız kaldı, 22'sinde hedefin canı düştü.
-- 4 şimşek büyüsü (110703, 110709, 110715, 110718) "failed" verdi; aynı nedenden olabilir, doğrulanmadı.
+- 4 şimşek büyüsü (110703, 110709, 110715, 110718) taramada "failed" vermişti; tek tek denemede reddedilmedi, aynı hata (hasar var, mesaj yok). "failed" tarama yan etkisiydi.
+- Yama hazır: `araclar/sunucu/yamalar/buz-simsek-vurus-paketi.patch` (kurulduktan sonra canlı doğrulanacak).
 - Ekrandaki görüntü ayrıca kontrol edilmedi; tarayıcı vuruş efektini yalnız bu mesajla oynattığı için görünmemesi beklenir.
 - Düzeltme, Leg cutting için yapılan yamanın benzeri (`MagicInstance.cpp`, `ExecuteType3`/`ExecuteType4`).
 
