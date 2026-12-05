@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Arazi } from '../dunya/arazi';
 import { animBilgisiYukle } from '../dunya/karakter';
-import { cizilmeyenAnim } from '../dunya/nesneler';
+import { cizilmeyenParca, isiltiMalzemesi, isiltiMi } from '../dunya/nesneler';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { CarpismaGosterimi } from './carpisma';
@@ -163,12 +163,12 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
       const std = m.material as THREE.MeshStandardMaterial;
       const anim = (m.userData as { anim?: { kareler: string[] } }).anim;
-      if (cizilmeyenAnim(anim)) { m.material = gizli; return; }
+      if (cizilmeyenParca(m.name)) { m.material = gizli; return; }
       let yeni = anim ? undefined : onbellek.get(std);
       if (!yeni) {
         if (anim) {
           const t = yukleyici.load(`${klasor}/anim/${anim.kareler[0]}.png`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          yeni = new THREE.MeshLambertMaterial({ map: t, transparent: std.transparent, alphaTest: std.alphaTest, side: THREE.DoubleSide, depthWrite: false });
+          yeni = isiltiMi(anim) ? isiltiMalzemesi(t) : new THREE.MeshLambertMaterial({ map: t, transparent: std.transparent, alphaTest: std.alphaTest, side: THREE.DoubleSide, depthWrite: false });
         } else {
           if (std.map) std.map.anisotropy = 8;
           yeni = new THREE.MeshLambertMaterial({ map: std.map ?? null, transparent: std.transparent, alphaTest: std.alphaTest, side: std.side, depthWrite: !std.transparent });

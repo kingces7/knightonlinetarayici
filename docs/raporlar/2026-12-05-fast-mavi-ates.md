@@ -2,20 +2,19 @@
 
 Kullanıcı bildirimi: Luferson kale girişinde (937, 233) çanakların üstünde siyah kare içinde mavi ateş.
 
-**Neden:** `ka_bindpoint01_fire` / `el_bindpoint01_fire` dokularında saydamlık bilgisi yok; siyah zemin olduğu gibi çiziliyor. Bütün haritalardaki 680 animasyonlu parçadan yalnız bu iki doku opak.
-Önceki düzeltme (1f89d11) parça adına bakıyordu; kale girişindekiler başka adlı (`obj_dunb_fx_bsmog01`).
+**Neden:** `ka_bindpoint01_fire` / `el_bindpoint01_fire` dokularında saydamlık bilgisi yok; siyah zemin olduğu gibi çiziliyordu. Bütün haritalardaki 680 animasyonlu parçadan yalnız bu iki doku opak.
 
-**Yapılan:** bu iki dokuyu kullanan 152 parça oyunda ve Map Editor'de çizilmiyor (`client/src/dunya/nesneler.ts` `cizilmeyenAnim`, dokuya göre). Veri dosyaları değişmedi.
+**Kullanıcı kararı (2026-12-05):** ışıltılar siyah karesiz geri gelsin; turuncu geçit ateşi kalsın.
 
-**Bilinmesi gereken:** kaldırılanların 44'ü ışınlanma direği (`transmark00`) ışıltısı, 12'si doğuş taşı (`bindpoint`) ışıltısı, 96'sı çanak üstü mavi duman. İstenirse kaldırmak yerine toplamalı karışımla çizmek de mümkün (siyah zemin kaybolur, yalnız ışık kalır).
+**Yapılan:** bu iki dokuyu kullanan 148 parça toplamalı karışımla çiziliyor (siyah kaybolur, yalnız ışık kalır; sis bu parçalara uygulanmaz). Oyun ve Map Editor aynı (`client/src/dunya/nesneler.ts` `isiltiMalzemesi`). Veri dosyaları değişmedi.
 
-**Görüntü denetimi:** 32 haritada her animasyonlu parça tek tek mor zeminde çizildi. Düzeltmeden önce siyah kare yalnız bu iki dokuda; sonra hiçbir haritada yok. Diğer dokular (ateş, duman, sis, şelale, lav, su, geçit) saydam ve düzgün.
+**Karar bekleyen:** Luferson doğuş taşının ışıltısı (`obj_ka_bindpoint_magic`, 4 yer) eski kararla (1f89d11) hâlâ çizilmiyor. Aynı yöntemle siyah karesiz geri getirilebilir.
 
-## Kaldırılanlar (152)
+## Işıltı olarak geri gelenler (148)
 
-Parça türüne göre: obj_el_transmark00_magic 25, obj_ka_transmark00_magic 19, obj_dunb_fx_bsmog01 96, obj_el_bindpoint01_magic 8, obj_ka_bindpoint_magic 4.
+Parça türüne göre: obj_el_transmark00_magic 25, obj_ka_transmark00_magic 19, obj_dunb_fx_bsmog01 96, obj_el_bindpoint01_magic 8.
 
-Haritaya göre: 14th_oldmoradon 2, battlezone 2, battlezone_b 2, battlezone_d 4, battlezone_e 24, bossmode 8, dungeon_a 1, dungeon_b1th 4, dungeon_b2th 1, elmo2004 11, freezone 2, freezone_a 2, freezone_b 8, freezone_new 8, in_dungeon05 29, karus2004 16, newfreezone_b 6, old_elmo 10, ronark 8, war_a 4.
+Haritaya göre: 14th_oldmoradon 2, battlezone 2, battlezone_b 2, battlezone_d 4, battlezone_e 24, bossmode 8, dungeon_a 1, dungeon_b1th 4, dungeon_b2th 1, elmo2004 11, freezone 2, freezone_a 2, freezone_b 8, freezone_new 8, in_dungeon05 29, karus2004 12, newfreezone_b 6, old_elmo 10, ronark 8, war_a 4.
 
 | Harita | Konum (x, z) | Yükseklik | Parça | Altındaki nesne (otomatik) |
 |---|---|---|---|---|
@@ -128,18 +127,14 @@ Haritaya göre: 14th_oldmoradon 2, battlezone 2, battlezone_b 2, battlezone_d 4,
 | in_dungeon05 | 528, 167 | 17 | obj_dunb_fx_bsmog01 | obj_70lv_2006_cen_sta_aaaaaa |
 | in_dungeon05 | 528, 843 | 17 | obj_dunb_fx_bsmog01 | obj_70lv_2006_cen_sta_aaaaaa |
 | karus2004 | 378, 686 | 49 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
-| karus2004 | 415, 687 | 55 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
 | karus2004 | 447, 1617 | 17 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
-| karus2004 | 475, 1645 | 23 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
 | karus2004 | 914, 237 | -10 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
 | karus2004 | 926, 202 | -4 | obj_dunb_fx_bsmog01 | obj_dunb_firpot02_wtr |
 | karus2004 | 945, 228 | -5 | obj_dunb_fx_bsmog01 | obj_dunb_firpot02_wtr |
 | karus2004 | 945, 176 | -5 | obj_dunb_fx_bsmog01 | obj_dunb_firpot02_wtr |
 | karus2004 | 987, 925 | 11 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
-| karus2004 | 1033, 927 | 20 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
 | karus2004 | 1368, 1851 | 23 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
 | karus2004 | 1709, 864 | -22 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
-| karus2004 | 1734, 896 | -16 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
 | karus2004 | 1858, 162 | 18 | obj_ka_transmark00_magic | obj_ka_transmark00_post |
 | karus2004 | 1909, 390 | 5 | obj_dunb_fx_bsmog01 | obj_dun_gob_lion01_tooth |
 | karus2004 | 1913, 404 | 8 | obj_dunb_fx_bsmog01 | obj_dun_gob_lion01_tooth |
@@ -172,9 +167,18 @@ Haritaya göre: 14th_oldmoradon 2, battlezone 2, battlezone_b 2, battlezone_d 4,
 | war_a | 553, 252 | 86 | obj_el_transmark00_magic | obj_el_transmark00_water |
 | war_a | 572, 784 | 82 | obj_el_transmark00_magic | obj_el_transmark00_water |
 
-## Kaldırılmayanlar: geçit ateşi `el_transgate01_fire` (14)
+## Hâlâ çizilmeyen: Luferson doğuş taşı (4)
 
-Siyah kare çıkarmıyor (turuncu alev, saydam). Kullanıcı isterse kaldırılabilir.
+| Harita | Konum (x, z) | Yükseklik | Parça | Altındaki nesne (otomatik) |
+|---|---|---|---|---|
+| karus2004 | 415, 687 | 55 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
+| karus2004 | 475, 1645 | 23 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
+| karus2004 | 1033, 927 | 20 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
+| karus2004 | 1734, 896 | -16 | obj_ka_bindpoint_magic | obj_ka_bindpoint_topbowl |
+
+## Değişmeyen: geçit ateşi `el_transgate01_fire` (14)
+
+Baştan beri siyah karesiz (turuncu alev). Kullanıcı kararı: kalsın.
 
 | Harita | Konum (x, z) | Yükseklik | Parça | Altındaki nesne (otomatik) |
 |---|---|---|---|---|

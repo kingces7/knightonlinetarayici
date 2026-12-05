@@ -7,11 +7,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { duzenlemeUygula, ornekAdlariniYaz, type HaritaDuzenlemesi } from '../duzenleyici/duzenleme';
 
 /** Animasyonlu doku (ateş, duman, ışınlanma işareti…): motorun `doku listesi + fps` kuralı; kare = süre × fps. */
-export interface DokuAnimasyonu { fps: number; kareler: THREE.Texture[]; malzeme: THREE.MeshLambertMaterial }
+export interface DokuAnimasyonu { fps: number; kareler: THREE.Texture[]; malzeme: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial }
 
-/** Mavi/turuncu "bağlama noktası ateşi" (ka_/el_bindpoint01_fire) hiçbir haritada çizilmez (kullanıcı kararı, 2026-12-05): dokuda saydamlık yok, siyah kare çıkar.
- *  Parça adına göre değil dokuya göre: aynı doku başka adlı parçalarda da var (ör. obj_dunb_fx_bsmog01, Luferson kale girişi). */
-export const cizilmeyenAnim = (anim?: { kareler: string[] }): boolean => /^(ka|el)_bindpoint01_fire/.test(anim?.kareler[0] ?? '');
+/** Luferson doğuş taşının üstündeki portal animasyonu çizilmez (kullanıcı kararı, 1f89d11); bu parça yalnız karus2004'te var. */
+export const cizilmeyenParca = (ad: string): boolean => ad.includes('obj_ka_bindpoint_magic');
+
+/** ka_/el_bindpoint01_fire ışıltılarında saydamlık yok (siyah zemin): orijinaldeki gibi toplamalı karışımla çizilir, siyah kaybolur yalnız ışık kalır (kullanıcı kararı, 2026-12-05). */
+export const isiltiMi = (anim: { kareler: string[] }): boolean => /^(ka|el)_bindpoint01_fire/.test(anim.kareler[0] ?? '');
+/** Sis kapalı: açık olsaydı uzakta siyah zemine sis rengi eklenip kare yine görünürdü. */
+export const isiltiMalzemesi = (map: THREE.Texture): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false });
 
 /** Animasyonlu dokuların karesini zamana göre ilerletir. */
 export function nesneAnimasyonunuIlerlet(animlar: DokuAnimasyonu[], saniye: number): void {
@@ -44,8 +48,8 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
     const kutu = new THREE.Box3().setFromObject(m);
     kutular.push(kutu);
     if (/bindpoint|magicston/i.test(m.name)) tasKutulari.push(kutu);
+    if (cizilmeyenParca(m.name)) return; // sınır kutuları yukarıda zaten alındı (yeniden doğma taşı tıklaması etkilenmez)
     const anim = (m.userData as { anim?: { fps: number; kareler: string[] } }).anim;
-    if (cizilmeyenAnim(anim)) return; // sınır kutuları yukarıda zaten alındı (yeniden doğma taşı tıklaması etkilenmez)
     if (anim) {
       // Animasyonlu parça birleştirilmez: kendi malzemesi ve dünya konumlu kendi geometrisi olur
       const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
@@ -53,7 +57,7 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
       for (const ad of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(ad)) g.deleteAttribute(ad);
       if (!g.attributes.normal) g.computeVertexNormals();
       const std = m.material as THREE.MeshStandardMaterial;
-      const mat = new THREE.MeshLambertMaterial({ map: kare(anim.kareler[0]), transparent: std.transparent, alphaTest: std.alphaTest, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }); // tek geçiş (orijinal motor gibi); iki geçişte three.js her karede gölgelendiriciyi yeniden hesaplıyordu
+      const mat = isiltiMi(anim) ? isiltiMalzemesi(kare(anim.kareler[0])) : new THREE.MeshLambertMaterial({ map: kare(anim.kareler[0]), transparent: std.transparent, alphaTest: std.alphaTest, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }); // tek geçiş (orijinal motor gibi); iki geçişte three.js her karede gölgelendiriciyi yeniden hesaplıyordu
       const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1;
       ayriMeshler.push(mesh);
       animlar.push({ fps: anim.fps, kareler: anim.kareler.map(kare), malzeme: mat });
