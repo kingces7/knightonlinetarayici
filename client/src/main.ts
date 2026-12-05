@@ -442,6 +442,10 @@ async function basla(): Promise<void> {
     return { ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null, ucan: null, kendi2: null, parcaKendi: -1, parcaHedef: -1 }, ...(sprintMi(no, kurallar?.beceri[String(no)]) ? { kendi: null } : {}) };
   };
   const hazirlikEfektiniDurdur = (no: number, kok: THREE.Object3D) => { const id = efektNo(no).kendi; if (id) efektler.durdur(id, kok); };
+  /** Alan skill'inin yeri sahne nesnesi olarak (uçan ve patlama efekti için). veri: oyun koordinatı [x, y, z]; sahne z = −oyun z. */
+  const alanNesnesi = (veri: number[], yon?: THREE.Object3D | null) => {
+    const n = new THREE.Object3D(); n.position.set(veri[0], arazi.yukseklikAl(veri[0], veri[2]), -veri[2]); if (yon) n.quaternion.copy(yon.quaternion); return n;
+  };
   /** Sunucu modunda skill: isteği yollar; MP/hasar/buff sonucunu sunucu bildirir (0x18, 0x22, 0x31). Burada yalnız animasyon, ses ve istek vardır. */
   /** Süreli büyü (hazırlık > 0): hazırlanırken hedef/skill; yürümek iptal eder. */
   let buyuHazirlik: { no: number; hedefId: number } | null = null;
@@ -483,7 +487,7 @@ async function basla(): Promise<void> {
     const alan = (v.moral ?? 0) >= 10 || v.moral === 6;
     const merkez = hedef ?? oyuncu, alanVeri = alan ? (merkezNokta ? [Math.round(merkezNokta.x), Math.round(arazi.yukseklikAl(merkezNokta.x, merkezNokta.y)), Math.round(merkezNokta.y)] : [Math.round(merkez.konum.x), Math.round(merkez.grup.position.y), Math.round(merkez.konum.y)]) : [];
     const hedefId = alan ? 0xffff : hedef ? hedef.agKimlik : dost ? dost.kimlik : uyeKimligi ?? benimSoketNo;
-    const hedefGrup = hedef ? hedef.grup : dost ? dost.grup : oyuncu.grup;
+    const hedefGrup = alan ? alanNesnesi(alanVeri) : hedef ? hedef.grup : dost ? dost.grup : oyuncu.grup; // alan: uçan efekt seçilen yere gider
     const gonder = (komut: number) => { if (komut === BECERI_KOMUTU.ETKI) beklemeKur(simdiSn()); sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(komut, no, benimSoketNo, hedefId, alanVeri)); };
     const animNo = animSec(no);
     const asil = hedef ?? dost; // canavar ya da (düşman/dost) oyuncu: yön, okçuluk ve uçan efekt için ortak
@@ -552,7 +556,7 @@ async function basla(): Promise<void> {
     const benimHedef = p.hedef === benimSoketNo;
     const hedefCanavar = sunucuDunyasi?.canavarlar.get(p.hedef) ?? null, hedefDigeri = sunucuDunyasi?.oyuncular.get(p.hedef) ?? null;
     const hedefKonum = hedefCanavar?.konum ?? hedefDigeri?.konum ?? (benimHedef ? oyuncu.konum : null);
-    const hedefGrup = hedefCanavar?.grup ?? hedefDigeri?.grup ?? (benimHedef ? oyuncu.grup : null);
+    const hedefGrup = p.hedef === 0xffff && (v.moral ?? 0) >= 10 ? alanNesnesi(p.veri) : hedefCanavar?.grup ?? hedefDigeri?.grup ?? (benimHedef ? oyuncu.grup : null);
     const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut);
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz !== 'hazirlik' && faz !== 'ucus' && faz !== 'etki') return;
@@ -633,12 +637,11 @@ async function basla(): Promise<void> {
     const kullanan = benim ? null : sunucuDunyasi?.oyuncular.get(p.kullanan) ?? null;
     const vurusAni = () => (benim ? oyuncu.model : kullanan?.model)?.numaraVurus(animSec(p.no, benim ? undefined : kullanan?.silahTipi) ?? 0) ?? 0;
     etkiEfektleri(efektler, efektNo(p.no), v, kaynak, hedefGrup, hedefV?.model, vurusAni);
-    // Alan vuruşu (Blade of hate / Blade of Hell): sunucu vurulan başına paket yollamaz, tek paket gelir (hedef −1, konum veri[0..2]); efekt o noktada, vuruş karesinde oynar.
-    const alanEfekti = p.hedef === 0xffff && v?.tip === 1 ? efektNo(p.no).hedef : null;
+    // Alan skill'i (hedef −1, konum veri[0..2]): hedef efekti o noktada (orijinal MsgRecv_Effecting). Yakın dövüşte (Blade of hate / Hell) vuruş karesinde.
+    const alanEfekti = p.hedef === 0xffff && (v?.moral ?? 0) >= 10 ? efektNo(p.no).hedef : null;
     if (alanEfekti) {
-      const nokta = new THREE.Object3D(); nokta.position.set(p.veri[0], arazi.yukseklikAl(p.veri[0], p.veri[2]), -p.veri[2]); // sahne z = −oyun z
-      if (kaynak) nokta.quaternion.copy(kaynak.quaternion);
-      setTimeout(() => void efektler.oynat(alanEfekti, nokta, { sure: 0.8, zeminKokte: true }), vurusAni() * 1000);
+      const nokta = alanNesnesi(p.veri, kaynak), oynat = () => void efektler.oynat(alanEfekti, nokta, { ...(v?.tip === 1 ? { sure: 0.8 } : {}), zeminKokte: true });
+      if (v?.tip === 1) setTimeout(oynat, vurusAni() * 1000); else oynat();
     }
     // Yavaşlatma (Cold wave, Freeze…): ikinci türü 4 olan skill'de hasar paketi de bize gelir; buff paketini süre (veri[3]) ve hız (veri[5]) ayırır. Dirençle tutmazsa sunucu hiç yollamaz.
     const yavas = kurallar?.yavaslatma?.[String(p.no)];
@@ -703,7 +706,8 @@ async function basla(): Promise<void> {
     }
     const diger = v.tip === 0 || v.tip > 4; // terfi skill'leri: tür 0, 5–9 (iyileştirme, diriltme, dönüşüm…): hedef türü MORAL'den (7 düşman; 1–4 kendine/dosta), etkiyi sunucu uygular
     if (!sunucuOturumu && v.tip !== 1 && v.tip !== 4) { hud.mesaj(`${v.ad} için sunucu bağlantısı gerekiyor.`, 'sistem'); return; }
-    const alanDusman = diger && v.moral === 10; // düşman alanı (ör. Provoke): kullananın çevresinde etki eder, hedef seçmek gerekmez
+    // Düşman alanı (orijinal SKILLMAGIC_TARGET_AREA_ENEMY: Provoke, Fire burst, Torment…): yer tıklanarak seçilir, hedef gerekmez. Yakın dövüş alanı (Blade of hate) kendi çevresine.
+    const alanDusman = v.moral === 10 && (diger || v.tip === 3 || v.tip === 4);
     if (alanDusman) { /* hedefsiz */ } else if (v.tip === 1 || v.tip === 2 || ((v.tip === 3 || diger) && v.moral === 7)) { // düşmana (yakın dövüş, okçuluk ya da büyü)
       hedef = oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : null;
       if (!hedef && sunucuOturumu && secilenOyuncu && digerOyuncular.includes(secilenOyuncu)) { // PvP: seçili başka oyuncuya düşman skill'i (sunucu düşmanlığı denetler)
