@@ -33,6 +33,16 @@ function yukle(url: string): Promise<GLTF> {
 }
 /** Önbellekteki model dosyasını bırakır (Drop Editor: açık sayfada olmayan modeller bellekte birikmesin). Yaratılmış kopyalar etkilenmez. */
 export function modelBirak(url: string): void { onbellek.delete(url); }
+/** Sahneden çıkarılan modelin ekran kartı belleğini boşaltır (yükleyicinin önbelleği durur; yeniden çizilirse yeniden gönderilir). Editör önizlemeleri. */
+export function modelBosalt(model: KarakterModeli): void {
+  model.kok.removeFromParent();
+  model.kok.traverse((o) => {
+    const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
+    if (m.isSkinnedMesh) m.skeleton.dispose();
+    m.geometry.dispose();
+    for (const mat of ([] as THREE.Material[]).concat(m.material)) { (mat as THREE.MeshStandardMaterial).map?.dispose(); mat.dispose(); }
+  });
+}
 
 export class KarakterModeli {
   readonly kok: THREE.Object3D;

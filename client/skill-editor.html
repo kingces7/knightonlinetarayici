@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightEmpire — Skill Editor</title>
+  <link rel="stylesheet" href="/src/ganimet/stil.css" />
+  <style>
+    #suzgec .dugmeler { margin-top: 4px; gap: 4px; }
+    img.beceri-simge { width: 44px; height: 44px; flex: none; }
+    span.beceri-simge { display: inline-block; width: 44px; height: 44px; flex: none; border: 1px dashed #46515f; }
+    .ust img.beceri-simge, .ust span.beceri-simge { width: 64px; height: 64px; }
+    .govde { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 12px; }
+    .govde > .alanlar { flex: 1 1 420px; min-width: 0; }
+    .govde > .panel { flex: 1 1 360px; min-width: 360px; max-width: 520px; }
+    tr.etkisiz { opacity: .55; }
+    tr.bolum th { text-align: left; padding-top: 14px; }
+    #detay input.kisa { width: 90px; }
+    .aciklama-yazisi { max-width: 1000px; margin: 8px 0 0; }
+    .kopya-listesi { max-height: 180px; overflow: auto; }
+  </style>
+  <script type="module" src="/src/arayuz/editorTema.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>KnightEmpire — Skill Editor</h1>
+    <span id="kayitDurumu" class="kucuk">Kayıtlı</span>
+    <button id="kaydetDugme" title="Kaydet (Ctrl+S)" disabled>Değişiklikleri kaydet</button>
+    <button id="gecmisDugme">Değişiklik geçmişi</button>
+    <a class="dugme" href="/__skill/csv" download="skiller.csv">CSV indir</a>
+  </header>
+  <main>
+    <aside>
+      <div id="suzgec"></div>
+      <input id="ara" placeholder="Skill adı, numarası ya da kullanan" autocomplete="off" />
+      <label class="kucuk"><input type="checkbox" id="bosSans" /> yalnız yavaşlatma şansı boş olanlar</label>
+      <div class="kucuk" id="sayac"></div>
+      <div id="liste">Yükleniyor…</div>
+      <nav id="sayfalar" aria-label="Sayfalar"></nav>
+    </aside>
+    <section id="detay"><p class="kucuk">Soldan bir skill seçin.</p></section>
+  </main>
+  <dialog id="pencere"></dialog>
+  <script type="module" src="/src/skill/giris.ts"></script>
+</body>
+</html>

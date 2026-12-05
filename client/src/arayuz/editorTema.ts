@@ -24,8 +24,8 @@ function cerceve(m: HTMLImageElement, ad = 'cerceve', dolgu = true): void {
 }
 
 document.documentElement.classList.add('ed');
-// Drop Editor zemini: oyunun koyu pencere dokusu; panellerde kenar süsü kalır, siyah dolgu kalkar.
-if (location.pathname.includes('drop-editor')) {
+// Drop ve Skill Editor zemini: oyunun koyu pencere dokusu; panellerde kenar süsü kalır, siyah dolgu kalkar.
+if (/drop-editor|skill-editor/.test(location.pathname)) {
   void Promise.all([yukle('ui_marketing'), yukle('re_akara_01')]).then(([m, z]) => {
     cerceve(m, 'cerceve-bos', false);
     kes('zemin', z, 70, 180, 780, 470);

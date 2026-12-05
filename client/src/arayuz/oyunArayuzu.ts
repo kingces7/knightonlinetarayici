@@ -1623,7 +1623,7 @@ export class OyunArayuzu {
       if (!this.skillIpucu) { this.skillIpucu = document.createElement('div'); Object.assign(this.skillIpucu.style, { position: 'fixed', zIndex: '2147483000', pointerEvents: 'none', maxWidth: '260px', padding: '7px 10px', background: 'rgba(22,17,12,.94)', border: '1px solid #c9a24a', borderRadius: '4px', color: '#f4ecd2', font: '12px Verdana, sans-serif', lineHeight: '1.4', boxShadow: '0 3px 10px rgba(0,0,0,.6)' }); document.body.appendChild(this.skillIpucu); }
       const satir = (t: string, renk = '#f4ecd2') => (t ? `<div style="color:${renk}">${t.replace(/</g, '&lt;')}</div>` : '');
       const pasif = this.pasifMi(b.no);
-      this.skillIpucu.innerHTML = satir(b.ad, '#ffe9a8') + satir(b.aciklama, '#d8d0b8') + satir(this.beceriHasarYazisi(b.no), '#ffd98a') + satir(pasif ? 'Pasif skill' : `MP ${b.msp}`) + satir(this.beceriSureYazisi(b.no), '#bfc6cc');
+      this.skillIpucu.innerHTML = satir(b.ad, '#ffe9a8') + satir(b.aciklama, '#d8d0b8') + satir(this.beceriHasarYazisi(b.no), '#ffd98a') + satir(pasif ? 'Pasif skill' : `MP ${kurallar?.beceri[String(b.no)]?.msp ?? b.msp}`) + satir(this.beceriSureYazisi(b.no), '#bfc6cc');
       this.skillIpucu.style.display = ''; this.skillIpucuKonumla(ev);
     });
     alan.addEventListener('mousemove', (ev) => this.skillIpucuKonumla(ev));
@@ -2238,7 +2238,8 @@ export class OyunArayuzu {
     }
     const s = this.beceriler[this.seciliBeceri];
     p.metin('string_info', s ? s.aciklama : '');
-    p.metin('string_skill_mp', s ? (this.pasifMi(s.no) ? 'Pasif skill' : `MP ${s.msp}`) : '');
+    // Mana sunucunun tablosundan (oyuncu.json): Skill Editor'de değişen değer .tbl'den üretilen listede yok.
+    p.metin('string_skill_mp', s ? (this.pasifMi(s.no) ? 'Pasif skill' : `MP ${kurallar?.beceri[String(s.no)]?.msp ?? s.msp}`) : '');
     const agac = (s?.sayfa ?? 0) % 10, agacta = agac >= 5 && agac <= 8;
     p.metin('string_skill_vp', s ? (agacta ? `Required Skill Point : ${s.seviye}` : `Required Level : ${s.seviye}`) : '');
     p.metin('string_skill_point', s ? (this.beceriAcik(s) ? 'Kullanılabilir' : 'Henüz kullanılamaz') : '');

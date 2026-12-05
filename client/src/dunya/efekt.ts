@@ -42,8 +42,11 @@ export class EfektYoneticisi {
   private onbellek = new Map<number, Promise<FxVeri | null>>();
   private dokular = new Map<string, THREE.Texture>();
   private aktif: Ornek[] = [];
+  private nesil = 0; // temizle() sonrası, yüklenmesi süren efekt oynamasın
   private yukleyici = new THREE.TextureLoader();
-  constructor(private sahne: THREE.Scene, private kamera: THREE.Camera) {}
+  private sahne: THREE.Scene;
+  private kamera: THREE.Camera;
+  constructor(sahne: THREE.Scene, kamera: THREE.Camera) { this.sahne = sahne; this.kamera = kamera; } // parametre özelliği yok: araclar (erasableSyntaxOnly) testleri bu dosyayı da derliyor
 
   private veri(id: number): Promise<FxVeri | null> {
     let o = this.onbellek.get(id);
@@ -64,7 +67,7 @@ export class EfektYoneticisi {
    * Dönen değer yoksa (efekt yok/çözülemedi) false.
    */
   async oynat(id: number, kok: THREE.Object3D, secenek: { sure?: number; olcek?: number; azamiSure?: number; nokta?: THREE.Object3D | null; zeminKokte?: boolean } = {}): Promise<boolean> {
-    const veri = await this.veri(id); if (!veri) return false;
+    const nesil = this.nesil, veri = await this.veri(id); if (!veri || nesil !== this.nesil) return false;
     const grup = new THREE.Group(); this.sahne.add(grup);
     const parcalar = veri.parcalar.map((p): ParcaDurumu => ({ p, dokular: p.dokular.map((d) => this.doku(d)), olusumSayaci: p.olusumAraligi ?? 0, taneler: [], bitti: false }));
     this.aktif.push({ zeminKokte: secenek.zeminKokte ?? false, yon: new THREE.Euler().setFromQuaternion(kok.getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y, azami: secenek.azamiSure ?? null, veri, kok, nokta: secenek.nokta ?? null, kok0: (secenek.nokta ?? kok).getWorldPosition(new THREE.Vector3()), t: 0, sure: secenek.sure ?? Math.min(veri.omur || 2, 2), parcalar, grup, olcek: secenek.olcek ?? 1 });
@@ -100,9 +103,18 @@ export class EfektYoneticisi {
       if (o.azami !== null && o.t >= o.azami + SONME) { for (const s of o.parcalar) s.bitti = true; }
       let canli = false;
       for (const s of o.parcalar) { if (!s.bitti) { this.parcaGuncelle(o, s, dt); if (!s.bitti) canli = true; } }
-      if (!canli) { o.grup.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh) me.geometry.dispose(); }); /* halka (PlaneGeometry) ve şerit (BufferGeometry) efektlerinin kendi geometrisi: her oynatımda yeni üretiliyordu (bold, GPU sızıntısı); Sprite'ların ortak geometrisi Mesh değildir, dokunulmaz */ o.grup.removeFromParent(); for (const s of o.parcalar) { for (const t of s.taneler) t.mat.dispose(); s.mats?.forEach((m) => m.dispose()); } this.aktif.splice(i, 1); }
+      if (!canli) { this.birak(o); this.aktif.splice(i, 1); }
     }
   }
+
+  /** Biten örneğin sahne nesnelerini ve belleğini bırakır. Halka (PlaneGeometry) ve şerit (BufferGeometry) efektlerinin kendi geometrisi her oynatımda yeni üretilir (GPU sızıntısı olmasın); Sprite'ların ortak geometrisi Mesh değildir, dokunulmaz. */
+  private birak(o: Ornek): void {
+    o.grup.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh) me.geometry.dispose(); });
+    o.grup.removeFromParent();
+    for (const s of o.parcalar) { for (const t of s.taneler) t.mat.dispose(); s.mats?.forEach((m) => m.dispose()); }
+  }
+  /** Bütün efektleri hemen kaldırır (Skill Editor: seçim değişince). */
+  temizle(): void { this.nesil++; for (const o of this.aktif) this.birak(o); this.aktif = []; }
 
   private parcaGuncelle(o: Ornek, s: ParcaDurumu, dt: number): void {
     const p = s.p, t = o.t - p.baslangic;

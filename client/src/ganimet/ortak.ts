@@ -39,6 +39,15 @@ function ipucuGoster(no: number, ev: MouseEvent): void {
   ipucuYerlestir(ev);
 }
 
+/** Liste altındaki sayfa düğmeleri (#sayfalar): ilk, son ve açık sayfanın ikişer komşusu; atlanan yerde "…". */
+export function sayfaDugmeleriCiz(sayfa: number, adet: number, git: (n: number) => void): void {
+  const nolar = Array.from({ length: adet }, (_, i) => i + 1).filter((n) => n === 1 || n === adet || Math.abs(n - sayfa) <= 2);
+  bul('sayfalar').replaceChildren(...(adet < 2 ? [] : nolar.flatMap((n, i) => [
+    ...(i && n - nolar[i - 1] > 1 ? [el('small', {}, '…')] : []),
+    el('button', { className: n === sayfa ? 'secili' : '', onclick: () => git(n) }, String(n)),
+  ])));
+}
+
 // ---- Eşya gösterimi ----
 const renk = (e: Esya) => (e.tur === 4 ? 'sari' : e.arti > 0 ? 'mor' : '');
 /** Simge + ad + numara. e yoksa numara eşya tablosunda yok demektir. */

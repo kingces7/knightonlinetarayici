@@ -2,7 +2,7 @@
 // ve listedeki küçük resimler (her model bir kez çizilir, sonuç bellekte kalır; ross'un harita düzenleyicideki yöntemi).
 // Oyunun model yükleyicisi kullanılır. Arka planlar: donusturulmus/web/ganimet/bolge/<bölge>.jpg (client/scripts/ganimetArkaplan.mjs).
 import * as THREE from 'three';
-import { animBilgisiYukle, KarakterModeli, modelBirak } from '../dunya/karakter';
+import { animBilgisiYukle, KarakterModeli, modelBirak, modelBosalt } from '../dunya/karakter';
 
 const BOY = 220, GORUS = 30;
 const animBilgisi = animBilgisiYukle(); // model animasyon hızları (oyundaki gibi)
@@ -32,17 +32,6 @@ function kadrajla(model: KarakterModeli, kamera: THREE.PerspectiveCamera, pay: n
   model.kok.position.set(-orta.x, 0, -orta.z);
   const uzak = (Math.max(boyut.x, boyut.y) / 2 / Math.tan(THREE.MathUtils.degToRad(GORUS / 2))) * pay + boyut.z / 2;
   kamera.position.set(0, orta.y + uzak * 0.12, uzak); kamera.lookAt(0, orta.y, 0);
-}
-
-/** Ekran kartı belleğini boşaltır (yükleyicinin önbelleği durur; yeniden çizilirse yeniden gönderilir). */
-function bosalt(model: KarakterModeli): void {
-  model.kok.removeFromParent();
-  model.kok.traverse((o) => {
-    const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
-    if (m.isSkinnedMesh) m.skeleton.dispose();
-    m.geometry.dispose();
-    for (const mat of ([] as THREE.Material[]).concat(m.material)) { (mat as THREE.MeshStandardMaterial).map?.dispose(); mat.dispose(); }
-  });
 }
 
 // ---- Büyük önizleme (tek çizici bütün canavarlar için yeniden kullanılır) ----
@@ -95,7 +84,7 @@ export class CanavarOnizleme {
     const sira = ++this.sira;
     delete this.kap.dataset.model;
     if (this.cizici) this.cizici.domElement.hidden = true;
-    if (this.model) { bosalt(this.model); this.model = null; }
+    if (this.model) { modelBosalt(this.model); this.model = null; }
     if (no === undefined) { this.yazi.textContent = 'Görüntü için geliştirme sunucusu yeniden başlatılmalı'; return; }
     this.yazi.textContent = 'Yükleniyor…';
     try {
@@ -137,7 +126,7 @@ async function resimCiz(no: number): Promise<string> {
     resimci.eksen.add(model.kok);
     resimci.cizici.render(resimci.sahne, resimci.kamera);
     const url = resimci.cizici.domElement.toDataURL('image/png');
-    bosalt(model);
+    modelBosalt(model);
     return url;
   } catch { return ''; }
 }

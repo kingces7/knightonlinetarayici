@@ -1,0 +1,35 @@
+// Skill görünüşü ortak kuralları (client/src/oyun/beceriGosterim.ts) ve Skill Editor önizleme seçimleri.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { beceriAnimSec, komboOynat, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
+import { hedefTuru, sayfaSinifi, secilebilirIrklar, silahSec, SILAH_TURU, varsayilanMeslek } from '../../client/src/skill/onizlemeKurali.ts';
+
+test('animasyon: yalnız Hoodwink/Leg cutting elindeki silaha uyar', () => {
+  assert.equal(beceriAnimSec(105505, 131, 31), 113); // balta B
+  assert.equal(beceriAnimSec(205520, 131, 0), 131);
+  assert.equal(beceriAnimSec(105005, 126, 31), 126);
+});
+
+test('kombo: vuruşlar art arda zamanlanır, tek vuruşta yalnız animasyon', () => {
+  const oynanan: (number | undefined)[] = [], zamanlar: number[] = [];
+  const sure = komboOynat(1, [10, 11, 12], (an) => { oynanan.push(an); return 0.5; }, () => 0.4, (is, sn) => { zamanlar.push(sn); is(); });
+  assert.deepEqual(oynanan, [10, 11, 12]);
+  assert.deepEqual(zamanlar, [0.5, 0.9]);
+  assert.ok(Math.abs(sure - 1.3) < 1e-9);
+  assert.equal(komboOynat(7, undefined, () => 0, () => 0, () => assert.fail('zamanlama yok')), 0.8);
+  assert.equal(ucusSuresi(1), 0.25); assert.equal(ucusSuresi(14), 0.5); assert.equal(ucusSuresi(99), 0.7);
+});
+
+test('önizleme: sayfadan sınıf, ırk, silah ve kukla', () => {
+  assert.deepEqual(sayfaSinifi(2050), { ulus: 2, meslek: 1 });
+  assert.deepEqual(sayfaSinifi(1100), { ulus: 1, meslek: 3 });
+  assert.deepEqual(sayfaSinifi(2129), { ulus: 2, meslek: 4 });
+  assert.deepEqual(sayfaSinifi(undefined), { ulus: 0, meslek: 0 });
+  assert.deepEqual(secilebilirIrklar(1, 3), [3, 4]);
+  assert.deepEqual(secilebilirIrklar(2, 1), [11, 12, 13]);
+  assert.equal(secilebilirIrklar(0, 0).length, 7);
+  assert.equal(varsayilanMeslek(3), 3);
+  assert.equal(SILAH_TURU[silahSec(2, 'grup:7').sol!], 70);
+  assert.equal(SILAH_TURU[silahSec(1, 'ciftElli').sag!], 22);
+  assert.equal(hedefTuru(1, 7), 'dusman'); assert.equal(hedefTuru(3, 2), 'dost'); assert.equal(hedefTuru(4, 1), 'kendi'); assert.equal(hedefTuru(5, 25), 'kendi');
+});

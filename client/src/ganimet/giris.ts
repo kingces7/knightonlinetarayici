@@ -1,7 +1,7 @@
 // Ganimet düzenleyici sayfası (/drop-editor.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
 import { adAnahtari, adaGoreTopla, ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
 import { CanavarOnizleme, kucukResim, resimleriSinirla } from './onizleme';
-import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
+import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, sayfaDugmeleriCiz, type Esya } from './ortak';
 import { esyaFiyatiAyarla, esyaSatisAyarla } from '../oyun/veri';
 
 interface Yuva { no: number; oran: number }
@@ -75,14 +75,6 @@ const resimGozcu = new IntersectionObserver((girdiler) => {
 const SAYFA_BOYU = 20; // liste sayfalıdır: yalnız açık sayfanın resimleri çizilir ve bellekte durur
 let sayfa = 1;
 
-/** Alttaki sayfa düğmeleri: ilk, son ve açık sayfanın ikişer komşusu; atlanan yerde "…". */
-function sayfaDugmeleriCiz(adet: number): void {
-  const nolar = Array.from({ length: adet }, (_, i) => i + 1).filter((n) => n === 1 || n === adet || Math.abs(n - sayfa) <= 2);
-  bul('sayfalar').replaceChildren(...(adet < 2 ? [] : nolar.flatMap((n, i) => [
-    ...(i && n - nolar[i - 1] > 1 ? [el('small', {}, '…')] : []),
-    el('button', { className: n === sayfa ? 'secili' : '', onclick: () => sayfayaGit(n) }, String(n)),
-  ])));
-}
 function sayfayaGit(n: number): void { sayfa = n; listeCiz(); bul('liste').scrollTop = 0; }
 
 function listeCiz(): void {
@@ -93,7 +85,7 @@ function listeCiz(): void {
   sayfa = Math.min(sayfa, sayfaAdedi);
   const gorunen = uygun.slice((sayfa - 1) * SAYFA_BOYU, sayfa * SAYFA_BOYU);
   bul('sayac').textContent = `${uygun.length} canavar${gizli ? ` · az doğan ${gizli} tanesi gizli` : ''}`;
-  sayfaDugmeleriCiz(sayfaAdedi);
+  sayfaDugmeleriCiz(sayfa, sayfaAdedi, sayfayaGit);
   const kaydirma = bul('liste').scrollTop;
   resimGozcu.disconnect();
   resimleriSinirla(new Set(gorunen.flatMap((c) => (c.model ? [c.model] : []))));

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { duzenlemeUcNoktasi, yerelIstek } from './vite.duzenleme';
 import { ganimetUcNoktasi } from './vite.ganimet';
 import { degisimUcNoktasi } from './vite.degisim';
+import { skillUcNoktasi } from './vite.skill';
 
 // /@fs/ ile yalnız bu iki klasör okunur; depo kökü açılırsa şifre dosyaları (gm-hesaplar.json, sunucu .ini'leri) dışarı verilir.
 const IZINLI = [__dirname, path.resolve(__dirname, '../kopru/protokol')];
@@ -39,7 +40,7 @@ const bekci: Plugin = {
 // Dönüştürülmüş oyun verileri (git'e girmez) web sunucusunun kökünden servis edilir:
 //   donusturulmus/web/harita/<ad>/...  ->  http://localhost:5173/harita/<ad>/...
 export default defineConfig({
-  plugins: [bekci, duzenlemeUcNoktasi(path.resolve(__dirname, '..')), ganimetUcNoktasi(path.resolve(__dirname, '..')), degisimUcNoktasi(path.resolve(__dirname, '..'))],
+  plugins: [bekci, duzenlemeUcNoktasi(path.resolve(__dirname, '..')), ganimetUcNoktasi(path.resolve(__dirname, '..')), degisimUcNoktasi(path.resolve(__dirname, '..')), skillUcNoktasi(path.resolve(__dirname, '..'))],
   publicDir: path.resolve(__dirname, '../donusturulmus/web'),
   // hmr kapalı: ekip dosya değiştirdiğinde ya da botlar durum.json yazdığında açık oyun sayfası kendiliğinden yenilenip taht odasına dönmesin; değişiklik F5 ile yüklenir.
   server: {

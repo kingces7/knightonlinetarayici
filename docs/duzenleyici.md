@@ -72,3 +72,13 @@ Sayfa adları 2026-12-05'te değişti (kullanıcı isteği): `drop-editor.html`,
 
 ## Exchange Editor (`/exchange-editor.html`)
 Moradon'daki "Traveller" NPC'sinin (K_NPC 31900) listesi: oyuncudan bir eşya (+adet) alır, karşılığında bir eşya (+adet) verir; her zaman %100, coin yok (kullanıcı kararı). Tablo `DEGISIM_LISTESI` (`araclar/sunucu/degisim-listesi.sql`; ad "takas" değil, çünkü o oyuncular arası ticaret). Kod: `araclar/oyun/degisim-duzenle.ts`, `client/vite.degisim.ts`, `client/src/degisim/`. Yığılmayan eşyada (ve `Kind` 255 "kâğıt"ta) adet = ayrı çanta yuvası (en çok 28). Kazançlı döngü kuran satır (1A→2B + 1B→1A gibi) reddedilir, kazançsız döngü uyarıyla kaydedilir. Geçmiş dosyasındaki okunamayan satır atlanır (Drop Editor'de de). Geri alma kaynağı `degisim-duzenlemeleri/gecmis.jsonl`. Sunucu (bugger) ve oyun penceresi (ross) ayrı iş.
+
+## Skill Editor (`/skill-editor.html`)
+Skill'lerin `MAGIC` / `MAGIC_TYPE1–4, 7` değerleri: mana, menzil, bekleme, hazırlık, ok isabeti, yavaşlatma/sersemletme tutma şansı, hasar/iyileştirme ve süreli etki sayıları. Gruplar: Karus, El Morad (sınıf → kademe → ağaç), Canavar/NPC, Eşya (iksir/parşömen). Kod: `araclar/oyun/skill-duzenle.ts` (+ `skill-duzenle.test.ts`), `client/vite.skill.ts`, `client/src/skill/` (`alanlar.ts` alan tanımları ve sınırlar, `giris.ts` sayfa, `onizleme*.ts` animasyon + efekt paneli, bold). Alanların anlamı: `docs/bilgi/skill-alanlari.md`.
+- **Yalnız sunucunun okuduğu alan düzenlenir;** etkisizler gri satırda nedeniyle yazılır. Yeni alan eklemeden önce sunucu kaynağında okunduğunu doğrula; sınırlar sunucudaki sayı tipine göredir.
+- Kopyalar (kutu işaretli gelir): aynı ad, sınıf ailesi ve sayfa numarası; Karus/El Morad. Novice ↔ Master birlikte, temel sınıf ayrı.
+- `MAGIC_TYPE1`'de bazı numaralar iki satır: yalnız sunucunun kullandığı ilk satır yazılır.
+- Kayıt: geçmiş `skill-duzenlemeleri/gecmis.jsonl` (geri alma kaynağı), ilk hâl `<TABLO>_EDITOR_YEDEK`, `oyuncu.json` yamalanır, iksir miktarı değişirse `iksirler.ts` çalışır.
+- Oyunda geçerli olması için GM sohbete `+reloadmagics` yazar (sessizdir) ve oyun sayfası F5; `MAGIC_TYPE7` hasarı için sunucu yeniden başlatılır.
+- Veri modülü ya da `alanlar.ts` değişince geliştirme sunucusu yeniden başlatılmalı.
+- Tarayıcı testi `client/scripts/skillDuzenleyiciTesti.mjs` ayrı geçmiş ve `oyuncu.json` kopyasıyla başlatılmış sunucu ister (komut dosyanın başında).
