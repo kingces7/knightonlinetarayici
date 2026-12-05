@@ -17,10 +17,10 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 - [ ] Warrior sınıfının bütün skill'leri için tam test: kabul, etki, animasyon/efekt, mana/bekleme, silah şartı; skill başına görüntü, kullanıcı animasyon kararı verecek (kullanıcı isteği 2026-12-05; bugger).
 - [ ] Sersemletme/zayıflatma debuff'ında da "Zehirlendin!" yazıyor (sunucu bütün düşman type4 debuff'larında zehir durumu yolluyor; bugger gözlemi). **Kullanıcı kararı 2026-12-05:** zehir/yavaşlama sohbet yazıları kalkar, yalnız can çubuğu rengi kalır; Private/Party/Clan/İttifak sohbet renkleri orijinale (ross). Skill çubuğundaki boş yuvalar böyle kalır.
-- [ ] Luferson kale girişi sütunlarındaki siyah kareli mavi "portal ateşi" kaldırılacak; bütün haritalarda aynı türden yanlış yer taraması (kullanıcı isteği 2026-12-05; fast).
+- [x] Luferson kale girişi sütunlarındaki siyah kareli mavi "portal ateşi" kaldırılacak (2ddb32f; sonra kullanıcı kararıyla siyah karesiz ışıltı olarak geri geldi: c300390, 1864ea5); bütün haritalarda aynı türden yanlış yer taraması (kullanıcı isteği 2026-12-05; fast).
 
 - [ ] Town kuralı: doğuş taşına kayıt yoksa town, bulunduğu haritanın kendi ulusu için olan şehir merkezi town noktasına götürür (kullanıcı kararı 2026-12-05; bold).
-- [ ] Oyunda hâlâ görünmeyen silahlar tespit edilip görünür yapılacak (kullanıcı isteği 2026-12-05; fast).
+- [x] Oyunda hâlâ görünmeyen silahlar tespit edilip görünür yapılacak (kullanıcı isteği 2026-12-05; fast, 7b6171a: modeller tam, neden 0x2D paketi ve client yarışıydı). Kalan: gerçek sunucuda iki oyuncuyla deneme (bugger botları); taht ekranında silah gösterilmiyor.
 - [x] Bütün takılar (yüzük, küpe, kolye, kemer) çalışsın ve karakterde görünsün (bitti: 4ff9d54, c1754ed; eksi direnç yaması derlendi, restart bekliyor; kalan: karakter penceresinde "60 (+6)" gösterimi, ross) (kullanıcı kararı 2026-12-05; statlar bold, karakter penceresi ross). Elde edilebilirlik bu işin konusu değil.
 
 - [ ] Adet ("kaç tane?") kutusu birebir orijinal pencere: yalnız sayı + OK/Cancel (kullanıcı kararı 2026-12-05, ross dilim 2d). Notice penceresindeki Lilith maskotu kalsın; KILLS seri yazı sırası (FIRST KILL … LEGENDARY HERO) kalsın (kullanıcı kararı).
@@ -413,7 +413,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 ## Sunucu bağlantısı: kalanlar (2026-11-17)
 - [x] Parti tam: üye listesi, ayrılma, lider, üye canı (0x2F alt komutları; şimdilik yalnız davet/kabul) → Yapıldı (3 hesapla doğrulandı).
 - [ ] NPC konuşmaları ve görevler (WIZ_NPC_EVENT 0x20, SELECT_MSG, Lua görevleri): NPC'lere tıklayınca sunucu diyalogu
-- [ ] Diğer oyuncuların ekipmanı/görünümü (WIZ_USER_LOOK_CHANGE) ve kendi giysi değişimimizin başkalarına görünmesi
+- [x] Diğer oyuncuların ekipmanı/görünümü (WIZ_USER_LOOK_CHANGE; 7b6171a, fast) ve kendi giysi değişimimizin başkalarına görünmesi
 - [ ] Eşya kullanma (iksir, kâğıt…): WIZ_ITEM_USE; eşya yere atma (0x1F tür 5)
 - [ ] Takas (0x30), pazar/mağaza açma, klan, dost listesi
 - [ ] Parti/klan dışındaki küçük paketler: WIZ_ROTATE (0x09), emote (0x29 tür 4), hava/saat
