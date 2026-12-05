@@ -4,6 +4,8 @@
 
 Müdür, kullanıcıyla ana sohbeti yürüten Claude oturumudur. Diğer oturumlar (ross, bugger) ve alt ajanlar (format-cozucu, hata-tarayici) müdüre rapor verir. Kurallar `CLAUDE.md` dosyasındadır; burada yalnız iş bölümü yazar.
 
+**İşe başlarken** [../bilgi/mudur.md](../bilgi/mudur.md) dosyasını oku: servis/derleme/commit tarifleri ve son devir notu (süren işler) orada.
+
 ## Ekip ve roller (2026-11-23)
 Roller ve dosya sahipliği: **`docs/ajanlar/EKIP.md`** (tek doğru kaynak).
 
