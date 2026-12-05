@@ -9,6 +9,10 @@ import { duzenlemeUygula, ornekAdlariniYaz, type HaritaDuzenlemesi } from '../du
 /** Animasyonlu doku (ateş, duman, ışınlanma işareti…): motorun `doku listesi + fps` kuralı; kare = süre × fps. */
 export interface DokuAnimasyonu { fps: number; kareler: THREE.Texture[]; malzeme: THREE.MeshLambertMaterial }
 
+/** Mavi/turuncu "bağlama noktası ateşi" (ka_/el_bindpoint01_fire) hiçbir haritada çizilmez (kullanıcı kararı, 2026-12-05): dokuda saydamlık yok, siyah kare çıkar.
+ *  Parça adına göre değil dokuya göre: aynı doku başka adlı parçalarda da var (ör. obj_dunb_fx_bsmog01, Luferson kale girişi). */
+export const cizilmeyenAnim = (anim?: { kareler: string[] }): boolean => /^(ka|el)_bindpoint01_fire/.test(anim?.kareler[0] ?? '');
+
 /** Animasyonlu dokuların karesini zamana göre ilerletir. */
 export function nesneAnimasyonunuIlerlet(animlar: DokuAnimasyonu[], saniye: number): void {
   for (const a of animlar) {
@@ -40,8 +44,8 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
     const kutu = new THREE.Box3().setFromObject(m);
     kutular.push(kutu);
     if (/bindpoint|magicston/i.test(m.name)) tasKutulari.push(kutu);
-    if (m.name.includes('obj_ka_bindpoint_magic')) return; // Luferson yeniden doğma taşının üstündeki portal animasyonu çizilmez (kullanıcı kararı); bu parça yalnız karus2004'te var
     const anim = (m.userData as { anim?: { fps: number; kareler: string[] } }).anim;
+    if (cizilmeyenAnim(anim)) return; // sınır kutuları yukarıda zaten alındı (yeniden doğma taşı tıklaması etkilenmez)
     if (anim) {
       // Animasyonlu parça birleştirilmez: kendi malzemesi ve dünya konumlu kendi geometrisi olur
       const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
