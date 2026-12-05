@@ -46,7 +46,7 @@ export class MastermindPenceresi {
       if (!istek) { ad.textContent = 'Eşya listesi henüz hazır değil.'; durum.textContent = ''; continue; }
       const e = esyaTablo(istek.no), adi = e?.ad ?? `Item ${istek.no}`;
       ad.textContent = adi;
-      if (e) { Object.assign(alan.style, { backgroundImage: `url(${e.simge})`, backgroundSize: '142.22% 142.22%' }); this.k.ipucu(alan, e); } // simge ölçeği: envanterdeki ESYA_SIMGE
+      if (e) { Object.assign(alan.style, { backgroundImage: `url(${e.simge})`, backgroundSize: '142.22% 142.22%', backgroundPosition: '0 0' }); this.k.ipucu(alan, e); } // simge ölçeği: envanterdeki ESYA_SIMGE; konum sıfırlanmazsa pencere dosyasının kaydırması kalır
       this.yuvalar.push({ satir: g, simge: alan, durum, no: istek.no, adet: istek.adet, ad: adi, dolu: false });
     }
     // başlık zemini: satır zemini (yan çerçeveli düz levha) dikine uzatılır
