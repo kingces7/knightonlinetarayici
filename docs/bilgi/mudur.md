@@ -17,6 +17,6 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 
 - Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
 - Son GameServer restart: ~06:40 (parti-yalniz-ceza yaması dahil). Restart bekleyen yok. **5173 yeniden başlatma bekliyor** (50ea7df: ganimet-duzenle.ts iletisi); kullanıcı editördeyken yapma.
-- Ekipte süren işler: **bugger** parti ceza yaması devrede, 3 senaryo doğrulaması + belgeler; **ross** mini haritada canavar/NPC renkleri, sonra oyuncu adı renkleri (düşman 255,96,96, dost 128,128,255); **fast** Drop Editor grup içi sürükle-bırak, sonra tanımı olmayan modeller; **bold** boşta.
+- Ekipte süren işler: **bugger** denenmemiş parti skill'leri (Sacrifice, summon friend, Escape, bless of God; bot bağlantısıyla), sonra YAPILACAKLAR 714; **ross** mini haritada canavar/NPC renkleri, sonra oyuncu adı renkleri (düşman 255,96,96, dost 128,128,255); **fast** Drop Editor grup içi sürükle-bırak, sonra tanımı olmayan modeller; **bold** boşta.
 - Çalışma ağacında commit'lenmeyecekler: `.vscode/settings.json`, `harita-duzenlemeleri/*` (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki `_y.tmp.mjs` (ross'un geçici dosyası).
 - `ganimet-duzenlemeleri/gecmis.jsonl`: kullanıcının Drop Editor geçmişi; uygun anda kullanıcı verisi olarak commit'lenebilir.
