@@ -12,8 +12,9 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
 - [x] **Skill Editor (kullanıcı isteği 2026-12-05):** `/skill-editor.html` (fast + bugger + bold). Skill'lerin simgesi, animasyonu, efekti; mana, menzil, bekleme, hazırlık, ok isabeti, tutma şansı, hasar, süreli etki; canavar ve iksir/parşömen skill'leri; geçmiş, geri alma, CSV. Ayrıntı `docs/duzenleyici.md`. Kullanıcı denemesi bekliyor.
-  - [ ] **Kullanıcıya sorulacak:** yakın dövüş skill'i hiç ıskalamıyor ve menzili sunucuda sabit (12 m / yürürken 18 m); büyüde isabet ayarı yok. Bunlar ayarlanabilsin istenirse sunucu kodu yaması gerekir.
-  - [ ] Veri tutarsızlığı: Master "Leg cutting" (106520 / 206520) yavaşlatmıyor (`MAGIC.Type2` = 0; Novice'te 4). Düzeltmek için karar gerekir.
+  - [x] **Kullanıcı kararı (2026-12-05): böyle kalsın** (orijinal kural; editörde gri). Yakın dövüş skill'i hiç ıskalamıyor ve menzili sunucuda sabit (12 m / yürürken 18 m); büyüde isabet ayarı yok. Bunlar ayarlanabilsin istenirse sunucu kodu yaması gerekir.
+  - [ ] Veri tutarsızlığı: Master "Leg cutting" (106520 / 206520) yavaşlatmıyor (`MAGIC.Type2` = 0; Novice'te 4). Kullanıcı: "ekip düzeltsin" (bugger). Yavaşlatma şansı boş 74 oyuncu skill'ini kullanıcı editörle ayarlayacak.
+  - [ ] Başka oyuncunun ok skill'inde bırakma hareketi ve uçan ok görünmüyor (sunucu tür 2'de MAGIC_FLYING yaymıyor); client'ta çözülecek (bugger). Skill görünüm kodunun taşınması canlı denendi, oyunda aynı (bold).
   - [ ] Canavarlar büyü atarken oyunda animasyon oynatmıyor, yalnız hedefte efekt çıkıyor (`main.ts` beceriSunucudan yalnız oyunculara bakıyor; bold bulgusu 2026-12-05).
   - [ ] 188 canavar skill'inin 70'inde canavarın modeli (glb) yok (35 model); önizlemede yalnız efekt görünür (bold).
 
