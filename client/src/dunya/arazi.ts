@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { suzme } from '../oyun/grafik';
 import { Carpisma } from './carpisma';
+import { araziYuksekligi, karoUcgenleri } from './yukseklik';
 
 export interface AraziBilgisi {
   ad: string; boyut: number; birim: number; karoSayisi: number;
@@ -90,24 +91,19 @@ export class Arazi {
     }
     const indeks = new Uint32Array(k * k * 6);
     let t = 0;
-    for (let x = 0; x < k; x++) for (let z = 0; z < k; z++) {
-      const a = x * n + z, b = (x + 1) * n + z, c = x * n + z + 1, d = (x + 1) * n + z + 1;
-      indeks.set([a, b, c, c, b, d], t); t += 6;
-    }
+    for (let x = 0; x < k; x++) for (let z = 0; z < k; z++) { indeks.set(karoUcgenleri(n, x, z), t); t += 6; }
     geo.setAttribute('position', new THREE.BufferAttribute(konum, 3));
     geo.setIndex(new THREE.BufferAttribute(indeks, 1));
     geo.computeVertexNormals();
     // Tüm arazi tek geometriydi (513×513 haritada ≈526 bin üçgen, hep çizilirdi). Şimdi PARCA×PARCA karelik parçalara bölünür: köşe ve normal verisi ortak, her parçanın kendi indeksi ve sınır küresi var;
-    // görüş alanı (ve kamera uzak sınırı) dışındaki parçalar çizilmez. Üçgen bölünmesi öncekiyle aynı (yükseklikAl ve çarpışma bozulmaz).
+    // görüş alanı (ve kamera uzak sınırı) dışındaki parçalar çizilmez. Üçgen bölünmesi yukseklikAl ile aynı (yukseklik.ts).
     const PARCA = 32;
     const parcalar: { ix: Uint32Array; kure: THREE.Sphere }[] = [];
     for (let px = 0; px < k; px += PARCA) for (let pz = 0; pz < k; pz += PARCA) {
       const x1 = Math.min(px + PARCA, k), z1 = Math.min(pz + PARCA, k);
       const ix = new Uint32Array((x1 - px) * (z1 - pz) * 6); let q = 0, yMin = Infinity, yMax = -Infinity;
       for (let x = px; x < x1; x++) for (let z = pz; z < z1; z++) {
-        const a = x * n + z, b = (x + 1) * n + z, c = x * n + z + 1, e = (x + 1) * n + z + 1;
-        ix[q++] = a; ix[q++] = b; ix[q++] = c; ix[q++] = c; ix[q++] = b; ix[q++] = e;
-        for (const v of [a, b, c, e]) { const h = yukseklik[v]; if (h < yMin) yMin = h; if (h > yMax) yMax = h; }
+        for (const v of karoUcgenleri(n, x, z)) { ix[q++] = v; const h = yukseklik[v]; if (h < yMin) yMin = h; if (h > yMax) yMax = h; }
       }
       const cx = ((px + x1) / 2) * bilgi.birim, cz = -((pz + z1) / 2) * bilgi.birim, cy = (yMin + yMax) / 2;
       const yar = Math.hypot(((x1 - px) * bilgi.birim) / 2, ((z1 - pz) * bilgi.birim) / 2, (yMax - yMin) / 2) + 1;
@@ -232,15 +228,9 @@ export class Arazi {
     return arazi;
   }
 
-  /** Knight Online koordinatında (x, z) yükseklik (çift doğrusal ara değer). */
+  /** Knight Online koordinatında (x, z) yükseklik (çizilen üçgen yüzeyi). */
   yukseklikAl(x: number, z: number): number {
-    const n = this.bilgi.boyut, b = this.bilgi.birim;
-    const fx = Math.min(Math.max(x / b, 0), n - 1.001), fz = Math.min(Math.max(z / b, 0), n - 1.001);
-    const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz;
-    const h = (i: number, j: number) => this.yukseklik[i * n + j];
-    // Üçgen bölünmesi geometriyle aynı: (a,b,c) ve (c,b,d)
-    if (ax + az <= 1) return h(ix, iz) + (h(ix + 1, iz) - h(ix, iz)) * ax + (h(ix, iz + 1) - h(ix, iz)) * az;
-    return h(ix + 1, iz + 1) + (h(ix, iz + 1) - h(ix + 1, iz + 1)) * (1 - ax) + (h(ix + 1, iz) - h(ix + 1, iz + 1)) * (1 - az);
+    return araziYuksekligi(this.yukseklik, this.bilgi.boyut, this.bilgi.birim, x, z);
   }
 
   /** Sis ayarı (nesnelerle uyumlu olsun diye). */

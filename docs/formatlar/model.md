@@ -86,6 +86,9 @@ Karo dokuları kenarlarında kararan "geçiş karoları"; birleştirme kuralı k
 (karus2004 %2,2; dikey ayna %7,5; yatay ayna %6,1; 180° %10,1; döndürmeler > %20) ve yollar kesintisiz çıkar. Karo kenarları yönlüdür, bu yüzden "bütün karolara aynı dönüşüm dikişi değiştirmez" varsayımı YANLIŞTIR
 (eski `karo-yon-arastirma.ts` bu yüzden "yön = dönüşüm numarası" gibi yanlış bir eşlemeye varmıştı; yollarda kırık karo üretiyordu). Araç: `araclar/harita/karo-denetim.ts`, tarama: `karo-tara.ts`, test: `karo-denetim.test.ts`.
 
+**Yüzey üçgenleri ✅ (2026-12-05):** karo köşegeni dama düzeninde döner (`N3Terrain.cpp` `GetHeight`): (ix+iz) çiftse (ix,iz)–(ix+1,iz+1), tekse (ix+1,iz)–(ix,iz+1).
+Client ve araçlar tek koddan kullanır: `client/src/dunya/yukseklik.ts` (test `araclar/harita/yukseklik.test.ts`). Hepsini aynı yöne bölmek çift karolarda %7-18'inde 10 cm'den büyük (en çok ~24 m, yarlarda) fark yaratıyordu.
+
 Sunucunun `.smd` haritası (`SMDFile.cpp`) aynı yükseklik ızgarasını + çarpışma üçgenlerini içerir.
 
 ## `.opd` — harita nesneleri ✅ (kısmen)

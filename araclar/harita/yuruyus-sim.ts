@@ -6,6 +6,7 @@ import path from 'node:path';
 import { CIKTI_DIZINI } from '../ortak/yollar.ts';
 import { Carpisma } from '../../client/src/dunya/carpisma.ts';
 import { YAMAC_HARITALARI, dikYokus } from '../../client/src/dunya/yamac.ts';
+import { araziYuksekligi } from '../../client/src/dunya/yukseklik.ts';
 import { yuzleriAl } from './carpisma-analiz.ts';
 
 const BASAMAK = 0.7, YARICAP = 0.4;
@@ -20,12 +21,7 @@ export class Dunya {
     this.c = new Carpisma(typeof kaynak === 'string' ? yuzleriAl(harita, kaynak) : kaynak, (this.n - 1) * 4);
   }
   yukseklikAl(x: number, z: number): number {
-    const n = this.n, bi = 4;
-    const fx = Math.min(Math.max(x / bi, 0), n - 1.001), fz = Math.min(Math.max(z / bi, 0), n - 1.001);
-    const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz;
-    const h = (i: number, j: number) => this.h[i * n + j];
-    if (ax + az <= 1) return h(ix, iz) + (h(ix + 1, iz) - h(ix, iz)) * ax + (h(ix, iz + 1) - h(ix, iz)) * az;
-    return h(ix + 1, iz + 1) + (h(ix, iz + 1) - h(ix + 1, iz + 1)) * (1 - ax) + (h(ix + 1, iz) - h(ix + 1, iz + 1)) * (1 - az);
+    return araziYuksekligi(this.h, this.n, 4, x, z);
   }
 }
 

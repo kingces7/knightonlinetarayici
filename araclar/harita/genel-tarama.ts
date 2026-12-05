@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI } from '../ortak/yollar.ts';
 import { Carpisma } from '../../client/src/dunya/carpisma.ts';
+import { araziYuksekligi } from '../../client/src/dunya/yukseklik.ts';
 
 const WEB = path.join(CIKTI_DIZINI, 'web', 'harita');
 const oku = <T>(y: string): T | null => { try { return JSON.parse(fs.readFileSync(y, 'utf8').replace(/^﻿/, '')) as T; } catch { return null; } };
@@ -41,12 +42,7 @@ class Harita {
   }
   get genislik(): number { return (this.boyut - 1) * this.birim; }
   arazi(x: number, z: number): number {
-    const n = this.boyut, b = this.birim;
-    const fx = Math.min(Math.max(x / b, 0), n - 1.001), fz = Math.min(Math.max(z / b, 0), n - 1.001);
-    const ix = Math.floor(fx), iz = Math.floor(fz), ax = fx - ix, az = fz - iz;
-    const h = (i: number, j: number) => this.yukseklik[i * n + j];
-    if (ax + az <= 1) return h(ix, iz) + (h(ix + 1, iz) - h(ix, iz)) * ax + (h(ix, iz + 1) - h(ix, iz)) * az;
-    return h(ix + 1, iz + 1) + (h(ix, iz + 1) - h(ix + 1, iz + 1)) * (1 - ax) + (h(ix + 1, iz) - h(ix + 1, iz + 1)) * (1 - az);
+    return araziYuksekligi(this.yukseklik, this.boyut, this.birim, x, z);
   }
   /** (x,z)'deki su yüzeyi yüksekliği (yoksa null). */
   suY(x: number, z: number): number | null {
