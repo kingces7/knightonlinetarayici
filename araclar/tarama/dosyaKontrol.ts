@@ -101,7 +101,44 @@ export function dosyaKontrolleri(t: Toplayici, bolgeler: Map<number, BolgeBilgis
 
   kapiKontrolleri(t, bolgeler);
   yerlesimDosyalari(t, diskteki, kullanilan, bolgeler);
+  cizilmeyenler(t);
   kullanilmayanHaritalar(t, diskteki, kullanilan, bolgeler);
+}
+
+/** Sunucunun doğurduğu (açık bölge) canavar/NPC'lerden client'ın hiç çizemeyeceği olanlar. Haritası olmayan bölgeler sayılmaz. */
+function cizilmeyenler(t: Toplayici): void {
+  const web = path.join(CIKTI_DIZINI, 'web');
+  const oku = <T>(yol: string): T | null => { const r = fs.existsSync(yol) ? jsonOku(yol) : { hata: 'yok' }; return 'veri' in r ? (r.veri as T) : null; };
+  const harita = oku<Record<string, { ad: string }>>(path.join(WEB_HARITA, 'bolgeler.json'));
+  const kurallar = oku<{ canavar: { sid: number; model: number }[] }>(path.join(web, 'oyun', 'oyuncu.json'));
+  if (!harita || !kurallar) { t.atla('DOS-16', 'Doğan ama çizilmeyen canavar/NPC', 'bolgeler.json ya da oyuncu.json yok'); return; }
+  const glbYok = (model: number) => !fs.existsSync(path.join(web, 'karakter', `${model}.glb`));
+  const acik = 'FROM K_NPCPOS1098 p JOIN ZONE_INFO1098 z ON z.ZoneNo = p.ZoneID AND z.Status = 1 WHERE p.NumNPC > 0';
+  const sorunlar: string[] = [];
+  const canavarlar = sqlSorgu(`SELECT DISTINCT p.ZoneID, p.NpcID ${acik} AND p.ActType < 100`);
+  for (const [z, sid] of canavarlar) {
+    if (!harita[z]) continue;
+    const tur = kurallar.canavar.find((c) => c.sid === Number(sid)); // client de ilk kaydı kullanır
+    if (!tur) sorunlar.push(`bölge ${z} canavar ${sid}: oyuncu.json'da türü yok`);
+    else if (glbYok(tur.model)) sorunlar.push(`bölge ${z} canavar ${sid}: model ${tur.model}.glb yok`);
+  }
+  type Kayit = { sid: number; x: number; z: number; model: number; bolgeler?: number[] };
+  const dosyalar = new Map<string, Kayit[]>();
+  const npcler = sqlSorgu(`SELECT DISTINCT p.ZoneID, p.NpcID, p.LeftX, p.TopZ ${acik} AND p.ActType >= 100 AND EXISTS (SELECT 1 FROM K_NPC n WHERE n.sSid = p.NpcID)`);
+  for (const [z, sid, x, y] of npcler) {
+    const ad = harita[z]?.ad;
+    if (!ad) continue;
+    let liste = dosyalar.get(ad);
+    if (!liste) { const j = oku<{ npc: Kayit[]; ek?: Kayit[] }>(path.join(WEB_HARITA, ad, 'npc.json')); dosyalar.set(ad, (liste = j ? [...j.npc, ...(j.ek ?? [])] : [])); }
+    const k = liste.find((e) => e.sid === Number(sid) && e.x === Number(x) && e.z === Number(y) && (!e.bolgeler || e.bolgeler.includes(Number(z))));
+    if (!k) sorunlar.push(`bölge ${z} NPC ${sid} (${x}, ${y}): ${ad}/npc.json'da yok`);
+    else if (glbYok(k.model)) sorunlar.push(`bölge ${z} NPC ${sid}: model ${k.model}.glb yok`);
+  }
+  t.kaydet({
+    kod: 'DOS-16', kategori: 'Harita', onem: 'YUKSEK', baslik: 'Sunucuda doğan ama oyunda çizilmeyen canavar/NPC',
+    aciklama: 'Sunucu bu varlığı doğuruyor ama client türünü, model dosyasını ya da NPC kaydını bulamadığı için hiç çizmez (görünmez canavar/NPC). Haritası olmayan bölgeler sayılmaz.',
+    oneri: 'Model: araclar\'da node model/cli.ts <model no>. NPC kaydı: sunucu/npc-disa-aktar.ps1. Canavar türü: sunucu/oyuncu-disa-aktar.ps1.',
+  }, sorunlar.length, canavarlar.length + npcler.length, sorunlar);
 }
 
 /** Kapıları doğrudan sunucu .smd dosyasından okur (sunucu.json'daki kopya eskimiş olabilir). */

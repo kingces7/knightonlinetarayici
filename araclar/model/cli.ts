@@ -60,9 +60,10 @@ function main(argv: string[]): number {
     const s = gorunum.get(no);
     if (!s) { console.log(`! ${a}: NPC_Looks içinde yok`); continue; }
     const ad = adlar.get(no) ?? `npc_${no}`;
-    // Parça sütununda .n3chr varsa gerçek parçalar onun içindedir.
-    const parcalar = s.slice(4, 17).map(String).flatMap((p) => p.toLowerCase().endsWith(".n3chr") ? chrOku(od.oku(p)).parcalar : [p]);
-    const { glb, rapor } = karakterGlb(od, { ad, iskelet: String(s[2]), animasyon: String(s[3]), parcalar });
+    // Parça sütununda .n3chr varsa gerçek parçalar onun içindedir. Bazı satırlarda (ör. 6702) iskelet/animasyon sütunu boş: o da .n3chr'den.
+    let chr: ReturnType<typeof chrOku> | undefined;
+    const parcalar = s.slice(4, 17).map(String).flatMap((p) => p.toLowerCase().endsWith(".n3chr") ? (chr = chrOku(od.oku(p))).parcalar : [p]);
+    const { glb, rapor } = karakterGlb(od, { ad, iskelet: String(s[2]) || chr?.iskelet || '', animasyon: String(s[3]) || chr?.animasyon || '', parcalar });
     fs.writeFileSync(path.join(hedef, `${no}.glb`), glb);
     dizin[no] = { ad, dosya: `${no}.glb`, animasyonlar: rapor.animBilgi };
     console.log(`${no} ${ad}: ${rapor.kemik} kemik, ${rapor.parca} parça, ${rapor.animasyonlar.length} animasyon (${rapor.animasyonlar.slice(0, 8).join(', ')}…), ${(rapor.boyut / 1024).toFixed(0)} KB`);

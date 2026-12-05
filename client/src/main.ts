@@ -340,13 +340,16 @@ async function basla(): Promise<void> {
   // NPC'ler: sunucu veritabanından dışa aktarılan npc.json (yoksa NPC olmaz)
   const npcler: Npc[] = [];
   const gmNpcler: Npc[] = []; let gmNpcGorunur = false; // GM Market NPC'si (sid 29990): yalnız GM karakterlere görünür; npcleriGuncelle listeye alır/çıkarır
+  // npc.json "ek": aynı haritayı kullanan öteki bölgelerin NPC'leri; yalnız o bölgedeyken görünür (npcleriGuncelle)
+  const bolgeNpcleri: Npc[] = []; let simdikiBolge = ayar.bolge ?? 0, gosterilenBolge = 0;
   try {
     const yanit = await fetch(`/harita/${HARITA}/npc.json`);
-    const tanimlar = ((await yanit.json()) as { npc: NpcTanimi[] }).npc;
-    await Promise.all(tanimlar.map(async (t) => {
+    const veri = (await yanit.json()) as { npc: NpcTanimi[]; ek?: NpcTanimi[] };
+    await Promise.all([...veri.npc, ...(veri.ek ?? [])].map(async (t) => {
       const n = new Npc(t);
       try { await n.modelYukle(); } catch (e) { console.warn('NPC modeli yüklenemedi', t.ad, t.model, e); return; }
       if (t.sid === 29990) { gmNpcler.push(n); return; }
+      if (t.bolgeler) { bolgeNpcleri.push(n); return; }
       sahne.add(n.grup); npcler.push(n);
     }));
   } catch { /* bu haritada NPC verisi yok */ }
@@ -1986,6 +1989,13 @@ async function basla(): Promise<void> {
       gmNpcGorunur = oyuncu.gm;
       for (const n of gmNpcler) { if (gmNpcGorunur) { sahne.add(n.grup); npcler.push(n); } else { sahne.remove(n.grup); const i = npcler.indexOf(n); if (i >= 0) npcler.splice(i, 1); } }
     }
+    if (simdikiBolge !== gosterilenBolge) {
+      gosterilenBolge = simdikiBolge;
+      for (const n of bolgeNpcleri) {
+        const i = npcler.indexOf(n); if (i >= 0) { sahne.remove(n.grup); npcler.splice(i, 1); }
+        if (n.tanim.bolgeler!.includes(simdikiBolge)) { sahne.add(n.grup); npcler.push(n); }
+      }
+    }
     for (const n of npcler) { n.model?.guncelle(dt); n.sahneyeYerlestir(arazi); } };
 
   /**
@@ -2142,6 +2152,7 @@ async function basla(): Promise<void> {
         haritayaGec(hedefHarita, GECIS_BEKLEME_MS, s.benim.ad); // oyuncu.ad henüz güncellenmedi (varsayılan "kingces"): seçilen karakterin adı verilir
         return { ad: s.benim.ad, seviye: s.benim.seviye, altin: s.benim.altin, can: s.benim.can, bolge: s.bolge, yonlendirildi: hedefHarita } as never;
       }
+      simdikiBolge = s.bolge;
       const ozet = sunucuVerisiniUygula(oyuncu, s.benim, arazi, s.bolge, HARITA);
       (window as unknown as { ke: Record<string, unknown> }).ke.benimBilgi = s.benim; // geliştirme: giriş paketindeki ham karakter bilgisi
       oyuncu.ad = s.benim.ad; hud.adAyarla(s.benim.ad);
@@ -2232,7 +2243,7 @@ async function basla(): Promise<void> {
           if (alt === BOLGE_DEGISIMI.ISINLANMA) {
             const b = bolgeIsinlanmasi(govde), harita = b ? BOLGE_HARITASI[b.bolge] : undefined;
             if (!b || !harita) { hud.mesaj('Bu bölge tarayıcı sürümünde henüz yok.', 'sistem'); return; }
-            if (harita === HARITA.toLowerCase()) { oyuncu.isinla(b.x, b.z, arazi); return; } // aynı harita (ör. Luna Valley girişi): yalnız konum değişir
+            if (harita === HARITA.toLowerCase()) { simdikiBolge = b.bolge; oyuncu.isinla(b.x, b.z, arazi); return; } // aynı harita (ör. Luna Valley girişi): yalnız konum ve bölge değişir
             bekleyenBolge = { harita }; sunucuOturumu?.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENIYOR));
           } else if (alt === BOLGE_DEGISIMI.YUKLENDI && bekleyenBolge) {
             const h = bekleyenBolge.harita; bekleyenBolge = null;

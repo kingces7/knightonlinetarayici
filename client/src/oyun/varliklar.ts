@@ -339,7 +339,7 @@ export class Canavar extends Varlik {
 
 // ---------------------------------------------------------------- NPC
 /** Sunucu veritabanından (K_NPCPOS + K_NPC) gelen dost NPC. Konumlar araclar/sunucu/npc-disa-aktar.ps1 ile dışa aktarılır. */
-export interface NpcTanimi { sid: number; ad: string; x: number; z: number; yon: number; model: number; boyut: number; tur: number; satis: number }
+export interface NpcTanimi { sid: number; ad: string; x: number; z: number; yon: number; model: number; boyut: number; tur: number; satis: number; /** ortak haritada yalnız bu bölgelerde (npc.json "ek") */ bolgeler?: number[] }
 
 export class Npc extends Varlik {
   readonly tanim: NpcTanimi;

@@ -18,25 +18,40 @@ $cs = "Server=$Sunucu;Database=$Veritabani;Integrated Security=True;TrustServerC
 $c = New-Object System.Data.SqlClient.SqlConnection $cs
 $c.Open()
 $q = $c.CreateCommand()
+# Ayni haritayi kullanan oteki acik bolgeler (bolgeler.json): ana bolgede olmayan NPC'leri "ek" listesine, bulunduklari bolgelerle yazilir.
+$bolgeler = Get-Content -Raw (Join-Path $depo 'donusturulmus\web\harita\bolgeler.json') | ConvertFrom-Json
+$zonlar = @($Bolge) + @($bolgeler.PSObject.Properties | Where-Object { $_.Value.ad -eq $Harita } | ForEach-Object { [int]$_.Name })
 $q.CommandText = @"
-SELECT p.NpcID, CASE WHEN p.NpcID >= 10000 AND p.NpcID < 30000 AND p.NpcID <> 29990 THEN p.strName ELSE n.strName END AS strName, p.LeftX, p.TopZ, p.NumNPC, p.iRange, p.byDirection, p.ActType,
+SELECT p.ZoneID, p.NpcID, CASE WHEN p.NpcID >= 10000 AND p.NpcID < 30000 AND p.NpcID <> 29990 THEN p.strName ELSE n.strName END AS strName, p.LeftX, p.TopZ, p.NumNPC, p.iRange, p.byDirection, p.ActType,
        n.sPid, n.sSize, n.byType, n.byGroup, n.sLevel, n.iSellingGroup
 FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid = p.NpcID
-WHERE p.ZoneID = @z AND p.ActType >= 100
-ORDER BY p.NpcID, p.LeftX
+WHERE p.ZoneID IN ($($zonlar -join ',')) AND p.ActType >= 100
+  AND (p.ZoneID = @z OR EXISTS (SELECT 1 FROM ZONE_INFO1098 i WHERE i.ZoneNo = p.ZoneID AND i.Status = 1))
+ORDER BY CASE WHEN p.ZoneID = @z THEN 0 ELSE 1 END, p.NpcID, p.LeftX, p.ZoneID
 "@
 [void]$q.Parameters.AddWithValue('@z', $Bolge)
 $r = $q.ExecuteReader()
 $liste = @()
+$ek = @()
+$gorulen = @{} # "sid:x:z": ayni noktadaki yinelenen satirlar (oda kopyalari: Chaos Dungeon 1020 satir, 17 nokta) tek kez cizilir
 while ($r.Read()) {
-  $liste += [ordered]@{
+  $zon = [int]$r['ZoneID']
+  $anahtar = '{0}:{1}:{2}' -f $r['NpcID'], $r['LeftX'], $r['TopZ']
+  if ($gorulen.ContainsKey($anahtar)) {
+    $eski = $gorulen[$anahtar]
+    if ($eski.Contains('bolgeler') -and $eski.bolgeler -notcontains $zon) { $eski.bolgeler += $zon }
+    continue
+  }
+  $kayit = [ordered]@{
     sid = [int]$r['NpcID']; ad = [string]$r['strName']; x = [double]$r['LeftX']; z = [double]$r['TopZ']
     adet = [int]$r['NumNPC']; alan = [int]$r['iRange']; yon = [int]$r['byDirection']; davranis = [int]$r['ActType']
     model = [int]$r['sPid']; boyut = [int]$r['sSize']; tur = [int]$r['byType']; grup = [int]$r['byGroup']
     seviye = [int]$r['sLevel']; satis = [int]$r['iSellingGroup']
   }
+  $gorulen[$anahtar] = $kayit
+  if ($zon -eq $Bolge) { $liste += $kayit } else { $kayit.bolgeler = @($zon); $ek += $kayit }
 }
 $c.Close()
-$json = [ordered]@{ kaynak = "K_NPCPOS1098 bolge $Bolge"; npc = $liste } | ConvertTo-Json -Depth 5
+$json = [ordered]@{ kaynak = "K_NPCPOS1098 bolge $Bolge"; npc = $liste; ek = $ek } | ConvertTo-Json -Depth 5
 [System.IO.File]::WriteAllText((Join-Path $hedef 'npc.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
-"{0} NPC kaydi yazildi -> {1}" -f $liste.Count, (Join-Path $hedef 'npc.json')
+"{0} NPC kaydi (+{1} baska bolge) yazildi -> {2}" -f $liste.Count, $ek.Count, (Join-Path $hedef 'npc.json')
