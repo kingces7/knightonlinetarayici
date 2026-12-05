@@ -11,7 +11,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
-- [ ] **Drop Editor güncellemesi (kullanıcı isteği 2026-12-05, fast):** (1) aynı adlı canavarlar alt alta; (2) aramada da alt alta, her satırda hangi haritada kaç adet olduğu; (3) "aynı aileden" → "family"; (4) "başka canavara kopyala" → "copy drops", açılan pencere yalnız aynı adlı aileyi gösterir; (5) genişletilen eşya grubunda her eşyanın drop yüzdesi ayarlanabilsin (sunucu gruptan eşit olasılıkla seçiyor: yol önerisi fast'ten, karar kullanıcıda).
+- [ ] **Drop Editor güncellemesi (kullanıcı isteği 2026-12-05, fast):** (1) aynı adlı canavarlar alt alta; (2) aramada da alt alta, her satırda hangi haritada kaç adet olduğu; (3) "aynı aileden" → "family"; (4) "başka canavara kopyala" → "copy drops", açılan pencere yalnız aynı adlı aileyi gösterir.
 - [x] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast, 2026-12-05). Sayfadan çıkınca resim ve model dosyası bellekten bırakılır, sıradaki eski çizimler iptal edilir; arama ve "yalnız 5 ve üzeri" 1. sayfaya döner. Eski "ilk 300" sınırı kalktı. İlk 100 canavarı gezince: bellekte 107 resim / 72 MB → 20 resim / 36 MB. Bilinen bedel: önceki sayfaya dönünce resimleri yeniden çizilir.
 - [x] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
 - [x] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
