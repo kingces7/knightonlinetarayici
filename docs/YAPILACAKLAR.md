@@ -21,7 +21,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 - [ ] Town kuralı: doğuş taşına kayıt yoksa town, bulunduğu haritanın kendi ulusu için olan şehir merkezi town noktasına götürür (kullanıcı kararı 2026-12-05; bold).
 - [ ] Oyunda hâlâ görünmeyen silahlar tespit edilip görünür yapılacak (kullanıcı isteği 2026-12-05; fast).
-- [ ] Bütün takılar (yüzük, küpe, kolye, kemer) çalışsın ve karakterde görünsün (kullanıcı kararı 2026-12-05; statlar bold, karakter penceresi ross). Elde edilebilirlik bu işin konusu değil.
+- [x] Bütün takılar (yüzük, küpe, kolye, kemer) çalışsın ve karakterde görünsün (bitti: 4ff9d54, c1754ed; eksi direnç yaması derlendi, restart bekliyor; kalan: karakter penceresinde "60 (+6)" gösterimi, ross) (kullanıcı kararı 2026-12-05; statlar bold, karakter penceresi ross). Elde edilebilirlik bu işin konusu değil.
 
 - [ ] Adet ("kaç tane?") kutusu birebir orijinal pencere: yalnız sayı + OK/Cancel (kullanıcı kararı 2026-12-05, ross dilim 2d). Notice penceresindeki Lilith maskotu kalsın; KILLS seri yazı sırası (FIRST KILL … LEGENDARY HERO) kalsın (kullanıcı kararı).
 
@@ -62,7 +62,7 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [x] Bütün doğuş taşlarına portaldaki gibi yeşil halka (bold, d70345b): taşa tıklayınca çıkar; yarıçap etkileşim sınırı 9 m (sunucu 10 m), yani "içindeysen çalışır" alanı. Eğimde araziye yatar. Canlı sunucuda taş kaydetme denenmedi.
 - [x] Portal yeşil halkası uymuyordu, düzeldi (bold, d70345b): yarıçap model boyundan tahmindi (1,6–10,9 m) → hepsi 6 m (client istek mesafesi; sunucu 10 m kabul eder). Halka ve tıklama kutusu yanlış z ile havadaydı (Moradon +3/+8 m, zindanlarda 59 m'ye kadar) → yerde. Canlı sunucuda geçiş denenmedi.
 - [x] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi; 59c10ee). Çevrimdışı denendi, gerçek sunucuda denenmedi. Panodaki NPC adı ve alt not Mastermind olarak güncellendi.
-- [x] **Mastermind NPC'si (kullanıcı kararı 2026-12-05):** seviye 60 usta olma = orijinal ustalık eşyaları + 200.000.000 Coin; sağa yaslı pencerede eşyalar soluk yuvalara sürüklenir, "Wake Up". Eski ücretsiz yol (görev 273, Skaki vb.) kapanır. Yer: Luferson, El Morad, Colony Zone. Bölüşüm: fast NPC + yerleşim, ross pencere, bugger Lua + QUEST_HELPER SQL + bağlantı, müdür uygulama + restart. Usta skill şartlarını kullanıcı sonra kendisi düzenleyecek. **Bitti ve canlı denendi (bugger, 11/11):** Karus savaşçı Luferson'da sürükle → Wake Up → 105→106, 200M ve istenen adetler alındı; 4 noktanın hiçbiri saldırmıyor. Simge kayması düzeltildi (ross). Kalan: rogue/büyücü/rahip listeleri tarayıcıda denenmedi.
+- [x] **Mastermind NPC'si (kullanıcı kararı 2026-12-05):** seviye 60 usta olma = orijinal ustalık eşyaları + 200.000.000 Coin; sağa yaslı pencerede eşyalar soluk yuvalara sürüklenir, "Wake Up". Eski ücretsiz yol (görev 273, Skaki vb.) kapanır. Yer: Luferson, El Morad, Colony Zone. Bölüşüm: fast NPC + yerleşim, ross pencere, bugger Lua + QUEST_HELPER SQL + bağlantı, müdür uygulama + restart. Usta skill şartlarını kullanıcı sonra kendisi düzenleyecek. **Bitti ve canlı denendi (bugger, 11/11):** Karus savaşçı Luferson'da sürükle → Wake Up → 105→106, 200M ve istenen adetler alındı; 4 noktanın hiçbiri saldırmıyor. Simge kayması düzeltildi (ross). 4 meslek × 2 ulus tarayıcıda denendi (ross, 2026-12-05).
 
 ## 🟢 Şu an sıradaki
 
