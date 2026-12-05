@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Arazi } from '../dunya/arazi';
 import { animBilgisiYukle } from '../dunya/karakter';
-import { cizilmeyenParca, isiltiMalzemesi, isiltiMi } from '../dunya/nesneler';
+import { isiltiMalzemesi, isiltiMi } from '../dunya/nesneler';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { CarpismaGosterimi } from './carpisma';
@@ -158,12 +158,10 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private static malzemeleriCevir(kok: THREE.Object3D, klasor: string): void {
     const onbellek = new Map<THREE.Material, THREE.Material>();
     const yukleyici = new THREE.TextureLoader();
-    const gizli = new THREE.MeshBasicMaterial({ visible: false }); // oyunda çizilmeyen parça (nesneler.ts); düğüm durur ki nesne kimlikleri değişmesin
     kok.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
       const std = m.material as THREE.MeshStandardMaterial;
       const anim = (m.userData as { anim?: { kareler: string[] } }).anim;
-      if (cizilmeyenParca(m.name)) { m.material = gizli; return; }
       let yeni = anim ? undefined : onbellek.get(std);
       if (!yeni) {
         if (anim) {
@@ -531,7 +529,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     let en: { mesafe: number; tur: OgeTuru; id: string } | null = null;
     for (const h of this.isinlayici.intersectObject(this.ornekler.grup, true)) {
       const n = this.ornekler.sahip(h.object, h.instanceId);
-      if (!n || !n.visible || !((h.object as THREE.Mesh).material as THREE.Material).visible) continue; // silinmiş nesne ya da çizilmeyen parça
+      if (!n || !n.visible) continue; // silinmiş nesne
       for (const [id, x] of this.indeks) if (x === n) { en = { mesafe: h.distance, tur: 'nesne', id: String(id) }; break; } // shortcut: doğrusal arama; tıklama başına bir kez, 3 bin düğümde ihmal edilebilir
       if (en) break;
     }
