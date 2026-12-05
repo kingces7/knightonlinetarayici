@@ -1,0 +1,78 @@
+/* Editörlerin oyun görünümü. Dokular editorTema.ts'in kurduğu --ed-* değişkenlerinden gelir.
+   Her kural `html.ed` ile başlar: editörlerin kendi stillerini yalnız görünümde ezer. */
+html.ed, html.ed * { cursor: url('/arayuz/doku/cursorka01.png') 2 2, auto !important; } /* Karus (kırmızı) imleç */
+html.ed:active, html.ed:active * { cursor: url('/arayuz/doku/cursorka02.png') 2 2, auto !important; }
+html.ed body, html.ed .dz { font-family: Verdana, 'Segoe UI', Tahoma, sans-serif; font-size: 12px; }
+html.ed body { color: #e8e0cc; }
+html.ed .dz { color: #f3debe; }
+html.ed input, html.ed select, html.ed button, html.ed textarea { font-family: inherit; }
+html.ed h1, html.ed h2, html.ed h3, html.ed th { color: #ffe9a8; text-shadow: 1px 1px 0 #000; }
+html.ed .kucuk, html.ed small { color: #b9ab84; font-size: 11px; }
+html.ed td, html.ed th { border-bottom-color: #3a352a; }
+
+/* ---- taş düğme: oyunun OK / Cancel resmi (normal, üzerinde, basılı) ---- */
+html.ed button, html.ed a.dugme, html.ed details.katlanir > summary::before {
+  color: #f3debe; font-weight: 700; text-shadow: 1px 1px 0 #000; background: #35312b; border: 4px solid transparent; border-radius: 0;
+  border-image: var(--ed-dugme) 4 fill stretch; padding: 1px 8px;
+}
+html.ed button:hover:not(:disabled), html.ed a.dugme:hover { border-image-source: var(--ed-dugme-uzeri); color: #fff; }
+html.ed button:active:not(:disabled), html.ed button.secili, html.ed #sayfalar button.secili { border-image-source: var(--ed-dugme-basili); color: #fff; }
+html.ed button:disabled { opacity: .45; }
+html.ed button.ana { color: #bdf0a4; }
+html.ed button.tehlike { color: #ff9c8c; }
+/* kaydedilmemiş değişiklik: altın parıltı */
+html.ed button.kirli, html.ed .dz-dugme.kirli { border-image-source: var(--ed-dugme-basili); color: #ffe135; box-shadow: 0 0 9px 2px #ffd34daa; }
+/* canavar kartları ve açılır listedeki haritalar düğme resmi giymez */
+html.ed button.kart { border: 1px solid #6e6758; border-image: none; background: #0a0908; padding: 6px 4px; }
+html.ed button.kart.secili, html.ed button.kart:hover { border-color: #c9a74a; background: #14110c; }
+html.ed details.katlanir > summary::before { width: 24px; height: 22px; line-height: 14px; padding: 0; box-sizing: border-box; }
+
+/* ---- yazı kutuları ---- */
+html.ed input:where(:not([type='checkbox'], [type='range'], [type='radio'])), html.ed select, html.ed textarea {
+  background: #000; color: #fff; border: 1px solid #756c5a; border-radius: 0; box-shadow: inset 1px 1px 3px #000, 0 0 0 1px #1d1a14;
+}
+html.ed input:focus, html.ed select:focus { outline: 1px solid #ffd34d; }
+html.ed input.hatali, html.ed input.gecersiz { border-color: #e66; background: #3a1c1c; }
+html.ed input[type='checkbox'], html.ed input[type='radio'] { accent-color: #46619f; }
+html.ed input[type='range'] { accent-color: #b99a5b; }
+
+/* ---- süslü çerçeve ---- */
+html.ed header, html.ed aside, html.ed #detay, html.ed dialog, html.ed .dz-cubuk, html.ed .dz-panel, html.ed .dz-yardim-kutu, html.ed .dz-bilgi {
+  background: transparent; border: 10px solid transparent; border-radius: 0; border-image: var(--ed-cerceve) 37 58 fill / 20px 32px stretch;
+}
+html.ed header, html.ed .dz-cubuk, html.ed .dz-bilgi { border-width: 6px 10px; border-image-width: 12px 19px; }
+html.ed dialog { border-width: 16px; border-image-width: 30px 46px; background: transparent; }
+html.ed body { background: #14120e; }
+html.ed header { padding: 2px 8px; }
+html.ed main { gap: 2px; }
+html.ed aside { padding: 4px; }
+html.ed #detay { padding: 8px 14px 30px; }
+html.ed .dz-cubuk { height: 42px; }
+html.ed .dz-panel { padding: 4px; }
+html.ed .dz-sag { padding-bottom: 8px; }
+html.ed .dz-bilgi.hata { box-shadow: 0 0 0 2px #ff6a5a; }
+html.ed .dz-sol.dz-cop { box-shadow: 0 0 0 2px #ff6a5a; }
+html.ed .dz-sol.dz-cop-ustunde { box-shadow: 0 0 0 5px #ff6a5a; }
+html.ed .dz-baslik { color: #ffe9a8; border-bottom-color: #756c5a; text-shadow: 1px 1px 0 #000; }
+
+/* ---- listeler, kutular ---- */
+html.ed .dz-liste, html.ed .dz-onizleme, html.ed .dz-haritalar, html.ed #onizleme { background-color: #000; border: 1px solid #6e6758; border-radius: 0; }
+html.ed .satir { border-radius: 0; }
+html.ed .satir:hover, html.ed .dz-satir:hover { background: #2a3454; }
+html.ed .satir.secili, html.ed .dz-satir.secili { background: var(--ed-dugme-basili) center / 100% 100% no-repeat, #3c5288; color: #fff; }
+html.ed .satir.secili small, html.ed .dz-satir.secili .dz-satir-ayrinti { color: #e6ecff; }
+html.ed .dz-satir { border-bottom-color: #262218; }
+html.ed img.kucuk-resim { background: #000; border: 1px solid #4a4436; border-radius: 0; }
+html.ed .kutu { background: #1c1508; border-color: #8a7038; border-radius: 0; }
+html.ed .kutu.tamam { background: #0f2013; border-color: #4a7a50; }
+
+/* ---- kaydırma çubuğu ---- */
+html.ed * { scrollbar-width: auto !important; scrollbar-color: auto !important; } /* biri verilmişse Chrome aşağıdaki resimleri yok sayar */
+html.ed ::-webkit-scrollbar { width: 14px; height: 14px; }
+html.ed ::-webkit-scrollbar-track { background: var(--ed-iz) repeat, #0b0a08; }
+html.ed ::-webkit-scrollbar-thumb { background: var(--ed-kol) center / 100% 100% no-repeat, #8f887a; min-height: 18px; min-width: 18px; }
+html.ed ::-webkit-scrollbar-corner { background: #000; }
+html.ed ::-webkit-scrollbar-button { display: none; width: 14px; height: 16px; background-size: 100% 100%; background-color: #6a655a; }
+html.ed ::-webkit-scrollbar-button:vertical:start:decrement { display: block; background-image: var(--ed-yukari); }
+html.ed ::-webkit-scrollbar-button:vertical:end:increment { display: block; background-image: var(--ed-asagi); }
+@supports not selector(::-webkit-scrollbar) { html.ed * { scrollbar-color: #8f887a #0b0a08 !important; } }
