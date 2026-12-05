@@ -49,7 +49,7 @@ import { liderDevretIstegi, partiDavetCevabi, partiDavetiIstegi, partidenCikarIs
 import { panoCikIstegi, panoKaydolIstegi, panoListeIstegi, panoUyeAraIstegi } from '../../kopru/protokol/partiPanosu.ts';
 import { PartiDurumu } from '../../kopru/protokol/partiDurumu.ts';
 import { ALTIN_NO as BANKA_ALTIN, BANKA_ISLEMI, SAYFA_YUVASI, bankaAcIstegi, bankaIslemIstegi, type BankaCevabi } from '../../kopru/protokol/banka.ts';
-import { oturmaIstegi, statArtirmaIstegi } from '../../kopru/protokol/karakter.ts';
+import { STAT_ANAHTARLARI, oturmaIstegi, statArtirmaIstegi } from '../../kopru/protokol/karakter.ts';
 import { MAGAZA_HATALARI, MAGAZA_MENZILI, satinAlmaIstegi, satisIstegi, type MagazaCevabi } from '../../kopru/protokol/magaza.ts';
 import { SOHBET_TURU, ozelHedefIstegi, sohbetIstegi, type SohbetPaketi } from '../../kopru/protokol/sohbet.ts';
 import { skillPuaniIstegi } from '../../kopru/protokol/skillPuani.ts';
@@ -769,7 +769,7 @@ async function basla(): Promise<void> {
       statSunucu: (ad) => {
         if (!sunucuOturumu) return false;
         if (ad === 'reset') { hud.mesaj("Stat puanları bir NPC'den sıfırlanır.", 'sistem'); return true; }
-        const no = ['str', 'sta', 'dex', 'int'].indexOf(ad) + 1;
+        const no = (STAT_ANAHTARLARI as readonly string[]).indexOf(ad) + 1;
         if (no > 0 && oyuncu.bonusPuan > 0) sunucuOturumu.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(no));
         return true;
       }, sohbetGonder: (mod, m) => sohbetGonder(mod, m),

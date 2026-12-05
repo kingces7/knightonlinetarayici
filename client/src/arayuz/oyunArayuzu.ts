@@ -82,7 +82,7 @@ export interface ArayuzBaglami {
   oyuncular?: () => readonly { kimlik: number; konum: { x: number; y: number }; ulus: number; gm: boolean; oturuyor: boolean }[];
   /** Statü puanı harcandığında oyun kuralları (en çok can/mana vb.) güncellensin. */
   statDegisti: () => void;
-  /** Sunucu modunda stat harcama/sıfırlama sunucuda yapılır (true = ele alındı). `ad`: str | sta | dex | int | reset. */
+  /** Sunucu modunda stat harcama/sıfırlama sunucuda yapılır (true = ele alındı). `ad`: str | sta | dex | int | cha | reset. */
   statSunucu?: (ad: string) => boolean;
   /** Eşyayı yok et (çöp kutusu, onaydan sonra). Sunucu modunda sunucuya gider. */
   esyaAt?: (k: YuvaKonumu) => void;
@@ -2100,13 +2100,13 @@ export class OyunArayuzu {
     ustCerceveEkle(p, () => this.ac('durum', false));
     this.durumDuzeniReferans(p);
     p.gizleDesen(/^(icon_level_|btn_rebirth_preset|btn_preset|base_perks|Text_HP$|Text_MP$)/); // base_perks: Myko'nun ekstra özellik listesi (şimdilik yok)
-    const harca = (ad: 'str' | 'sta' | 'dex' | 'int') => () => {
+    const harca = (ad: 'str' | 'sta' | 'dex' | 'int' | 'cha') => () => {
       if (this.b.statSunucu?.(ad)) return;
       if (this.b.oyuncu.statArtir(ad)) { this.b.statDegisti(); this.durumCiz(); }
     };
     p.tikla.set('btn_str', harca('str')); p.tikla.set('btn_sta', harca('sta'));
     p.tikla.set('btn_Dex', harca('dex')); p.tikla.set('btn_Int', harca('int'));
-    p.tikla.set('btn_Magic', harca('int'));
+    p.tikla.set('btn_Magic', harca('cha'));
     p.tikla.set('btn_reset_stat', () => {
       if (this.b.statSunucu?.('reset')) return;
       const iade = this.b.oyuncu.statSifirla();
@@ -2126,14 +2126,16 @@ export class OyunArayuzu {
     p.metin('Text_Weight', o.azamiAgirlik > 0 ? `${Math.floor(o.agirlik / 10)} / ${Math.floor(o.azamiAgirlik / 10)}` : `${o.envanter.filter(Boolean).length} / 28`); // sunucu ağırlığı onda birlik birimle gelir
     p.metin('Text_RegistFire', o.direnc.ates); p.metin('Text_RegistIce', o.direnc.buz); p.metin('Text_RegistLightR', o.direnc.simsek); p.metin('Text_RegistMagic', o.direnc.buyu); p.metin('Text_RegistCurse', o.direnc.hastalik); p.metin('Text_RegistPoison', o.direnc.zehir);
     p.metin('Text_BonusPoint', o.bonusPuan);
-    p.metin('Text_Strength', o.stat.str); p.metin('Text_Stamina', o.stat.sta); p.metin('Text_Dexterity', o.stat.dex);
+    // Orijinal biçim (CUIState): "60(+6)"; takı + buff eki eksiyse "60(-3)". Text_MagicAttack = Magic Power (cha).
+    for (const [id, s, ek] of [['Text_Strength', 'str', o.statEk[0]], ['Text_Stamina', 'sta', o.statEk[1]], ['Text_Dexterity', 'dex', o.statEk[2]], ['Text_Intelligence', 'int', o.statEk[3]], ['Text_MagicAttack', 'cha', o.statEk[4]]] as const) {
+      p.metin(id, ek ? `${o.stat[s]}(${ek > 0 ? '+' : ''}${ek})` : o.stat[s]);
+    }
     { // sınıfın baskın statları (etiket ve değer) pastel okyanus mavisi
       const baskin = baskinStatlar(sinifMesleki(o.sinif)) as string[];
       const idler: [string, string[]][] = [['str', ['img_str', 'text_13', 'Text_Strength']], ['sta', ['text_14', 'Text_Stamina']], ['dex', ['img_dex', 'text_15', 'Text_Dexterity']], ['int', ['img_int', 'text_16', 'Text_Intelligence']], ['cha', ['img_map', 'text_17', 'Text_MagicAttack']]]; // cha = Magic Power (MP etiketi ve değeri)
       for (const [s, ids] of idler) for (const id of ids) for (const e of p.bul(id)) statRengiUygula(e, baskin.includes(s));
       p.gizle('img_sta'); // HP adının 1 px kayık mavi alt kopyası (diğer adların kopyaları tam altta kalıp görünmez)
     }
-    p.metin('Text_Intelligence', o.stat.int); p.metin('Text_MagicAttack', Math.max(0, o.stat.int - 30));
     p.metin('Text_Manner', 0);
     for (const d of ['btn_str', 'btn_sta', 'btn_Dex', 'btn_Int', 'btn_Magic']) p.dugmePasif(d, o.bonusPuan <= 0);
   }
