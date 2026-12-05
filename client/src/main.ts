@@ -17,7 +17,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI, KAPI_DUYURULARI, bolgeAdiGuncelle } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyaTablo, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyaTablo, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, parsomenler, parsomenKurallariniEkle, type IksirKurali } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -188,6 +188,7 @@ async function basla(): Promise<void> {
   for (const o of sahne.children) if (['arazi', 'su', 'nesneler'].includes(o.name)) { o.updateMatrixWorld(true); o.traverse((c) => { c.matrixAutoUpdate = false; }); o.matrixWorldAutoUpdate = false; }
   durum('Karakterler yükleniyor…');
   await Promise.all([animBilgisiYukle(), silahBilgisiYukle(), pelerinBilgisiYukle(), esyalariYukle(), kurallariYukle(), magazaYukle(), ganimetYukle(), iksirleriYukle()]);
+  parsomenKurallariniEkle();
 
   const hud = new Hud();
   hud.oyuncuOzeti = () => ({ altin: oyuncu.altin, seviye: oyuncu.seviye, sinif: oyuncu.sinif, irk: oyuncu.modelNo ? modeldenIrk(oyuncu.modelNo) : 12, stat: oyuncu.stat });
@@ -422,7 +423,7 @@ async function basla(): Promise<void> {
    */
   const SILAH_AILESI_ANIM: Record<number, number> = { 11: 116, 21: 128, 31: 112, 41: 120, 51: 126, 22: 134, 32: 132, 42: 122, 52: 124 }; // silah türü (tip) → ailenin A animasyonu
   const animSec = (no: number, silahTip = oyuncu.silah?.tip ?? 0): number | undefined => {
-    const tabloAnim = arayuz?.beceriAnimNo(no);
+    const tabloAnim = arayuz?.beceriAnimNo(no) ?? parsomenler.get(no)?.anim;
     const agacBir = [1055, 1065, 2055, 2065].includes(Math.floor(no / 100)) && (no % 100 === 5 || no % 100 === 20); // Hoodwink, Leg cutting
     if (!agacBir) return tabloAnim;
     const aile = SILAH_AILESI_ANIM[silahTip];
@@ -453,7 +454,11 @@ async function basla(): Promise<void> {
     }
     return toplam;
   };
-  const efektNo = (no: number) => ({ ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null, ucan: null, kendi2: null, parcaKendi: -1, parcaHedef: -1 }, ...(sprintMi(no) ? { kendi: null } : {}) });
+  const efektNo = (no: number) => {
+    const p = parsomenler.get(no);
+    if (p) return { kendi: p.efektKendi, hedef: p.efektHedef, ucan: null, kendi2: null, parcaKendi: p.parcaKendi, parcaHedef: p.parcaHedef };
+    return { ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null, ucan: null, kendi2: null, parcaKendi: -1, parcaHedef: -1 }, ...(sprintMi(no) ? { kendi: null } : {}) };
+  };
   type EfektSahibi = { grup: THREE.Group; model: { kemikBul(i: number): THREE.Object3D | null } | null };
   /** Orijinal eklem kuralı (CN3FXBundleGame): −1 ayak; ≥ 0 o eklem; modelde yoksa gövde (0). */
   const eklemNoktasi = (v: EfektSahibi, parca: number) => (parca < 0 ? null : v.model?.kemikBul(parca) ?? v.model?.kemikBul(0) ?? null);
@@ -555,7 +560,7 @@ async function basla(): Promise<void> {
       const hazirlik = buyuHazirlik = { no, hedefId };
       gonder(BECERI_KOMUTU.HAZIRLAMA);
       beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : 0.3), no); // hazırlık + (kombo adımları | m_fDelay 0,3)
-      if (!hareketEdiyor) { oyuncu.model?.beceriOynat(animNo); oyuncu.animKilidi = sure; } // hazırlık hareketi son karede bekler (orijinal m_fCastFreezeTime), hazırlık bitince kesilir (SuccessCast → iSelfAnimID2)
+      if (!hareketEdiyor) { if (parsomenler.has(no)) oyuncu.model?.numaraOynat(animNo ?? 0); else oyuncu.model?.beceriOynat(animNo); oyuncu.animKilidi = sure; } // hazırlık hareketi son karede bekler (orijinal m_fCastFreezeTime), hazırlık bitince kesilir (SuccessCast → iSelfAnimID2)
       hazirlikEfekti(no, oyuncu, sure);
       setTimeout(() => {
         if (buyuHazirlik !== hazirlik) return; buyuHazirlik = null; // iptal edildi (yürüdün ya da öldün)
@@ -600,7 +605,7 @@ async function basla(): Promise<void> {
     const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut), animFazi = beceriAnimFazi(v.tip !== 2 && arayuz?.beceriVurusAnim(p.no) ? 1 : v.tip, v.hazirlik ?? 0);
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz === 'hazirlik') {
-      if (animFazi === 'hazirlik') { if (v.tip === 2) o.beceriAnimOynat(animNo ?? 26, true); else o.beceriAnimOynat(animNo); hazirlikEfekti(p.no, o, v.tip === 2 ? 1.05 : (v.hazirlik ?? 0) * 0.1); }
+      if (animFazi === 'hazirlik') { if (v.tip === 2) o.beceriAnimOynat(animNo ?? 26, true); else if (parsomenler.has(p.no)) o.model?.numaraOynat(animNo ?? 0); else o.beceriAnimOynat(animNo); hazirlikEfekti(p.no, o, v.tip === 2 ? 1.05 : (v.hazirlik ?? 0) * 0.1); }
     } else if (faz === 'ucus') {
       ucanEfektOynat(efektNo(p.no).ucan, o.grup, hedefGrup);
       if (v.tip === 2) { o.beceriAnimOynat(27); birakmaEfekti(p.no, o); } // okçuluk: bırakma animasyonu (ANI_SHOOT_ARROW_B)
@@ -715,6 +720,8 @@ async function basla(): Promise<void> {
   const beceriKullan = (no: number) => {
     if (takas.asama === 'acik' || pazarda()) return; // orijinal: takas penceresi (ve pazar) açıkken kısayollar çalışmaz (sunucu da reddeder)
     const iksir = iksirBeceri.get(no); if (iksir) { iksirKullan(iksir); return; } // çubuktaki iksir (orijinalde de çubuğa iksirin skill'i konur: UIHotKeyDlg dwEffectID1)
+    const parsomen = parsomenler.get(no);
+    if (parsomen && !oyuncu.envanter.some((e) => e && (e.sunucuNo ?? e.no) === parsomen.esya)) return; // orijinal CheckValidCondition: çantada yoksa sessizce
     const v = kurallar?.beceri[String(no)];
     if (!v && !oyuncu.olu) { hud.mesaj("Bu skill sunucuda henüz yok.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
     if (!v || oyuncu.olu) return;
@@ -793,7 +800,7 @@ async function basla(): Promise<void> {
     const a = new OyunArayuzu({
       kok: document.getElementById('arayuz')!, oyuncu, kamera,
       esyaKusan: (i) => hud.esyaKusan(i), esyaAt: (k) => esyaAt(k),
-      iksir: (no) => { const ik = iksirBeceri.get(no) ?? iksirEsya.get(no); if (!ik) return null; const t = esyaBulSunucu(ik.esya); return { beceri: ik.beceri, esya: ik.esya, simge: t.simge, ad: t.ad }; },
+      iksir: (no) => { const ik = iksirBeceri.get(no) ?? iksirEsya.get(no) ?? parsomenler.get(no) ?? [...parsomenler.values()].find((p) => p.esya === no); if (!ik) return null; const t = esyaBulSunucu(ik.esya); return { beceri: ik.beceri, esya: ik.esya, simge: t.simge, ad: t.ad }; },
       bankaIslem: (i) => bankaIslemSunucu(i),
       statSunucu: (ad) => {
         if (!sunucuOturumu) return false;
@@ -1101,7 +1108,7 @@ async function basla(): Promise<void> {
   };
   hud.esyaKusan = (i) => {
     const env = oyuncu.envanter[i];
-    if (env && iksirEsya.has(env.sunucuNo ?? env.no)) return; // iksir yalnız skill çubuğundan içilir (envanterde sağ tık işlemez)
+    if (env && (iksirEsya.has(env.sunucuNo ?? env.no) || [...parsomenler.values()].some((p) => p.esya === (env.sunucuNo ?? env.no)))) return; // iksir yalnız skill çubuğundan içilir (envanterde sağ tık işlemez)
     if (sunucuOturumu) { // sunucu modu
       const e = oyuncu.envanter[i]; if (!e) return;
       const p = oyuncu.ekipmanYuvasiBen(e); if (p < 0) { hud.mesaj('Bu eşyayı kuşanamazsın.', 'sistem'); return; }

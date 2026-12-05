@@ -227,8 +227,26 @@ export interface IksirKurali {
 /** Eşya numarası → iksir; MAGIC numarası → iksir. */
 export const iksirEsya = new Map<number, IksirKurali>(), iksirBeceri = new Map<number, IksirKurali>();
 export async function iksirleriYukle(): Promise<void> {
-  try { for (const i of ((await (await fetch('/oyun/iksir.json')).json()) as { iksirler: IksirKurali[] }).iksirler) { iksirEsya.set(i.esya, i); iksirBeceri.set(i.beceri, i); } }
-  catch { /* iksir.json yok (npm run iksirler): iksirler kullanılamaz */ }
+  try {
+    const v = await (await fetch('/oyun/iksir.json')).json() as { iksirler: IksirKurali[]; parsomenler?: ParsomenKurali[] };
+    for (const i of v.iksirler) { iksirEsya.set(i.esya, i); iksirBeceri.set(i.beceri, i); }
+    for (const p of v.parsomenler ?? []) parsomenler.set(p.beceri, p);
+  } catch { /* iksir.json yok (npm run iksirler): iksirler kullanılamaz */ }
+}
+
+/** Hız parşömeni (npm run iksirler): iksir gibi skill çubuğuna konur ama normal skill yolundan atılır. hazirlik/yenidenKullanim sunucu MAGIC birimiyle. */
+export interface ParsomenKurali {
+  beceri: number; esya: number; ad: string; anim: number; hazirlik: number; yenidenKullanim: number; sure: number; saldiriHizi: number;
+  efektKendi: number | null; parcaKendi: number; efektHedef: number | null; parcaHedef: number;
+}
+export const parsomenler = new Map<number, ParsomenKurali>(); // MAGIC no → parşömen
+/** kurallar ve iksir.json yüklendikten sonra çağrılır: parşömenler skill kurallarına eklenir (iksirler.ts yalnız kendine uygulananları verir: moral 1). */
+export function parsomenKurallariniEkle(): void {
+  if (!kurallar) return;
+  for (const p of parsomenler.values()) {
+    kurallar.beceri[String(p.beceri)] = { no: p.beceri, ad: p.ad, msp: 0, seviye: 0, tip: 4, moral: 1, hazirlik: p.hazirlik, yenidenKullanim: p.yenidenKullanim,
+      tip4: { turu: 5, sure: p.sure, hiz: 0, ac: 0, acYuzde: 100, saldiriHizi: p.saldiriHizi } };
+  }
 }
 
 /** Seviye atlamak için gereken deneyim (sunucu LEVEL_UP tablosu). */
