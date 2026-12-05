@@ -1745,6 +1745,7 @@ async function basla(): Promise<void> {
       } else if (z) { oyuncu.yuruHedef = new THREE.Vector2(z.point.x, -z.point.z); acilacakKutu = null; acilacakNpc = null; } // seçili canavar/otomatik saldırı korunur (yürürken Z/R/skill kullanılabilir)
     }
     const takasta = takas.asama === 'acik' || pazarda(); // orijinal: takas penceresi (ve pazar) açıkken yürünmez ve saldırılmaz
+    if (pazarda() && (oyuncu.yuruHedef || ikiTus || otoIleri)) arayuz?.pazarKapatmaSorusu(); // fareyle / E ile yürüme denemesi de sorar (orijinal her yürüme komutunda sorar)
     if (takasta || sersemde) { otoIleri = false; oyuncu.yuruHedef = null; oyuncu.saldiriyor = false; }
     const donusHam = takasta ? 0 : (tuslar.has('KeyA') ? 1 : 0) - (tuslar.has('KeyD') ? 1 : 0);
     // Sol + sağ tuş birlikteyken karakter kamerayla BİRLİKTE döner (WoW gibi): A/D kamerayı çevirir, karakter her kare kameranın baktığı yöne bakar.

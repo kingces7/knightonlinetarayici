@@ -90,7 +90,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   if (e.aciklama && !donanim && !taki) { const a = document.createElement('div'); aciklamaIsle(a, aciklamaIngilizce(e.aciklama), '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // <font>/<b> işaretleri gerçek renk/kalın olur; Türkçe kısımlar İngilizceye çevrilir (esyaAciklama.ts) // silah/zırhta açıklama gösterilmez
   if (e.fiyat > 0 || satin) {
     const fiyat = !satin ? satisFiyati(e) : e.npcAlis ? vergiliTutar(e.fiyat, bolgeVergisi, e.sunucuNo ?? e.no) : e.fiyat;
-    kok.appendChild(satir(`${satin ? 'Purchasing' : 'Selling'} Price : ${fiyat.toLocaleString('en-US')}`, satin && !('kendiMalim' in e) && o && o.altin !== undefined && o.altin < fiyat ? KIRMIZI : AKSA)); // paran yetmiyorsa fiyat kırmızı (kendi pazarındaki malında değil)
+    kok.appendChild(satir(`${satin ? 'Purchasing' : 'Selling'} Price : ${fiyat.toLocaleString('en-US')}${'kc' in e ? ' KC' : ''}`, satin && !('odemeYok' in e) && o && o.altin !== undefined && o.altin < fiyat ? KIRMIZI : AKSA)); // paran yetmiyorsa fiyat kırmızı (ödeyen sen değilsen olmaz)
   }
   if (tamir > 0) kok.appendChild(satir(`Repair Cost : ${tamir.toLocaleString('en-US')}`, YESIL)); // tamir modunda eşyanın tamir ücreti
   return kok;

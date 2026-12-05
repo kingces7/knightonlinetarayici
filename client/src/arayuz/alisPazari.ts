@@ -4,7 +4,7 @@ import { UiPencere, girdiYerlestir } from './orijinal';
 import { adetKutusu } from './adetKutusu';
 import { cubukParcalari } from './mesajListesi';
 import { yuvaSurukle } from './yuvaSurukle';
-import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatUste, pazarAcHatasi, ortayaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
+import { FIYAT_SINIRI, PAZAR_YUVASI, pazarAcHatasi, ortayaYerlestir, yuvaCiz, type PazarKancalari } from './pazarPenceresi';
 import { alisEsyalari, type EsyaTanimi } from '../oyun/veri';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 
@@ -140,9 +140,8 @@ export class AlisTezgahi {
     const p = this.p; if (!p) return;
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.yuvalar[i], el = p.alan(`area${i}`);
-      yuvaCiz(this.k, el, s?.e ?? null, true);
+      yuvaCiz(this.k, el, s ? { ...s.e, fiyat: s.fiyat } : null, true); // tane fiyatı bilgi kutusunda
       if (el) { el.style.cursor = 'pointer'; el.title = s ? '' : 'Eşya eklemek için tıkla'; }
-      fiyatUste(p, `area${i}`, `str${i}`, s ? yuvaFiyati(s.fiyat) : '');
     }
     p.dugmePasif('btn_ok', this.durum !== 'hazirlik');
   }
@@ -337,8 +336,8 @@ export class AlisSatis {
     const p = this.p; if (!p) return;
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.istekler[i], el = p.alan(`u${i}`);
-      yuvaCiz(this.k, el, s ? { ...this.k.esya(s.no), sunucuNo: s.no, adet: s.adet, suru: s.dayanim, fiyat: s.fiyat } : null, true);
-      fiyatUste(p, `u${i}`, `stru${i}`, s ? yuvaFiyati(s.fiyat) : '');
+      const e = s ? { ...this.k.esya(s.no), sunucuNo: s.no, adet: s.adet, suru: s.dayanim, fiyat: s.fiyat, odemeYok: true } : null; // burada satan benim: fiyat kırmızı olmaz
+      yuvaCiz(this.k, el, e, true);
     }
     const env = this.k.envanter();
     for (let i = 0; i < 28; i++) {

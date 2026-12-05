@@ -53,9 +53,6 @@ export interface PazarKancalari {
   hazirlaniyor: () => void;
 }
 
-/** Yuva altına sığan fiyat yazısı: 10 milyon ve üstü kısaltılır ("999.9M"); tam toplam pencerede ayrıca yazar. */
-export const yuvaFiyati = (n: number): string => (n < 10_000_000 ? n.toLocaleString('en-US') : `${(Math.floor(n / 100_000) / 10).toLocaleString('en-US')}M`);
-
 interface Satilan { canta: number; e: EsyaTanimi; adet: number; fiyat: number }
 type Yuva = { k: 'canta' | 'pazar'; i: number };
 
@@ -216,8 +213,8 @@ export class PazarSistemi {
     const p = this.p; if (!p) return;
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.yuvalar[i];
-      // yuvada tek yazı adet (kullanıcı isteği: üstte fiyat da yazınca iki adet gibi duruyordu); tane fiyatı bilgi kutusunda
-      const mal = s ? { ...s.e, fiyat: s.fiyat, kendiMalim: true } : null;
+      // pazar yuvalarında tek yazı adet (kullanıcı kararı: üstte fiyat da yazınca iki adet gibi duruyordu); tane fiyatı bilgi kutusunda
+      const mal = s ? { ...s.e, fiyat: s.fiyat, odemeYok: true } : null;
       yuvaCiz(this.k, p.alan(`at${i}`), mal, true);
     }
     for (let i = 0; i < 28; i++) {
@@ -310,9 +307,8 @@ export class PazarAlisveris {
     const env = this.k.envanter();
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const m = this.mallar[i];
-      const e = m ? { ...this.k.esya(m.no), sunucuNo: m.no, adet: m.adet, suru: m.dayanim, fiyat: m.fiyat } : null;
+      const e = m ? { ...this.k.esya(m.no), sunucuNo: m.no, adet: m.adet, suru: m.dayanim, fiyat: m.fiyat, ...(m.kc ? { kc: true } : {}) } : null;
       yuvaCiz(this.k, p.alan(`at${i}`), e, true);
-      fiyatUste(p, `at${i}`, `st${i}`, m ? yuvaFiyati(m.fiyat) + (m.kc ? ' KC' : '') : '');
     }
     for (let i = 0; i < 28; i++) {
       const e = env[i] ?? null;
@@ -339,18 +335,4 @@ export function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaT
   el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0'; el.style.cursor = e ? 'pointer' : 'default';
   el.dataset.adet = (e?.adet ?? 1) > 1 ? String(e!.adet) : ''; // yığın adedi sol altta (stil.css .ui-t9[data-adet])
   el.onmouseenter = e ? (ev) => k.ipucu(e, ev, satin) : null; el.onmouseleave = () => k.ipucuGizle();
-}
-
-/** Yuva altındaki fiyat yazısı (pencere dosyasında yuvanın altında kaldığı için öne alınır). */
-function fiyatYaz(p: UiPencere, id: string, metin: string): void {
-  p.metin(id, metin);
-  // 1.500.000 gibi fiyatlar yuvadan biraz geniş: kesilirse yanlış okunuyor
-  const el = p.alan(id); if (el) Object.assign(el.style, { zIndex: '2', fontSize: '8px', textShadow: '0 0 2px #000, 0 0 2px #000', overflow: 'visible', whiteSpace: 'nowrap', justifyContent: 'center', letterSpacing: '-0.4px' });
-}
-
-/** Pazar yuvasında adet sol altta (kullanıcı kuralı); fiyat onunla çakışmasın diye yuvanın üst kenarında. */
-export function fiyatUste(p: UiPencere, yuva: string, id: string, metin: string): void {
-  fiyatYaz(p, id, metin);
-  const a = p.alan(yuva), f = p.alan(id);
-  if (a && f) Object.assign(f.style, { top: a.style.top, height: '12px', alignItems: 'flex-start' });
 }
