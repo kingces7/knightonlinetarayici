@@ -36,6 +36,8 @@ export const WIZ = {
   SINIF_DEGISTI: 0x34,
   NPC_HAREKET: 0x0b,
   SALDIRI: 0x08,
+  /** Karakterin yönü, iki yönde (0x09): `hareket.ts` donusIstegi / donusPaketi. */
+  DONUS: 0x09,
   SOHBET: 0x10,
   SOHBET_HEDEFI: 0x35,
   ESYA_ALIM_SATIM: 0x21,

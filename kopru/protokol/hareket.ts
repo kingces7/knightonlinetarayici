@@ -7,7 +7,17 @@
 //  - art arda iki "durdu" (yankı 0) paketi yollanamaz;
 //  - hız sınırı: normal sınıf 4,5 m/sn (45), savaşçı/büyücü/rahip 6,7 (67), haydut 9,0 (90); aşılırsa bağlantı kesilir.
 // Gerçek istemci hareket sürerken 1,5 sn’de bir "sürüyor" paketi yollar (PACKET_INTERVAL_MOVE); aynısı yapılır.
-import { PaketYazici } from './ikili.ts';
+import { PaketOkuyucu, PaketYazici } from './ikili.ts';
+
+// Dönüş (WIZ_ROTATE 0x09): istek `i16 θ×100`; bölgeye yayın `u16 soket no, i16 θ×100`. θ orijinalde +z ekseninden ölçülür (yön = (sin θ, cos θ)),
+// bizim bakış açımız `atan2(Δz, Δx)`: θ = π/2 − açı. Orijinal istemci yalnız dururken ve en çok 4 sn'de bir yollar (PACKET_INTERVAL_ROTATE).
+export const DONUS_ARALIGI = 4;
+const TUR = 2 * Math.PI;
+export const donusIstegi = (bakis: number): Uint8Array => new PaketYazici().i16(Math.round(((((Math.PI / 2 - bakis) % TUR) + TUR) % TUR) * 100)).baytlar();
+export function donusPaketi(govde: Uint8Array): { id: number; bakis: number } {
+  const o = new PaketOkuyucu(govde);
+  return { id: o.u16(), bakis: Math.PI / 2 - o.i16() / 100 };
+}
 
 export const YANKI = { DURDU: 0, BASLADI: 1, SURUYOR: 3 } as const;
 

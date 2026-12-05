@@ -13,6 +13,7 @@ import {
   type KullaniciBilgisi, type NpcBilgisi,
 } from '../../../kopru/protokol/paketler.ts';
 import { WIZ } from '../../../kopru/protokol/opcode.ts';
+import { donusPaketi } from '../../../kopru/protokol/hareket.ts';
 import { partiCanYazisi, partiPaketi, type PartiPaketi } from '../../../kopru/protokol/parti.ts';
 import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
 import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
@@ -179,6 +180,7 @@ export class SunucuDunyasi {
         break;
       }
       case WIZ.HAREKET: { this.sayac.oyuncuHareket++; const h = kullaniciHareketi(p.govde); this.oyuncuHareketi(h.id, h.x, h.z, h.hiz, h.yanki); break; }
+      case WIZ.DONUS: { const d = donusPaketi(p.govde); const o = this.oyuncular.get(d.id); o?.bak(new THREE.Vector2(o.konum.x + Math.cos(d.bakis), o.konum.y + Math.sin(d.bakis))); break; }
       case WIZ.BECERI: this.kancalar.beceri?.(beceriPaketi(p.govde)); break;
       case WIZ.MANA_DEGISTI: this.manaGeldi(manaDegisti(p.govde)); break;
       case WIZ.ESYA_DUSTU: { const d = esyaDustu(p.govde); const c = this.canavarlar.get(d.canavarId); this.kancalar.ganimetDustu?.(d.torbaNo, c ? { x: c.konum.x, z: c.konum.y, yaricap: c.secimYaricapi } : null, c ?? null, d.zarli); break; }

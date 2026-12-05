@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HareketGonderici, YANKI } from './hareket.ts';
+import { HareketGonderici, YANKI, donusIstegi, donusPaketi } from './hareket.ts';
+
+test('dönüş paketi: +x\'e bakmak θ=π/2 (157), +z\'ye bakmak θ=0; yayın geri aynı açıyı verir', () => {
+  assert.deepEqual([...donusIstegi(0)], [157, 0]);
+  assert.deepEqual([...donusIstegi(Math.PI / 2)], [0, 0]);
+  for (const aci of [0.3, -2.5, 3]) {
+    const p = donusPaketi(Uint8Array.from([7, 0, ...donusIstegi(aci)]));
+    assert.equal(p.id, 7);
+    assert.ok(Math.abs(Math.atan2(Math.sin(p.bakis - aci), Math.cos(p.bakis - aci))) < 0.01, `${aci} → ${p.bakis}`);
+  }
+});
 import { PaketOkuyucu } from './ikili.ts';
 
 interface Cozulmus { vx: number; vz: number; vy: number; hiz: number; yanki: number; x: number; z: number; y: number }

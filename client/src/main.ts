@@ -42,7 +42,7 @@ import { pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazar
 import { degisimListesiIstegi, degisimUygulaIstegi, GEZGIN_SSID } from '../../kopru/protokol/degisim.ts';
 import { KLAN, KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
-import { HareketGonderici } from '../../kopru/protokol/hareket.ts';
+import { DONUS_ARALIGI, HareketGonderici, donusIstegi } from '../../kopru/protokol/hareket.ts';
 import { WIZ } from '../../kopru/protokol/opcode.ts';
 import { PaketYazici } from '../../kopru/protokol/ikili.ts';
 import { liderDevretIstegi, partiDavetCevabi, partiDavetiIstegi, partidenCikarIstegi, partiyiDagitIstegi, type PartiUyesi } from '../../kopru/protokol/parti.ts';
@@ -291,6 +291,7 @@ async function basla(): Promise<void> {
   /** Kendi klanım (giriş bilgisi; kurma, katılma, ayrılma ve görev paketleriyle güncellenir). */
   let klanim: { no: number; ad: string; derece: number; gorev: number } | null = null;
   let sonCanIstegi = 0;
+  let sonDonus = { t: 0, aci: NaN }; // sunucuya son bildirilen yön (WIZ_ROTATE)
   let sonIstenenHedef: Canavar | null = null; // sunucudan can bilgisi istenen son hedef
   let hareketGonderici: HareketGonderici | null = null; // sunucu bağlıyken oyuncu hareketini bildirir
   oyuncu.kurallariUygula();
@@ -387,7 +388,7 @@ async function basla(): Promise<void> {
     const otur = !oyuncu.model.oturuyor;
     if (otur && hareketEdiyor) return; // koşarken/yürürken C (oturma) devre dışı (kullanıcı isteği)
     if (otur && oyuncu.savastanBeri < OTURMA_SAVAS_BEKLEME) { hud.mesaj('Savaş sırasında oturamazsın.', 'sistem'); return; }
-    if (otur) { oyuncu.hedef = null; oyuncu.yuruHedef = null; acilacakKutu = null; oyuncu.yuruAcisi = null; oyuncu.model.oynat('bekle'); }
+    if (otur) { oyuncu.saldiriyor = false; pvpSaldiriyor = false; oyuncu.yuruHedef = null; acilacakKutu = null; oyuncu.yuruAcisi = null; oyuncu.model.oynat('bekle'); } // orijinal CommandSitDown: saldırı durur, hedef seçili kalır
     oyuncu.model.oturPozu(otur);
     sunucuOturumu?.gonder(WIZ.DURUM_DEGISTI, oturmaIstegi(otur)); // sunucu oturma sırasında yenilenmeyi hızlandırır
     hud.mesaj(otur ? 'Oturdun. Can ve mana hızla dolar.' : 'Ayağa kalktın.', 'sistem');
@@ -1580,6 +1581,7 @@ async function basla(): Promise<void> {
   }, true);
   tuval.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || oyuncu.olu) return;
+    kalk(); // orijinal OnMouseLBtnPress: sahneye her sol tık ayağa kaldırır
     isin.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), kamera.kamera);
     const npcVurus = isin.intersectObjects(npcler.map((n) => n.secimKutusu))[0];
     const kapiSecim = isin.intersectObjects(kapilar.map((x) => x.kutu))[0];
@@ -1692,7 +1694,7 @@ async function basla(): Promise<void> {
     oyuncu.saldiriSayaci = Math.max(0, oyuncu.saldiriSayaci - dt); // (eskiden yalnızca saldırı dalında düşüyordu: hedef ölünce saldırı duruşunda takılıyordu)
     oyuncu.yuruAcisi = null;
     // Oturuyorken yeni bir hareket/saldırı isteği gelirse ayağa kalkılır
-    if (oyuncu.model?.oturuyor && (donus !== 0 || ilerigeri !== 0 || oyuncu.hedef || oyuncu.yuruHedef)) kalk();
+    if (oyuncu.model?.oturuyor && (donus !== 0 || ilerigeri !== 0 || oyuncu.saldiriyor || pvpSaldiriyor || oyuncu.yuruHedef)) kalk();
     // Yürümeye başlayınca ya da başka canavara geçilince açık ganimet kutusu kapanır
     if (hud.kutuAcik && (donus !== 0 || ilerigeri !== 0 || (oyuncu.yuruHedef && !acilacakKutu))) hud.ganimetAc(null);
     if (donus !== 0) {
@@ -1738,7 +1740,9 @@ async function basla(): Promise<void> {
     if (buyuHazirlik || (!(oyuncu.hedef && oyuncu.saldiriyor) && !pvpSaldiriyor)) kovalama = false; // büyü hazırlanırken otomatik saldırı da kovalamaz
     const pvpHedef = secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null;
     if (!pvpHedef || oyuncu.olu || oyuncu.hedef) pvpSaldiriyor = false;
-    const menzilde = !!oyuncu.hedef && oyuncu.saldiriyor && oyuncu.konum.distanceTo(oyuncu.hedef.konum) <= menzilDe(oyuncu.hedef);
+    // Yürürken vuruş: menzil + hedef önde olmalı (orijinal IsAttackableTarget: bakış · hedef yönü > 0,7); dururken karakter zaten hedefe döner.
+    const menzilde = !!oyuncu.hedef && oyuncu.saldiriyor && oyuncu.konum.distanceTo(oyuncu.hedef.konum) <= menzilDe(oyuncu.hedef)
+      && (oyuncu.hedef.konum.x - oyuncu.konum.x) * Math.cos(oyuncu.bakisAcisi) + (oyuncu.hedef.konum.y - oyuncu.konum.y) * Math.sin(oyuncu.bakisAcisi) > 0.7 * oyuncu.konum.distanceTo(oyuncu.hedef.konum);
     hareketEdiyor = ilerigeri !== 0 || !!oyuncu.yuruHedef;
     if (hareketEdiyor && arayuz?.npcPencereAcik()) arayuz.npcPencereleriniKapat(); // NPC mağazası/bankası açıkken hareket edince kapanır
     if (buyuHazirlik && hareketEdiyor) hazirligiBoz();
@@ -1958,6 +1962,7 @@ async function basla(): Promise<void> {
     if (sunucuOturumu && oyuncu.hedef?.agModu && simdiSn() - sonCanIstegi > 2) { sonCanIstegi = simdiSn(); sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(oyuncu.hedef.agKimlik)); }
     if (sunucuOturumu && oyuncu.hedef?.agModu && oyuncu.hedef !== sonIstenenHedef) { sonIstenenHedef = oyuncu.hedef; sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(oyuncu.hedef.agKimlik)); }
     if (hareketGonderici && !oyuncu.olu) hareketGonderici.guncelle(oyuncu.konum.x, oyuncu.konum.y, oyuncu.yuksek ?? 0, dt);
+    if (sunucuOturumu && !oyuncu.olu && !hareketGonderici?.hareketli && simdiSn() - sonDonus.t >= DONUS_ARALIGI && oyuncu.bakisAcisi !== sonDonus.aci) { sonDonus = { t: simdiSn(), aci: oyuncu.bakisAcisi }; sunucuOturumu.gonder(WIZ.DONUS, donusIstegi(sonDonus.aci)); } // dururken dönüş: diğer oyuncular görsün
     yonetici?.guncelle(dt);
     canavarlariGuncelle(dt);
     npcleriGuncelle(dt);

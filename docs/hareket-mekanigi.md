@@ -33,12 +33,12 @@ Kaynak: `OPENKO SRC - V1299/Client/WarFare/` — `GameProcMain.cpp` (girdi), `Pl
 | Konu | Orijinal | Bizde | Durum |
 |---|---|---|---|
 | Koşma hızı | 4,5 | 4,5 | doğru |
-| Yürüme hızı | **1,5** (koşunun 1/3'ü) | 2,25 (0,5×) | **yanlış** |
-| Geri hız | 1,5 sabit | koşu×0,6 = 2,7 | **yanlış** |
-| A/D dönüş hızı | **60°/sn** (1,05 rad/sn) | 2,4 rad/sn (≈137°/sn) | **yanlış, 2,3 kat hızlı** |
-| Hedefe dönüş | 270°/sn | anında | küçük fark |
-| Hareket paketi aralığı | 1,5 sn | 1,0 sn | küçük fark |
-| `WIZ_ROTATE` | dururken 4 sn'de bir | gönderilmiyor | eksik |
+| Yürüme hızı | 1,5 | 1,5 | doğru |
+| Geri hız | 1,5 sabit | 1,5 sabit | doğru |
+| A/D dönüş hızı | 60°/sn | 60°/sn | doğru |
+| Hedefe dönüş | 270°/sn | model yumuşak döner (≈515°/sn) | küçük görsel fark |
+| Hareket paketi aralığı | 1,5 sn + 1,5 sn sonraki konum | aynı | doğru |
+| `WIZ_ROTATE` | dururken 4 sn'de bir | aynı, iki yönde (2026-12-05) | doğru |
+| Yürürken temel saldırı | hedef menzilde ve önde (bakış · yön > 0,7) | aynı (2026-12-05) | doğru |
+| Oturma (C) | saldırı durur, hedef seçili kalır | aynı (2026-12-05); C için 3 sn sınırı yok | küçük fark |
 | Hedefe varma | <0,5 m | tıklanan nokta | küçük fark |
-
-Önerilen düzeltme sırası: (1) hızlar (yürüme 1,5, geri 1,5), (2) A/D 60°/sn, (3) paket aralığı 1,5 sn + tahmini konum, (4) `WIZ_ROTATE`. Hareket kodu bu rapor onaylanmadan değiştirilmedi.
