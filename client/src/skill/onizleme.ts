@@ -238,7 +238,7 @@ export class SkillOnizleme {
     this.konumla();
     const { beceri, v } = s, hedef = this.hedef, vurulan = hedef ?? kullanan;
     const g: BeceriGorunumu = {
-      tip: v.tip, hazirlik: v.hazirlik, animNo: beceriAnimSec(beceri.no, beceri.anim, s.silahTuru), tabloAnim: beceri.anim, vurusAnim: beceri.vurusAnim, kombo: beceri.kombo, parsomen: false,
+      tip: v.tip, hazirlik: v.hazirlik, animNo: beceriAnimSec(beceri.no, beceri.anim, s.silahTuru), tabloAnim: beceri.anim, vurusAnim: beceriAnimSec(beceri.no, beceri.vurusAnim, s.silahTuru), kombo: beceri.kombo, parsomen: false,
       efekt: {
         kendi: sprintMi(beceri.no, v) ? null : beceri.efektKendi ?? null, hedef: beceri.efektHedef ?? null, ucan: beceri.efektUcan ?? null, kendi2: beceri.efektKendi2 ?? null,
         parcaKendi: beceri.parcaKendi ?? -1, parcaHedef: beceri.parcaHedef ?? -1,

@@ -4,9 +4,13 @@ import { test } from 'node:test';
 import { beceriAnimSec, komboOynat, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
 import { hedefTuru, sayfaSinifi, secilebilirIrklar, silahSec, SILAH_TURU, varsayilanMeslek } from '../../client/src/skill/onizlemeKurali.ts';
 
-test('animasyon: yalnız Hoodwink/Leg cutting elindeki silaha uyar', () => {
-  assert.equal(beceriAnimSec(105505, 131, 31), 113); // balta B
-  assert.equal(beceriAnimSec(205520, 131, 0), 131);
+test('animasyon: Warrior 1. ağacındaki değişiklikler (skill no + eldeki silah)', () => {
+  assert.equal(beceriAnimSec(105505, 131, 22), 113); // Hoodwink: silahtan bağımsız
+  assert.equal(beceriAnimSec(206525, 114, 22), 129); // Carving: Thrust'ınki
+  for (const no of [106520, 106557, 205560, 206570]) assert.equal(beceriAnimSec(no, 113, 22), 135, `${no} iki elli kılıç`);
+  assert.equal(beceriAnimSec(105557, 113, 31), 113); // balta B
+  assert.equal(beceriAnimSec(205520, 126, 0), 131); // silah tanınmazsa
+  assert.equal(beceriAnimSec(106555, 129, 22), 129); // Thrust değişmedi
   assert.equal(beceriAnimSec(105005, 126, 31), 126);
 });
 

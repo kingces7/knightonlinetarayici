@@ -1,0 +1,79 @@
+--- GameServer/MagicInstance.cpp.orig
++++ GameServer/MagicInstance.cpp
+@@ -4624,6 +4624,15 @@
+ 			g_bGmTekVurusKapali = true; // Provoke: GM da olsa tablodaki kadar (az) hasar verir
+ 			pTarget->HpChange(-damage, pSkillCaster);
+ 			g_bGmTekVurusKapali = false;
++
++			if (pSkillCaster && pSkillCaster->isPlayer() && pTarget->isNPC())
++			{
++				// Binding (tek hedef): canavar baskasina bakiyor olsa da atana doner. Provoke'ta olagan hedef degistirme kurali kalir.
++				if (sTargetID != -1)
++					TO_NPC(pTarget)->ChangeTarget(1005, TO_USER(pSkillCaster));
++				// Istemci efekti icin hedef basina ETKI paketi.
++				BuildAndSendSkillPacket(pSkillCaster, true, sCasterID, pTarget->GetID(), bOpcode, nSkillID, sData);
++			}
+ 		}
+ 
+ 		if (pType->bTargetChange == 2)
+--- GameServer/Npc.cpp.orig
++++ GameServer/Npc.cpp
+@@ -1584,7 +1584,8 @@
+ 		return;
+ 	}
+ 
+-	if (preUser != nullptr) {
++	// 1005 = Binding: onceki hedefle hasar/mesafe karsilastirmasi yapilmaz.
++	if (preUser != nullptr && nAttackType != 1005) {
+ 		preDamage = 0; lastDamage = 0;
+ 		if (iRandom >= 0 && iRandom < 50) {
+ 			preDamage = preUser->GetDamage(this, _MAGIC_TABLE(), true);
+--- GameServer/UserHealtMagicSpSystem.cpp.orig
++++ GameServer/UserHealtMagicSpSystem.cpp
+@@ -178,9 +178,9 @@
+ 		&& isMastered()
+ 		&& !isMage() && !NotUseZone2) {
+ 		const uint16 hp30Percent = (30 * GetMaxHealth()) / 100;
+-		if ((oldHP >= hp30Percent && m_sHp < hp30Percent)
+-			|| (m_sHp > hp30Percent)) {
+-			//SetUserAbility();
++		// Esik iki yonde de gecilince degerler yeniden hesaplanir (Boldness, Valor, Axid Break).
++		if ((oldHP >= hp30Percent) != (m_sHp >= hp30Percent)) {
++			SetUserAbility();
+ 			if (m_sHp < hp30Percent)
+ 				ShowEffect(106800); // skill ID for "Boldness", shown when a player takes damage.
+ 		}
+--- GameServer/UserAbilityHandler.cpp.orig
++++ GameServer/UserAbilityHandler.cpp
+@@ -288,7 +288,7 @@
+ 
+ 	if (isMasteredPriest() || isMasteredWarrior()) {
+ 		// Boldness/Daring [Passive]Increase your defense by 20% when your HP is down to 30% or lower.
+-		if (m_sHp < 30 * ((int32)m_MaxHp / 100))
++		if (m_sHp < 30 * (int32)m_MaxHp / 100)
+ 			m_sTotalAc += 20 * m_sTotalAc / 100;
+ 	}
+ 	else if (isMasteredRogue()) {
+--- GameServer/UserInfoSystem.cpp.orig
++++ GameServer/UserInfoSystem.cpp
+@@ -29,6 +29,9 @@
+ 
+ 	Packet result(WIZ_MYINFO);
+ 
++	// Direnc pasifleri ve Int bonusu giriste de gorunsun (SendItemMove ile ayni formul; bu pakette u8).
++	auto direnc = [this](int taban, int ek, int yuzde) { int d = (taban + ek + m_bResistanceBonus) * yuzde / 100; return uint8(d > 255 ? 255 : d); };
++
+ 	// Load up our user rankings (for our NP symbols).
+ 	g_pMain->GetUserRank(this);
+ 
+@@ -138,8 +141,8 @@
+ 		<< GetStat(StatType::STAT_INT) << uint8(GetStatItemBonus(StatType::STAT_INT))
+ 		<< GetStat(StatType::STAT_CHA) << uint8(GetStatItemBonus(StatType::STAT_CHA))
+ 		<< m_sTotalHit << m_sTotalAc
+-		<< uint8(m_sFireR) << uint8(m_sColdR) << uint8(m_sLightningR)
+-		<< uint8(m_sMagicR) << uint8(m_sDiseaseR) << uint8(m_sPoisonR)
++		<< direnc(m_sFireR, m_bAddFireR, m_bPctFireR) << direnc(m_sColdR, m_bAddColdR, m_bPctColdR) << direnc(m_sLightningR, m_bAddLightningR, m_bPctLightningR)
++		<< direnc(m_sMagicR, m_bAddMagicR, m_bPctMagicR) << direnc(m_sDiseaseR, m_bAddDiseaseR, m_bPctDiseaseR) << direnc(m_sPoisonR, m_bAddPoisonR, m_bPctPoisonR)
+ 		<< m_iGold
+ 		<< m_bAuthority;
+ 

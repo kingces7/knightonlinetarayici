@@ -98,7 +98,7 @@ Editlenebilir olanlar:
 - **Eksi `FirstDamage`/`TimeDamage` son hasar değildir** (`MagicNum` < 400000, `MI` ~3250, ~5463 `GetMagicDamage`): büyücüde CHA ve büyü gücüyle büyür, hedefin direnciyle azalır, oyuncuya karşı 1/3. Büyücü dışında silah vuruşuyla birlikte hesaplanır. `MagicNum` ≥ 400000'de sayı olduğu gibi uygulanır.
 - Artı değer (iyileştirme) düz uygulanır.
 - `DirectType` (`FirstDamage`'ın anlamı): 1 can · 2 mana · 3 hedef manasına bölme · 4/13 eşya dayanıklılığı · 5, 9 can yüzdesi · 8 can emme · 11 engel tanımayan can · 16, 17 özel can/mana · 18 öfke skill'i (Kurian) · 19 Chaos Dungeon · 20, 21 coin'li can/mana. **Editör yalnız 1 ve 2'de sayı düzenletsin**, diğerlerini salt okunur göstersin. `DirectType` ve `Attribute` düzenlenmesin.
-- **`MAGIC_TYPE1`'de 56 numara iki satır** (farklar yalnız `Hit` 56'sında, `Range` 6'sında). Sunucu **ilk gelen** satırı kullanır (`std::map` insert; tablo heap, sıra garanti değil ama sabit). Yazarken `WHERE iNum = n` ile ikisini birden yaz.
+- **`MAGIC_TYPE1`'de 56 numara iki satır** (farklar yalnız `Hit` 56'sında, `Range` 6'sında). Sunucu **ilk gelen** satırı kullanır (`std::map` insert; tablo heap, sıra garanti değil ama sabit). Skill Editor yalnız sunucunun kullandığı ilk satırı yazar (`TOP (1)`, `skill-duzenle.ts`); ikinci satır etkisizdir.
 
 ### Buff'larda etkili sütun (`TYPE4`, `MagicProcess.cpp` `GrantType4Buff`)
 `Duration` (sn) ve `Radius` dışında yalnız `BuffType`'ın okuduğu sütun etkilidir:

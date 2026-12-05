@@ -10,4 +10,6 @@ test('silahKurali: orijinal CheckValidSkillMagic silah şartı', () => {
   assert.equal(silahKurali(1100, 11, 1, 0), 'grup:11'); // asa
   assert.equal(silahKurali(2055, 0, 1, 0), 'ikiTek');
   assert.equal(silahKurali(1056, 0, 1, 0), 'ciftElli');
+  assert.equal(silahKurali(1056, 9, 7, 0), 'yok'); // Binding: savunma ağacı, kalkanla atılır
+  assert.equal(silahKurali(2055, 9, 4, 0), 'yok'); // vuruş olmayan skill'e sayfa kuralı uygulanmaz
 });

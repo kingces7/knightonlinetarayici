@@ -15,15 +15,23 @@ const zamanla: Sonra = (is, sn) => void setTimeout(is, sn * 1000);
 export const sprintMi = (no: number, v: { tip4?: { turu: number } } | undefined): boolean => no % 1000 === 2 && v?.tip4?.turu === 6;
 
 const SILAH_AILESI_ANIM: Record<number, number> = { 11: 116, 21: 128, 31: 112, 41: 120, 51: 126, 22: 134, 32: 132, 42: 122, 52: 124 }; // silah türü (tip) → ailenin A animasyonu
+/** Warrior 1. ağacında (x055 terfi, x065 usta) tablodan farklı vuruş animasyonları (kullanıcı kararı). 'aile' = eldeki silahın ailesinin B animasyonu. */
+const WARRIOR_ANIM: Record<number, number | 'aile'> = {
+  505: 113, // Hoodwink: Ruin'in vuruşu (skill_axe01_B), silahtan bağımsız
+  520: 'aile', // Leg cutting
+  525: 129, // Carving: Thrust'ın vuruşu
+  557: 'aile', 560: 'aile', 570: 'aile', // Sword aura, Sword dancing, Howling Sword
+};
 /**
  * Skill animasyonu. Oyuncu iskeletinde yakın dövüş skill animasyonları silah ailesine göre ayrılır (112–135: axe, dagger, dual, blunt, polearm, spear, sword, twoH_axe, twoH_sword; çift numara A, tek numara B).
- * Hoodwink ve Leg cutting (Warrior 1. ağaç) animasyonu elindeki silaha uyar: tablodaki kılıç animasyonu (131 sword02_B) yerine silahın kendi ailesinin B animasyonu oynar. Leg cutting, Hoodwink ile aynı animasyonu kullanır.
+ * `tabloAnim` tablodaki anim ya da vuruş animasyonu olabilir: WARRIOR_ANIM'daki skill'de ikisinin de yerine geçer, diğerlerinde aynen döner.
  */
 export function beceriAnimSec(no: number, tabloAnim: number | undefined, silahTip: number): number | undefined {
-  const agacBir = [1055, 1065, 2055, 2065].includes(Math.floor(no / 100)) && (no % 100 === 5 || no % 100 === 20); // Hoodwink, Leg cutting
-  if (!agacBir) return tabloAnim;
+  const kural = [1055, 1065, 2055, 2065].includes(Math.floor(no / 100)) ? WARRIOR_ANIM[no % 1000] : undefined;
+  if (kural === undefined) return tabloAnim;
+  if (kural !== 'aile') return kural;
   const aile = SILAH_AILESI_ANIM[silahTip];
-  return aile !== undefined ? aile + 1 : 131; // B animasyonu; silah tanınmazsa Hoodwink'in tablodaki animasyonu
+  return aile !== undefined ? aile + 1 : 131; // silah tanınmazsa 131 (sword02_B)
 }
 
 /** Çok vuruşlu skill'de orijinaldeki gibi iAct[0..2] art arda oynar; kombo yoksa yalnız `animNo`. Toplam süreyi (sn) döndürür. */

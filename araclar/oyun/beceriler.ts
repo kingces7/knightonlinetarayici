@@ -29,12 +29,25 @@ export function simgeAdaylari(simgeNo: number, sayfa: number): string[] {
  * 'ikiTek' İKİ elde de tek elli kılıç/balta/topuz (21, 31, 41) · 'ciftElli' sağ elde 22, 32, 42 ya da 52
  */
 export function silahKurali(sayfa: number, esyaGrubu: number, tip1: number, tip2: number): string {
-  if (sayfa === 1055 || sayfa === 2055) return 'ikiTek';
-  if (sayfa === 1056 || sayfa === 2056) return 'ciftElli';
+  const vurus = tip1 === 1 || tip2 === 1;
+  // Sayfa kuralı yalnız vuruş skill'inde (sunucu da yalnız Type1'de bakar): savunma ağacındaki Binding, Provoke, Descent, Sacrifice kalkanla atılır.
+  if (vurus && (sayfa === 1055 || sayfa === 2055)) return 'ikiTek';
+  if (vurus && (sayfa === 1056 || sayfa === 2056)) return 'ciftElli';
   if (esyaGrubu === 9) return 'yok';
   if (esyaGrubu !== 0) return `grup:${esyaGrubu}`;
-  return tip1 === 1 || tip2 === 1 ? 'yakin' : 'yok';
+  return vurus ? 'yakin' : 'yok';
 }
+
+/**
+ * Orijinal tablodaki açık hataların düzeltmesi (skill no → alanlar).
+ * x740 Return to life: can iyileştirmesi; Karus'ta hiç görseli yoktu, El Morad ustası kılıç sallıyordu. Buff'lar gibi hareketsiz, Restoration'ın efektiyle (kullanıcı kararı).
+ * 105755: Karus tablosunda Frenzy'nin adı "Hate", açıklaması saldırı metni.
+ */
+const IYILESTIRME = { efektKendi: 2601, parcaKendi: 7012, efektHedef: 601, parcaHedef: -1, anim: 18, vurusAnim: undefined };
+const TABLO_DUZELTME: Record<number, Record<string, unknown>> = {
+  105740: IYILESTIRME, 106740: IYILESTIRME, 205740: IYILESTIRME, 206740: IYILESTIRME,
+  105755: { ad: 'Frenzy', aciklama: 'Absorbs damage from MP for 20 seconds' },
+};
 
 /**
  * SkillMagicTable satırı → beceriler.json kaydı. Skill Editor de canavar/eşya skill önizlemesi için kullanır (araclar/oyun/skill-duzenle.ts).
@@ -58,6 +71,7 @@ export function beceriKayitlari(od: OyunDosyalari) {
   const duzelt = (b: Record<string, unknown>) => {
     if (tip1.has(Number(b.no)) && b.efektKendi === 2601) b.efektKendi = null;
     if (hasarYuzde.has(Number(b.no))) b.hasarYuzde = hasarYuzde.get(Number(b.no));
+    Object.assign(b, TABLO_DUZELTME[Number(b.no)]);
     return b;
   };
   return { satirlar: tbldenOku(od.oku('Data/SkillMagicTable_us.tbl'), 'windows-1252').satirlar, kayit, duzelt };

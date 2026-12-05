@@ -526,7 +526,7 @@ async function basla(): Promise<void> {
         if (oyuncu.olu) return;
         gonder(BECERI_KOMUTU.UCUS); const ucus = ucanEfektler.oynat(efektNo(no).ucan, oyuncu.grup, hedefGrup);
         // Orijinal (MagicSkillMng): hazırlık süresi olan yakın dövüş skill'inde (Sword dancing, Howling sword…) hazırlık animasyonundan sonra VURUŞ animasyonu (iAct) oynar
-        const vurus = v.tip === 1 ? arayuz?.beceriVurusAnim(no) : undefined;
+        const vurus = v.tip === 1 ? beceriAnimSec(no, arayuz?.beceriVurusAnim(no), oyuncu.silah?.tip ?? 0) : undefined;
         if (vurus && !hareketEdiyor) oyuncu.animKilidi = Math.max(oyuncu.animKilidi, beceriAnimiOynat(no, vurus, true));
         // Orijinal SuccessCast: uçan efekti olmayan büyü hazırlık biter bitmez vurur; uçan efektli olan mermi hedefe varınca. Hazırlıklı yakın dövüş skill'i vuruş animasyonu için bekler.
         const bekleme = v.tip === 1 ? 0.35 : ucus;
@@ -556,7 +556,7 @@ async function basla(): Promise<void> {
     const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut);
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz !== 'hazirlik' && faz !== 'ucus' && faz !== 'etki') return;
-    const g = { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: arayuz?.beceriVurusAnim(p.no), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: efektNo(p.no) };
+    const g = { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: beceriAnimSec(p.no, arayuz?.beceriVurusAnim(p.no), o.silahTipi), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: efektNo(p.no) };
     const ucan = () => ucanEfektler.oynat(efektNo(p.no).ucan, o.grup, hedefGrup);
     fazOynat(faz, g, o, efektler, ucan);
     if (faz === 'hazirlik') {
@@ -631,8 +631,15 @@ async function basla(): Promise<void> {
     const hedefGrup = p.hedef === benimSoketNo ? oyuncu.grup : sunucuDunyasi?.canavarlar.get(p.hedef)?.grup ?? sunucuDunyasi?.oyuncular.get(p.hedef)?.grup ?? null;
     const hedefV = p.hedef === benimSoketNo ? oyuncu : sunucuDunyasi?.canavarlar.get(p.hedef) ?? sunucuDunyasi?.oyuncular.get(p.hedef);
     const kullanan = benim ? null : sunucuDunyasi?.oyuncular.get(p.kullanan) ?? null;
-    etkiEfektleri(efektler, efektNo(p.no), v, kaynak, hedefGrup, hedefV?.model,
-      () => (benim ? oyuncu.model : kullanan?.model)?.numaraVurus(animSec(p.no, benim ? undefined : kullanan?.silahTipi) ?? 0) ?? 0);
+    const vurusAni = () => (benim ? oyuncu.model : kullanan?.model)?.numaraVurus(animSec(p.no, benim ? undefined : kullanan?.silahTipi) ?? 0) ?? 0;
+    etkiEfektleri(efektler, efektNo(p.no), v, kaynak, hedefGrup, hedefV?.model, vurusAni);
+    // Alan vuruşu (Blade of hate / Blade of Hell): sunucu vurulan başına paket yollamaz, tek paket gelir (hedef −1, konum veri[0..2]); efekt o noktada, vuruş karesinde oynar.
+    const alanEfekti = p.hedef === 0xffff && v?.tip === 1 ? efektNo(p.no).hedef : null;
+    if (alanEfekti) {
+      const nokta = new THREE.Object3D(); nokta.position.set(p.veri[0], arazi.yukseklikAl(p.veri[0], p.veri[2]), -p.veri[2]); // sahne z = −oyun z
+      if (kaynak) nokta.quaternion.copy(kaynak.quaternion);
+      setTimeout(() => void efektler.oynat(alanEfekti, nokta, { sure: 0.8, zeminKokte: true }), vurusAni() * 1000);
+    }
     // Yavaşlatma (Cold wave, Freeze…): ikinci türü 4 olan skill'de hasar paketi de bize gelir; buff paketini süre (veri[3]) ve hız (veri[5]) ayırır. Dirençle tutmazsa sunucu hiç yollamaz.
     const yavas = kurallar?.yavaslatma?.[String(p.no)];
     if (yavas && p.hedef === benimSoketNo && p.veri[3] > 0 && p.veri[5] === yavas.hiz) {
