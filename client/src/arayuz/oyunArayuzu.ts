@@ -1133,6 +1133,12 @@ export class OyunArayuzu {
     this.npcPencereAcilis = performance.now(); this.diyalogKapat(); this.ac('envanter', true); this.tamirModuDegistir(true);
   }
   tamirModuAcikMi(): boolean { return this.tamirModu; }
+  /** Parası yetmiyorsa istek gitmez, orijinal ileti yazılır (ItemRepairMgr.cpp; Texts_us 3801). */
+  private tamirIste(k: YuvaKonumu): void {
+    const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : this.b.oyuncu.ekipman[k.i];
+    if (e && esyaTamirUcreti(e) > this.b.oyuncu.altin) { this.b.mesaj("You don't have enough money for the repair. "); return; }
+    this.b.tamirEt?.(k);
+  }
   /** Başka bir NPC penceresi/diyaloğu açılınca tamir ekranı kapanır (imleç eski haline döner). */
   private tamirModuKapat(): void { if (!this.tamirModu) return; this.tamirModuDegistir(false); this.ac('envanter', false); }
   /** Mağazayı açar (envanterle birlikte). Sayfalar: satış grubunun sayfaları. */
@@ -1143,7 +1149,7 @@ export class OyunArayuzu {
     const tamirci = !!this.b.tamirmi?.();
     if (!this.magazaYeni) {
       void MagazaPenceresi.olustur({
-        envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin, ucretsiz: () => this.b.oyuncu.gm && !!this.b.gmDukkani?.(), sekmeSayfalari: (s) => gmDukkaniSayfalari(s), satinAl: (e) => this.b.magazaSatinAl(e), sat: (y, adet) => this.b.magazaSat(y, adet), tamirEt: (k) => this.b.tamirEt?.(k),
+        envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin, ucretsiz: () => this.b.oyuncu.gm && !!this.b.gmDukkani?.(), sekmeSayfalari: (s) => gmDukkaniSayfalari(s), satinAl: (e) => this.b.magazaSatinAl(e), sat: (y, adet) => this.b.magazaSat(y, adet), tamirEt: (k) => this.tamirIste(k),
         ipucu: (e, ev, s, t) => this.b.ipucuGoster(e, ev, s, t), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
         altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14, olcek: () => arayuzOlcegi(), kapandi: () => {},
       }, this.b.kok).then((m) => { this.magazaYeni = m; m.ac(npcAdi, sayfalar, tamirci); });
@@ -2138,7 +2144,7 @@ export class OyunArayuzu {
         return null;
       },
       kaynakEleman: (k) => {
-        if (k.tur === 'cop' || k.tur === 'cubuk') return null;
+        if (k.tur === 'cop' || k.tur === 'cubuk' || this.tamirModu) return null; // orijinal: tamir modunda eşya taşınmaz
         const o = this.b.oyuncu;
         if (k.tur === 'c') return o.envanter[k.i] ? this.canta()[k.i] ?? null : null;
         return o.ekipman[k.i] ? this.ekipman(k.i) ?? null : null;
@@ -2188,9 +2194,9 @@ export class OyunArayuzu {
       el.style.backgroundSize = ESYA_SIMGE; el.style.backgroundPosition = '0 0';
       const tamirUcreti = e && this.tamirModu ? esyaTamirUcreti(e) : 0;
       this.yuvaIpucu(el, e, tamirUcreti);
-      el.onclick = this.tamirModu && e ? () => this.b.tamirEt?.(konum) : null;
+      el.onclick = this.tamirModu && e ? () => this.tamirIste(konum) : null;
       // SAĞ tık: giy / çıkar (mağaza açıkken çanta eşyası satılır). SOL tuşla sürükle-bırak: yuvalar arası taşı / yer değiştir.
-      el.oncontextmenu = (ev) => { ev.preventDefault(); if (this.tamirModu) { if (e) this.b.tamirEt?.(konum); return; } if (sagTik) { this.b.ipucuGizle(); sagTik(); } }; // tamir modunda sağ tık: tamir (giyme/çıkarma değil)
+      el.oncontextmenu = (ev) => { ev.preventDefault(); if (this.tamirModu) { if (e) this.tamirIste(konum); return; } if (sagTik) { this.b.ipucuGizle(); sagTik(); } }; // tamir modunda sağ tık: tamir (giyme/çıkarma değil)
       el.draggable = false; // sürükleme fare olaylarıyla (envanterSurukleKur) yapılır
     };
     // Mağaza açıkken çanta eşyasına tıklamak onu NPC'ye satar; değilse kuşanır
