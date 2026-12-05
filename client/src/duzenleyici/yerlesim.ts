@@ -17,8 +17,10 @@ export interface BolgeDurumu { x: number; z: number; alan: number; adet: number;
 /** Görünen kısım: `govde` = model yokken/uzakta işaret; `varlik` = yüklenmiş oyun modeli (`varlik.secimKutusu` tıklama alanı). */
 interface Gorunum { isaret: THREE.Group; govde: THREE.Mesh; etiket: THREE.Sprite; modelNo: number; boyut: number; varlik?: Npc; modelIstendi?: boolean }
 export interface NpcOgesi extends NpcDurumu, Gorunum { tur: 'npc'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; yon: number }; ok: THREE.Mesh }
-export interface BolgeOgesi extends BolgeDurumu, Gorunum { tur: 'canavar'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; cizgi: THREE.Line }
+export interface BolgeOgesi extends BolgeDurumu, Gorunum { tur: 'canavar'; id: string; sid: number; ad: string; seviye?: number; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; cizgi: THREE.Line }
 export type Oge = NpcOgesi | BolgeOgesi;
+/** Canavarın adı + seviyesi (tür listesinde seviye yoksa yalnız ad). */
+export const adSv = (o: { ad: string; seviye?: number }): string => (o.seviye === undefined ? o.ad : `${o.ad} Sv ${o.seviye}`);
 
 const RAD = Math.PI / 180;
 /** Bu uzaklıktan yakın ve görüşteki öğenin modeli çizilir; ötesinde ucuz işaret (performans). */
@@ -29,11 +31,12 @@ const CANLANDIRMA_MESAFESI = 60;
 export const SINIR = { alan: [1, 200], adet: [1, 100], dogus: [5, 32767] } as const; // alan 0 yalnız mevcut patron bölgelerinde, değişmeden kalırsa (duzenlemeDenetle.ts)
 export const yuvarla = (v: number): number => Math.round(v);
 
-function etiketUret(metin: string): THREE.Sprite {
-  const t = metin.length > 30 ? `${metin.slice(0, 29)}…` : metin;
+/** `ek` (ör. " Sv 12 ×5") hiç kesilmez; uzun adda yalnız ad kısalır, yazı tuvale sığacak kadar sıkışır. */
+function etiketUret(metin: string, ek = ''): THREE.Sprite {
+  const t = (metin.length > 30 ? `${metin.slice(0, 29)}…` : metin) + ek;
   const kanvas = document.createElement('canvas'); kanvas.width = 320; kanvas.height = 56;
   const b = kanvas.getContext('2d')!; b.font = '600 26px "Segoe UI", Tahoma, sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle';
-  b.lineWidth = 6; b.strokeStyle = '#000c'; b.strokeText(t, 160, 28); b.fillStyle = '#ffe9a8'; b.fillText(t, 160, 28);
+  b.lineWidth = 6; b.strokeStyle = '#000c'; b.strokeText(t, 160, 28, 312); b.fillStyle = '#ffe9a8'; b.fillText(t, 160, 28, 312);
   const doku = new THREE.CanvasTexture(kanvas); doku.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: doku, depthTest: false, transparent: true }));
   s.scale.set(9, 1.575, 1); s.renderOrder = 10;
@@ -146,10 +149,10 @@ export class YerlesimKatmani {
     const elmas = new THREE.Mesh(new THREE.OctahedronGeometry(0.7).translate(0, 1, 0), new THREE.MeshBasicMaterial({ color: 0xff9f40 }));
     const cizgi = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff6a3d }));
     cizgi.frustumCulled = false;
-    const etiket = etiketUret(`${ad} ×${adet}`); etiket.position.y = 3.2;
+    const tur = this.canavarTuru(sid), seviye = tur?.seviye;
+    const etiket = etiketUret(ad, `${seviye === undefined ? '' : ` Sv ${seviye}`} ×${adet}`); etiket.position.y = 3.2;
     g.add(elmas, cizgi, etiket); this.grup.add(g);
-    const tur = this.canavarTuru(sid);
-    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, x, z, alan, adet, dogus, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100 };
+    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, seviye, x, z, alan, adet, dogus, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100 };
     g.userData.oge = o; this.bolgeler.push(o); this.bolgeCiz(o);
     return o;
   }
@@ -171,7 +174,7 @@ export class YerlesimKatmani {
   private etiketiYenile(o: BolgeOgesi): void {
     const eski = o.etiket; const y = eski.position.y;
     o.isaret.remove(eski); eski.material.map?.dispose(); eski.material.dispose();
-    o.etiket = etiketUret(`${o.ad} ×${o.adet}`); o.etiket.position.y = y; o.isaret.add(o.etiket);
+    o.etiket = etiketUret(o.ad, `${o.seviye === undefined ? '' : ` Sv ${o.seviye}`} ×${o.adet}`); o.etiket.position.y = y; o.isaret.add(o.etiket);
   }
 
   // ---------------------------------------------------------------- durum okuma/yazma (geri al/yinele ve araç için)

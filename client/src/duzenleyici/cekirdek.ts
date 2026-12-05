@@ -15,7 +15,7 @@ import { animBilgisiYukle } from '../dunya/karakter';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { CarpismaGosterimi } from './carpisma';
-import { SINIR, YerlesimKatmani, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurBilgisi } from './yerlesim';
+import { SINIR, YerlesimKatmani, adSv, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurBilgisi } from './yerlesim';
 import { canavarTabani, npcTabani, type Taban } from './duzenlemeDenetle';
 import { HARITA_ADI, bosDuzenleme, donusCevir, donusumuOku, donusumuYaz, duzenlemeUygula, duzenlemeUyumsuzlugu, duzenlemeYukle, kokOzeti, nesneleriIndeksle, ornekAdi, ornekAdlariniYaz, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenleme';
 import type { Arac, CanavarBolgesi, CekirdekOlayi, DuzenleyiciCekirdegi, KutuphaneOgesi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi } from './arayuz/sozlesme';
@@ -193,7 +193,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const o = this.seciliOge; if (!o) return null;
     const y = this.arazi.yukseklikAl(o.x, o.z);
     if (o.tur === 'npc') return { tur: 'npc', id: o.id, ad: o.ad, konum: [o.x, y, o.z], donus: [0, o.yon, 0], olcek: [1, 1, 1] };
-    return { tur: 'canavar', id: o.id, ad: `${o.ad} (bölge)`, konum: [o.x, y, o.z], donus: [0, 0, 0], olcek: [1, 1, 1], bolge: { x1: o.x - o.alan, z1: o.z - o.alan, x2: o.x + o.alan, z2: o.z + o.alan, adet: o.adet, dogma: o.dogus } };
+    return { tur: 'canavar', id: o.id, ad: `${adSv(o)} (bölge)`, konum: [o.x, y, o.z], donus: [0, 0, 0], olcek: [1, 1, 1], bolge: { x1: o.x - o.alan, z1: o.z - o.alan, x2: o.x + o.alan, z2: o.z + o.alan, adet: o.adet, dogma: o.dogus } };
   }
   get geriAlinabilir(): boolean { return this.gecmis.length > 0; }
   get yinelenebilir(): boolean { return this.ileri.length > 0; }
@@ -478,7 +478,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   npcTurleri(): TurOgesi[] { return this.yerlesim.npcTurleri.map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye })); }
   canavarTurleri(): TurOgesi[] { return this.yerlesim.canavarTurleri.map((t) => ({ sid: t.sid, ad: t.ad, seviye: t.seviye })); }
   npcler(): ListeOgesi[] { return this.yerlesim.npcler.filter((o) => !o.silindi).map((o) => ({ id: o.id, ad: o.ad, ayrinti: `sid ${o.sid}` })); }
-  canavarlar(): ListeOgesi[] { return this.yerlesim.bolgeler.filter((o) => !o.silindi).map((o) => ({ id: o.id, ad: `${o.ad} ×${o.adet}`, ayrinti: `sid ${o.sid}` })); }
+  canavarlar(): ListeOgesi[] { return this.yerlesim.bolgeler.filter((o) => !o.silindi).map((o) => ({ id: o.id, ad: `${o.ad} ×${o.adet}`, ayrinti: o.seviye === undefined ? `sid ${o.sid}` : `sid ${o.sid} · Sv ${o.seviye}` })); }
 
   /** Çizim yükü (performans ölçümü): son karedeki çizim çağrısı ve üçgen sayısı. */
   cizimIstatistigi(): { cagri: number; ucgen: number } { return { cagri: this.cizici.info.render.calls, ucgen: this.cizici.info.render.triangles }; }
