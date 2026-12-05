@@ -269,7 +269,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [ ] `Data/modify_us.tbl` hiçbir bilinen yöntemle açılmıyor — sunucuya özel şifre olabilir. Oyunun bu dosyayı kullanıp kullanmadığı da kontrol edilecek.
 - [ ] Çift şifreli tabloların başındaki **5 baytlık önekin** anlamı bilinmiyor (şimdilik aynen korunuyor).
 - [ ] CSV başlıklarında sadece sütun türü var (`1:DWORD`…). **Gerçek sütun adları** kaynak koddaki yapılardan (`GameDef.h` → `TABLE_ITEM_BASIC` vb.) çıkarılıp eklenecek.
-- [ ] `Item_Org_us.tbl` içinde **tekrar eden ID'ler** var (261001000, 261002000… — oyun sadece ilkini kullanıyor). İncelenecek.
+- [x] `Item_Org_us.tbl` tekrar eden ID'ler (261001000–261005000): satırlar yalnız 1. (ek tablo no) ve 35. sütunda farklı, client bu sütunları okumuyor; etkisi yok (bold, 2026-12-05). Ek tablo no ileride okunursa ilk satır alınmalı.
 - [ ] Tablolardaki **Korece iç adlar** anlamsız karakterler olarak görünüyor. Zararsız (baytlar korunuyor).
 - [ ] Oyunun hangi tabloyu okuduğu netleştirilecek: `_us` olmayan 82 tablonun hangileri doğrudan kullanılıyor.
 - [ ] `Slander_us.tbl` boş (0 bayt) — oyunun buna ihtiyacı var mı?
