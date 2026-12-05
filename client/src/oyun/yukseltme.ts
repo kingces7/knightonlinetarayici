@@ -1,6 +1,6 @@
 // Örs (eşya yükseltme) — oyun mantığı ile pencere arasındaki sözleşme. Mantık: bugger; pencere: ross.
 // Kurallar sunucuyla aynı (GameServer/ItemUpgradeSystem.cpp); paketler kopru/protokol/yukseltme.ts.
-import { ORS_KODU, ORS_PARSOMENLERI, orsKurali, orsUygula, yukseltmeIstegi, type OrsPaketi, type OrsVerisi } from '../../../kopru/protokol/yukseltme.ts';
+import { ORS_KODU, ORS_PARSOMENLERI, ORS_TRINALARI, orsKurali, orsSiralari, orsUygula, yukseltmeIstegi, type OrsPaketi, type OrsVerisi } from '../../../kopru/protokol/yukseltme.ts';
 import { type EsyaTanimi, esyaBulSunucu } from './veri';
 
 /** Seçimin ön denetimi: tamamsa sunucuda çıkacak eşya ve ücret; değilse oyuncuya gösterilecek ileti. */
@@ -23,13 +23,15 @@ export interface OrsSonucu {
 
 /**
  * Mantığın pencereye verdiği işlemler (OyunArayuzu bağlamasında `b.ors`). Yuva = çanta dizini 0–27 (oyuncu.envanter).
- * `parsomenYuvalari`: 1. aşamada tam bir parşömen (dizi, Trina 2. aşamada eklenebilsin diye).
+ * `parsomenYuvalari`: bir parşömen, isteğe bağlı bir de Trina (sıra önemli değil; mantık ayırır).
  * Pencere tarafı (OyunArayuzu): `orsAc()` = örs penceresini aç (sunucu onay verdi); `orsSonucu(s: OrsSonucu)` = cevap geldi.
  * Kapatma pencerenindir (Esc / çarpı); sunucuya bir şey yollanmaz.
  */
 export interface OrsIslemleri {
   /** Çantadaki bu eşya parşömen mi (sağ tıkta hangi yuvaya konacağını seçmek için). */
   parsomenMi(yuva: number): boolean;
+  /** Çantadaki bu eşya Trina mı (parşömenin yanındaki ikinci malzeme). */
+  trinaMi(yuva: number): boolean;
   denetle(esyaYuvasi: number, parsomenYuvalari: number[]): OrsDenetimi;
   /** null = istek sunucuya gitti, cevap `orsSonucu` ile gelir; yazı = gitmedi, nedeni göster. */
   yukseltmeDene(esyaYuvasi: number, parsomenYuvalari: number[]): string | null;
@@ -72,28 +74,32 @@ export function orsSistemi(b: OrsBaglami): OrsIslemleri & { paket: (p: OrsPaketi
   const no = (e: EsyaTanimi) => e.sunucuNo ?? e.no;
   const bayrakli = (e: EsyaTanimi & { bayrak?: number }) => BAYRAK_ILETISI[e.bayrak ?? 0];
 
+  const turu = (yuva: number, liste: readonly number[]) => { const e = b.oyuncu.envanter[yuva]; return !!e && liste.includes(no(e)); };
+  const parsomenMi = (yuva: number) => turu(yuva, ORS_PARSOMENLERI), trinaMi = (yuva: number) => turu(yuva, ORS_TRINALARI);
+  const siralar = (esyaYuvasi: number, malzemeler: number[]) => orsSiralari((y) => { const e = b.oyuncu.envanter[y]; return e ? no(e) : 0; }, esyaYuvasi, malzemeler);
+
   const denetle = (esyaYuvasi: number, parsomenYuvalari: number[]): OrsDenetimi => {
     const ret = (neden: string): OrsDenetimi => ({ tamam: false, neden });
     if (!kural) return ret(ILETI.YAPILAMAZ);
-    const e = b.oyuncu.envanter[esyaYuvasi], p = b.oyuncu.envanter[parsomenYuvalari[0]];
-    if (!e || !p || parsomenYuvalari.length !== 1 || esyaYuvasi === parsomenYuvalari[0]) return ret(ILETI.UYMUYOR);
-    const engel = bayrakli(e) ?? bayrakli(p); if (engel) return ret(engel);
-    const r = kural(no(e), no(p));
+    const s = siralar(esyaYuvasi, parsomenYuvalari);
+    if (!s) return ret(ILETI.UYMUYOR);
+    const engel = s.map((x) => bayrakli(b.oyuncu.envanter[x.yuva]!)).find(Boolean); if (engel) return ret(engel);
+    const r = kural(s[0].no, s[1].no, s[2]?.no);
     if (!r) return ret(ILETI.UYMUYOR);
     if (b.oyuncu.altin < r.ucret) return ret(ILETI.PARA_YOK);
     return { tamam: true, yeni: esyaBulSunucu(r.yeni), ucret: r.ucret };
   };
 
   return {
-    parsomenMi: (yuva) => { const e = b.oyuncu.envanter[yuva]; return !!e && ORS_PARSOMENLERI.includes(no(e)); },
+    parsomenMi,
+    trinaMi,
     denetle,
     yukseltmeDene(esyaYuvasi, parsomenYuvalari) {
       if (b.engel()) return ILETI.YAPILAMAZ;
       if (bekleyen !== null || performance.now() - sonIstek < ORS_BEKLEME_MS) return 'Biraz bekle.';
       const d = denetle(esyaYuvasi, parsomenYuvalari);
       if (!d.tamam) return d.neden;
-      const p = parsomenYuvalari[0];
-      b.gonder(yukseltmeIstegi(npcId, no(b.oyuncu.envanter[esyaYuvasi]!), esyaYuvasi, no(b.oyuncu.envanter[p]!), p));
+      b.gonder(yukseltmeIstegi(npcId, siralar(esyaYuvasi, parsomenYuvalari)!));
       sonIstek = performance.now();
       bekleyen = setTimeout(() => { bekleyen = null; b.sonuc({ basarili: false, kod: ORS_KODU.MESGUL, metin: ILETI.YAPILAMAZ, yuva: -1, yeni: null }); }, CEVAP_SURESI_MS);
       return null;

@@ -59,11 +59,12 @@ foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOI
 # Ors (yukseltme) kurallari -> ors.json (okuyan: kopru/protokol/yukseltme.ts orsKurali). Dort normal parsomen; sunucu gibi
 # (esya, parsomen) basina ilk NEW_UPGRADE satiri; ayni hedeflere sahip esyalar tek grupta, numaralari fark olarak.
 $parsomen = @(379221000, 379205000, 379016000, 379021000)
+$trina = @(0, 700002000, 352900000, 353000000) # 0 = Trina'siz satir
 $ayar = New-Object System.Collections.ArrayList
 foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemReqCoins FROM ITEM_UPGRADE_SETTINGS')) {
-  $p = 0
-  if ($parsomen -contains [int]$s.ReqItemID1 -and [int]$s.ReqItemID2 -eq 0) { $p = [int]$s.ReqItemID1 } elseif ($parsomen -contains [int]$s.ReqItemID2 -and [int]$s.ReqItemID1 -eq 0) { $p = [int]$s.ReqItemID2 }
-  if ($p) { [void]$ayar.Add(@($p, [int]$s.ItemType, [int]$s.ItemGrade, [int]$s.ItemReqCoins)) }
+  $p = [int]$s.ReqItemID1; $t = [int]$s.ReqItemID2
+  if ($parsomen -contains $t) { $p, $t = $t, $p }
+  if ($parsomen -contains $p -and $trina -contains $t) { [void]$ayar.Add(@($p, [int]$s.ItemType, [int]$s.ItemGrade, [int]$s.ItemReqCoins, $t)) }
 }
 $q = $c.CreateCommand(); $q.CommandTimeout = 300
 $q.CommandText = "SELECT i.Num, i.ItemType, i.byGrade, i.ItemClass, x.s, y.Num FROM (SELECT nOriginNumber o, nNewNumber n, nReqItem s, ROW_NUMBER() OVER (PARTITION BY nOriginNumber, nReqItem ORDER BY nIndex) r FROM NEW_UPGRADE WHERE nReqItem IN ($($parsomen -join ','))) x JOIN ITEM i ON i.Num = x.o JOIN ITEM y ON y.Num = x.n WHERE x.r = 1 AND i.ItemType IN (SELECT ItemType FROM ITEM_UPGRADE_SETTINGS) ORDER BY i.Num, x.s"

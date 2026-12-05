@@ -462,7 +462,7 @@ Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo 
 
 ## Örs / eşya yükseltme (`WIZ_ITEM_UPGRADE` 0x5B; `kopru/protokol/yukseltme.ts`)
 
-1. aşama: yalnız dört normal parşömen (379221000, 379205000, 379016000, 379021000). Sunucu: `ItemUpgradeSystem.cpp`; denetim: `docs/raporlar/2026-12-06-bold-ors-denetimi.md`.
+Dört normal parşömen (379221000, 379205000, 379016000, 379021000), isteğe bağlı Trina ile: 353000000 ↔ 379221000, 352900000 ↔ 379205000, 700002000 "Trina's Piece" ↔ 379021000 (379016000'in Trina'sı yok). Trina hedef eşyayı değiştirmez, yalnız başarı oranını; kendi `ITEM_UPGRADE_SETTINGS` satırı yoksa sonuç 4 ve hiçbir şey tüketilmez. Sunucu: `ItemUpgradeSystem.cpp`; denetim: `docs/raporlar/2026-12-06-bold-ors-denetimi.md`.
 
 - **Açma:** client `WIZ_OBJECT_EVENT` 0x33 → `u16 örs proto no (5001–5005), u16 örs NPC kimliği` (10 m içinde). Sunucu `0x5B`: `u8 1, u16 NPC kimliği`. Uzaktan tıklamaya `0x33`: `u8 8, u8 0`.
 - **İstek** (client → sunucu): `u8 2, u8 tür (1 yükselt, 2 önizleme), u16 NPC kimliği, 10 × (i32 eşya no, i8 çanta yuvası 0–27)`. Sıra 0 eşya, 1 parşömen, 2 boş ya da Trina; boş sıra `0, -1`.
