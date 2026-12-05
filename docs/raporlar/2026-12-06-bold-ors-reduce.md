@@ -30,3 +30,16 @@ Bozuk satır seçilirse zarar kalıcı (hasar düşüyor, eşya türü değişip
 
 - **En düşük / en yüksek hasar:** şartı düşen 14 silahta sonuç rastgele hasar aralığını siliyor (ör. 111210007: 200–400 → sabit 92). Sunucu bunları reddediyor; SQL de silmeli, `ors.json` da göstermemeli. Sunucu `minDamage`/`maxDamage`'ı vuruşta kullanıyor (`Unit.cpp`).
 - **İki doğru hedef:** silmeden sonra bu (eşya, parşömen) çiftlerinde iki satır kalabilir. Sunucu `nIndex`'i küçük olanı alıyor; client da aynısını göstermeli ya da SQL birini silmeli.
+
+## Canlı güvenlik testi (yama kurulu, 2026-12-06 02:40): 18 / 18
+
+Geçici `KoOrs` (GM değil), Moradon örsü, doğrudan paket; sonuçlar yeniden girişte sunucudan okundu.
+
+| Deneme | Sonuç |
+|---|---|
+| Hasar aralıklı silah (Shard +7); rebirth eşya; takı; yüksek sınıf eşyaya düşük ve orta Reduce; +Trina; boş 2.–3. sıra; aynı yuva iki kez; fazladan 6. sıra; alt 3; alt 7; Immune; örsten 31 m | hepsi kod 4; sonrasında envanter ve para birebir aynı |
+| Blessed Reduce, Crystal Gloves(+7) | kod 1, Reduce sürümü (numara+30) |
+| İkinci Reduce | kod 4 |
+| Son durum | yalnız 1 parşömen harcandı, para aynı; yükseltme kaydında tek satır |
+
+İşlevsel deneme (her sınıf, düz Reduce'ta yanma) bugger'da. Test sırasında düz Reduce %50 idi; **kullanıcı sonradan %100 yaptı** (1a8e99a, yeniden başlatmada geçerli). Geçici karakter silindi.

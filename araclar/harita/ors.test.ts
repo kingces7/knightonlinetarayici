@@ -1,19 +1,24 @@
-// Başkent örsleri: istemcide görünen nesne (nesneler.ts) ile sunucu satırı (SQL) aynı yerde olmalı. Oyun dosyalarını yalnız okur.
+// Örs yalnız Moradon'da (kullanıcı isteği 2026-12-06): başkentlerde çizilen örs yok, harita düzenleme dosyaları nesne listesiyle uyuşur,
+// Moradon II-V örsü haritadaki nesnenin yerinde. Oyun dosyalarını ve dönüştürülmüş veriyi yalnız okur.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
-import { EK_NESNELER, nesneKutuphanesiniCikart } from './nesneler.ts';
+import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
+import { nesneKutuphanesiniCikart } from './nesneler.ts';
+import { glbUyumsuzlugu } from './carpisma-uret.ts';
 import { opdOku } from '../model/n3.ts';
 
-test('Luferson ve El Morad: örs nesne listesinde, koordinatı SQL ile aynı', () => {
+test('Luferson ve El Morad: çizilen örs yok; harita düzenleme dosyaları yine uygulanabilir', () => {
   const od = new OyunDosyalari();
-  const sql = fs.readFileSync(path.join(import.meta.dirname, '..', 'sunucu', 'ors-baskent-2026-12-06.sql'), 'utf8');
   for (const harita of ['karus2004', 'elmo2004']) {
-    const ek = EK_NESNELER[harita].find((e) => e.ornek === 'obj_co_itemup')!;
-    assert.ok(nesneKutuphanesiniCikart(od, harita).some((n) => n.ad === 'obj_co_itemup' && String(n.kimlik).startsWith('ek_')), harita);
-    assert.match(sql, new RegExp(`${ek.konum[0]}\\.0, [\\d.]+, ${ek.konum[2]}\\.0\\)`), `${harita}: SQL'de aynı x, z yok`);
+    assert.ok(!nesneKutuphanesiniCikart(od, harita).some((n) => n.ad === 'obj_co_itemup'), `${harita}: kütüphanede örs var`);
+    const glb = path.join(CIKTI_DIZINI, 'web', 'harita', harita, 'nesneler.glb'), dosya = path.join(DEPO_KOKU, 'harita-duzenlemeleri', `${harita}.json`);
+    if (!fs.existsSync(glb)) continue;
+    const b = fs.readFileSync(glb), j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as { nodes: { name?: string; children?: number[] }[] };
+    assert.ok(j.nodes.every((n) => n.name !== 'obj_co_itemup' || !n.children), `${harita}: glb'de çizilen örs var (node harita/nesne-yenile.ts ${harita})`);
+    if (fs.existsSync(dosya)) assert.equal(glbUyumsuzlugu(harita, JSON.parse(fs.readFileSync(dosya, 'utf8').replace(/^﻿/, ''))), null, harita);
   }
   od.kapat();
 });

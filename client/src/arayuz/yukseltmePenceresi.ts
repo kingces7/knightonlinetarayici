@@ -6,7 +6,7 @@
 // Kurallar ve paketler oyun mantığında (oyun/yukseltme.ts, OrsIslemleri).
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
-import { ortayaYerlestir, yuvaCiz } from './pazarPenceresi';
+import { yuvaCiz } from './pazarPenceresi';
 import { esyaAdi } from './esyaBilgisi';
 import { ORS_ONAY_SORUSU, type OrsIslemleri, type OrsSonucu } from '../oyun/yukseltme';
 import type { EsyaTanimi } from '../oyun/veri';
@@ -32,6 +32,8 @@ export interface OrsKancalari {
   /** Evet/Hayır kutusu; dönen söz kutuyu kapatan işlevi verir. */
   onayla: (soru: string, cevap: (evet: boolean) => void) => Promise<() => void>;
   olcek: () => number; altBos: () => number;
+  /** Envanterin görünen üst kenarı (ekran pikseli). */
+  sagUst: () => number;
   sohbetAc: () => void;
   kapandi: () => void;
 }
@@ -78,8 +80,22 @@ export class YukseltmePenceresi {
     if (this.kapali) return;
     this.kapali = true;
     void this.soru?.then((kapat) => kapat()); this.soru = null;
-    this.animBitir(); this.k.ipucuGizle(); this.p?.el.remove(); this.p = null;
+    this.animBitir(); this.k.ipucuGizle();
+    const p = this.p; this.p = null;
+    if (p) { delete p.el.dataset.ors; p.el.inert = true; p.el.classList.add('kapali'); setTimeout(() => p.el.remove(), 300); } // kayarak çıkar
     this.k.kapandi();
+  }
+
+  /** Envanter gibi: görünen resim sağ kenara yaslı, envanterle aynı üst kenar; sağdan kayarak gelir (stil.css .kayan / .kapali). */
+  private sagaYerlestir(p: UiPencere): void {
+    p.el.classList.add('kayan', 'kapali'); p.el.style.setProperty('--kay', '150px');
+    const [sl, st, sr, sb] = p.sinir(), bos = this.k.altBos();
+    p.olcekAyarla(Math.max(0.4, Math.min(this.k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - bos - 14) / (sb - st))));
+    const [, t2, r2, b2] = p.sinir(), o = p.olcek;
+    p.el.style.left = `${innerWidth - r2 * o}px`;
+    p.el.style.top = `${Math.max(-t2 * o, Math.min(innerHeight - bos - b2 * o, this.k.sagUst() - t2 * o))}px`;
+    void p.el.offsetWidth; // başlangıç konumu işlensin, sonra kayarak gelsin
+    p.el.classList.remove('kapali');
   }
 
   private yukle(ad: string, kur: (p: UiPencere) => void): void {
@@ -97,7 +113,7 @@ export class YukseltmePenceresi {
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) el.style.pointerEvents = 'none'; // yazılar düğmelerin üstünde
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) el.style.zIndex = '1';
     p.tikla.set('upgrade_1', () => this.sec(false)); p.tikla.set('upgrade_2', () => this.sec(true)); p.tikla.set('btn_close', () => this.kapat());
-    this.goster(p); p.surukle(); ortayaYerlestir(p, this.k);
+    this.goster(p); p.surukle(); this.sagaYerlestir(p);
   }
 
   private sec(taki: boolean): void {
@@ -126,7 +142,7 @@ export class YukseltmePenceresi {
       birak: (kaynak, hedef) => this.birak(kaynak.y, hedef?.y ?? null),
     });
     p.surukle();
-    this.ciz(); ortayaYerlestir(p, this.k);
+    this.ciz(); this.sagaYerlestir(p);
   }
 
   /** Pencerenin yuva elemanları → ne oldukları. */

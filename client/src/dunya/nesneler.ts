@@ -22,10 +22,12 @@ export function nesneAnimasyonunuIlerlet(animlar: DokuAnimasyonu[], saniye: numb
   }
 }
 
-export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: HaritaDuzenlemesi | null = null): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[]; tasKutulari?: THREE.Box3[] }> {
+export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: HaritaDuzenlemesi | null = null): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[]; tasKutulari?: THREE.Box3[]; orsKutulari?: THREE.Box3[] }> {
   const gltf = await new GLTFLoader().loadAsync(url);
   if (duzenleme) { ornekAdlariniYaz(gltf); duzenlemeUygula(gltf.scene, duzenleme); } // harita düzenleyicisinin taşıdığı/sildiği/eklediği nesneler; parçalar birleştirilmeden ÖNCE
   gltf.scene.updateMatrixWorld(true);
+  // Örs: seçim halkası sunucu noktasına değil görünen modelin altına konur (Moradon'da ikisi ~1 m ayrı). Birleştirmeden ÖNCE ölçülür.
+  const orsKutulari = gltf.scene.children.filter((c) => c.name.startsWith('obj_co_itemup') && c.children.length).map((c) => new THREE.Box3().setFromObject(c));
   const gruplar = new Map<THREE.Material, THREE.BufferGeometry[]>();
   const klasor = url.slice(0, url.lastIndexOf('/'));
   const yukleyici = new THREE.TextureLoader();
@@ -73,8 +75,8 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
     if (!gruplar.has(mat)) gruplar.set(mat, []);
     gruplar.get(mat)!.push(g.index ? g.toNonIndexed() : g);
   });
-  const sonuc = new THREE.Group() as THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[]; tasKutulari?: THREE.Box3[] };
-  sonuc.name = 'nesneler'; sonuc.animlar = animlar; sonuc.kutular = kutular; sonuc.tasKutulari = tasKutulari;
+  const sonuc = new THREE.Group() as THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[]; tasKutulari?: THREE.Box3[]; orsKutulari?: THREE.Box3[] };
+  sonuc.name = 'nesneler'; sonuc.animlar = animlar; sonuc.kutular = kutular; sonuc.tasKutulari = tasKutulari; sonuc.orsKutulari = orsKutulari;
   for (const m of ayriMeshler) sonuc.add(m);
   for (const [mat, geos] of gruplar) {
     const birlesik = mergeGeometries(geos, false);

@@ -183,8 +183,8 @@ async function basla(): Promise<void> {
   const halkaDuz = halka.geometry, halkaAlan = new THREE.PlaneGeometry(1, 1, 48, 48).rotateX(-Math.PI / 2); // portal / doğuş taşı halkası büyüktür: eğimde toprağa gömülmesin diye köşeleri araziye göre yükseltilir
   let giydirilen: object | null = null;
   let dokuAnimlari: DokuAnimasyonu[] = [];
-  let tasKutulari: THREE.Box3[] = [];
-  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; tasKutulari = n.tasKutulari ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  let tasKutulari: THREE.Box3[] = [], orsKutulari: THREE.Box3[] = [];
+  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; tasKutulari = n.tasKutulari ?? []; orsKutulari = n.orsKutulari ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
   // Kış görünümü: karlı sürümün süsleri (düzenlenmez, çarpışmasız) ve kar yağışı
   let kar: Kar | null = null;
   if (arazi.bilgi.kis) {
@@ -1305,6 +1305,7 @@ async function basla(): Promise<void> {
   let secilenNpc: Npc | null = null;
   let secilenKapi: (typeof kapilar)[number] | null = null; // sol tıkla seçilen ışınlanma kapısı (yeşil halka)
   let secilenTas: DogusTasi | null = null; // tıklanan yeniden doğma taşı (yeşil halka)
+  let secilenOrs: { grup: { position: THREE.Vector3 }; secimYaricapi: number } | null = null; // tıklanan örs (NPC'deki yeşil halka)
   /** NPC'ye tıklayınca: satış grubu olan tüccar mağaza açar; diğer NPC işlevleri henüz yok. */
   /** Açık mağaza: hangi NPC'nin hangi satış grubu (sunucu alım/satımı bunu ister). */
   let aktifMagaza: { npc: Npc; grup: number } | null = null;
@@ -1602,6 +1603,12 @@ async function basla(): Promise<void> {
     const p = new THREE.Vector3(d.x, arazi.yukseklikAl(d.x, d.z) + 1, -d.z);
     return isin.ray.distanceSqToPoint(p) < 2.25 && isin.ray.origin.distanceTo(p) < npcUzakligi;
   });
+  // Örse tıklayınca NPC gibi seçilir. Yarıçap 0,9: halka örsün 1,3 m'lik kare tabanının dışında kalır.
+  const orsSec = (o: { x: number; z: number }) => {
+    const m = orsKutulari.map((k) => k.getCenter(new THREE.Vector3())).find((p) => Math.hypot(p.x - o.x, p.z + o.z) < 3), x = m?.x ?? o.x, z = m ? -m.z : o.z;
+    secilenOrs = { grup: { position: new THREE.Vector3(x, arazi.yukseklikAl(x, z), -z) }, secimYaricapi: 0.9 };
+    secilenNpc = null; secilenOyuncu = null; secilenKapi = null; secilenTas = null; oyuncu.hedef = null;
+  };
   const yalnizAscii = (m: string | undefined, yedek = ''): string => (m && !/[^\x20-\x7E]/.test(m) ? m : yedek); // Korece ya da bozuk yazı oyunda gösterilmez
   const kapiListesiGoster = (kapilarSunucu: { no: number; ad: string; duyuru?: string; bolge: number; ucret: number }[]) => {
     const indeks = sonKapiIndeksi;
@@ -1638,6 +1645,7 @@ async function basla(): Promise<void> {
     const orsu = tiklananOrs(npcVurus?.distance);
     if (orsu) { // sunucu menzili 10 m; cevap WIZ_ITEM_UPGRADE ile pencereyi açar
       if (arayuz?.npcPencereAcik()) return;
+      orsSec(orsu);
       if (Math.hypot(oyuncu.konum.x - orsu.x, oyuncu.konum.y - orsu.z) > KAPI_MENZILI) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
       oyuncu.yuruHedef = null; sunucuOturumu?.gonder(WIZ.NESNE_OLAYI, nesneOlayiIstegi(orsu.protoNo, orsu.id)); return;
     }
@@ -1673,6 +1681,8 @@ async function basla(): Promise<void> {
     if (kapiSecim && (!npcVurus || kapiSecim.distance < npcVurus.distance)) { secilenKapi = kapilar.find((x) => x.kutu === kapiSecim.object) ?? null; secilenNpc = null; oyuncu.hedef = null; return; } // portala sol tık: yalnız seçer (yeşil halka); sağ tık kullanır
     secilenKapi = null;
     secilenTas = tiklananTas(dogusNoktalari, isin.ray); // sol tık yalnız halkayı gösterir; yürüme/hedef davranışı değişmez
+    const orsu = tiklananOrs(Math.min(npcVurus?.distance ?? Infinity, isin.intersectObjects(digerOyuncular.map((d) => d.secimKutusu))[0]?.distance ?? Infinity)); // öndeki oyuncu/NPC örse tercih edilir
+    if (orsu) { orsSec(orsu); oyuncu.saldiriyor = false; return; } // sol tık yalnız seçer (NPC gibi); pencereyi sağ tık açar
     if (npcVurus) {
       const n = npcler.find((x) => x.secimKutusu === npcVurus.object)!;
       // Sol tık NPC'ye yalnızca onu seçer (hedef halkası); alışveriş/konuşma SAĞ tıkla açılır.
@@ -1702,7 +1712,7 @@ async function basla(): Promise<void> {
       return;
     }
     const zemin = isin.intersectObject(arazi.mesh)[0];
-    if (zemin) { secilenOyuncu = null; secilenNpc = null; oyuncu.yuruHedef = new THREE.Vector2(zemin.point.x, -zemin.point.z); oyuncu.hedef = null; acilacakKutu = null; acilacakNpc = null; sol.basili = true; sol.x = e.clientX; sol.y = e.clientY; }
+    if (zemin) { secilenOyuncu = null; secilenNpc = null; secilenOrs = null; oyuncu.yuruHedef = new THREE.Vector2(zemin.point.x, -zemin.point.z); oyuncu.hedef = null; acilacakKutu = null; acilacakNpc = null; sol.basili = true; sol.x = e.clientX; sol.y = e.clientY; }
   });
   // Sol tuş basılı tutulup sürüklenince karakter imlecin gösterdiği yöne yürür (her karede yeniden hedeflenir) ve oraya döner
   addEventListener('pointermove', (e) => { if (sol.basili && !(e.buttons & 2)) { sol.x = e.clientX; sol.y = e.clientY; } }); // sağ tuş basılıyken imleç konumu dondurulur (orijinalde imleç geri alınır)
@@ -2098,10 +2108,11 @@ async function basla(): Promise<void> {
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
     if (secilenKapi && (oyuncu.hedef || secilenNpc || oyuncu.konum.distanceTo(secilenKapi.konum) > 60)) secilenKapi = null;
     if (secilenTas && (oyuncu.hedef || secilenNpc || secilenKapi || oyuncu.konum.distanceTo(secilenTas.konum) > 60)) secilenTas = null;
+    if (secilenOrs && (oyuncu.hedef || secilenNpc || secilenOyuncu || secilenKapi || secilenTas || Math.hypot(oyuncu.konum.x - secilenOrs.grup.position.x, oyuncu.konum.y + secilenOrs.grup.position.z) > 40)) secilenOrs = null;
     // Portal / doğuş taşı: canavar halkasının aynısı, dış kenarı TAM etkileşim sınırında (içindeysen çalışır). Doku kenara kadar dolu: ölçek = 2 × yarıçap.
     const alan = secilenKapi ? { x: secilenKapi.konum.x, y: secilenKapi.kutu.position.y - 3, z: -secilenKapi.konum.y, r: KAPI_MENZILI }
       : secilenTas ? { x: secilenTas.konum.x, y: Math.max(secilenTas.kutu.min.y, arazi.yukseklikAl(secilenTas.konum.x, secilenTas.konum.y)), z: -secilenTas.konum.y, r: TAS_MENZILI } : null;
-    const th: { grup: THREE.Group; secimYaricapi: number } | null = alan ? null : oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc); // seçili oyuncunun (PvP) ayağında da yeşil halka
+    const th: { grup: { position: THREE.Vector3 }; secimYaricapi: number } | null = alan ? null : oyuncu.hedef && !oyuncu.hedef.olu ? oyuncu.hedef : (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : secilenNpc ?? secilenOrs); // seçili oyuncunun (PvP) ayağında da yeşil halka
     halka.visible = !!(alan || th);
     halka.geometry = alan ? halkaAlan : halkaDuz;
     if (alan) {

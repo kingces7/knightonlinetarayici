@@ -1,3 +1,4 @@
+-- ARTIK GEÇERSİZ, ÇALIŞTIRMAYIN: kullanıcı isteğiyle geri alındı (ors-charon-yalniz-moradon-2026-12-06.sql).
 -- Magic Anvil (yükseltme örsü) iki başkente eklenir: Luferson (bölge 1; eş bölgeler 5, 6) ve El Morad (bölge 2; eş bölgeler 7, 8).
 -- ÖNCE bold'un yükseltme güvenlik yaması sunucuya kurulmalı (müdür kararı 2026-12-06).
 -- Örs bir NPC doğuşu değil harita nesnesidir (tür 8): sunucu sIndex numaralı K_NPC'yi (tür 24) kendisi doğurur.

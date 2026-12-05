@@ -12,6 +12,7 @@ import { GenelPencereler } from './genelPencereler';
 import { SerbestPencere } from './serbestPencere';
 import { MesajListesi, cubukParcalari } from './mesajListesi';
 import { SOHBET_ON_EKLERI, shoutManaBedeli } from './sohbetKurallari';
+import { uyariRengi } from './uyariRengi';
 import { ustCerceveEkle } from './pencereCercevesi';
 import { YamaNotlari, yamaSeridi } from './yamaNotlari';
 import { UiPencere, arayuzOlcegi, karusMu, ulusDokusu, ulusKaydet } from './orijinal';
@@ -297,7 +298,7 @@ export class OyunArayuzu {
       p.surukle();
       p.el.addEventListener('pointerdown', () => { p.el.style.zIndex = String(++this.z); });
     }
-    this.genel = new GenelPencereler({ sagUst: () => { const e = this.pencereler.envanter; return (parseFloat(e.el.style.top) || 0) + e.sinir()[1] * e.olcek; }, kok: this.b.kok, altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14, mesaj: (m) => this.b.mesaj(m), acilirken: (ad) => { if (ad === 're_el_cmdlist') for (const o of ['envanter', 'beceri'] as Ad[]) if (this.acik.has(o)) this.ac(o, false); } });
+    this.genel = new GenelPencereler({ sagUst: () => this.sagUstKenar(), kok: this.b.kok, altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14, mesaj: (m) => this.b.mesaj(m), acilirken: (ad) => { if (ad === 're_el_cmdlist') { this.orsPencere?.kapat(); for (const o of ['envanter', 'beceri'] as Ad[]) if (this.acik.has(o)) this.ac(o, false); } } });
     this.genel.davranis.set('re_el_clan_window', (p) => { this.sekmeDugmeleriBagla(p, 'klan'); this.klanPenceresi().bagla(p); });
     this.genel.acildi.set('re_el_clan_window', () => this.klanPenceresi().acildi()); // her açılışta üye listesi yenilenir
     this.genel.davranis.set('re_mailsystem', (p) => this.mektupPenceresi().bagla(p));
@@ -442,7 +443,7 @@ export class OyunArayuzu {
       if (ad === 'beceri' || ad === 'durum') this.mastermindKapat(); // skill envanterin yerine, karakter penceresi Mastermind'ın yerine açılır
       // Sağdan açılan pencereler (envanter, skill, Command) aynı yeri kullanır: biri açılınca öbürleri kapanır.
       if (ad === 'envanter' || ad === 'beceri') {
-        this.genel?.kapat('re_el_cmdlist');
+        this.genel?.kapat('re_el_cmdlist'); this.orsPencere?.kapat(); // örs de sağdaki aynı yeri kullanır
         for (const o of ['envanter', 'beceri'] as Ad[]) if (o !== ad && this.acik.has(o)) this.ac(o, false);
         this.sagYerineOturt(ad);
       }
@@ -469,6 +470,8 @@ export class OyunArayuzu {
     p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
   }
   degistir(ad: Ad): void { this.ac(ad, !this.acik.has(ad)); }
+  /** Sağdan açılan pencerelerin ortak görünen üst kenarı: envanterin durduğu yer. */
+  private sagUstKenar(): number { const e = this.pencereler.envanter; return (parseFloat(e.el.style.top) || 0) + e.sinir()[1] * e.olcek; }
 
   /** Kısayol tuşlarını işler; işlendiyse true. */
   tus(kod: string): boolean {
@@ -1092,7 +1095,7 @@ export class OyunArayuzu {
       kok: this.b.kok, istek, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
       ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
       sonucYaz: (s) => this.orsIletisi(s), bilgi: (metin, renk) => this.orsBilgisi(metin, renk), onayla: (soru, cevap) => onayKutusu(document.body, soru, 'Yes', 'No', cevap),
-      olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
+      olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14, sagUst: () => this.sagUstKenar(),
       sohbetAc: () => { if (this.katli.sohbet) this.katla('sohbet', false); this.sohbetGiris?.focus(); }, kapandi: () => { this.orsPencere = null; },
     });
   }
@@ -1823,7 +1826,8 @@ export class OyunArayuzu {
   /** Bilgi (hasar, ganimet, sistem) penceresine satır ekler (Information sekmesi). */
   bilgiMesaji(metin: string, tur: MesajTuru = 'bilgi'): void {
     const renk = { hasar: '#ff3b3b', iyilesme: '#6565ff', saldiri: '#00ffff', beceri: '#ffff00', bilgi: '#ffffff', exp: '#ffff00', odul: '#ffd76b', ganimet: '#9b9bff', ulus: '#a2a0c8', sistem: '#8fd0ff' }[tur]; // odul ve sistem dışındakiler orijinal MsgOutput renkleri
-    this.bilgiListe?.ekle('bilgi', metin, renk);
+    const uyari = tur === 'bilgi' || tur === 'sistem' || tur === 'ganimet' ? uyariRengi(metin) : null; // öbür türler (ör. beceri: sarı) orijinal rengini korur
+    this.bilgiListe?.ekle('bilgi', metin, uyari ?? renk);
   }
   /** Bilgi penceresinin Merchant Chat sekmesine tüccar (özel dükkân) sohbeti ekler. */
   tuccarSohbetiYaz(metin: string, renk = '#ffe9a8'): void { this.bilgiListe?.ekle('tuccar', metin, renk); }

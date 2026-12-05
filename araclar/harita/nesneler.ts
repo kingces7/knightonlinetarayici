@@ -10,22 +10,22 @@ import { dokuPng } from '../model/dokuYardim.ts';
  * Haritaya sonradan eklenen görünür nesneler (orijinalde yalnız görünmez çarpışma duvarı olan yerler için). `ornek`: aynı .opd'deki bir nesnenin adı; ilk örneği
  * kopyalanır, konum/dönüş/ölçek değiştirilir (konum = Knight Online x, y (yer), z; dönüş = kuaterniyon x,y,z,w). `harita`: örnek başka haritanın .opd'sindeyse onun adı.
  */
-export interface EkNesne { ornek: string; harita?: string; konum: [number, number, number]; donus: [number, number, number, number]; olcek: [number, number, number] }
+export interface EkNesne { ornek: string; harita?: string; konum: [number, number, number]; donus: [number, number, number, number]; olcek: [number, number, number]; /** çizilmeyen yer tutucu: adı ve kimliği durur, modeli yoktur */ bos?: boolean }
 export const EK_NESNELER: Record<string, EkNesne[]> = {
   // (346,458): orijinal .opd'de z≈458'de x 296-378 boyunca yüksekliği sonsuz görünmez çarpışma duvarı vardır; görünür duvarlar arasındaki 340-351 aralığı (rampanın girişi) görünür bir şey kapatmıyordu.
   // Moradon'un kendi çit nesnesi (obj_mora_fence, ~10 m) aralığa konur: duvar artık gerçek bir engel olarak görünür.
   '14th_oldmoradon': [{ ornek: 'obj_mora_fence', konum: [345.6, 13.3, 457.6], donus: [0, 0.7071, 0, 0.7071], olcek: [0.38, 0.38, 0.38] }],
 };
 
-// Yükseltme örsü (obj_co_itemup) başkentlerin orijinal haritasında yok; 14th_oldmoradon'daki kopyalanır. Sunucu eşi: araclar/sunucu/ors-baskent-2026-12-06.sql (aynı x, z).
-for (const [h, x, y, z] of [['karus2004', 421, 14.48, 1629], ['elmo2004', 1646, 15.8, 401]] as const)
-  (EK_NESNELER[h] ??= []).push({ ornek: 'obj_co_itemup', harita: '14th_oldmoradon', konum: [x, y, z], donus: [0, -0.848, 0, 0.53], olcek: [1.1, 1.1, 1.1] });
+// Başkent örsleri kaldırıldı (kullanıcı isteği 2026-12-06: örs yalnız Moradon'da; sunucu: araclar/sunucu/ors-charon-yalniz-moradon-2026-12-06.sql).
+// Luferson'da BOŞ yer tutucu kalır: harita-duzenlemeleri/karus2004.json bu kök düğüm sayısıyla yazıldı; düğüm silinirse dosyanın tamamı uygulanmaz.
+EK_NESNELER.karus2004 = [{ ornek: 'obj_co_itemup', harita: '14th_oldmoradon', konum: [421, 14.48, 1629], donus: [0, -0.848, 0, 0.53], olcek: [1.1, 1.1, 1.1], bos: true }];
 
 /** EK_NESNELER örneklerini .opd listesinin sonuna ekler (sondakiler "ek_<n>" kimliği alır). */
 function ekNesneleriEkle(od: OyunDosyalari, harita: string, nesneler: Shape[]): void {
   for (const ek of EK_NESNELER[harita] ?? []) {
     const kaynak = (ek.harita ? opdOku(od.oku(`Zones/${ek.harita}.opd`)).nesneler : nesneler).find((n) => n.ad === ek.ornek);
-    if (kaynak) nesneler.push({ ...structuredClone(kaynak), konum: ek.konum, donus: ek.donus, olcek: ek.olcek });
+    if (kaynak) nesneler.push({ ...structuredClone(kaynak), konum: ek.konum, donus: ek.donus, olcek: ek.olcek, ...(ek.bos ? { parcalar: [] } : {}) });
   }
 }
 
@@ -38,10 +38,10 @@ export function nesneKutuphanesiniCikart(od: OyunDosyalari, harita: string): Nes
   const opd = opdOku(od.oku(`Zones/${harita}.opd`));
   const ekNesneBaslangic = opd.nesneler.length;
   ekNesneleriEkle(od, harita, opd.nesneler);
-  return opd.nesneler.map((n, i) => ({
+  return opd.nesneler.flatMap((n, i) => (i >= ekNesneBaslangic && !n.parcalar.length ? [] : [{ // boş yer tutucu kütüphanede yok
     ad: n.ad,
     kimlik: i < ekNesneBaslangic ? i : `ek_${i - ekNesneBaslangic}`,
-  }));
+  }]));
 }
 
 /**
@@ -120,7 +120,7 @@ export function nesneleriDisaAktar(od: OyunDosyalari, harita: string, kis?: { od
     let cocuklar = yerine === null ? [] : parcalar(cizilen);
     if (yerine && !cocuklar.length) { kaynak = od; onek = ''; cocuklar = parcalar(n); } // kış modeli okunamadı: asıl kalır
     kaynak = od; onek = '';
-    if (cocuklar.length || (yerine !== undefined && cizilebilir(n))) {
+    if (cocuklar.length || (nisne >= ekNesneBaslangic && !n.parcalar.length) || (yerine !== undefined && cizilebilir(n))) {
       const kimlik = nisne < ekNesneBaslangic ? nisne : `ek_${nisne - ekNesneBaslangic}`;
       const t = yerine ?? n;
       g.dugum({ ad: n.ad, konum: t.konum, donus: t.donus, olcek: t.olcek, cocuklar, ekstra: { id: kimlik } }, true);
