@@ -86,19 +86,32 @@ export interface Shape {
   tirmanmaAdi: string;
 }
 
-function anahtarlariAtla(r: Okuyucu): void {
-  for (let k = 0; k < 3; k++) {
+/** CN3AnimKey dizisi: `hiz` anahtar/sn, `d` art arda değerler. */
+export interface Anahtarlar { hiz: number; d: number[] }
+/** CN3Transform anahtarları: konum (3), dönüş (4), ölçek (3); olmayan null. */
+function anahtarlariOku(r: Okuyucu): (Anahtarlar | null)[] {
+  return [3, 4, 3].map((en) => {
     const n = r.i32();
     if (n < 0 || n > 100000) throw new Error('animasyon anahtarı sayısı geçersiz');
-    if (n) { r.i32(); r.f32(); r.atla(n * (k === 1 ? 16 : 12)); }
-  }
+    if (!n) return null;
+    r.i32(); const hiz = r.f32();
+    return { hiz, d: Array.from({ length: n * en }, () => r.f32()) };
+  });
+}
+
+/** Efekt mesh şeklinin kendi dönüşü/ölçeği ve animasyon anahtarları (konumu efektte parçanınki ezer). */
+export function shapeAnimasyonu(b: Buffer): { donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] } {
+  const r = new Okuyucu(b);
+  r.str(); r.v3();
+  const donus = r.q4(), olcek = r.v3();
+  return { donus, olcek, anahtar: anahtarlariOku(r) };
 }
 
 /** Okuyucunun bulunduğu yerden bir nesne okur; sondaki 5 int'lik alanı da tüketir. */
 export function shapeOkuR(r: Okuyucu, kuyruk = true): Shape {
   const ad = r.str();
   const konum = r.v3(), donus = r.q4(), olcek = r.v3();
-  anahtarlariAtla(r);
+  anahtarlariOku(r);
   const carpismaAdi = r.str(), tirmanmaAdi = r.str();
   const pc = r.i32();
   if (pc < 0 || pc > 512) throw new Error(`parça sayısı geçersiz ${pc}`);

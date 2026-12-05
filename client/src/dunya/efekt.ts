@@ -14,11 +14,35 @@ interface FxParca {
   yon?: number[]; parcacikHizi?: number; parcacikDonusHizi?: number; yercekimi?: number; renkAnahtarlari?: number[] | null;
   dokuDonusHizi?: number; olcekHizX?: number; olcekHizY?: number;
   // mesh
-  meshler?: { konum: number[]; uv: number[]; indeks: number[]; dokular: string[]; fps: number }[]; dokuYonu?: number; u?: number; v?: number; olcekHizi?: number[]; olcekIvmesi?: number[] | null; birimOlcek?: number[] | null;
+  meshler?: { konum: number[]; uv: number[]; indeks: number[]; dokular: string[]; fps: number }[]; sekil?: { donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] }; meshFps?: number | null; dokuYonu?: number; u?: number; v?: number; olcekHizi?: number[]; olcekIvmesi?: number[] | null; birimOlcek?: number[] | null;
   // tahta / zemin tahtası
   boyutX?: number; boyutY?: number; boyutZ?: number; dokuDongu?: boolean; yaricap?: number; olcekIvmeX?: number; olcekIvmeY?: number; olcekHizZ?: number; aralik?: number;
 }
 interface FxVeri { id: number; omur: number; parcalar: FxParca[] }
+/** Mesh şeklinin animasyonu (CN3AnimKey): `hiz` anahtar/sn; konum 3, dönüş 4, ölçek 3 değer. */
+interface Anahtarlar { hiz: number; d: number[] }
+
+/** `kare` (30 fps birimi) için iki komşu anahtar ve aradaki oran (orijinal CN3AnimKey::DataGet). */
+function anahtarArasi(a: Anahtarlar, en: number, kare: number): [number[], number[], number] {
+  const adet = a.d.length / en, x = Math.max(0, kare * a.hiz / 30), i = Math.min(adet - 1, Math.floor(x)), j = Math.min(adet - 1, i + 1);
+  return [a.d.slice(i * en, (i + 1) * en), a.d.slice(j * en, (j + 1) * en), Math.min(1, x - i)];
+}
+
+/**
+ * Mesh şeklinin o anki dönüşümü (z yansımalı). Orijinal: köşe → şeklin ölçek/dönüş/konumu → parçanın dönüş/ölçek/konumu. Kare = ömür × meshFPS, sonda kalır.
+ * Konum anahtarı yoksa şekil konumu parçanın konumudur (CN3FXPartMesh::Init PosSet): yani parça konumu içte de uygulanır.
+ */
+function sekilGuncelle(g: THREE.Object3D, p: FxParca, t: number): void {
+  const sk = p.sekil!, son = Math.max(0, ...sk.anahtar.map((a, i) => (a ? (a.d.length / (i === 1 ? 4 : 3)) * a.hiz / 30 - 1 : 0)));
+  const kare = Math.min(son, t * (p.meshFps ?? 30));
+  const vek = (a: Anahtarlar | null, yedek: number[]) => { if (!a) return yedek; const [x, y, o] = anahtarArasi(a, 3, kare); return x.map((v, i) => v + (y[i] - v) * o); };
+  const konum = vek(sk.anahtar[0], p.konum), olcek = vek(sk.anahtar[2], sk.olcek);
+  g.position.set(konum[0], konum[1], -konum[2]);
+  g.scale.set(olcek[0], olcek[1], olcek[2]);
+  const dortlu = (q: number[]) => (q[3] ? new THREE.Quaternion(-q[0], -q[1], q[2], q[3]) : new THREE.Quaternion()); // w = 0: dönüş yok
+  const d = sk.anahtar[1];
+  if (d) { const [x, y, o] = anahtarArasi(d, 4, kare); g.quaternion.slerpQuaternions(dortlu(x), dortlu(y), o); } else g.quaternion.copy(dortlu(sk.donus));
+}
 
 /** `azamiSure` aşılınca efekt bu kadar saniyede söner. */
 const SONME = 0.12;
@@ -53,9 +77,11 @@ export class EfektYoneticisi {
     if (!o) { o = fetch(`/efekt/fx/${id}.json`).then((r) => (r.ok ? (r.json() as Promise<FxVeri>) : null)).catch(() => null); this.onbellek.set(id, o); }
     return o;
   }
-  private doku(yol: string): THREE.Texture {
-    let t = this.dokular.get(yol);
-    if (!t) { t = this.yukleyici.load(`/${yol}`); t.colorSpace = THREE.SRGBColorSpace; this.dokular.set(yol, t); }
+  /** `mesh`: mesh parçasının UV'leri D3D düzenindedir (v=0 üst) ve 0..1 dışına taşar/akar: çevrilmez, tekrarlanır. */
+  private doku(yol: string, mesh = false): THREE.Texture {
+    const anahtar = mesh ? `mesh:${yol}` : yol;
+    let t = this.dokular.get(anahtar);
+    if (!t) { t = this.yukleyici.load(`/${yol}`); t.colorSpace = THREE.SRGBColorSpace; if (mesh) { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; } this.dokular.set(anahtar, t); }
     return t;
   }
   /** Efektleri önceden yükler (ilk kullanımda gecikme olmasın). */
@@ -79,12 +105,17 @@ export class EfektYoneticisi {
 
   private malzeme(p: FxParca, harita: THREE.Texture | undefined): THREE.SpriteMaterial {
     const m = new THREE.SpriteMaterial({ map: harita ?? null, transparent: true, depthWrite: false, fog: false });
+    this.karisim(m, p);
+    return m;
+  }
+
+  /** D3D karışımı (5/6 = olağan saydamlık, Three varsayılanı); bütün parça türlerinde aynı (SrcColor/One gibilerde siyah zemin görünmez olur). */
+  private karisim(m: THREE.Material, p: FxParca): void {
     const ek = p.kaynakKarisim === 5 && p.hedefKarisim === 2 || p.kaynakKarisim === 2 && p.hedefKarisim === 2;
     if (ek) m.blending = THREE.AdditiveBlending;
     else if (D3D_KARISIM[p.kaynakKarisim] !== undefined && D3D_KARISIM[p.hedefKarisim] !== undefined && !(p.kaynakKarisim === 5 && p.hedefKarisim === 6)) {
       m.blending = THREE.CustomBlending; m.blendSrc = D3D_KARISIM[p.kaynakKarisim] as unknown as THREE.BlendingSrcFactor; m.blendDst = D3D_KARISIM[p.hedefKarisim];
     }
-    return m;
   }
 
   /** (0,0,1) eksenini `yon`a çeviren dönüş (kaynaktaki RotateQuaternion). */
@@ -165,35 +196,42 @@ export class EfektYoneticisi {
     } else if (p.tur === 4) {
       if (!s.mesh) {
         const m = new THREE.MeshBasicMaterial({ map: s.dokular[0] ?? null, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
-        const ek = p.kaynakKarisim === 5 && p.hedefKarisim === 2 || p.kaynakKarisim === 2 && p.hedefKarisim === 2; if (ek) m.blending = THREE.AdditiveBlending;
+        this.karisim(m, p);
         const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); g.rotation.x = -Math.PI / 2; g.renderOrder = 2; s.mesh = g; o.grup.add(g);
       }
       const g = s.mesh as THREE.Mesh, m = g.material as THREE.MeshBasicMaterial, ol = o.olcek;
       g.scale.set(Math.max(0, (p.boyutX ?? 1) + (p.olcekHizX ?? 0) * t) * ol, Math.max(0, (p.boyutZ ?? 1) + (p.olcekHizZ ?? 0) * t) * ol, 1);
+      g.rotation.z = -(p.donusHizi[1] ?? 0) * t; // orijinal BottomBoard: RotationY(ömür × hız); z yansımasında yön ters
       g.position.set(yayici.x, (o.zeminKokte ? o.kok.getWorldPosition(new THREE.Vector3()).y : o.kok0.y) + 0.05 + (p.aralik ?? 0), yayici.z); m.opacity = alfa; m.map = s.dokular[kare] ?? null; m.needsUpdate = true;
     } else if (p.tur === 3 && p.meshler?.length) {
       if (!s.mesh) {
-        const kap = new THREE.Group(); s.mesh = kap; o.grup.add(kap); s.mats = [];
+        const kap = new THREE.Group(), don = new THREE.Group(), sekil = new THREE.Group(); // dıştan içe: konum+ölçek, parça dönüşü, şeklin kendi dönüşümü
+        kap.add(don); don.add(sekil); s.mesh = kap; o.grup.add(kap); s.mats = [];
         for (const mm of p.meshler) {
           const g = new THREE.BufferGeometry();
           const konum = new Float32Array(mm.konum.length); for (let n = 0; n < mm.konum.length; n += 3) { konum[n] = mm.konum[n]; konum[n + 1] = mm.konum[n + 1]; konum[n + 2] = -mm.konum[n + 2]; } // z yansıması
           g.setAttribute('position', new THREE.BufferAttribute(konum, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(mm.uv), 2)); g.setIndex(mm.indeks);
           const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
-          const ek = p.kaynakKarisim === 5 && p.hedefKarisim === 2 || p.kaynakKarisim === 2 && p.hedefKarisim === 2;
-          if (ek) m.blending = THREE.AdditiveBlending;
-          else if (!(p.kaynakKarisim === 5 && p.hedefKarisim === 6) && D3D_KARISIM[p.kaynakKarisim] !== undefined && D3D_KARISIM[p.hedefKarisim] !== undefined) { m.blending = THREE.CustomBlending; m.blendSrc = D3D_KARISIM[p.kaynakKarisim] as unknown as THREE.BlendingSrcFactor; m.blendDst = D3D_KARISIM[p.hedefKarisim]; }
-          const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; kap.add(mesh); s.mats.push(m as unknown as THREE.SpriteMaterial);
+          this.karisim(m, p);
+          const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; sekil.add(mesh); s.mats.push(m as unknown as THREE.SpriteMaterial);
         }
       }
       const kap = s.mesh as THREE.Group, ol = o.olcek;
       kap.position.copy(yayici);
-      kap.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.yon).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p.donusHizi[0] * t, p.donusHizi[1] * t, p.donusHizi[2] * t)));
+      const don = kap.children[0], sekil = don.children[0];
+      if (p.sekil) sekilGuncelle(sekil, p, t);
+      don.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.yon).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-p.donusHizi[0] * t, -p.donusHizi[1] * t, p.donusHizi[2] * t, 'ZYX'))); // orijinal sıra X, Y, Z; z yansımasında X ve Y ters
       const birim = p.birimOlcek ?? [1, 1, 1], hv = p.olcekHizi ?? [0, 0, 0], iv = p.olcekIvmesi ?? [0, 0, 0];
       kap.scale.set(Math.max(0, birim[0] + hv[0] * t + 0.5 * iv[0] * t * t) * ol, Math.max(0, birim[1] + hv[1] * t + 0.5 * iv[1] * t * t) * ol, Math.max(0, birim[2] + hv[2] * t + 0.5 * iv[2] * t * t) * ol);
-      kap.children.forEach((c, n) => {
+      sekil.children.forEach((c, n) => {
         const mm = p.meshler![n], m = s.mats![n] as unknown as THREE.MeshBasicMaterial, fps = p.dokuFps > 0 ? p.dokuFps : mm.fps;
         const kare = mm.dokular.length ? (p.dokuDongu ? Math.floor(t * fps) % mm.dokular.length : Math.min(mm.dokular.length - 1, Math.floor(t * fps))) : -1;
-        if (kare >= 0) { const dk = this.doku(mm.dokular[kare]); if (m.map !== dk) { m.map = dk; m.needsUpdate = true; } }
+        if (kare >= 0) { const dk = this.doku(mm.dokular[kare], true); if (m.map !== dk) { m.map = dk; m.needsUpdate = true; } }
+        if (p.dokuYonu && (p.u || p.v)) { // doku akması (orijinal CN3FXPartMesh::MoveTexUV)
+          const uv = (c as THREE.Mesh).geometry.getAttribute('uv') as THREE.BufferAttribute;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, mm.uv[i * 2] + (p.u ?? 0) * t, mm.uv[i * 2 + 1] + (p.v ?? 0) * t);
+          uv.needsUpdate = true;
+        }
         m.opacity = alfa;
       });
     } else s.bitti = true;

@@ -9,7 +9,7 @@ import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { tbldenOku } from '../tbl/tablo.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 import { dokuKareleri, fxbOku, type FxParca } from './fxb.ts';
-import { pmeshOku, shapeOku } from '../model/n3.ts';
+import { pmeshOku, shapeAnimasyonu, shapeOku } from '../model/n3.ts';
 
 const SAYFALAR = [2010, 2020, 2030, 2040, 1010, 1020, 1030, 1040]; // dört sınıfın temel skill sayfaları
 const terfiSayfasi = (p: number) => (p >= 1050 && p <= 1129) || (p >= 2050 && p <= 2129); // terfi sayfaları (beceriler.ts ile aynı)
@@ -61,8 +61,16 @@ function main(): number {
       let atlanan = 0;
       for (const p of bundle.parcalar as FxParca[]) {
         const dokular: string[] = [];
-        let meshler: unknown[] | undefined;
-        if (p.tur === 3) { try { meshler = meshOku(od, p.sekilDosyasi, hedef, yazilan); } catch { atlanan++; continue; } }
+        let mesh: Record<string, unknown> | undefined;
+        if (p.tur === 3) {
+          try {
+            const meshler = meshOku(od, p.sekilDosyasi, hedef, yazilan), sekil = shapeAnimasyonu(od.oku(p.sekilDosyasi));
+            const r = (a: number[]) => a.map((v) => Math.round(v * 10000) / 10000);
+            for (const k of sekil.anahtar) if (k) k.d = r(k.d);
+            // orijinal CN3FXPartMesh::Load: sürüm 5'ten eski parçada birim ölçek şeklin ilk ölçek anahtarı ya da ölçeği
+            mesh = { meshler, sekil: { donus: r(sekil.donus), olcek: r(sekil.olcek), anahtar: sekil.anahtar }, birimOlcek: p.birimOlcek ?? sekil.anahtar[2]?.d.slice(0, 3) ?? r(sekil.olcek) };
+          } catch { atlanan++; continue; }
+        }
         for (const k of dokuKareleri(p)) {
           const ad = guvenli(k);
           if (!yazilan.has(ad)) {
@@ -73,7 +81,7 @@ function main(): number {
           dokular.push(`efekt/doku/${ad}.png`);
         }
         const { dokuAdi: _a, hdrDokuAdi: _h, ...geri } = p as FxParca & { hdrDokuAdi: string };
-        parcalar.push({ ...geri, dokular, ...(meshler ? { meshler } : {}) });
+        parcalar.push({ ...geri, dokular, ...mesh });
       }
       fs.writeFileSync(path.join(hedef, 'fx', `${id}.json`), JSON.stringify({ id, dosya, surum: bundle.surum, omur: bundle.omur, hiz: bundle.hiz, boyutaBagli: bundle.boyutaBagli, parcalar }));
       console.log(`${id}: ${dosya} -> ${parcalar.length} parça${atlanan ? ` (${atlanan} mesh atlandı)` : ''}`);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error araclar'da three yok; client'ın kopyası yüklenir (dogus-tasi.test.ts gibi)
 import * as THREE from '../../client/node_modules/three/build/three.module.js';
+import { EfektYoneticisi } from '../../client/src/dunya/efekt.ts';
 import { beceriAnimSec, etkiEfektleri, fazOynat, komboOynat, okAcilari, UcanEfektler, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
 import { hedefTuru, sayfaSinifi, secilebilirIrklar, silahSec, SILAH_TURU, varsayilanMeslek } from '../../client/src/skill/onizlemeKurali.ts';
 
@@ -47,6 +48,24 @@ test('uçan efekt: okun ucu (efektin +Z’si, sahnede −Z) her ok için kendi u
   const uc: any[] = nesneler.map((n) => new THREE.Vector3(0, 0, -1).applyQuaternion(n.quaternion));
   assert.ok(uc[0].distanceTo(new THREE.Vector3(1, 0, 0)) < 1e-9);
   for (const u of uc.slice(1)) assert.ok(Math.abs(u.angleTo(uc[0]) - Math.PI / 12) < 1e-6);
+});
+
+test('efekt: mesh dokusu D3D yönünde, tekrarlı ve akar; zemin parçası döner ve karışımı uygular', async () => {
+  const sahne: any = new THREE.Scene(), em: any = new EfektYoneticisi(sahne, new THREE.PerspectiveCamera() as never);
+  em.yukleyici = { load: () => new THREE.Texture() };
+  const ortak = { baslangic: 0, omur: 2, hiz: [0, 0, 0], ivme: [0, 0, 0], konum: [0, 0, 0], dokuFps: 0, kaynakKarisim: 5, hedefKarisim: 2, solmaGiris: 0, solmaCikis: 0, cizimBayraklari: 0 };
+  em.onbellek.set(1, Promise.resolve({ id: 1, omur: 2, parcalar: [
+    { ...ortak, tur: 3, konum: [1, 2, 3], meshFps: 30, sekil: { donus: [0, 0, 0, 1], olcek: [1, 1, 1], anahtar: [null, null, { hiz: 30, d: Array.from({ length: 20 }, (_, i) => [i + 1, i + 1, i + 1]).flat() }] }, donusHizi: [0, 0, 0], dokular: [], dokuYonu: 1, u: 0, v: 2, meshler: [{ konum: [0, 0, 0, 1, 0, 0, 0, 1, 0], uv: [0, 0, 1, 0, 0, 1], indeks: [0, 1, 2], dokular: ['a.png'], fps: 0 }] },
+    { ...ortak, tur: 4, donusHizi: [0, 3, 0], dokular: [], boyutX: 1, boyutZ: 1, kaynakKarisim: 3 },
+  ] }));
+  await em.oynat(1, new THREE.Object3D()); em.guncelle(0.5);
+  const [kap, zemin] = sahne.children[0].children, sekil = kap.children[0].children[0], mesh = sekil.children[0], uv = mesh.geometry.getAttribute('uv');
+  // şekil: ölçek anahtarı 30/sn, 0,5 sn × 30 fps = 15. kare; konum anahtarı yok → parça konumu (z ters)
+  assert.deepEqual([sekil.scale.toArray(), sekil.position.toArray()], [[16, 16, 16], [1, 2, -3]]);
+  assert.deepEqual([uv.getX(1), uv.getY(1), uv.getY(2)], [1, 1, 2]);
+  assert.deepEqual([mesh.material.map.flipY, mesh.material.map.wrapT], [false, THREE.RepeatWrapping]);
+  assert.equal(zemin.rotation.z, -1.5);
+  assert.deepEqual([zemin.material.blending, zemin.material.blendSrc, zemin.material.blendDst], [THREE.CustomBlending, THREE.SrcColorFactor, THREE.OneFactor]); // SrcColor/One: siyah zemin görünmez
 });
 
 test('kombo: vuruşlar art arda zamanlanır, tek vuruşta yalnız animasyon', () => {

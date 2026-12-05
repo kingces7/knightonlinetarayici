@@ -570,7 +570,7 @@ async function basla(): Promise<void> {
     const dusmana = beceriDusmana(v.tip, v.moral ?? 0), faz = beceriFazi(p.komut);
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz !== 'hazirlik' && faz !== 'ucus' && faz !== 'etki') return;
-    const g = { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: beceriAnimSec(p.no, arayuz?.beceriVurusAnim(p.no), o.silahTipi), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: efektNo(p.no) };
+    const g = { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: beceriAnimSec(p.no, arayuz?.beceriVurusAnim(p.no), o.silahTipi), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: { ...efektNo(p.no), kendi2: null } }; // iSelfFX2 yalnız atanın ekranında (orijinal SuccessCast)
     const ucan = () => ucanEfektler.oynat(efektNo(p.no).ucan, o.grup, hedefGrup, efektNo(p.no).okSayisi);
     fazOynat(faz, g, o, efektler, ucan);
     if (faz === 'hazirlik') {
