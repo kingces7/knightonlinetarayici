@@ -4,6 +4,7 @@
 #   - DAMAGE_SETTINGS: hasar carpanlari (Unit.cpp CUser::GetDamage)
 #   - MAGIC + MAGIC_TYPE1/4: dort sinifin temel skill sayfalari (Karus 1010-1040, El Morad 2010-2040) skill kurallari (MagicInstance.cpp ExecuteType1/ExecuteType4)
 #   - MAGIC_TYPE4: yavaslatan butun skill'ler (canavarlarinki dahil)
+#   - MAGIC_TYPE9: gizlenme / goz skill'lerinin turu ve suresi
 #   - K_MONSTER: herhangi bir bolgede yerlesimi olan butun canavar turleri + sunucunun yerlesimsiz dogurduklari (rastgele patronlar, cagirma asasi) (client burada olmayan turu HIC cizmez)
 # Kullanim (araclar klasorunde):  powershell -File sunucu\oyuncu-disa-aktar.ps1
 # Cikti: ..\donusturulmus\web\oyun\oyuncu.json
@@ -43,6 +44,11 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
   } elseif ($b.tip -eq 4) {
     $t = @(Sorgu "SELECT * FROM MAGIC_TYPE4 WHERE iNum = $no")[0]
     $b.tip4 = @{ turu = [int]$t.BuffType; sure = [int]$t.Duration; hiz = [int]$t.Speed; ac = [int]$t.AC; acYuzde = [int]$t.ACPct; saldiriHizi = [int]$t.AttackSpeed; yaricap = [int]$t.Radius }
+  }
+  # Gizlenme / goz skill'leri (ikinci tur de olabilir): client sag ustteki simgenin suresini buradan alir
+  if ($b.tip -eq 9 -or $b.tip2 -eq 9) {
+    $t = @(Sorgu "SELECT * FROM MAGIC_TYPE9 WHERE iNum = $no")[0]
+    if ($t) { $b.tip9 = @{ turu = [int]$t.StateChange; sure = [int]$t.Duration } }
   }
   $beceri[[string]$no] = $b
 }

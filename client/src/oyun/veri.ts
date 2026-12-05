@@ -99,6 +99,8 @@ export interface BeceriKurali {
   /** Hasar bilgisi (skill penceresinde gösterilir): okçuluk (Type2), büyü (Type3), alan/özel (Type7). */
   tip2v?: { isabet: number; hasar: number }; tip3?: { turu: number; ilk: number; sureli: number; sure: number; yaricap: number }; tip7?: { hasar: number; yaricap: number; sure: number };
   tip4?: { turu: number; sure: number; hiz: number; ac: number; acYuzde: number; saldiriHizi: number; yaricap?: number };
+  /** Gizlenme / göz skill'i (MAGIC_TYPE9): StateChange ve süre (sn). */
+  tip9?: { turu: number; sure: number };
 }
 
 export interface OyuncuKurallari {

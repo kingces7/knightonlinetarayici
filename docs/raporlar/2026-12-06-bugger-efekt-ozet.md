@@ -45,5 +45,5 @@ Bütün kontroller **sunucusuz çizimle** yapıldı. Aşağıdaki liste oyunda b
 | Bazı efektler 1298'den farklı | Bizim istemcinin kendi efektleri; bilerek bırakıldı |
 | Boyut, hız ve görünüm gerçek 1298 istemcisiyle karşılaştırılmadı | Kurallar sızmış istemci kaynağından alındı |
 
-## Efekt dışı, açık kalan
-- Stealth ve göz skill'leri (Cat's eyes, Lupine Eyes) için sağ üstte buff simgesi çıkmıyor.
+## Efekt dışı
+- Eklendi: Stealth, Hide, Cat's eyes ve Lupine Eyes için sağ üstte buff simgesi (süresi: 80 / 40 / 50 / 50 sn; bozulunca ya da süre bitince kalkar). Hide, Stealth ve Cat's eyes canlı sunucuda doğrulandı; Lupine Eyes (parti yayılımı dahil) denenmedi.

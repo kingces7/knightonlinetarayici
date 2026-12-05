@@ -62,7 +62,7 @@ import { kosulAl, ustaAnahtari, ustaEksigi, ustaMi, ustaSinifEngeli } from './oy
 import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/protokol/diyalog.ts';
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
 import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
-import { BECERI_HATALARI, BECERI_KOMUTU, spSinifi, beceriIstegi, partiHedefi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
+import { BECERI_HATALARI, BECERI_KOMUTU, spSinifi, beceriIstegi, partiHedefi, tip9BitisTuru, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
 import { beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
 import { beceriAnimSec, birakmaEfekti, etkiEfektleri, fazOynat, hazirlikEfekti, komboOynat, sprintMi, UcanEfektler, ucusSuresi, type EfektNolari } from './oyun/beceriGosterim';
 import { bildirilenMesafe, hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
@@ -663,6 +663,11 @@ async function basla(): Promise<void> {
     } else if (p.hedef === benimSoketNo && v?.tip4) { // buff sunucuda kabul edildi (sunucu her hedefe ayrı yollar: başkasının bana yaptığı da)
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
       oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
+    }
+    // Stealth / Hide / Cat's, Lupine Eyes: yalnız sağ üstteki simge. Lupine Eyes (4) parti üyesinden de gelir; diğerleri yalnız kendi attığımızda.
+    if (p.hedef === benimSoketNo && v?.tip9 && tip9BitisTuru(v.tip9.turu) && (benim || v.tip9.turu === 4)) {
+      oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
+      oyuncu.buflar.push({ no: p.no, ad: v.ad, bitis: simdiSn() + v.tip9.sure, hiz: 0, ac: 0, sure: v.tip9.sure });
     }
   };
   // ---- Alan skill'i hedefleme (ör. Provoke): skill'e basınca yerde etki alanı halkası imleci izler; sol tık atar, sağ tık / Esc / skill'e tekrar basmak iptal eder.
@@ -2161,7 +2166,7 @@ async function basla(): Promise<void> {
           const v = id === benimSoketNo ? oyuncu : sunucuDunyasi?.oyuncular.get(id), e = efektNo(no);
           if (v && e.hedef) void efektler.oynat(e.hedef, v.grup, { zeminKokte: true, nokta: e.parcaHedef >= 0 ? v.model?.kemikBul(e.parcaHedef) : null });
         },
-        buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => (kurallar?.yavaslatma?.[String(b.no)]?.turu ?? kurallar?.beceri[String(b.no)]?.tip4?.turu) !== tur); },
+        buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => { const v = kurallar?.beceri[String(b.no)]; return (kurallar?.yavaslatma?.[String(b.no)]?.turu ?? v?.tip4?.turu ?? tip9BitisTuru(v?.tip9?.turu ?? 0)) !== tur; }); },
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.mastermindKapat(); arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
         skillSifirlandi: (sonuc, fiyat) => {

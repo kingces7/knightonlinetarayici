@@ -82,6 +82,11 @@ export function bitenBuffTuru(govde: Uint8Array): number | null {
   return govde.length === 2 && govde[0] === BECERI_KOMUTU.BUFF_TURU ? govde[1] : null;
 }
 
+/** Type9 (MAGIC_TYPE9.StateChange) bitince gelen tür: 91 gizlenme (1 Hide, 2 Stealth), 92 göz skill'i (3 Cat's, 4 Lupine); diğerlerinde (pet, çağırma) buff simgesi yok. */
+export function tip9BitisTuru(durum: number): number | undefined {
+  return durum === 1 || durum === 2 ? 91 : durum === 3 || durum === 4 ? 92 : undefined;
+}
+
 /** Aktif buff'ların hız yüzdelerinden yürüme/koşma çarpanı (0 = hıza etkisi yok). Yavaşlatma varsa o geçer (sunucu hızlanmanın üstüne yazar: m_bSpeedAmount), yoksa en hızlısı. */
 export function hizCarpaniHesapla(yuzdeler: Iterable<number>): number {
   let hizli = 100, yavas = 100;
