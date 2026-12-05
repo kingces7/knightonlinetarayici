@@ -55,6 +55,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiket.oyuncu { color: #5aa9ff; font-size: 15px; font-weight: 600; }
 .etiket.oyuncu.dost { color: rgb(128, 128, 255); } /* orijinal GameProcMain.cpp:2510: başka oyuncunun adı, aynı ulus / düşman */
 .etiket.oyuncu.dusman { color: rgb(255, 96, 96); }
+.etiket.oyuncu.ben { color: rgb(100, 210, 255); } /* GameProcMain.cpp:1756: kendi adımız */
 .etiket.oyuncu.parti { color: #ffe84a; }
 /* Sahnedeki ad etiketleri: orijinal ad yazı tipi MG Basic, kalın değil (KnightOnline.exe + Option.ini [FontState] State=1, IdBold=0). Boy kullanıcı isteğiyle orijinalden (12pt) büyük. "KILLS" sayacı bu kurallara girmez. */
 .etiketler .etiket { font-family: 'MGBasic', 'Segoe UI', sans-serif; font-weight: 400; font-size: 18px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }

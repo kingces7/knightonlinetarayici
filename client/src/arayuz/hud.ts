@@ -42,10 +42,10 @@ export class Hud {
   private nickAcik = true;
   /** O tuşu: oyuncu adlarını (kendimiz ve diğer oyuncular) açar/kapatır; yeni durumu döndürür. */
   nickDegistir(): boolean { this.nickAcik = !this.nickAcik; return this.nickAcik; }
-  /** Karakterin üstündeki ad: partideyse sarı, değilse oyundaki ad rengi (beyaz; re_el_hpbar text_Nick). */
+  /** Karakterin üstündeki ad: partideyse sarı, değilse orijinal kendi-ad rengi (`.etiket.oyuncu.ben`). */
   oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number; pazarTabela?: PazarTabelasi | null }): void {
     this.tabelaGuncelle(arayan, arayan.pazarTabela ?? null, p);
-    if (!this.oyuncuEtiketi) { this.oyuncuEtiketi = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(this.oyuncuEtiketi); }
+    if (!this.oyuncuEtiketi) { this.oyuncuEtiketi = $<HTMLDivElement>('<div class="etiket oyuncu ben"><span></span></div>'); this.etiketler.appendChild(this.oyuncuEtiketi); }
     const el = this.oyuncuEtiketi;
     const span = el.querySelector('span')!; if (span.textContent !== ad) span.textContent = ad;
     el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
