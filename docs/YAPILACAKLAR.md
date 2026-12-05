@@ -779,3 +779,15 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **Map Editor son harita (ross):** düzenleyici her açılışta en son kalınan haritada açılır (tarayıcıda saklanır).
 - [x] **İksir bekleme süreleri ayrı (bugger):** can ve mana iksirleri ayrı sayılıyor (client + `yamalar/iksir-ayri.patch`); gerçek sunucuda doğrulandı (`donusturulmus/test-bugger/iksir-sunucu.mjs`).
 - [ ] **Her editörde "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange Editor; ross: Map Editor):** uygun, hep görünen bir yerde; kaydedilmemiş değişiklik varken belirgin, yokken pasif.
+
+## Sıralı 10 madde, kolaydan zora (müdür, 2026-12-05; kullanıcı isteği)
+- [ ] **1. Moradon fiyatları vergisiz (müdür):** hazır yama `yamalar/moradon-fiyat-vergisiz.patch`; derle + yeniden başlat.
+- [ ] **2. Shout = azami mananın 1/4'ü (müdür):** `ChatHandler.cpp` `m_MaxMp / 5` → `/ 4` (client zaten 4); derle + yeniden başlat.
+- [ ] **3. Editörlere "Değişiklikleri kaydet" düğmesi (fast: Drop + Exchange; ross: Map Editor).**
+- [ ] **4. Harita geçişindeki sabit 3,9 sn beklemeyi kısaltmak (bugger).**
+- [ ] **5. Parti üyelerinin can değeri (WIZ_PARTY_HP 0xE8) işlenmesi (bugger + ross).**
+- [ ] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).**
+- [ ] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
+- [ ] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).**
+- [ ] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
+- [ ] **10. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
