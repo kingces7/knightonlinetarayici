@@ -24,6 +24,8 @@ A + B + C toplamı: yaklaşık **13–16 saat**.
 
 ## A: yalnız veri (`+reloadmagics`)
 
+**Uygulandı (2026-12-05):** `araclar/sunucu/buz-sansi-ve-elmorad-esitleme-2026-12-05.sql`. Şans: tekli 1000 (%10), alan 700 (%7); El Morad = Karus. Pain killer ve Outrage kullanıcı kararıyla aynen kaldı. Botla doğrulanan: 206740 (-500 MP, +250 HP) ve 110603 yavaşlatması (10. atışta tuttu). Diğer satırlar yalnız veritabanından okundu.
+
 | Konu | Skill'ler | Not |
 |---|---|---|
 | Yavaşlatma şansı boş: oyuncuya hiç tutmuyor (9) | 103007, 110007, 110603, 110609, 110635, 110645, 110657, 110660, 110671 (buz) | Skill Editor'de "tutma şansı" alanından doldurulabilir |
