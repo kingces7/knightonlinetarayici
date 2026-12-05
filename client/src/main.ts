@@ -905,6 +905,7 @@ async function basla(): Promise<void> {
   };
   const takasIste = () => {
     if (!sunucuOturumu) { hud.mesaj('Takas için sunucuya bağlı olmalısın.', 'sistem'); return; }
+    if (arayuz?.takasEngelliMi()) return; // Block Trade istek yollamayı da keser (devnotes 3b); Texts_us'ta bu duruma özel ileti yok
     if (takas.asama !== 'yok') { hud.mesaj('Zaten bir takastasın.', 'sistem'); return; }
     if (pazarda()) { hud.mesaj('Pazar açıkken takas yapılamaz.', 'sistem'); return; }
     if (partiDavetiAcik) { hud.mesaj('Önce parti davetine cevap ver.', 'sistem'); return; }

@@ -1726,7 +1726,7 @@ export class OyunArayuzu {
   private takasEngelli = false; private partiEngelli = false;
   /** Gelen parti davetleri engelli mi (Command > Party > Block party). main.ts davet gelince sorar. */
   partiEngelliMi(): boolean { return this.partiEngelli; }
-  /** Gelen takas istekleri engelli mi (Command > Trade > Block Trade). */
+  /** Takas engelli mi, gelen ve giden (Command > Trade > Block Trade). */
   takasEngelliMi(): boolean { return this.takasEngelli; }
   private yok(): void { this.b.mesaj('Bu özellik henüz hazır değil.'); }
 
