@@ -897,13 +897,14 @@ async function basla(): Promise<void> {
     return true;
   };
   const tasimaCevabiSunucudan = (c: TasimaCevabi) => {
-    const once = tasimaBekleyen.shift();
+    const once = c.yenileme ? undefined : tasimaBekleyen.shift(); // yenileme (buff, seviye…) bekleyen taşımayı onaylamaz
     if (!c.basarili) {
       if (once) { oyuncu.envanter.splice(0, oyuncu.envanter.length, ...once.env); oyuncu.ekipman.splice(0, oyuncu.ekipman.length, ...once.ekp); tasimaBekleyen.length = 0; }
       hud.mesaj('Eşyayı oraya taşıyamazsın.', 'sistem'); envanterYenile(); once?.geri?.(); return;
     }
     if (once?.mesaj) hud.mesaj(once.mesaj, 'sistem');
     if (c.azamiCan) oyuncu.enCok = c.azamiCan; if (c.azamiMana) oyuncu.enCokMana = c.azamiMana;
+    oyuncu.sunucuVurus = c.hasar; oyuncu.sunucuSavunma = c.savunma; oyuncu.statEk = c.statEk!; oyuncu.direnc = c.direnc!; oyuncu.azamiAgirlik = c.azamiAgirlik!;
   };
   /** Sohbet (sunucu modu): mesaj sunucuya gider, herkes (kendimiz dahil) sunucudan geri alır. "/ad mesaj" özel mesajdır (alıcı önce sorgulanır, sunucu göndereni yankılamaz). */
   let ozelBekleyen: { ad: string; mesaj: string } | null = null;

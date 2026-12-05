@@ -223,7 +223,7 @@ export class SunucuDunyasi {
       case WIZ.STAT_DEGISTI: { // stat puanı harcandı: sunucu yeni değeri ve türev değerleri bildirir
         const s = statCevabi(p.govde), o = this.oyuncu; if (!o) break;
         o.stat[STAT_ANAHTARLARI[s.statNo - 1]] = s.deger; o.bonusPuan = Math.max(0, o.bonusPuan - 1);
-        o.enCok = s.azamiCan; o.enCokMana = s.azamiMana; o.can = s.can; o.mana = s.mana; this.sonSunucuCan = s.can; this.sonSunucuMana = s.mana; this.kancalar.statDegisti?.(); break;
+        o.sunucuVurus = s.vurus; o.enCok = s.azamiCan; o.enCokMana = s.azamiMana; o.can = s.can; o.mana = s.mana; this.sonSunucuCan = s.can; this.sonSunucuMana = s.mana; this.kancalar.statDegisti?.(); break;
       }
       case WIZ.ESYA_ALIM_SATIM: this.kancalar.magaza?.(magazaCevabi(p.govde)); break;
       case WIZ.ISINLANMA_LISTESI: this.kancalar.isinlanma?.(isinlanmaPaketi(p.govde)); break;

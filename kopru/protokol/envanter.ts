@@ -14,6 +14,9 @@ export interface TasimaCevabi {
   basarili: boolean;
   /** Başarıda güncellenen karakter özeti (eşya değişince hesaplanır). */
   hasar?: number; savunma?: number; azamiAgirlik?: number; azamiCan?: number; azamiMana?: number; statEk?: number[]; can?: number; mana?: number;
+  direnc?: { ates: number; buz: number; simsek: number; buyu: number; hastalik: number; zehir: number };
+  /** sonuç 2: taşıma cevabı değil, yalnız değer yenilemesi (SetUserAbility: buff, seviye, dayanıklılık bitmesi). */
+  yenileme?: boolean;
 }
 /**
  * Cevap (sunucu → client): `u8 1, u8 sonuç (1 başarılı / 0 hata)`; başarıda: `u16 hasar, u16 savunma, u32 azami ağırlık, u8, u8, u16 azami can, u16 azami mana,
@@ -21,11 +24,13 @@ export interface TasimaCevabi {
  */
 export function esyaTasimaCevabi(govde: Uint8Array): TasimaCevabi {
   const o = new PaketOkuyucu(govde); o.u8();
-  if (o.u8() === 0) return { basarili: false };
+  const sonuc = o.u8();
+  if (sonuc === 0) return { basarili: false };
   const hasar = o.u16(), savunma = o.u16(), azamiAgirlik = o.u32(); o.u8(); o.u8();
-  const azamiCan = o.u16(), azamiMana = o.u16(), statEk = [o.u16(), o.u16(), o.u16(), o.u16(), o.u16()];
-  for (let i = 0; i < 6; i++) o.u16(); o.u32(); for (let i = 0; i < 7; i++) o.u16(); o.u32();
-  return { basarili: true, hasar, savunma, azamiAgirlik, azamiCan, azamiMana, statEk, can: o.u16(), mana: o.u16() };
+  const azamiCan = o.u16(), azamiMana = o.u16(), statEk = [o.i16(), o.i16(), o.i16(), o.i16(), o.i16()]; // sunucu int16 yollar: lanetli takıda ek eksidir
+  const direnc = { ates: o.u16(), buz: o.u16(), simsek: o.u16(), buyu: o.u16(), hastalik: o.u16(), zehir: o.u16() };
+  o.u32(); for (let i = 0; i < 7; i++) o.u16(); o.u32();
+  return { basarili: true, hasar, savunma, azamiAgirlik, azamiCan, azamiMana, statEk, direnc, yenileme: sonuc === 2, can: o.u16(), mana: o.u16() };
 }
 
 /**

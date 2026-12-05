@@ -591,6 +591,8 @@ export class Oyuncu extends Varlik {
   sinif = 201;
   /** Sunucudan gelen kimlik/durum bilgileri (karakter penceresi): ulus (1 Karus, 2 El Morad), ırk, ulus puanı, dirençler, ağırlık (onda birlik birim; 0 = sunucu yok). */
   ulus = 2; irk = 12; ulusPuani = 0; direnc = { ates: 0, buz: 0, simsek: 0, buyu: 0, hastalik: 0, zehir: 0 }; agirlik = 0; azamiAgirlik = 0;
+  /** Sunucunun hesapladığı toplam vuruş/savunma ve eşya+buff stat ekleri [str, sta, dex, int, cha] (takılar dahil); sunucusuz modda boş, client formülü kullanılır. */
+  sunucuVurus?: number; sunucuSavunma?: number; statEk = [0, 0, 0, 0, 0];
   stat = { str: 65, sta: 65, dex: 60, int: 50, cha: 50 };
   bonusPuan = 0;
   /** Statü sıfırlama için başlangıç değerleri. */
@@ -649,8 +651,8 @@ export class Oyuncu extends Varlik {
   /** Savaş formüllerine (savas.ts) verilen oyuncu görüntüsü. */
   get savasVeri(): SavasOyuncusu { return { sinif: this.sinif, seviye: this.seviye, stat: this.stat, silah: this.silah, solSilah: this.ekipman[8], esyaSavunma: this.ekipman.reduce((t, e) => t + (e?.savunma ?? 0), 0), acEk: this.acEk }; }
   /** Toplam vuruş gücü (sunucu m_sTotalHit) ve toplam savunma (m_sTotalAc). */
-  toplamVurus(): number { return toplamVurus(this.savasVeri); }
-  savunma(): number { return toplamSavunma(this.savasVeri); }
+  toplamVurus(): number { return this.sunucuVurus ?? toplamVurus(this.savasVeri); }
+  savunma(): number { return this.sunucuSavunma ?? toplamSavunma(this.savasVeri); }
 
   /** Alınan hasar zaten sunucu formülüyle hesaplanmıştır (savas.ts canavarVurusu). */
   hasarAl(miktar: number): number {

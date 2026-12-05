@@ -11,6 +11,7 @@ export const ALANLAR = [
   'DaggerAc', 'SwordAc', 'ClubAc', 'AxeAc', 'SpearAc', 'BowAc',
   'StrB', 'StaB', 'DexB', 'IntelB', 'ChaB', 'MaxHpB', 'MaxMpB',
   'FireR', 'ColdR', 'LightningR', 'MagicR', 'PoisonR', 'CurseR',
+  'JamadarAc', 'Hitrate', 'Evasionrate',
 ] as const;
 
 function main(): number {

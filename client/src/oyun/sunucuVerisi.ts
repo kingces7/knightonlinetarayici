@@ -19,6 +19,7 @@ export function sunucuVerisiniUygula(o: Oyuncu, m: BenimBilgim, arazi: Arazi, bo
   kendiAdiAyarla(m.ad); // envanter kopyalanmadan önce
   o.sinif = m.sinif; o.ulus = m.ulus; o.irk = m.irk; o.ulusPuani = m.ulusPuani; o.direnc = { ...m.direnc }; o.agirlik = m.agirlik; o.azamiAgirlik = m.azamiAgirlik;
   o.seviye = m.seviye;
+  o.sunucuVurus = m.toplamVurus; o.sunucuSavunma = m.toplamSavunma; o.statEk = (['str', 'sta', 'dex', 'int', 'cha'] as const).map((s) => m.statlar[s].bonus);
   o.deneyim = Number(m.deneyim);
   o.azamiDeneyimSunucu = Number(m.azamiDeneyim);
   o.altin = m.altin;

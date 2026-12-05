@@ -1,0 +1,13 @@
+--- GameServer/User.cpp.orig	2026-12-05 20:25:08.406940300 +0300
++++ GameServer/User.cpp	2026-12-05 20:25:08.535053800 +0300
+@@ -2488,6 +2488,10 @@
+ 		m_sItemAc += m_sAddArmourAc;
+ 	else
+ 		m_sItemAc = m_sItemAc * m_bPctArmourAc / 100;
++
++	// Eksi direncli taki (or. Ring of Purity): uint16 sarip 65526 oluyor, hedef o element buyusune ve yavaslatmaya bagisik sayiliyordu.
++	for (uint16 * r : { &m_sFireR, &m_sColdR, &m_sLightningR, &m_sMagicR, &m_sDiseaseR, &m_sPoisonR })
++		if ((int16)*r < 0) *r = 0;
+ }
+ 
+ void CUser::ApplyCastellanCapeBonueses(_KNIGHTS_CAPE *pCape)

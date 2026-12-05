@@ -22,10 +22,17 @@ const MAVI = '#6aa9ff', AKSA = '#ffffff', KIRMIZI = '#ff4545', YESIL = '#7fff00'
 /** Orijinal bonus satırı yazıları (Texts_us): veritabanı alanı → satır başlığı. */
 const EK_YAZISI: Record<string, string> = {
   FireDamage: 'Flame Damage', IceDamage: 'Glacier Damage', LightningDamage: 'Lightning Damage', PoisonDamage: 'Poison Damage', HPDrain: 'HP Recovery', MPDamage: 'MP Damage', MPDrain: 'MP Recovery',
-  DaggerAc: 'Defense Ability (Dagger)', SwordAc: 'Defense Ability (Sword)', ClubAc: 'Defense Ability (Club)', AxeAc: 'Defense Ability (Ax)', SpearAc: 'Defense Ability (Spear)', BowAc: 'Defense Ability (Arrow)',
+  DaggerAc: 'Defense Ability (Dagger)', SwordAc: 'Defense Ability (Sword)', ClubAc: 'Defense Ability (Club)', AxeAc: 'Defense Ability (Ax)', SpearAc: 'Defense Ability (Spear)', BowAc: 'Defense Ability (Arrow)', JamadarAc: 'Defense Ability (Jamadar)',
   StrB: 'Strength Bonus', StaB: 'Health Bonus', DexB: 'Dexterity Bonus', IntelB: 'Intelligence Bonus', ChaB: 'Magic Power Bonus', MaxHpB: 'HP Bonus', MaxMpB: 'MP Bonus',
   FireR: 'Resistance to Flame', ColdR: 'Resistance to Glacier', LightningR: 'Resistance to Lightning', MagicR: 'Resistance to Magic', PoisonR: 'Resistance to Poison', CurseR: 'Resistance to Curse',
 };
+
+/** Bonus satırı. İsabet ve kaçınma yüzde yazılır, eksi değerde cümle değişir (Texts_us 4534/4535, 4515/4516). */
+function bonusYazisi(alan: string, deger: number): string {
+  const yuzde = alan === 'Hitrate' ? 'Attack Power' : alan === 'Evasionrate' ? 'Dodging Rate' : '';
+  if (yuzde) return `${deger > 0 ? 'Increase' : 'Decrease'} ${yuzde} by ${Math.abs(deger)}%`;
+  return EK_YAZISI[alan] ? `${EK_YAZISI[alan]} : ${deger}` : '';
+}
 
 function satir(metin: string, renk = AKSA, ortali = false): HTMLElement {
   const d = document.createElement('div'); d.textContent = metin; d.style.color = renk;
@@ -66,7 +73,8 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   const gerek = (yazi: string, deger: number | undefined, sahip: number | undefined) => {
     if (deger && deger > 0) kok.appendChild(satir(`${yazi} : ${deger}`, o && (sahip ?? 0) < deger ? KIRMIZI : AKSA));
   };
-  if (unique || yukseltme || nadir || buyulu || uretim) for (const { alan, deger } of esyaEkAlanlari(e)) if (EK_YAZISI[alan]) kok.appendChild(satir(`${EK_YAZISI[alan]} : ${deger}`, YESIL)); // bonus satırları yeşil
+  const taki = e.tip >= 91 && e.tip <= 94; // takı bonusu eşya sınıfı ne olursa olsun yazılır: client tablosunda adı "(+N)" taşımayan takılar var
+  if (unique || yukseltme || nadir || buyulu || uretim || taki) for (const { alan, deger } of esyaEkAlanlari(e)) { const m = bonusYazisi(alan, deger); if (m) kok.appendChild(satir(m, YESIL)); } // bonus satırları yeşil
   gerek('Required Level', e.gerekSeviye, o?.seviye);
   gerek('Required Strength', e.gerekGuc, o?.stat.str);
   gerek('Required Health', e.gerekSta, o?.stat.sta);
@@ -79,7 +87,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   if (unique) kok.appendChild(satir('Unique', YESIL)); // oyundaki sıra: şartlardan sonra, fiyattan önce; parlak yeşil
   const flash = FLASH_ETKISI[e.sunucuNo ?? e.no];
   if (flash) for (const m of [flash.etki, FLASH_ORTAK, flash.sart]) kok.appendChild(satir(m, '#d0d0d0'));
-  if (e.aciklama && !donanim && !(e.tip >= 91 && e.tip <= 94)) { const a = document.createElement('div'); aciklamaIsle(a, aciklamaIngilizce(e.aciklama), '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // <font>/<b> işaretleri gerçek renk/kalın olur; Türkçe kısımlar İngilizceye çevrilir (esyaAciklama.ts) // silah/zırhta açıklama gösterilmez
+  if (e.aciklama && !donanim && !taki) { const a = document.createElement('div'); aciklamaIsle(a, aciklamaIngilizce(e.aciklama), '#d0d0d0'); a.classList.add('aciklama'); kok.appendChild(a); } // <font>/<b> işaretleri gerçek renk/kalın olur; Türkçe kısımlar İngilizceye çevrilir (esyaAciklama.ts) // silah/zırhta açıklama gösterilmez
   if (e.fiyat > 0 || satin) {
     const fiyat = !satin ? satisFiyati(e) : e.npcAlis ? vergiliTutar(e.fiyat, bolgeVergisi, e.sunucuNo ?? e.no) : e.fiyat;
     kok.appendChild(satir(`${satin ? 'Purchasing' : 'Selling'} Price : ${fiyat.toLocaleString('en-US')}`, satin && o && o.altin !== undefined && o.altin < fiyat ? KIRMIZI : AKSA)); // paran yetmiyorsa fiyat kırmızı

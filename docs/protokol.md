@@ -191,7 +191,8 @@ Canlı test (kotest): Noah, "Low Quality Gem" ve "Arrow x20" alındı; envanter 
 ## Eşya taşıma (0x1F)
 
 - İstek: `u8 1, u8 yön, u32 eşya (yuvadaki eşyanın TAM numarası), u8 kaynak yuva, u8 hedef yuva`. Yön: 1 çanta→giyili, 2 giyili→çanta, 3 çanta→çanta, 4 giyili→giyili. Çanta yuvası 0–27, giyili yuva 0–13.
-- Cevap: başarısız `01 00`; başarılı `01 01` + karakter özeti (hasar, savunma, azami ağırlık/can/mana, stat ekleri…); ardından `0x54` ağırlık.
+- Cevap: başarısız `01 00`; başarılı `01 01` + karakter özeti (hasar, savunma, azami ağırlık/can/mana, stat ekleri (int16), 6 direnç…); ardından `0x54` ağırlık.
+- `01 02` + aynı özet: taşıma cevabı DEĞİL, değer yenilemesi (buff, seviye vb.). Client bekleyen taşımayı onaylamaz, yalnız değerleri günceller.
 - Client iyimser davranır: hamleyi hemen uygular, `01 00` gelirse önceki hale döner (ör. Warrior'a uymayan eşya giyilemez). Sıralama (type 2) isteği çantayı yeniden dizdiği için kullanılmaz.
 - Eşya numarasının son 3 hanesi yükseltme koduyla gelir; istekte yuvadaki tam numara (`sunucuNo`) gönderilmelidir.
 

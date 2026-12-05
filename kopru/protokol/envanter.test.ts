@@ -12,8 +12,11 @@ test('taşıma isteği: 1 + yön + u32 eşya + kaynak + hedef (8 bayt)', () => {
 
 test('gerçek sunucu: başarılı taşıma cevabı (özet) ve hata', () => {
   const c = esyaTasimaCevabi(bayt('010104004600e40c0000000047003300000000000000000000000000000000000000000000000000000000000000000000000000000000004b07000047003300'));
-  assert.deepEqual(c, { basarili: true, hasar: 4, savunma: 70, azamiAgirlik: 3300, azamiCan: 71, azamiMana: 51, statEk: [0, 0, 0, 0, 0], can: 71, mana: 51 });
+  assert.deepEqual(c, { basarili: true, hasar: 4, savunma: 70, azamiAgirlik: 3300, azamiCan: 71, azamiMana: 51, statEk: [0, 0, 0, 0, 0], direnc: { ates: 0, buz: 0, simsek: 0, buyu: 0, hastalik: 0, zehir: 0 }, yenileme: false, can: 71, mana: 51 });
   assert.deepEqual(esyaTasimaCevabi(bayt('0100')), { basarili: false });
+  // sonuç 2 = yalnız değer yenilemesi; dirençler sırayla ateş, buz, şimşek, büyü, lanet, zehir
+  const y = esyaTasimaCevabi(bayt('0102' + '0400' + '4600' + 'e40c0000' + '0000' + '4700' + '3300' + '05000000000000000000' + '0a00' + '1400' + '1e00' + '2800' + '3200' + '3c00' + '00000000' + '00'.repeat(14) + '00000000' + '4700' + '3300'));
+  assert.equal(y.yenileme, true); assert.deepEqual(y.statEk, [5, 0, 0, 0, 0]); assert.deepEqual(y.direnc, { ates: 10, buz: 20, simsek: 30, buyu: 40, hastalik: 50, zehir: 60 }); assert.equal(y.mana, 51);
 });
 
 import { esyaSilmeCevabi, esyaSilmeIstegi } from './envanter.ts';
