@@ -1,8 +1,10 @@
-// Satıcı pazarı (WIZ_MERCHANT 0x68, WIZ_MERCHANT_INOUT 0x69). Sunucu: MerchantHandler.cpp; docs/protokol.md.
+// Satıcı ve alıcı pazarı (WIZ_MERCHANT 0x68, WIZ_MERCHANT_INOUT 0x69). Sunucu: MerchantHandler.cpp; docs/protokol.md.
 // DİKKAT: sunucu HOOKACTIVE derlendiği için eşya ekleme WIZ_MERCHANT ile DEĞİL, XSafe (0xE9) paketiyle yapılır (XGuard.cpp XSafe_Merchant).
 import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
 const ALT = { AC: 1, KAPAT: 2, EKLE: 3, CIKAR: 4, MALLAR: 5, AL: 6, KUR: 7, BIRAK: 8, SATILDI: 9, TABELA: 0x31 } as const;
+/** Alıcı pazarı (Buying Merchant). 29: tezgah sahibi kapatınca yalnız bakana gelir. */
+const ALIS = { AC: 0x21, KUR: 0x22, LISTE: 0x23, SAT: 0x24, SATILDI: 0x25, ALINDI: 0x26, KAPAT: 0x27, BOLGE: 0x28, SAHIBI_KAPATTI: 29 } as const;
 const XSAFE_PAZAR = 0xb5;
 const PAZAR_YUVASI = 12;
 
@@ -23,6 +25,22 @@ export const pazarBirakIstegi = (): Uint8Array => Uint8Array.of(ALT.BIRAK);
 /** Bir satıcının tabelasında görünen eşyalar. */
 export const pazarTabelaIstegi = (satici: number): Uint8Array => new PaketYazici().u8(ALT.TABELA).u16(satici).baytlar();
 
+export const alisAcIstegi = (): Uint8Array => Uint8Array.of(ALIS.AC);
+/** 1–12 istek; `fiyat` tanesi (Coin), toplamları 2.100.000.000'u aşamaz. Reddedilirse sunucu HİÇ cevap vermez. */
+export function alisKurIstegi(istekler: { no: number; adet: number; fiyat: number }[]): Uint8Array {
+  const y = new PaketYazici().u8(ALIS.KUR).u8(istekler.length);
+  for (const i of istekler) y.u32(i.no).u16(i.adet).u32(i.fiyat);
+  return y.baytlar();
+}
+/** Kendi alış tezgahımı kapatır. Başkasının tezgahından ayrılmak için `pazarBirakIstegi`. */
+export const alisKapatIstegi = (): Uint8Array => Uint8Array.of(ALIS.KAPAT);
+export const alisListeIstegi = (alici: number): Uint8Array => new PaketYazici().u8(ALIS.LISTE).u16(alici).baytlar();
+/** Bakılan tezgaha çantadan satış. Reddedilirse sunucu HİÇ cevap vermez. */
+export const alisSatIstegi = (cantaYuvasi: number, pazarYuvasi: number, adet: number): Uint8Array =>
+  new PaketYazici().u8(ALIS.SAT).u8(cantaYuvasi).u8(pazarYuvasi).u16(adet).baytlar();
+
+export interface AlisIstegi { no: number; adet: number; dayanim: number; fiyat: number }
+
 export interface PazarMali { no: number; adet: number; dayanim: number; fiyat: number; kc: boolean }
 
 export type PazarPaketi =
@@ -38,6 +56,17 @@ export type PazarPaketi =
   | { tur: 'dolu'; bakan: string }
   | { tur: 'al'; basarili: boolean; yuva: number; kalan: number }
   | { tur: 'satildi'; no: number; alici: string }
+  /** Alış tezgahı açma cevabı; kodlar `ac` ile aynı. */
+  | { tur: 'alisAc'; kod: number }
+  /** Alış listem kabul edildi, tezgah açık. */
+  | { tur: 'alisKuruldu' }
+  | { tur: 'alisListe'; kimlik: number; yuvalar: (AlisIstegi | null)[] }
+  /** Ben sattım: tezgahın `yuva`sında `kalan` adet daha isteniyor, çantamda `cantaKalan` kaldı. */
+  | { tur: 'alisSattim'; yuva: number; kalan: number; cantaYuvasi: number; cantaKalan: number }
+  /** Tezgahıma satıldı. Adet gelmez: çanta değişiminden (0x3D) anlaşılır. */
+  | { tur: 'alisAldim'; yuva: number; satici: string }
+  /** Baktığım alış tezgahını sahibi kapattı. */
+  | { tur: 'alisBakilanKapandi' }
   /** `durum` 0 satış, 1 alış pazarı. */
   | { tur: 'tabela'; kimlik: number; durum: number; premium: boolean; esyalar: number[] };
 
@@ -82,7 +111,33 @@ export function pazarPaketi(govde: Uint8Array): PazarPaketi | null {
       const kimlik = o.u16(), durum = o.u8(), premium = !!o.u8();
       return { tur: 'tabela', kimlik, durum, premium, esyalar: Array.from({ length: o.kalan >> 2 }, () => o.u32()) };
     }
-    default: return null;
+    case ALIS.AC: return { tur: 'alisAc', kod: o.i16() };
+    case ALIS.KUR: return o.u8() === 1 ? { tur: 'alisKuruldu' } : null;
+    case ALIS.LISTE: {
+      if (o.u8() !== 1) return null;
+      const kimlik = o.u16();
+      return { tur: 'alisListe', kimlik, yuvalar: Array.from({ length: PAZAR_YUVASI }, () => {
+        const no = o.u32(), adet = o.u16(), dayanim = o.u16(), fiyat = o.u32();
+        return no ? { no, adet, dayanim, fiyat } : null;
+      }) };
+    }
+    case ALIS.SATILDI: {
+      if (o.u8() !== 1) return null;
+      const yuva = o.u8(), kalan = o.u16(), cantaYuvasi = o.u8();
+      return { tur: 'alisSattim', yuva, kalan, cantaYuvasi, cantaKalan: o.u16() };
+    }
+    case ALIS.ALINDI: {
+      const yuva = o.u8();
+      o.u16(); // hep 0
+      return { tur: 'alisAldim', yuva, satici: o.yazi() };
+    }
+    case ALIS.KAPAT: return { tur: 'kapandi', kimlik: o.u16() };
+    case ALIS.BOLGE: {
+      const kimlik = o.u16();
+      return { tur: 'tabela', kimlik, durum: 1, premium: false, esyalar: Array.from({ length: o.kalan >> 2 }, () => o.u32()) };
+    }
+    case ALIS.SAHIBI_KAPATTI: return { tur: 'alisBakilanKapandi' };
+    default: return null; // 0x24: satış onayı, bilgisi 0x25'te
   }
 }
 

@@ -421,6 +421,24 @@ Paket `u8 alt` ile başlar. **Eşya ekleme 0x68 ile değil** (sunucu `HOOKACTIVE
 - `0x69`: `1, u16 sayı, sayı × (u16 satıcı, u8 durum, u8 premium)` (bölgeye girişte); `2, u16 satıcı, …` (bir yuva tükendi). Client ikisinde de 0x31 ister.
 - Satılan eşyanın satıcıdaki yuvası `0x3D` ile "eşya 0, adet 0" olarak boşaltılır.
 
+## Alıcı pazarı (Buying Merchant, aynı `WIZ_MERCHANT` 0x68)
+
+Kaynak: `MerchantHandler.cpp` (`BuyingMerchant*`). Client: `kopru/protokol/pazar.ts` (`alis*`). Bütün istekler 0x68 ile (eşya listesi XSafe değil).
+Aşağıdaki sunucu kuralları `alis-pazari.patch` ile; **canlı sunucuda henüz denenmedi**.
+
+| alt | İstek | Cevap |
+|---|---|---|
+| 0x21 aç | — | `i16 kod` (satıcı pazarıyla aynı) |
+| 0x22 kur | `u8 n (1–12), n × (u32 eşya, u16 adet, u32 tane fiyatı)` | `u8 1`. Reddedilirse cevap yok. GM'de tezgah bir bota açılır |
+| 0x23 liste | `u16 alıcı` (aynı bölge, ≤18 m) | `u8 1, u16 alıcı, 12 × (u32 eşya, u16 adet, u16 dayanım, u32 fiyat)`; meşgulse alt 5 `i16 -7, kısa yazı` |
+| 0x24 sat | `u8 çanta, u8 pazar yuvası, u16 adet` | satana 0x25 `u8 1, u8 yuva, u16 istenen kalan, u8 çanta, u16 çantada kalan`, sonra `0x24, u8 1`; alıcıya 0x26 `u8 yuva, u16 0, yazı (satan)`. Reddedilirse cevap yok |
+| 0x27 kapat | — | bölgeye `u16 alıcı`; o an bakana ayrıca alt 29 `u16 1` |
+| 0x28 | (yalnız sunucudan) | bölgeye `u16 alıcı, 4 × u32 eşya` (tabela; 0x31 de `durum 1` döner) |
+
+- Bakmayı bırakınca satıcı pazarındaki alt 8 yollanır.
+- Satış koşulları: dayanıklılık eşyanın tam değerinde; mühürlü, bağlı, kiralık, süreli, kopya eşya olmaz; satan canlı ve takas/tezgah dışında; önce listeyi açmış olmalı; alıcının parası, çanta yeri ve ağırlığı yetmeli.
+- Listedeki her şey satılınca tezgah kendiliğinden kapanır.
+
 ## Eşya değişimi, "Traveller" (KnightEmpire'ın kendi paketi, 0xF1)
 
 Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo `DEGISIM_LISTESI` (`araclar/sunucu/degisim-listesi.sql`, `+reloaddrops` yeniden yükler). Kodlayıcı: `kopru/protokol/degisim.ts`.

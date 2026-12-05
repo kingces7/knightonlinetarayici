@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PaketYazici } from './ikili.ts';
-import { pazarAlIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKurIstegi, pazarPaketi, pazarYenilenecekler } from './pazar.ts';
+import { alisKurIstegi, alisListeIstegi, alisSatIstegi, pazarAlIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKurIstegi, pazarPaketi, pazarYenilenecekler } from './pazar.ts';
 
 const E = 389010000;
 
@@ -39,4 +39,21 @@ test('pazar alışveriş cevapları ve tabela', () => {
   assert.equal(pazarPaketi(Uint8Array.of(0x31, 4)), null);
   assert.deepEqual(pazarYenilenecekler(new PaketYazici().u8(1).u16(2).u16(300).u8(0).u8(0).u16(7).u8(0).u8(0).baytlar()), [300, 7]);
   assert.deepEqual(pazarYenilenecekler(new PaketYazici().u8(2).u16(300).u8(1).u8(0).u8(3).baytlar()), [300]);
+});
+
+test('alış pazarı istek ve cevapları', () => {
+  assert.deepEqual([...alisKurIstegi([{ no: E, adet: 10, fiyat: 500 }])], [0x22, 1, ...new PaketYazici().u32(E).u16(10).u32(500).baytlar()]);
+  assert.deepEqual([...alisListeIstegi(300)], [0x23, 44, 1]);
+  assert.deepEqual([...alisSatIstegi(5, 2, 300)], [0x24, 5, 2, 44, 1]);
+  assert.deepEqual(pazarPaketi(Uint8Array.of(0x21, 1, 0)), { tur: 'alisAc', kod: 1 });
+  assert.deepEqual(pazarPaketi(Uint8Array.of(0x22, 1)), { tur: 'alisKuruldu' });
+  const y = new PaketYazici().u8(0x23).u8(1).u16(300).u32(E).u16(10).u16(1).u32(500);
+  for (let i = 1; i < 12; i++) y.u32(0).u16(0).u16(0).u32(0);
+  assert.deepEqual(pazarPaketi(y.baytlar()), { tur: 'alisListe', kimlik: 300, yuvalar: [{ no: E, adet: 10, dayanim: 1, fiyat: 500 }, ...Array<null>(11).fill(null)] });
+  assert.deepEqual(pazarPaketi(new PaketYazici().u8(0x25).u8(1).u8(2).u16(7).u8(5).u16(3).baytlar()), { tur: 'alisSattim', yuva: 2, kalan: 7, cantaYuvasi: 5, cantaKalan: 3 });
+  assert.deepEqual(pazarPaketi(new PaketYazici().u8(0x26).u8(2).u16(0).yazi('veli').baytlar()), { tur: 'alisAldim', yuva: 2, satici: 'veli' });
+  assert.deepEqual(pazarPaketi(Uint8Array.of(0x27, 44, 1)), { tur: 'kapandi', kimlik: 300 });
+  assert.deepEqual(pazarPaketi(new PaketYazici().u8(0x28).u16(300).u32(E).u32(0).u32(0).u32(0).baytlar()), { tur: 'tabela', kimlik: 300, durum: 1, premium: false, esyalar: [E, 0, 0, 0] });
+  assert.deepEqual(pazarPaketi(Uint8Array.of(29, 1, 0)), { tur: 'alisBakilanKapandi' });
+  assert.equal(pazarPaketi(Uint8Array.of(0x24, 1)), null);
 });
