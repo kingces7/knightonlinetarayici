@@ -132,6 +132,7 @@ export interface ArayuzBaglami {
 /**
  * Mini harita (M) ekrandaki SABİT yeri: sol üst; görünen resmin sol ve üst kenarı bu değerlerde (ekran pikseli). Konum ces'ten gelince yalnız bu değerler değişir.
  */
+const CUBUK_BUYUTME = 1.3; // skill çubuğu diğer pencerelere göre (kullanıcı isteği: "10 birimse 13 birim")
 const MINIHARITA_KONUMU = { sol: 45, ust: 105 }; // sol-üst, karakter çubuğunun (HP/MP) hemen altı (ces'in fotoğrafı)
 /** Depo resminin üstündeki (kapatma düğmesi hizası) ve altındaki saydam paylar: koyu zemin bunların arasında kalır. */
 const DEPO_UST_PAYI = 40, DEPO_ALT_PAYI = 13;
@@ -484,7 +485,7 @@ export class OyunArayuzu {
     // Dar ekranda üçü birden aynı oranda küçülür (sohbet | skill çubuğu | bilgi yan yana sığsın).
     const sw = this.sohbet.boyut[0], bw = this.bilgi.boyut[0], cw = 356;
     const hol = Math.min(arayuzOlcegi(), innerWidth / (sw + bw + cw + 24));
-    for (const x of [this.sohbet, this.bilgi, this.cubuk, this.hpbar]) x.olcekAyarla(hol);
+    for (const x of [this.sohbet, this.bilgi, this.hpbar]) x.olcekAyarla(hol);
     this.sohbetSerbest?.olcek(hol); this.bilgiSerbest?.olcek(hol);
     this.sohbet.sinirTemizle(); this.bilgi.sinirTemizle();
     const yerles = (p: UiPencere, ser: SerbestPencere | null, sag: boolean): void => {
@@ -495,19 +496,26 @@ export class OyunArayuzu {
     };
     yerles(this.sohbet, this.sohbetSerbest, false); yerles(this.bilgi, this.bilgiSerbest, true);
     // Sohbet ve bilgi pencereleri kullanıcının bıraktığı yerde kalır: birbirine ya da görev çubuğuna değseler de köşelerine geri atılmazlar (yalnızca ekran içinde tutulurlar).
-    // Skill çubuğu: sohbet ile bilgi penceresinin ortasında (pencere kutusu -10,-9'dan başlar; yalnızca yatay çubuk görünür)
-    const orta = (sw * hol + innerWidth - bw * hol) / 2;
+    // Skill çubuğu 1,3 kat büyük (kullanıcı isteği); dikeyken HP penceresi ile sohbetin, yatayken sohbet ile bilgi penceresinin arasına sığmıyorsa sığdığı kadar (en az eski boyu)
+    const [cl, ct, cr, cb] = this.cubuk.sinir(), [, hust, , halt] = this.hpbar.sinir(), [sl, sust, sr, salt] = this.sohbet.sinir(), [bl, , br] = this.bilgi.sinir();
+    // fps yazısı HP penceresinin altına taşar; sinir() yalnız resimleri saydığı için ayrıca ölçülür
+    const hpAlt = Math.max((parseFloat(this.hpbar.el.style.top) || 0) + Math.max(hust, halt) * hol, this.hpbar.bul('text_fps')[0]?.getBoundingClientRect().bottom ?? 0), sohbetUst = ust - (salt - sust) * hol;
+    const sohbetSag = (sr - sl) * hol, bilgiSol = innerWidth - (br - bl) * hol;
+    const bos = this.cubukDikey ? sohbetUst - hpAlt : bilgiSol - sohbetSag, boy = (this.cubukDikey ? cb - ct : cr - cl) * hol;
+    const co = hol * Math.max(1, Math.min(CUBUK_BUYUTME, bos / boy));
+    this.cubuk.olcekAyarla(co);
+    // Yeri: dikeyken sol kenarda; yatayken sohbet ile bilgi penceresinin ortasında, görev çubuğunun üstünde
     let kayit: number[] | null = null;
     try { kayit = JSON.parse(localStorage.getItem(this.cubukDikey ? 'ke_skillcubugu_konum_dikey' : 'ke_skillcubugu_konum_yatay') ?? 'null'); } catch { /* kayıt yok */ }
     if (kayit && kayit.length === 2) { // kullanıcının taşıdığı konum (ekran içinde tutulur)
       const [kx, ky] = this.cubuk.ekranIcinde(kayit[0], kayit[1]);
       this.cubuk.el.style.left = `${kx}px`; this.cubuk.el.style.top = `${ky}px`;
     } else if (this.cubukDikey) { // ekranın solunda, dikey ortada (dikey grup pencere kutusunda +10,+9 kayık)
-      this.cubuk.el.style.left = `${-this.cubuk.sinir()[0] * hol}px`; // görünen çubuk ekranın sol kenarına yaslanır
-      this.cubuk.el.style.top = `${Math.max(40, (innerHeight - 390 * hol) / 2 - 40 * hol) + 9 * hol}px`;
+      this.cubuk.el.style.left = `${-cl * co}px`; // görünen çubuk ekranın sol kenarına yaslanır
+      this.cubuk.el.style.top = `${Math.max(hpAlt - ct * co, Math.min(Math.max(40, (innerHeight - 390 * co) / 2 - 40 * co) + 9 * co, sohbetUst - cb * co))}px`;
     } else {
-      this.cubuk.el.style.left = `${Math.max(sw * hol, orta - (cw * hol) / 2 + 10 * hol)}px`;
-      this.cubuk.el.style.top = `${ust - 62 * hol}px`;
+      this.cubuk.el.style.left = `${(sohbetSag + bilgiSol - (cr - cl) * co) / 2 - cl * co}px`;
+      this.cubuk.el.style.top = `${ust - cb * co}px`;
     }
     // Hedef çerçevesi: üstte ortada
     this.hedefCubugu.olcekAyarla(hol);
