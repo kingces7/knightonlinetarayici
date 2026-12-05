@@ -1576,7 +1576,7 @@ export class OyunArayuzu {
       Object.assign(kap.style, { position: 'fixed', display: 'none', gap: '3px', alignItems: 'stretch', zIndex: '9', pointerEvents: 'none' });
       if (konum) { kap.style.left = konum.x + 'px'; kap.style.top = konum.y + 'px'; kap.style.right = 'auto'; } else { kap.style.right = '10px'; kap.style.top = '10px'; }
       const tutac = document.createElement('div'); tutac.title = 'Taşımak için sürükle';
-      Object.assign(tutac.style, { width: '16px', minHeight: '34px', cursor: 'grab', pointerEvents: 'auto', borderRadius: '3px', border: '1px solid #c9a24a', background: 'linear-gradient(90deg,#3b2f18,#6b5628 50%,#3b2f18)', boxShadow: 'inset 0 0 3px #000, 0 1px 3px #000a', position: 'relative' });
+      Object.assign(tutac.style, { width: '16px', minHeight: '34px', cursor: 'grab', pointerEvents: 'auto', background: 'linear-gradient(90deg,#222,#555 50%,#222)', boxShadow: '0 1px 3px #000a', position: 'relative' });
       const im = new Image(); im.onload = () => { // oyunun UI dokusundan süslü şerit başı: dikey olarak yinelenir
         const c = document.createElement('canvas'); c.width = 14; c.height = 32; c.getContext('2d')!.drawImage(im, 4, 429, 14, 32, 0, 0, 14, 32);
         Object.assign(tutac.style, { backgroundImage: 'url(' + c.toDataURL('image/png') + ')', backgroundRepeat: 'repeat-y', backgroundPosition: 'center top' });
