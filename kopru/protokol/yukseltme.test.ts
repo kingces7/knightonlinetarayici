@@ -73,19 +73,19 @@ test('kural: Trina kendi ayar satırını ister, Trina\'sız satır onun yerine 
   assert.equal(k(100110001, 379016000, 353000000), null); // bu parşömenin Trina'sı yok
 });
 
-test('element ve dispel parşömenleri: listede (Reverse değil), ItemClass sınıf kısıtı onlara da uygulanır', () => {
-  assert.equal(ORS_PARSOMENLERI.length, 26);
-  assert.equal(new Set(ORS_PARSOMENLERI).size, 26);
+test('element, dispel ve enchant parşömenleri: listede (Reverse değil), ItemClass sınıf kısıtı onlara da uygulanır', () => {
+  assert.equal(ORS_PARSOMENLERI.length, 46);
+  assert.equal(new Set(ORS_PARSOMENLERI).size, 46);
   assert.ok(!ORS_PARSOMENLERI.includes(ORS_REVERSE));
-  const hepsi = [379025000, 379214000, 379229000, 379138000, 379215000, 379235000];
+  const hepsi = [379025000, 379214000, 379229000, 379138000, 379215000, 379235000, 379017000, 379206000, 379222000];
   const k = orsKurali({
     ayar: hepsi.map((p) => [p, 5, 99, 0, 0]),
     grup: [1, 2, 3, 4].map((sinif) => [`5,1,${sinif}`, hepsi.map((p) => `${p - 379000000}:40`).join(' '), String(sinif * 1000)]),
   });
   const gecen = (sinif: number) => hepsi.filter((p) => k(sinif * 1000, p));
   assert.deepEqual(gecen(1), hepsi);
-  assert.deepEqual(gecen(2), [379025000, 379214000, 379138000, 379215000]); // düşük sınıf parşömen almaz
-  assert.deepEqual(gecen(3), [379025000, 379138000]); // yalnız yüksek
+  assert.deepEqual(gecen(2), [379025000, 379214000, 379138000, 379215000, 379017000, 379206000]); // düşük sınıf parşömen almaz
+  assert.deepEqual(gecen(3), [379025000, 379138000, 379017000]); // yalnız yüksek
   assert.deepEqual(gecen(4), []);
 });
 
