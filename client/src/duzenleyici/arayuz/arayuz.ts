@@ -361,6 +361,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     if (kayit) uygulaKutu.appendChild(h('pre', '', kayit));
     if (kapat) { const d = h('button', 'dz-dugme', 'Kapat', { type: 'button' }); d.onclick = kapat; uygulaKutu.appendChild(d); }
     uygulaPencere.classList.add('acik');
+    bilgi.hidden = true; // alttaki "uygulanmayı bekleyen" sayacı sayfa yenilenene kadar eskidir
   };
   const uygulaIste = async <T>(init?: RequestInit): Promise<T> => {
     const y = await fetch(`/__uygula/${harita}`, init);
@@ -385,7 +386,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
       const s = await uygulaIste<{ tamam: boolean; ozet: string; kayit: string }>({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       pencere(s.ozet, s.kayit, () => location.reload());
     } catch (e) {
-      pencere('Oyuna uygulanamadı', (e as Error).message, () => (basladi ? location.reload() : uygulaPencere.classList.remove('acik')));
+      pencere('Oyuna uygulanamadı', (e as Error).message, () => { if (basladi) return location.reload(); uygulaPencere.classList.remove('acik'); durumuCiz(); });
     } finally { uygulaniyor = false; }
   }
 

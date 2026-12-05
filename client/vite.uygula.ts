@@ -53,14 +53,14 @@ export function uygulaUcNoktasi(kok: string): Plugin {
     const b = await bekleyen(harita);
     if (!b.npc && !b.canavar && !b.duvar) throw hata('Bu haritada oyuna uygulanacak bekleyen değişiklik yok.', 409);
     const kayit: string[] = [];
-    const arac = async (mod: '--sina' | '--uygula') => {
-      const r = await calistir(process.execPath, [path.join(kok, 'araclar', 'harita', 'duzenleme-uygula.ts'), harita, mod], kok);
-      kayit.push(`----- ${mod === '--sina' ? 'Sınama (hiçbir şey yazılmaz)' : 'Uygulama'} -----`, r.cikti);
-      return r;
-    };
+    const arac = (mod: '--sina' | '--uygula') => calistir(process.execPath, [path.join(kok, 'araclar', 'harita', 'duzenleme-uygula.ts'), harita, mod], kok);
     const sonuc = (tamam: boolean, ozet: string) => ({ tamam, ozet, kayit: kayit.join('\n') });
-    if (!(await arac('--sina')).tamam) return sonuc(false, 'Sınama başarısız: oyuna hiçbir şey yazılmadı.');
+    const sina = await arac('--sina');
+    // geçen sınamanın çıktısı gösterilmez: uygulamayla aynı satırlar olduğundan işlemler iki kez yapılmış gibi görünüyordu
+    kayit.push(sina.tamam ? 'Önce sınandı (hiçbir şey yazmadan): sorun yok.' : `----- Sınama (hiçbir şey yazılmaz) -----\n${sina.cikti}`);
+    if (!sina.tamam) return sonuc(false, 'Sınama başarısız: oyuna hiçbir şey yazılmadı.');
     const u = await arac('--uygula');
+    kayit.push('----- Uygulama -----', u.cikti);
     // aracın kendi iletileri: COMMIT'ten sonra "Uygulandı (yedek: …)", sunucu ızgarası yazılınca "Sunucu ızgarası yazıldı"
     const sunucuDegisti = /^Uygulandı \(yedek|^Sunucu ızgarası yazıldı/m.test(u.cikti);
     if (!sunucuDegisti) return sonuc(u.tamam, u.tamam ? 'Uygulandı. Oyun sayfasını yenile (F5); sunucuda değişen bir şey olmadığı için yeniden başlatılmadı.' : 'Uygulanamadı.');

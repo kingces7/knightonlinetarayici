@@ -27,14 +27,20 @@ try {
     if (r.request().method() === 'GET') return r.fulfill({ json: { npc: 5, canavar: 12, duvar: true, mesgul: false, oyundakiler: ['DenemeOyuncu'] } });
     postSayisi++;
     await new Promise((c) => setTimeout(c, 1500));
-    return r.fulfill({ json: { tamam: true, ozet: 'Uygulandı ve oyun sunucusu yeniden başlatıldı. Oyuna tekrar giriş yap.', kayit: '----- Uygulama -----\n  #1 NPC sil sid 14301: ✓\n'.repeat(20) } });
+    // uydurma kayıt: gerçek bir uygulamayla karışmasın
+    return r.fulfill({ json: { tamam: true, ozet: 'Uygulandı ve oyun sunucusu yeniden başlatıldı. Oyuna tekrar giriş yap.', kayit: `TAKLİT TEST (veritabanına dokunulmadı)\n${Array.from({ length: 40 }, (_, i) => `  deneme satırı ${i + 1}`).join('\n')}` } });
   });
   let kabul = false;
   s.on('dialog', (d) => { onay = d.message(); void (kabul ? d.accept() : d.dismiss()); });
+  // editöre bekleyen bir işlem varmış gibi gösterilir (alt satırdaki sayaç için); dosyaya hiçbir şey yazılmaz
+  const dosya = await (await fetch(`${ADRES}/__duzenleme/14th_oldmoradon`)).json();
+  dosya.canavar = [{ islem: 'ekle', sid: 500, x: 10, z: 10, alan: 5, adet: 1, dogus: 30 }];
+  await s.route('**/__duzenleme/14th_oldmoradon', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: dosya }) : r.abort()));
   await s.goto(`${ADRES}/map-editor.html?harita=14th_oldmoradon`);
   const dugme = s.locator('.dz-cubuk button', { hasText: 'Oyuna uygula' });
   await dugme.waitFor();
   assert.ok(await dugme.isEnabled(), 'kayıtlıyken düğme açık');
+  await s.locator('.dz-bilgi', { hasText: 'uygulanmayı bekleyen' }).waitFor();
 
   // vazgeçince hiçbir istek gitmez
   await dugme.click();
@@ -49,6 +55,7 @@ try {
   await s.screenshot({ path: path.join(KLASOR, 'uygula-suruyor.png') });
   await s.keyboard.press('Delete'); // pencere açıkken kısayollar kapalı
   await s.locator('.dz-uygula', { hasText: 'yeniden başlatıldı' }).waitFor();
+  assert.ok(await s.locator('.dz-bilgi').isHidden(), 'sonuç penceresinin arkasında eski "bekleyen" sayacı görünmez');
   await s.screenshot({ path: path.join(KLASOR, 'uygula-sonuc.png') });
   assert.equal(postSayisi, 1);
   await Promise.all([s.waitForEvent('load'), s.locator('.dz-uygula button', { hasText: 'Kapat' }).click()]);
