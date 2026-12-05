@@ -187,8 +187,7 @@ class EsyaArama {
     p.tikla.set('btn_name', () => this.araBas());
     p.tikla.set('btn_ok', () => this.ekleBas());
     p.tikla.set('btn_cancle', () => this.kapat()); p.tikla.set('btn_close', () => this.kapat());
-    // +N listesi (orijinal "Upgrade" açılır listesi)
-    p.tikla.set('btn_upgrade_list', () => this.artiListesi());
+    this.artiKur(p);
     alanlar(p, 'area', 35).forEach((el, i) => { if (el) el.onclick = () => this.sec(this.sonuc[this.ilk + i]); });
     const kaydir = (satir: number) => { this.ilk = Math.max(0, Math.min(this.ilk + satir * 7, Math.max(0, Math.ceil(this.sonuc.length / 7) - 5) * 7)); this.ciz(); };
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); kaydir(Math.sign(ev.deltaY)); }, { passive: false });
@@ -201,18 +200,32 @@ class EsyaArama {
     this.araBas(); this.aranan.focus();
   }
 
-  private artiListesi(): void {
-    const p = this.p; if (!p) return;
-    const eski = p.el.querySelector('.arti-listesi'); if (eski) { eski.remove(); return; }
-    const kutu = document.createElement('div'); kutu.className = 'arti-listesi';
-    Object.assign(kutu.style, { position: 'absolute', left: '205px', top: '101px', width: '122px', display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#0c0a08', border: '1px solid #8a7a52', zIndex: '4', pointerEvents: 'auto' });
+  /** +N listesi: orijinal "Upgrade" açılır paneli (base_upgrade), satırlar kendi kaydırma çubuğuyla. */
+  private artiKur(p: UiPencere): void {
+    const panel = p.alan('base_upgrade'), liste = p.alan('list_upgrade'); if (!panel || !liste) return;
+    panel.style.zIndex = '4'; liste.style.pointerEvents = 'auto';
+    const kap = document.createElement('div');
+    Object.assign(kap.style, { position: 'absolute', left: '0', top: '0', width: '100px', height: '112px', overflow: 'hidden' });
     for (let n = 0; n <= 9; n++) {
       const s = document.createElement('div'); s.textContent = `+${n}`; s.dataset.arti = String(n);
-      Object.assign(s.style, { font: '700 11px/18px Verdana, sans-serif', color: n === this.arti ? '#ffe135' : '#fff', textAlign: 'center', cursor: 'pointer' });
-      s.onclick = () => { this.arti = n; kutu.remove(); this.secili = null; this.araBas(); };
-      kutu.appendChild(s);
+      Object.assign(s.style, { font: '11px/16px Verdana, sans-serif', paddingLeft: '4px', cursor: 'pointer' });
+      s.onclick = () => { this.arti = n; p.gizle('base_upgrade'); this.secili = null; this.araBas(); };
+      kap.appendChild(s);
     }
-    p.el.appendChild(kutu);
+    liste.appendChild(kap);
+    const c = cubukParcalari(p.alan('scroll_upgrade'));
+    const kaydir = (satir: number) => {
+      kap.scrollTop += satir * 16;
+      if (c) c.kutucuk.style.top = `${(kap.scrollTop / (kap.scrollHeight - kap.clientHeight)) * (c.yol.offsetHeight - c.kutucuk.offsetHeight)}px`;
+    };
+    if (c) { c.yukari.onclick = () => kaydir(-1); c.asagi.onclick = () => kaydir(1); }
+    liste.addEventListener('wheel', (ev) => { ev.preventDefault(); ev.stopPropagation(); kaydir(Math.sign(ev.deltaY)); }, { passive: false }); // alttaki eşya listesi kaymasın
+    p.tikla.set('btn_upgrade_list', () => {
+      if (panel.style.display !== 'none') { p.gizle('base_upgrade'); return; }
+      p.goster('base_upgrade');
+      Array.from(kap.children as HTMLCollectionOf<HTMLElement>).forEach((s, n) => { s.style.color = n === this.arti ? '#ffe135' : '#fff'; });
+      kap.scrollTop = 0; kaydir(Math.max(0, this.arti - 6)); // seçili satır görünsün
+    });
   }
 
   private araBas(): void {

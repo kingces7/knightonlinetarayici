@@ -215,6 +215,7 @@ export class OyunArayuzu {
   private ganimetImza = '';
   private depoSayfa = 0;
   private depoImza = '';
+  private depoSoruKapat: () => void = () => {};
   private sohbetGiris!: HTMLInputElement;
   private pencereler = {} as Record<Ad, UiPencere>;
   private acik = new Set<Ad>();
@@ -445,6 +446,7 @@ export class OyunArayuzu {
       p.el.classList.remove('kapali');
     } else {
       if (ad === 'envanter' && this.tamirModu) this.tamirModuDegistir(false); // envanter (X) kapanınca tamir modu da biter
+      if (ad === 'depo') this.depoSoruKapat(); // banka kapanınca adet kutusu da kapanır (orijinal)
       this.acik.delete(ad); p.el.classList.add('kapali');
       setTimeout(() => { if (!this.acik.has(ad)) p.el.style.display = 'none'; }, 300);
     }
@@ -718,7 +720,7 @@ export class OyunArayuzu {
     // Coin: kaç tane yatırılacağı / çekileceği sorulur (hepsini tek tıkla aktarmaz)
     const noahSor = (yatir: boolean) => {
       const toplam = yatir ? o.altin : o.depoAltin; if (toplam <= 0) { this.b.mesaj(yatir ? 'You don\'t have enough Coins.' : 'Bankada Coin yok.'); return; }
-      adetKutusu(p.el, {
+      this.depoSoruKapat = adetKutusu(p.el, {
         soru: 'Please enter the amount.', maks: toplam,
         onay: (miktar) => {
           if (this.b.bankaIslem?.({ tur: yatir ? 'altin-yatir' : 'altin-cek', miktar })) return;
@@ -769,7 +771,7 @@ export class OyunArayuzu {
       const e = dolu(k)!, toplam = e.adet ?? 1;
       if (!e.sayilabilir || toplam <= 1) { aktar(k, hedef, toplam); return; }
       this.b.ipucuGizle();
-      adetKutusu(p.el, { soru: 'Please enter the quantity.', maks: toplam, onay: (n) => aktar(k, hedef, n) });
+      this.depoSoruKapat = adetKutusu(p.el, { soru: 'Please enter the quantity.', maks: toplam, onay: (n) => aktar(k, hedef, n) });
     };
     /** Eşyayı kaynak yuvadan hedef yuvaya taşır (hedef yoksa otomatik: bankada aynı yığın → bulunulan sayfanın boş yuvası → en yakın boş yuva). */
     const tasi = (k: Yuva, h: Yuva | null) => {
