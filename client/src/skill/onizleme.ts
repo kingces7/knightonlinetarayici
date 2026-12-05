@@ -53,6 +53,7 @@ class Aktor implements Oynatan {
   beceriAnimOynat(animNo: number | undefined, yay = false): number { const sn = this.model.beceriOynat(animNo, yay); this.kilitle(sn); return sn; }
   /** `sn` boyunca son duruş korunur, sonra beklemeye döner. */
   kilitle(sn: number): void { this.bitis = performance.now() + sn * 1000; }
+  hazirlikKilidi(sn: number): void { this.bitis = Math.max(this.bitis, performance.now() + sn * 1000); }
   dinlen(): void { this.bitis = 0; this.model.oynat('bekle'); }
   guncelle(dt: number): void {
     this.model.guncelle(dt);

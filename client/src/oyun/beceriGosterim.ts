@@ -92,7 +92,9 @@ export interface Oynatan {
   grup: THREE.Object3D;
   model: (KemikliModel & { numaraOynat(no: number): number; numaraSure(no: number): number }) | null;
   olu: boolean;
+  arbalet?: boolean;
   beceriAnimOynat(animNo: number | undefined, yay?: boolean): number;
+  hazirlikKilidi(sn: number): void;
 }
 export interface BeceriGorunumu {
   tip: number; /** CastTime, 0,1 sn */ hazirlik: number; animNo: number | undefined; /** tablodaki animasyon (kombo yalnız bununla) */ tabloAnim: number | undefined;
@@ -109,11 +111,13 @@ export function fazOynat(faz: 'hazirlik' | 'ucus' | 'etki', g: BeceriGorunumu, o
     (an) => o.beceriAnimOynat(an), (an) => o.model?.numaraSure(an), (is, sn) => sonra(() => { if (!o.olu) is(); }, sn));
   if (faz === 'hazirlik') {
     if (animFazi !== 'hazirlik') return;
-    if (g.tip === 2) o.beceriAnimOynat(g.animNo ?? 26, true); else if (g.parsomen) o.model?.numaraOynat(g.animNo ?? 0); else o.beceriAnimOynat(g.animNo);
+    // arbalet: orijinal ANI_SHOOT_QUARREL_A/B (28/29), yay 26/27
+    if (g.tip === 2) o.beceriAnimOynat(o.arbalet ? 28 : g.animNo ?? 26, true); else if (g.parsomen) o.model?.numaraOynat(g.animNo ?? 0); else o.beceriAnimOynat(g.animNo);
+    if (g.tip !== 2) o.hazirlikKilidi(g.hazirlik * 0.1);
     hazirlikEfekti(efektler, g.efekt, o, g.tip === 2 ? 1.05 : g.hazirlik * 0.1);
   } else if (faz === 'ucus') {
     ucanOynat();
-    if (g.tip === 2) { o.beceriAnimOynat(27); birakmaEfekti(efektler, g.efekt, o); } // okçuluk: bırakma animasyonu (ANI_SHOOT_ARROW_B)
+    if (g.tip === 2) { o.beceriAnimOynat(o.arbalet ? 29 : 27); birakmaEfekti(efektler, g.efekt, o); } // okçuluk: bırakma animasyonu
     if (g.tip === 1 && g.vurusAnim) zincir(g.vurusAnim, true);
   } else if (animFazi === 'etki' && g.animNo) zincir(g.animNo);
 }

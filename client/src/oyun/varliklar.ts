@@ -440,6 +440,13 @@ export class DigerOyuncu extends Varlik {
     this.animKilidi = Math.max(this.animKilidi, sure);
     return sure;
   }
+  /** Elinde arbalet var: okta yay hareketi yerine arbalet hareketi (28/29). */
+  arbalet = false;
+  /** Hazırlık duruşu `sn` boyunca korunur (klip son karede bekler, orijinal m_fCastFreezeTime); yürümek keser. */
+  hazirlikKilidi(sn: number): void {
+    if (!this.model || this.olu || this.hareketEdiyor()) return;
+    this.animKilidi = Math.max(this.animKilidi, sn); this.duyguda = true;
+  }
   olumOynat(): void {
     this.can = 0; this.agHedef = null; this.suruyor = false; this.animKilidi = 0;
     this.model?.oynatRastgele('olum', 3, false, 0.1);

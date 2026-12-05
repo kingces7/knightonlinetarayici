@@ -394,6 +394,7 @@ export class SunucuDunyasi {
     const e = k.esyalar, kaynak = (no: number) => (no ? esyaKaynagi(no) : 0);
     const sag = esyaTablo(e.sagEl.no), sol = esyaTablo(e.solEl.no);
     o.silahTipi = sag?.tip ?? 0;
+    o.arbalet = sag?.tip === 71 || sol?.tip === 71;
     const m = o.model; if (!m) return;
     m.giyimUygula(k.irk, { bas: kaynak(e.kask.no), govde: kaynak(e.govde.no), bacak: kaynak(e.bacak.no), el: kaynak(e.eldiven.no), ayak: kaynak(e.ayak.no) });
     m.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void m.plugTak('sag', sag?.no ?? 0); void m.plugTak('sol', sol?.no ?? 0); void m.pelerinTak(k.irk, k.pelerinNo);

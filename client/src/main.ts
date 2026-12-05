@@ -615,7 +615,7 @@ async function basla(): Promise<void> {
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
       if (!benim && kaynak) hazirlikEfektiniDurdur(p.no, kaynak);
-      if (!benim) okBirakmaIptal(p.kullanan);
+      if (!benim) { okBirakmaIptal(p.kullanan); const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig?.duyguda) dig.animKilidi = 0; } // bozulan hazırlıkta duruş kilidi kalkar
       if (benim) {
         // Orijinal MsgRecv_Fail bekleme sayacına dokunmaz: anlık (kombo) skill reddedilse de, ıskalayan (-104) her skill'de de bekleme ve kombo kilidi sürer.
         const kural = kurallar?.beceri[String(p.no)];

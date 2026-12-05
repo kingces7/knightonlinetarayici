@@ -1,7 +1,7 @@
 // Skill görünüşü ortak kuralları (client/src/oyun/beceriGosterim.ts) ve Skill Editor önizleme seçimleri.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beceriAnimSec, komboOynat, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
+import { beceriAnimSec, fazOynat, komboOynat, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
 import { hedefTuru, sayfaSinifi, secilebilirIrklar, silahSec, SILAH_TURU, varsayilanMeslek } from '../../client/src/skill/onizlemeKurali.ts';
 
 test('animasyon: Warrior 1. ağacındaki değişiklikler (skill no + eldeki silah)', () => {
@@ -12,6 +12,19 @@ test('animasyon: Warrior 1. ağacındaki değişiklikler (skill no + eldeki sila
   assert.equal(beceriAnimSec(205520, 126, 0), 131); // silah tanınmazsa
   assert.equal(beceriAnimSec(106555, 129, 22), 129); // Thrust değişmedi
   assert.equal(beceriAnimSec(105005, 126, 31), 126);
+});
+
+test('izleyen: arbalette 28/29, hazırlıklı büyüde duruş hazırlık boyunca kilitli', () => {
+  const izle = (arbalet: boolean, tip: number, hazirlik: number) => {
+    const iz: string[] = [];
+    const o = { grup: {} as never, model: null, olu: false, arbalet, beceriAnimOynat: (an: number | undefined) => { iz.push(`anim ${an}`); return 1; }, hazirlikKilidi: (sn: number) => void iz.push(`kilit ${sn}`) };
+    const g = { tip, hazirlik, animNo: tip === 2 ? 26 : 16, tabloAnim: 16, vurusAnim: undefined, kombo: undefined, parsomen: false, efekt: { kendi: null, hedef: null, ucan: null, kendi2: null, parcaKendi: 0, parcaHedef: 0 } };
+    for (const faz of ['hazirlik', 'ucus'] as const) fazOynat(faz, g, o, {} as never, () => {});
+    return iz;
+  };
+  assert.deepEqual(izle(true, 2, 0), ['anim 28', 'anim 29']);
+  assert.deepEqual(izle(false, 2, 0), ['anim 26', 'anim 27']);
+  assert.deepEqual(izle(false, 3, 19), ['anim 16', 'kilit 1.9000000000000001']);
 });
 
 test('kombo: vuruşlar art arda zamanlanır, tek vuruşta yalnız animasyon', () => {
