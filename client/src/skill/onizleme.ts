@@ -18,6 +18,9 @@ export interface OnizlemeBecerisi {
 export interface OnizlemeKurali { tip?: number; moral?: number; /** CastTime, 0,1 sn */ hazirlik?: number; menzil?: number; tip4?: { turu: number }; /** canavar skill'i: K_MONSTER.sPid */ model?: number }
 
 const GORUS = 30;
+// kamera eğimi; şehir fotoğrafları aynı görüş açısı ve eğimle çekilir (client/scripts/onizlemeArkaPlani.mjs)
+const EGIM = 0.12;
+const DUZ = new THREE.Color(0x171a20);
 let veriler: Promise<Record<string, OnizlemeKurali>> | null = null;
 const veriYukle = () => (veriler ??= Promise.all([
   fetch('/oyun/oyuncu.json').then((r) => r.json() as Promise<{ beceri: Record<string, OnizlemeKurali> }>).then((v) => v.beceri).catch(() => ({} as Record<string, OnizlemeKurali>)),
@@ -80,15 +83,20 @@ export class SkillOnizleme {
   private istek: { beceri: OnizlemeBecerisi; kural?: OnizlemeKurali } | null = null;
   private zamanlar: number[] = [];
   private irkTercihi = 0;
+  /** arka plan: 1 Luferson, 2 El Morad, 0 düz (canavar skill'i) */
+  private ulus = 0;
+  private readonly manzaralar: THREE.Texture[] = [];
+  private readonly zemin = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({ color: 0x2b2f38 }));
   private sira = 0;
   private son = 0;
 
   constructor() {
     const gunes = new THREE.DirectionalLight(0xfff2dd, 1.8); gunes.position.set(2, 4, 4);
-    const zemin = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({ color: 0x2b2f38 }));
-    zemin.rotation.x = -Math.PI / 2;
-    this.sahne.add(new THREE.HemisphereLight(0xdfe8ff, 0x6b5a45, 1.8), gunes, zemin);
-    this.sahne.background = new THREE.Color(0x171a20);
+    this.zemin.rotation.x = -Math.PI / 2;
+    this.sahne.add(new THREE.HemisphereLight(0xdfe8ff, 0x6b5a45, 1.8), gunes, this.zemin);
+    this.sahne.backgroundIntensity = 0.75; // fotoğraf biraz kısılır: karakter ve efektler seçilsin
+    this.arkaPlan();
+    for (const u of [1, 2]) new THREE.TextureLoader().load(`/onizleme/arka-${u}.jpg`, (d) => { d.colorSpace = THREE.SRGBColorSpace; this.manzaralar[u] = d; this.arkaPlan(); });
 
     const etiketle = (yazi: string, kutu: HTMLElement, once = true) => { const l = document.createElement('label'); if (once) l.append(yazi, kutu); else l.append(kutu, yazi); return l; };
     const tekrar = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Tekrar oynat', className: 'so-tekrar' });
@@ -151,6 +159,7 @@ export class SkillOnizleme {
       this.yerlestir(kullanan, hedef);
       kullanan.model.kok.visible = !modelsiz;
       this.uyari.textContent = modelsiz ? 'Bu canavarın 3B modeli yok: yalnız efektler' : '';
+      this.ulus = canavar ? 0 : ulusu; this.arkaPlan();
       this.secim = { beceri, v, canavar, dusman: tur === 'dusman', silahTuru: canavar || !sag ? 0 : SILAH_TURU[sag] };
       this.cizici ??= this.ciziciKur();
       this.boyutla();
@@ -160,6 +169,12 @@ export class SkillOnizleme {
       console.warn('Skill önizlemesi yüklenemedi', beceri.no, e);
       if (sira === this.sira) this.yazi.textContent = 'Bu skill\'in modeli yüklenemedi';
     }
+  }
+
+  /** Seçili ırkın şehir merkezi; fotoğraf dosyası yoksa ve canavar skill'inde düz zemin. */
+  private arkaPlan(): void {
+    const d = this.manzaralar[this.ulus];
+    this.sahne.background = d ?? DUZ; this.zemin.visible = !d;
   }
 
   /** Tarayıcı testi için: ekran kartındaki geometri ve doku sayısı. */
@@ -196,7 +211,7 @@ export class SkillOnizleme {
     this.sahne.updateMatrixWorld(true);
     const boy = Math.max(k.boy, h?.boy ?? 0), genislik = mesafe + (s.canavar ? k.en : 1.4), tanjant = Math.tan(THREE.MathUtils.degToRad(GORUS / 2));
     const uzak = Math.max(genislik / 2 / (tanjant * this.kamera.aspect), (boy * 1.5) / 2 / tanjant), yan = h ? 0.35 : 0;
-    this.kamera.position.set(Math.sin(yan) * uzak, boy * 0.5 + uzak * 0.2, Math.cos(yan) * uzak);
+    this.kamera.position.set(Math.sin(yan) * uzak, boy * 0.5 + uzak * EGIM, Math.cos(yan) * uzak);
     this.kamera.lookAt(0, boy * 0.5, 0);
   }
 

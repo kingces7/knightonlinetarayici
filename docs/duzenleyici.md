@@ -83,3 +83,4 @@ Skill'lerin `MAGIC` / `MAGIC_TYPE1–4, 7` değerleri: mana, menzil, bekleme, ha
 - Oyunda geçerli olması için GM sohbete `+reloadmagics` yazar (sessizdir) ve oyun sayfası F5; `MAGIC_TYPE7` hasarı için sunucu yeniden başlatılır.
 - Veri modülü ya da `alanlar.ts` değişince geliştirme sunucusu yeniden başlatılmalı.
 - Tarayıcı testi `client/scripts/skillDuzenleyiciTesti.mjs` ayrı geçmiş ve `oyuncu.json` kopyasıyla başlatılmış sunucu ister (komut dosyanın başında).
+- Önizlemenin arka planı seçili ırkın şehir merkezi (Karus: Luferson, El Morad: El Morad Castle; canavar skill'inde düz): `donusturulmus/web/onizleme/arka-{1,2}.jpg`, bir kez `client/scripts/onizlemeArkaPlani.mjs` ile üretilir (yeni bilgisayarda ya da harita değişince yeniden). Dosya yoksa düz zemin.
