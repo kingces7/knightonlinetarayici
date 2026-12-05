@@ -307,7 +307,8 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
       if (document.activeElement !== turAdi.k) turAdi.k.value = t.ad;
       turBoyu.et.style.display = t.boyut === undefined ? 'none' : '';
       if (t.boyut !== undefined && document.activeElement !== turBoyu.k) turBoyu.k.value = String(t.boyut);
-      turEtkisi.textContent = [
+      turAdi.k.disabled = turBoyu.k.disabled = !!t.cift;
+      turEtkisi.textContent = t.cift ? `sid ${t.sid} veritabanında iki ayrı kayıtta duruyor: önce veritabanı düzeltilmeli, adı ve boyu buradan değiştirilemez.` : [
         `${t.boyut === undefined ? 'Bu ad' : 'Bu ad ve boy'} ${!t.yer ? 'bu türün bütün doğuşlarında' : `bütün haritalardaki ${t.yer} doğuş noktasında${t.adet ? ` (${t.adet} canavar)` : ''}`} değişir (sid ${t.sid}).`,
         t.ayniAdli ? `Aynı adlı ${t.ayniAdli} başka tür var; onlar değişmez.` : '',
         t.degisti ? 'Henüz oyunda değil: Kaydet, sonra Oyuna uygula.' : '',

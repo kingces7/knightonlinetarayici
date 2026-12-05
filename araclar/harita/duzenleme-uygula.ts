@@ -16,6 +16,7 @@
 // (bulunamazsa ya da birden çok eşleşirse durur); sid'ler K_NPC / K_MONSTER'da bulunmalı; her UPDATE/DELETE tam 1 satırı etkilemeli (değilse işlem geri alınır); sayısal değerlerin hepsi tam sayıdır (şema zorlar). Düzenleme dosyasındaki npcTaban/canavarTaban, haritanın şimdiki npc.json/canavar.json'uyla uyuşmuyorsa araç durur (editör eski veriyle düzenlemiş).
 // Ad / boy değişiklikleri (turler[]): K_MONSTER (strName, sSize) ya da K_NPC.strName; konum satırındaki adla görünen NPC'lerde (10000-29999) K_NPCPOS1098.strName de. Bütün haritaları etkiler;
 // önce K_MONSTER_YEDEK_… / K_NPC_YEDEK_… alınır, veritabanındaki ad/boy düzenleyicinin gördüğünden farklıysa durur.
+// Aynı sSid tür tablosunda birden çok satırdaysa durur: sunucu ilk okuduğunu yükler (ORDER BY yok), ada göre eşleşen satır kullanılmayan olabilir.
 // Test için KE_VERITABANI ortam değişkeni veritabanı adını değiştirir (varsayılan LILITH_MYKO).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -215,6 +216,8 @@ const cozum = sqlCal(`SET NOCOUNT ON;
 SELECT 'bolge_satir', COUNT(*) FROM K_NPCPOS1098 WHERE ZoneID=${Z};
 SELECT 'npc_sid', sSid FROM K_NPC WHERE sSid IN (${liste('npc')});
 SELECT 'canavar_sid', sSid FROM K_MONSTER WHERE sSid IN (${liste('canavar')});
+SELECT 'cift', 'npc', sSid, COUNT(*) FROM K_NPC WHERE sSid IN (${liste('npc')}) GROUP BY sSid HAVING COUNT(*) > 1;
+SELECT 'cift', 'canavar', sSid, COUNT(*) FROM K_MONSTER WHERE sSid IN (${liste('canavar')}) GROUP BY sSid HAVING COUNT(*) > 1;
 ${isler.map((i) => `SELECT 'islem', ${i.no}, ${i.sorgu};`).join('\n')}`);
 const satirlar = cozum.map((s) => s.split('|'));
 const bolgeSatir = Number(satirlar.find((s) => s[0] === 'bolge_satir')?.[1] ?? 0);
@@ -229,6 +232,8 @@ for (const i of isler) {
   if (!(i.varMi === 'npc' ? npcVar : canVar).has(i.sid)) nedenler.push(`sid ${i.sid} ${i.varMi === 'npc' ? 'K_NPC' : 'K_MONSTER'}'da yok`);
   if (i.beklenen === 'tek-satir' && sonuc !== 1) nedenler.push(sonuc === 0 ? 'eşleşen satır yok (veri değişmiş)' : `${sonuc} satır eşleşti (belirsiz; tam 1 olmalı)`);
   if (i.beklenen === 'sablon' && !(sonuc > 0)) nedenler.push('kopyalanacak şablon satır bulunamadı');
+  const cift = i.tur === 'ad-boy' ? satirlar.find((s) => s[0] === 'cift' && s[1] === i.varMi && Number(s[2]) === i.sid) : undefined;
+  if (cift) nedenler.push(`sid ${i.sid} ${i.varMi === 'npc' ? 'K_NPC' : 'K_MONSTER'}'da ${cift[3]} satır: sunucunun hangisini yüklediği belli değil, ad/boy değiştirilemez (önce veritabanı düzeltilmeli; editörde bu değişikliği geri alın)`);
   if (i.beklenen === 'en-az-bir' && !(sonuc > 0)) nedenler.push('eski adla eşleşen satır yok (veri değişmiş)');
   if (nedenler.length) sorun++;
   console.log(`  #${i.no} ${i.ozet}: ${nedenler.length ? `✗ ${nedenler.join('; ')}` : i.beklenen === 'tek-satir' ? '✓ 1 satır eşleşti' : i.beklenen === 'en-az-bir' ? `✓ ${sonuc} satır eşleşti` : `✓ şablon satır ID ${sonuc}`}`);

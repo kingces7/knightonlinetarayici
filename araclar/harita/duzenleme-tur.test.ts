@@ -73,3 +73,15 @@ test('sınama: canavar adı+boyu ve NPC adı (K_NPC ve konum satırı) yazılır
   assert.equal(k.status, 1);
   assert.match(k.stdout + k.stderr, /eşleşen satır yok/);
 });
+
+const cift = sqlSorgu('SELECT TOP 1 sSid FROM K_MONSTER GROUP BY sSid HAVING COUNT(*) > 1')[0]?.[0];
+test("K_MONSTER'da iki satırlı sid'in adı değiştirilemez", { skip: !cift && 'veritabanında yinelenen sid yok' }, () => {
+  const harita = '14th_oldmoradon';
+  const web = (ad: string) => JSON.parse(fs.readFileSync(path.join(KOK, 'donusturulmus', 'web', 'harita', harita, ad), 'utf8').replace(/^﻿/, ''));
+  const ad = sqlSorgu(`SELECT TOP 1 RTRIM(strName) FROM K_MONSTER WHERE sSid=${cift}`)[0][0];
+  const yol = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ke-tur-')), `${harita}.json`);
+  fs.writeFileSync(yol, JSON.stringify({ surum: 1, harita, nesneler: { degisti: [], silindi: [], eklendi: [] }, npc: [], canavar: [], npcTaban: npcTabani(web('npc.json').npc), canavarTaban: canavarTabani(web('canavar.json').yerlesim), turler: [{ tur: 'canavar', sid: Number(cift), eski: { ad }, ad: 'Sinama' }] }));
+  const r = spawnSync(process.execPath, [path.join(KOK, 'araclar', 'harita', 'duzenleme-uygula.ts'), harita, '--sina', '--dosya', yol], { encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /K_MONSTER'da 2 satır/);
+});

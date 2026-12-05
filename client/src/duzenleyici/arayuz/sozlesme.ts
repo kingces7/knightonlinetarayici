@@ -20,7 +20,7 @@ export interface SeciliOge {
   /** Yalnız `tur === 'canavar'`. */
   bolge?: CanavarBolgesi;
   /** NPC / canavarda: TÜRÜN adı ve (canavarda) boyu; değişiklik bütün haritaları etkiler. `yer` = doğuş satırı, `adet` = canavar sayısı, `ayniAdli` = aynı adlı başka tür (etkilenmez). */
-  turBilgi?: { sid: number; ad: string; boyut?: number; yer?: number; adet?: number; ayniAdli: number; degisti: boolean };
+  turBilgi?: { sid: number; ad: string; boyut?: number; yer?: number; adet?: number; ayniAdli: number; degisti: boolean; /** sid veritabanında birden çok satırda: değiştirilemez */ cift?: boolean };
   /** Yalnız `tur === 'nesne'` ve çarpışma verisi yüklüyse: nesnenin duvarının ne kadar kesin bilindiği ("Duvar: kesin / şablon / yaklaşık / yok"). */
   duvar?: 'kesin' | 'sablon' | 'yaklasik' | 'yok';
   /** Duvarın yüz sayıları: o = client (kırmızı; ekranda ve panelde yalnız bu). s = sunucu: çizilmez ve panelde yazılmaz (sunucu çarpışmayı kullanmıyor). `duvar` client duvarına göredir. */

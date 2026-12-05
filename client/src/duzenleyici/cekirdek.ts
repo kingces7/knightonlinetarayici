@@ -17,7 +17,7 @@ import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { CarpismaGosterimi } from './carpisma';
 import { YonHalkasi, boyHesapla, yonDuzelt, yonHesapla } from './yonHalkasi';
-import { SINIR, YerlesimKatmani, adSv, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurAdBoy, type TurBilgisi } from './yerlesim';
+import { CIFT_UYARI, SINIR, YerlesimKatmani, adSv, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurAdBoy, type TurBilgisi } from './yerlesim';
 import { BOY_SINIRI, adHatasi, canavarTabani, npcTabani, type Taban } from './duzenlemeDenetle';
 import { HARITA_ADI, bosDuzenleme, donusCevir, donusumuOku, donusumuYaz, duzenlemeUygula, duzenlemeUyumsuzlugu, duzenlemeYukle, kokOzeti, nesneleriIndeksle, ornekAdi, ornekAdlariniYaz, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenleme';
 import type { Arac, CanavarBolgesi, CekirdekOlayi, DuzenleyiciCekirdegi, KutuphaneOgesi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi } from './arayuz/sozlesme';
@@ -361,6 +361,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const o = this.seciliOge; if (!o) return;
     const { eski, ad, boyut } = this.yerlesim.turDurumu(o), yeni = { ad: d.ad ?? ad, boyut: o.tur === 'canavar' ? d.boyut ?? boyut : boyut };
     if (yeni.ad === ad && yeni.boyut === boyut) return;
+    if (this.yerlesim.turEtkisi(o).cift) { this.hata(CIFT_UYARI); this.yay('degisti'); return; }
     const neden = yeni.ad !== eski.ad && yeni.ad !== ad ? adHatasi(yeni.ad) : yeni.boyut !== boyut && !(Number.isInteger(yeni.boyut) && yeni.boyut >= BOY_SINIRI[0] && yeni.boyut <= BOY_SINIRI[1]) ? `Boy ${BOY_SINIRI[0]} ile ${BOY_SINIRI[1]} arasında tam sayı olmalı (100 = normal).` : null;
     if (neden) { this.hata(neden); this.yay('degisti'); return; }
     this.turKomutu(o, eski, { ad, boyut }, yeni);
@@ -571,6 +572,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     this.isinAyarla(e.clientX, e.clientY);
     if (!this.halka.isabet(this.isinlayici) && !this.isinlayici.intersectObject(o.isaret, true).length) return false; // yalnız seçili öğe sınanır: öndeki nesne engellemez
     const n = this.halka.nokta(this.isinlayici); if (!n) return false;
+    if (this.arac === 'olcekle' && this.yerlesim.turEtkisi(o).cift) { this.hata(CIFT_UYARI); return true; }
     if (this.arac === 'olcekle') { const { eski, ad, boyut } = this.yerlesim.turDurumu(o); this.boySurukleme = { o, eski, once: { ad, boyut }, uzaklik0: n.uzaklik, yaricap: this.halka.yaricap }; }
     else this.yonSurukleme = { o, once: this.yerlesim.durumOku(o), aci0: n.aci, yon0: o.yon };
     this.cizici.domElement.setPointerCapture(e.pointerId); this.cizici.domElement.style.cursor = 'grabbing';

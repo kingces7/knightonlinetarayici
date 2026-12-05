@@ -12,6 +12,7 @@ import { yonDuzelt } from './yonHalkasi';
 /** dbAd = veritabanındaki (oyunda görünen) ad; yer/adet = bütün haritalardaki doğuş satırı ve sayı; adYerleri = adı konum satırından okunan NPC'lerde ad başına satır (duzenleyici-verisi.ts). */
 export interface TurBilgisi { sid: number; ad: string; seviye?: number; model?: number; boyut?: number; dbAd?: string; listeAdi?: string; yer?: number; adet?: number; adYerleri?: Record<string, number> }
 export interface TurAdBoy { ad: string; boyut: number }
+export const CIFT_UYARI = 'Bu numara veritabanında iki ayrı kayıtta duruyor; sunucunun hangisini kullandığı belli olmadığından adı ve boyu değiştirilemez.';
 export interface NpcTemel { sid: number; ad?: string; x: number; z: number; yon?: number; model?: number; boyut?: number }
 export interface BolgeTemel { sid: number; x: number; z: number; alan: number; adet: number; dogus: number; yon?: number }
 
@@ -209,10 +210,10 @@ export class YerlesimKatmani {
     if (t?.dbAd === eski.ad) { t.ad = adDegisti ? yeni.ad : t.listeAdi!; if (tur === 'canavar') t.boyut = yeni.boyut; } // sonradan eklenenler de yeni ad/boyla
   }
   /** Değişiklik bütün haritalarda kaç yeri etkiler (tür listesi üretildiği andaki sayılar). */
-  turEtkisi(o: Oge): { yer?: number; adet?: number; ayniAdli: number } {
+  turEtkisi(o: Oge): { yer?: number; adet?: number; ayniAdli: number; cift: boolean } {
     const liste = o.tur === 'npc' ? this.npcTurleri : this.canavarTurleri, t = liste.find((x) => x.sid === o.sid);
     const ad = o.ozgunAd.trim();
-    return { yer: t?.adYerleri ? t.adYerleri[o.ozgunAd.trimEnd()] ?? 0 : t?.yer, adet: o.tur === 'canavar' ? t?.adet : undefined, ayniAdli: liste.filter((x) => x.sid !== o.sid && x.dbAd?.trim() === ad).length };
+    return { cift: liste.filter((x) => x.sid === o.sid).length > 1, yer: t?.adYerleri ? t.adYerleri[o.ozgunAd.trimEnd()] ?? 0 : t?.yer, adet: o.tur === 'canavar' ? t?.adet : undefined, ayniAdli: liste.filter((x) => x.sid !== o.sid && x.dbAd?.trim() === ad).length };
   }
 
   // ---------------------------------------------------------------- durum okuma/yazma (geri al/yinele ve araç için)
