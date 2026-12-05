@@ -34,3 +34,12 @@ test('doku sıkıştırma: saydam (kodlanmayan) resim PNG kalır', async () => {
   assert.deepEqual(json.textures, [{ source: 0 }, { source: 0 }]);
   assert.equal(json.extensionsUsed, undefined);
 });
+
+test('doku sıkıştırma: kodlayıcı yoksa yalnız tekrar teke iner (kayıpsız); tekrar yoksa dosya aynen döner', async () => {
+  const bir = await sikistir(ornek(), null);
+  const { json, bin } = glbOku(bir);
+  assert.deepEqual(json.images, [{ bufferView: 0, mimeType: 'image/png' }]);
+  const r = json.bufferViews[0];
+  assert.equal(bin.toString('utf8', r.byteOffset, r.byteOffset + r.byteLength), 'PNGPNGPP');
+  assert.equal(await sikistir(bir, null), bir);
+});
