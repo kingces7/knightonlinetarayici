@@ -31,17 +31,15 @@ Skill animasyonları, bir iki istisna dışında orijinal kurala ve orijinal tab
 
 Otomatik test ve tip denetimi geçti. İki istemciyle canlı bakış henüz yapılmadı (Mage turunda yapılacak).
 
-## Kullanıcı kararı bekleyenler
+## Kullanıcı kararları (2026-12-05: "1298'deki gibi olsun")
 
-| # | Konu | Şu an | Orijinal |
-|---|---|---|---|
-| 1 | Ok bırakma hareketi | ok atılırken bırakma hareketi oynuyor | tablo: bekleme duruşuna dönülür (iki tabloda da) |
-| 2 | Piercing (Warrior, iki ulus) | kılıç hareketi (131, Myko) | 1298 USKO: balta hareketi (114) |
-| 3 | Tiny healing, Light healing, Resist poison, Brightness (Priest) | Myko'nun hazırlık hareketi | 1298 USKO'da aynı ailenin başka hareketi |
-| 4 | Blade of hate / Blade of Hell / Berserk Echo, El Morad erkek ve kadın warrior | düz silah vuruşu | tablodaki hareket (136) bu iki modelde boş: karakter kıpırdamaz |
-| 5 | Holy attack gibi Priest vuruşları | topuzla kılıç hareketi (131) | tablo böyle; 1298 USKO'da karşılığı yok |
-
-Önerim: 1, 4 ve 5 olduğu gibi kalsın. 2 ve 3 için bizim client'ın tablosu (Myko) kalsın.
+| # | Konu | Karar |
+|---|---|---|
+| 1 | Ok bırakma hareketi (tablo: bekleme duruşuna dönülür) | olduğu gibi: bırakma hareketi oynar |
+| 2 | Piercing (Warrior, iki ulus) | **değişti:** 1298'deki balta hareketi (114) |
+| 3 | Priest hazırlık hareketleri | **değişti:** Tiny healing, Resist poison, Brightness (bütün sayfalar) ve Karus temel Light healing 1298'deki harekete geçti. Diğer Light healing'ler zaten aynıydı |
+| 4 | Blade of hate / Blade of Hell / Berserk Echo, El Morad erkek ve kadın warrior (tablodaki hareket 136 bu modellerde boş) | olduğu gibi: düz silah vuruşu |
+| 5 | Holy attack gibi Priest vuruşları (topuzla kılıç hareketi; 1298'de karşılığı yok) | olduğu gibi |
 
 ## Animasyon dışı bulgu: alan büyüleri (Mage turunda düzeltilecek)
 

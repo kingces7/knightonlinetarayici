@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { silahKurali } from './beceriler.ts';
+import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
+import { beceriKayitlari, silahKurali } from './beceriler.ts';
+
+test('1298 animasyon kararları: Piercing balta vuruşu, Priest hazırlık hareketleri', () => {
+  const od = new OyunDosyalari();
+  try {
+    const { satirlar, kayit, duzelt } = beceriKayitlari(od);
+    const al = (no: number) => duzelt(kayit(satirlar.find((s) => Number(s[0]) === no)!, null));
+    for (const no of [101009, 105009, 206009]) { assert.equal(al(no).anim, 114); assert.equal(al(no).vurusAnim, 114); }
+    for (const [no, anim] of [[104002, 16], [212007, 16], [111008, 17], [104006, 18], [204005, 17]]) assert.equal(al(no).anim, anim, String(no));
+  } finally { od.kapat(); }
+});
 
 test('silahKurali: orijinal CheckValidSkillMagic silah şartı', () => {
   assert.equal(silahKurali(1010, 0, 1, 0), 'yakin'); // warrior Stroke

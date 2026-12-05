@@ -48,6 +48,12 @@ const TABLO_DUZELTME: Record<number, Record<string, unknown>> = {
   105740: IYILESTIRME, 106740: IYILESTIRME, 205740: IYILESTIRME, 206740: IYILESTIRME,
   105755: { ad: 'Frenzy', aciklama: 'Absorbs damage from MP for 20 seconds' },
 };
+// Kullanıcı kararı "1298'deki gibi" (2026-12-05): resmî 1298 USKO tablosundan farklı olanlar. Piercing balta vuruşu; Priest'in Tiny healing (x002),
+// Resist poison (x007), Brightness (x008) ve Karus temel Light healing (104006) hazırlık hareketleri.
+const PRIEST_SAYFALARI = [104, 111, 112, 204, 211, 212];
+for (const [sira, anim] of [[2, 16], [7, 16], [8, 17]]) for (const s of PRIEST_SAYFALARI) TABLO_DUZELTME[s * 1000 + sira] = { anim };
+TABLO_DUZELTME[104006] = { anim: 18 };
+for (const s of [101, 105, 106, 201, 205, 206]) TABLO_DUZELTME[s * 1000 + 9] = { anim: 114, vurusAnim: 114 };
 
 /**
  * SkillMagicTable satırı → beceriler.json kaydı. Skill Editor de canavar/eşya skill önizlemesi için kullanır (araclar/oyun/skill-duzenle.ts).
