@@ -204,7 +204,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [ ] `.n3chr`, `.n3cplug`, `.n3chrplug`, `.n3vmesh`, `.n3mesh`
 - [x] `.gtd` arazi (58 `.gtd`'nin hepsi okunuyor; 2026-11-19'da ikinci başlık biçimi eklendi; yalnız `.lilith` şifreli client haritaları okunmuyor)
 - [x] `.opd` harita nesneleri (kayıtlar arasındaki bilinmeyen ek alan atlanıyor)
-- [ ] `.tct` (renk haritası, şifreli), `.tlt` (ışık haritası), `.glo`, `.gmd`, `.gev`, `.gfo`, `.ens`, `.flag`, `.brd`
+- [ ] `.tct` (renk haritası, şifreli), `.tlt` (ışık haritası; ✅ çözüldü 2026-12-05, docs/formatlar/tlt.md), `.glo`, `.gmd`, `.gev`, `.gfo`, `.ens`, `.flag`, `.brd`
 - [ ] `.opdext`, `.opdsub`, `.evt`, `.evtsub` harita nesne ekleri ve olayları
 - [x] `.uif` / `.lilith` arayüz dosyaları — okunuyor (185/187). Geri yazıcı (düzenleyip tekrar şifreleme) henüz yok.
 - [ ] `.n3scene`, `.n3camera`, `.n3light`, `.n3sky`, `.n3fxplug`, `.fxb` sahne, ışık, gökyüzü, efektler
@@ -452,14 +452,14 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 
 ## Luferson tüccarları (2026-11-18)
 - [x] Luferson ana şehrine Accessory Merchant Hera (13001, grup 203002) ve Scrolls Charon (22301, 254000) / Amon (23400, 281000) eklendi: (421,1644), (428,1651), (435,1644). `araclar/sunucu/luferson-tuccarlar.sql`; sunucuda doğrulandı (alım çalışıyor).
-- [ ] Luferson'un diğer iki yerleşiminde (Linate ~ (361,673), Bellua ~ (1752,816)) ve El Morad'da bu üç tüccar yok.
+- [x] Köylerde bu üç tüccar yoktu (Bellua ~ (361,673), Linate ~ (1752,816), El Morad'da Asga ve Raiba; El Morad şehrine sonradan eklenmişti): 2026-12-05'te eklendi ("Sonraki 10 madde" 5).
 - [ ] Test notu: sunucu bölgesi ile client haritası eşleşmeli; testte `?harita=karus2004` için karakterin bölgesi de 1 olmalı (aksi halde NPC/canavar gelmez).
 
 ## Güncelleme (2026-11-18, ikinci)
 - [x] Blessed Item Upgrade Scroll (379152000) simgesi: Myko/client tablosunda 37907900 (mavi parşömen) idi; oyunun Blessed Upgrade Scroll ailesi simgesi 37902100 → veritabanı (`araclar/sunucu/blessed-ikon.sql`) ve tarayıcı client'ı (`araclar/oyun/simge-duzeltme.json`) düzeltildi.
 - [x] Simgesi olmayan sunucuya özel eşyalar: 57 eşyadan madalyalar (ItemIconID2 kullanılmalıydı) bulundu; 17'sinin simgesi **hiçbir** kaynakta yok (KnightEmpire UI/Item arşivleri, 9 Myko yama zip'i, resmî 1298 client, Homeko client arşivi — ikisi aynı boyutta/aynı, Item arşivi birebir aynı): Certificate ×3, Bronze Box, Gold Box, UTC Chest, Team Hazir Paket, VIP Package, AryaOnlineWorld ×2, 6 adet [Box] (Dark Knight/Holy Knight/Rosetta/Secret/Krowaz/Dragon). Geçici simge: Red Treasure Chest. İstenirse bu 17 için yeni simge çizilebilir/seçilebilir.
 - [x] Mağaza çıktısı artık tabloda olmayan sunucu eşyalarını da içerir (GM dükkânında 3178 eşya görünür).
-- [x] El Morad merkezine Accessory/Scrolls tüccarları eklendi (1636-1648, 430); Linate/Bellua gibi uzak köylere eklenmeyecek (ces kararı).
+- [x] El Morad merkezine Accessory/Scrolls tüccarları eklendi (1636-1648, 430); uzak köylere eklenmeyecekti (2026-11-18), 2026-12-05 kararıyla köylere de eklendi.
 - [ ] **Bosslar:** Kekurikekukaka doğma süresi 5 sn yapıldı (sunucu yeniden başlatınca geçerli). **Tüm boss sürelerini ayarla** (Dragon tooth Mentor 5 sn, Kekurikekukaka 5 sn; diğer bosslar sonra).
 - [ ] **Moradon canavar donması** (kullanıcı bildirdi, 2026-11-18): test makinemde yeniden üretilemedi (54 canavardan 49'u 12 sn'de hareket etti; 3,5×/7× hızda koşup ikinci bir client'la karşılaştırınca canavar konumları aynı). Ayrıntı için kullanıcıdan nerede/ne zaman olduğu istenecek; olası sebepler: bölge değişimi paketleri, sunucu Moradon haritasının old_moradon.smd olması.
 
@@ -580,7 +580,7 @@ Kullanıcı: "haritada hâlâ bozuk karolar var, özellikle yollarda". Rapor: `d
 - [x] Araçlar: `araclar/harita/karo-denetim.ts` (yukarıdan çizim + dikiş ölçümü), `karo-tara.ts` (58 harita: `.gtt` konumları, karo çözümü, tablo tutarlılığı, dikişler), `client/scripts/arazKarsilastir.mjs` (aynı noktadan ekran görüntüsü, `?dokuv=` kipleri); test `karo-denetim.test.ts` (shader tablosu kaynakla aynı kalmalı).
 - [x] `cli.ts` kuşbakışı önizleme (`--onizleme`) da aynı yanlış tabloyu kullanıyordu; orijinal tabloya bağlandı.
 - [ ] **Veri eksikleri (düzeltilemez):** `Worldwar.gtd` `dtex\04el_ground_0.gtt` dosyasını istiyor ama client'ta yok (3 karo gri); `itemzone_a.gtd` karo 153-156 kaynak dosyada baştan sona sıfır (orijinalde de siyah; 504 köşe); `bossmode`/`dungeon*`'daki siyah `invisible__0.gtt` karoları kasıtlı. Bu haritalar oyunda değil.
-- [ ] Sonra: `.tlt` gölge katmanı (client'ta yok), uzakta renk haritasına geçiş, `Terrain_Base.bmp` çarpımı (bkz. `luferson/arazi-doku-notlari.md` bölüm 5).
+- [ ] Sonra: uzakta renk haritasına geçiş, `Terrain_Base.bmp` çarpımı (`.tlt` gölge katmanı 2026-12-05'te eklendi) (bkz. `luferson/arazi-doku-notlari.md` bölüm 5).
 
 ## Canavar donması (2026-11-20, ces: "bir anda duruyorlar, birkaç sn sonra yürüyorlar")
 - Ölçüm (`client/scripts/canavarDurmaTesti.mjs`, test karakteri El Morad'da, 45 sn): **client kare takılması yok** (500 ms üstü kare aralığı 0), sorun client'ta değil. Sunucu hareket paketleri canavar başına ~1 sn'lik kısa bir adım (3–4 m) ve ardından 1,5–6 sn boşlukla geliyor; 45 sn'de 16–24 donma olayı, 5 canavar aynı anda duruyor.
@@ -825,7 +825,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
 - [x] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** "Sonraki 10 madde" 1 ile yapıldı.
 - [x] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
-- [ ] **10. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
+- [x] **10. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast, 2026-12-05).** `.opd` çarpışması zaten açıktı; kalan fark dağlardı: orijinaldeki 40° yamaç engeli eklendi (yalnız Luferson, yalnız kendi karakterimiz; `client/src/dunya/yamac.ts`, [formatlar/smd.md](formatlar/smd.md) "Duvar uyuşmazlığı"). Oyunda kullanıcı gözüyle denenmedi.
+  - [x] El Morad'a da açıldı (kullanıcı kararı, 2026-12-05; c5e1cde).
 
 ## Sonraki 10 madde (kullanıcı, 2026-12-05) — sıralı listenin ilk 7'si bitince başlanacak
 - [x] **1. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** İncelendi (2026-12-05): bu istemcinin `skill_magic_1.tbl` dosyasında bütün skill'ler tek adım (`iNumCombo` 0/1), yani çok vuruşlu zincir verisi yok; tek adımlık animasyon (≈1,2 sn), 1,2 sn kombo kilidi ve R'nin bekleyip sürmesi zaten orijinal gibi. Düzeltilen tek fark: sunucu reddi ("failed"/"Missed") skill beklemesini siliyordu.
@@ -834,11 +835,12 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **2. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
   - [x] Sunucu açıkları ve protokol (bugger, 2026-12-05; gerçek sunucuda doğrulandı).
   - [x] Arayüz (ross, 2026-12-05; c01dc9f). Gerçek sunucuda iki geçici karakterle uçtan uca denendi: tezgâh kurma, satış, eşya ve Coin geçişi, kendiliğinden kapanma.
-- [ ] **3. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
+- [x] **3. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast, 2026-12-05).** "Sıralı 10 madde" 10 ile aynı iş; yukarıda.
 - [x] **4. Bölge vergisinin mağaza fiyatında gösterilmesi (bold, 2026-12-05).** Gerçek sunucuda alışla doğrulandı (tarife 10); vergili oranlar yalnız birim testi ve client ekranında denendi.
-- [ ] **5. Luferson'un diğer iki yerleşimi (Linate, Bellua) ve El Morad'da eksik tüccarlar (fast).**
+- [x] **5. Luferson'un diğer iki yerleşimi (Linate, Bellua) ve El Morad'da eksik tüccarlar (fast, 2026-12-05).** Hera, Charon ve Lilith [Scrolls] Bellua (365,670), Linate (1752,816) ve El Morad'ın Asga (1647,1408) ile Raiba (280,1216) köylerine eklendi (El Morad şehrinde zaten vardı). `araclar/sunucu/koy-tuccarlari-2026-12-05.sql`. GameServer yeniden başlayınca görünür; oyunda alışveriş denenmedi.
+  - [x] Kullanıcı kararı (2026-12-05): köylerde tüccar olsun; 2026-11-18 kararının yerini aldı.
 - [x] **6. İşlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE (bold, 2026-12-05).** 0x69 zaten işleniyordu; diğerleri bilerek yok sayılıyor (docs/protokol.md). Açık kalan: başarım penceresi.
 - [ ] **7. Parti skill'leri ve parti sohbeti içeriği (bugger).**
 - [x] **8. Silah türüne göre bekleme/saldırı/skill animasyonu seçimi (bugger, 2026-12-05).** Çift/tek/iki el, yay, asa, hançer, kalkan zaten orijinal kurala (`PlayerBase.cpp` JudgeAnimationBreath/Attack) uyuyordu. Düzeltilen: rahip gürzleri (tür 181, ≈104 eşya) kılıç gibi duruyordu → küt silah ailesi; yürürken vuruşta sağ el boşsa silahsız klip; seçili düşman ulustan oyuncuda da savaş duruşu (canlı iki oyuncuyla denenmedi).
-- [ ] **9. Arazinin `.tlt` gölge/ışık haritası katmanı (fast).**
+- [x] **9. Arazinin `.tlt` gölge/ışık haritası katmanı (bold, 2026-12-05).** 41 haritada açık; `?golge=0` kapatır. Önce/sonra görüntüleri alındı; gözle onay kullanıcıda.
 - [x] **10. Büyük haritaların parça parça yüklenmesi (newfreezone_b 45 MB tek dosya) (bold).** Ölçüldü (2026-12-05): bu bilgisayarda 4,2 sn (indirme 0,7 sn, nesne işleme 0,8 sn); sorun yalnız gerçek ağdaki indirme. Parça parça yükleme YAPILMADI (kazancı yok). Yerine oyuncu sürümü sunucusu br/gzip + ETag: ilk açılışta ağdan 57,6 MB (≈87 yerine), ikinci açılışta 0 MB. `nesneler.glb`nin 45 MB'ının 38'i PNG doku: kalan kazanç yalnız aşağıdaki kayıplı sıkıştırmada (bu haritada ≈12 MB; kayıpsız WebP PNG'den büyük çıktı).
