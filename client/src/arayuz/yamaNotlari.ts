@@ -4,6 +4,35 @@ import notlar from '../veri/yama-notlari.json';
 
 interface YamaNotu { tarih: string; baslik: string; maddeler: string[] }
 
+const SERIT_ANAHTARI = 'ke_yama_seridi', SERIT_HIZI = 75; // px/sn
+/**
+ * Son sürümün maddeleri ekranın üst ortasında ince bir şeritte sağdan sola 2 kez geçip kaybolur (tıklamaları engellemez).
+ * Bir tur geçince görüldü sayılır; yeni tarih ya da yeni madde gelince yine gösterilir. Gösterilmeyecekse null; dönen söz şerit kalkınca biter.
+ */
+export function yamaSeridi(ust: HTMLElement, yanPay: number): Promise<void> | null {
+  const son = [...(notlar as YamaNotu[])].sort((a, b) => b.tarih.localeCompare(a.tarih))[0];
+  if (!son) return null;
+  const surum = `${son.tarih}|${son.maddeler.length}`;
+  try { if (localStorage.getItem(SERIT_ANAHTARI) === surum) return null; } catch { /* depolama kapalı */ }
+  const serit = document.createElement('div'); serit.className = 'yama-seridi';
+  const genislik = Math.max(200, Math.min(640, innerWidth - 2 * yanPay));
+  Object.assign(serit.style, {
+    position: 'fixed', top: '2px', left: '50%', transform: 'translateX(-50%)', width: `${genislik}px`, height: '20px', overflow: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: '2',
+    background: 'rgba(18,12,24,.5)', borderRadius: '10px', font: '13px/20px Verdana, sans-serif', color: '#e2d1ff', textShadow: '1px 1px 2px #000',
+  } as Partial<CSSStyleDeclaration>);
+  const yazi = document.createElement('span'); yazi.style.display = 'inline-block'; yazi.textContent = son.maddeler.join('  •  ');
+  serit.appendChild(yazi); ust.appendChild(serit);
+  const kareler = [{ transform: `translateX(${genislik}px)` }, { transform: `translateX(${-yazi.offsetWidth}px)` }];
+  const sure = ((genislik + yazi.offsetWidth) / SERIT_HIZI) * 1000;
+  return (async () => {
+    for (let tur = 0; tur < 2; tur++) {
+      await yazi.animate(kareler, { duration: sure, fill: 'forwards' }).finished;
+      try { localStorage.setItem(SERIT_ANAHTARI, surum); } catch { /* depolama kapalı */ }
+    }
+    serit.remove();
+  })();
+}
+
 export class YamaNotlari {
   private kutu: HTMLDivElement;
   get acik(): boolean { return this.kutu.style.display !== 'none'; }
