@@ -1,5 +1,21 @@
 [
   {
+    "tarih": "2026-12-05",
+    "baslik": "Son değişiklikler",
+    "maddeler": [
+      "Giriş ekranı çok daha hızlı açılıyor; harita karakter seçildikten sonra yükleniyor.",
+      "Bilgi penceresindeki savaş yazıları orijinal metin ve renklerle.",
+      "Orijinal yazı tipleri: kafa üstü adlar MG Basic, diğer yazılar Verdana.",
+      "Skill çubuğu büyüdü; iksir ve ok adetleri çubukta görünüyor.",
+      "Yay ve arbaletle R tuşu orijinaldeki gibi ok atıyor.",
+      "Yeniden doğma taşları bütün haritalarda çalışıyor (sağ tıkla kaydet).",
+      "Parti penceresinde üyelerin canı sayı olarak görünüyor.",
+      "Moradon'da Traveller ile eşya takası.",
+      "Klan yardımcısı da üye atabiliyor; Block Trade takas isteği göndermeyi de engelliyor.",
+      "Prison, Juraid Mountain ve Border Defence War kaldırıldı; Ronark Land artık Colony Zone."
+    ]
+  },
+  {
     "tarih": "2026-11-20",
     "baslik": "Son değişiklikler",
     "maddeler": [
