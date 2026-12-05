@@ -1,4 +1,4 @@
-// Ganimet düzenleyicisinin veri tarafı (client/vite.ganimet.ts çağırır): K_MONSTER_ITEM, ZAR_DUSUSU, MAKE_ITEM_GROUP ve eşya alış fiyatı (ITEM.BuyPrice) okuma/yazma, geçmiş, geri alma, CSV.
+// Ganimet düzenleyicisinin veri tarafı (client/vite.ganimet.ts çağırır): K_MONSTER_ITEM, ZAR_DUSUSU, MAKE_ITEM_GROUP ve eşya alış fiyatı (ITEM.BuyPrice) ile sabit satış fiyatı (ITEM.SellNpcType/SellNpcPrice) okuma/yazma, geçmiş, geri alma, CSV.
 // Yalnız bunlara yazar. SQL'e yalnız denetlenmiş TAM SAYILAR girer; arama metni bellekte eşleştirilir, grup adları JSON dosyasında tutulur ([Desc] sütunu varchar: Türkçe harfleri bozar).
 // Geri alma kaynağı geçmiş dosyasıdır (her değişikliğin önceki/sonraki hâli). *_EDITOR_YEDEK tabloları yalnız İLK yazmadan önceki hâli tutar ve yenilenmez.
 // shortcut: sqlcmd eşzamanlı çalışır (ilk eşya yüklemesi ~1 sn geliştirme sunucusunu bekletir); sorun olursa asenkron yapılır.
@@ -16,9 +16,11 @@ export interface Yuva { no: number; oran: number }
 export interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 export interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
 /** tur 'zar': once/sonra canavarın bütün zar listesi. Tek zarlı dönemden kalan kayıtlarda tek nesne ya da null'dur (zarNormal). */
-export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar' | 'grup' | 'fiyat'; once: Yuva[] | Zar[] | Zar | Grup | number | null; sonra: Yuva[] | Zar[] | Zar | Grup | number | null; esya?: number; geriAlinan?: string; onceSatirlar?: Yuva[][] }
+export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar' | 'grup' | 'fiyat' | 'satis'; once: Yuva[] | Zar[] | Zar | Grup | number | SatisAlani | null; sonra: Yuva[] | Zar[] | Zar | Grup | number | SatisAlani | null; esya?: number; geriAlinan?: string; onceSatirlar?: Yuva[][] }
 // tur 'grup': sid = grup numarası, sIndex = 0, ad = grup adı; once = null grubun yeni açıldığını gösterir.
 // tur 'fiyat': esya = eşya numarası, once/sonra = alış fiyatı; sid/ad = fiyatın değiştirildiği canavar sayfası, sIndex = 0.
+// tur 'satis': 'fiyat' gibi; once/sonra = ITEM'ın [SellNpcType, SellNpcPrice] sütunlarının ham hâli (geri alma birebir olsun).
+export type SatisAlani = [number | null, number | null];
 export interface Fiyat { alis: number; satis: number; kural: '' | 'tam' | 'npc' }
 export const FIYAT_AZAMI = 2_100_000_000; // oyuncunun taşıyabildiği en çok coin (COIN_MAX)
 
@@ -281,7 +283,45 @@ export function fiyatKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: 
   if (!simdiki) throw hata(400, `${no}: eşya tablosunda yok ya da fiyatı olmayan özel kayıt`);
   if (simdiki.alis !== onceki) throw hata(409, 'Bu eşyanın fiyatı sayfa açıldıktan sonra değişmiş. Canavarı yeniden seçip tekrar deneyin.');
   const v = tam(yeni, 0, FIYAT_AZAMI, 'Alış fiyatı');
+  if (v !== simdiki.alis && simdiki.kural === 'npc') coinAcigiDenetle(no, v, simdiki.satis);
   const kayit = v === simdiki.alis ? null : kaydet('fiyat', { sid: c.sid, sIndex: 0, ad: c.ad }, simdiki.alis, v, { esya: no });
+  return { fiyat: fiyatlar([no])[no], kayit };
+}
+
+/** Mağazada satılan eşyada satış alıştan yüksek olursa al-sat ile sınırsız coin üretilir. 249000 = NP dükkânı (coinle alınmaz). */
+function coinAcigiDenetle(no: number, alis: number, satis: number): void {
+  if (satis <= alis) return;
+  const sutunlar = Array.from({ length: 24 }, (_, i) => `Item${i + 1}`).join(', ');
+  if (sqlSorgu(`SELECT TOP 1 1 FROM ITEM_SELLTABLE WHERE ISNULL(iSellingGroup, 0) <> 249000 AND ${no} IN (${sutunlar})`).length)
+    throw hata(400, `Bu eşya mağazada satılıyor: satış fiyatı (${satis.toLocaleString('tr-TR')}) alıştan (${alis.toLocaleString('tr-TR')}) yüksek olamaz, al-sat ile sınırsız coin üretilir.`);
+}
+
+const satisAlani = (no: number): SatisAlani => sqlSorgu(`SELECT SellNpcType, SellNpcPrice FROM ITEM WHERE Num = ${tam(no, 1, 2_147_483_647, 'Eşya numarası')}`)[0].map((x) => (x === '' ? null : Number(x))) as SatisAlani; // sqlSorgu NULL'ı '' verir
+
+/** ITEM_EDITOR_SATIS_YEDEK: satış fiyatı değiştirilen her eşyanın İLK hâli. */
+function satisYaz(no: number, [tur, fiyat]: SatisAlani): void {
+  const n = tam(no, 1, 2_147_483_647, 'Eşya numarası');
+  const t = tur === null ? 'NULL' : tam(tur, 0, 255, 'SellNpcType'), f = fiyat === null ? 'NULL' : tam(fiyat, 0, FIYAT_AZAMI, 'Satış fiyatı');
+  sqlSorgu("IF OBJECT_ID('ITEM_EDITOR_SATIS_YEDEK') IS NULL CREATE TABLE ITEM_EDITOR_SATIS_YEDEK (Num int NOT NULL PRIMARY KEY, SellNpcType tinyint NULL, SellNpcPrice int NULL)");
+  sqlSorgu(`SET XACT_ABORT ON; BEGIN TRAN;
+    IF NOT EXISTS (SELECT 1 FROM ITEM_EDITOR_SATIS_YEDEK WHERE Num = ${n}) INSERT INTO ITEM_EDITOR_SATIS_YEDEK SELECT Num, SellNpcType, SellNpcPrice FROM ITEM WHERE Num = ${n};
+    UPDATE ITEM SET SellNpcType = ${t}, SellNpcPrice = ${f} WHERE Num = ${n};
+    COMMIT`);
+}
+
+/**
+ * Satış fiyatı. onceki/yeni: sabit satış fiyatı, ya da null = otomatik (alış/6; "tam fiyat" eşyada alışın kendisi).
+ * Sunucu (NPCHandler.cpp ItemTrade) SellNpcType = 1 ve SellNpcPrice > 0 ise o fiyatı öder (premium farkı uygulanmaz).
+ */
+export function satisKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: unknown): { fiyat: Fiyat; kayit: Kayit | null } {
+  const c = canavarTemel(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
+  if (!simdiki) throw hata(400, `${no}: eşya tablosunda yok ya da fiyatı olmayan özel kayıt`);
+  const sabit = simdiki.kural === 'npc' ? simdiki.satis : null;
+  if (sabit !== onceki) throw hata(409, 'Bu eşyanın satış fiyatı sayfa açıldıktan sonra değişmiş. Canavarı yeniden seçip tekrar deneyin.');
+  const v = yeni === null ? null : tam(yeni, 1, FIYAT_AZAMI, 'Satış fiyatı');
+  if (v === sabit) return { fiyat: simdiki, kayit: null };
+  if (v !== null) coinAcigiDenetle(no, simdiki.alis, v);
+  const kayit = kaydet('satis', { sid: c.sid, sIndex: 0, ad: c.ad }, satisAlani(no), v === null ? [0, 0] : [1, v], { esya: no });
   return { fiyat: fiyatlar([no])[no], kayit };
 }
 
@@ -352,7 +392,7 @@ function kaydet(tur: Kayit['tur'], c: { sid: number; sIndex: number; ad: string 
   fs.mkdirSync(path.dirname(ayar.gecmis), { recursive: true });
   const boy = fs.existsSync(ayar.gecmis) ? fs.statSync(ayar.gecmis).size : 0;
   fs.appendFileSync(ayar.gecmis, JSON.stringify(k) + '\n', 'utf8');
-  try { if (tur === 'fiyat') fiyatYaz(ek.esya!, sonra as number); else if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else if (tur === 'grup') grupYaz(c.sid, sonra as Grup | null); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
+  try { if (tur === 'fiyat') fiyatYaz(ek.esya!, sonra as number); else if (tur === 'satis') satisYaz(ek.esya!, sonra as SatisAlani); else if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else if (tur === 'grup') grupYaz(c.sid, sonra as Grup | null); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
   return k;
 }
 
@@ -386,7 +426,8 @@ export function gecmisOzet(adet = 1000) {
   const ad = (no: number) => (no < GRUP_SINIRI ? `Grup ${no}` : (k.get(no)?.ad ?? String(no)));
   const yuzde = (o: number) => `%${(o / 100).toLocaleString('tr-TR')}`;
   const grupYazi = (g: Grup | null) => (!g ? 'yok' : `"${g.ad}" (${g.icerik.length} girdi): ${[...new Set(g.icerik)].slice(0, 6).map((n) => k.get(n)?.ad ?? String(n)).join(', ')}`);
-  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'fiyat' ? `alış ${Number(d).toLocaleString('tr-TR')} Coin` : tur === 'grup' ? grupYazi(d as Grup | null) : tur === 'zar'
+  const satisYazi = ([tur, fiyat]: SatisAlani) => (tur === 1 && fiyat ? `satış ${fiyat.toLocaleString('tr-TR')} Coin (sabit)` : 'satış otomatik');
+  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'fiyat' ? `alış ${Number(d).toLocaleString('tr-TR')} Coin` : tur === 'satis' ? satisYazi(d as SatisAlani) : tur === 'grup' ? grupYazi(d as Grup | null) : tur === 'zar'
     ? zarNormal(d).map((z) => `her ${z.esik}. kesim ${yuzde(z.oran)}: ${z.esyalar.filter(Boolean).map(ad).join(', ')}`).join(' | ') || 'yok'
     : !d ? 'yok' : (d as Yuva[]).filter((y) => y.no).map((y) => `${ad(y.no)} ${yuzde(y.oran)}`).join(', ') || 'boş');
   const { kayitlar, bozuk } = gecmisSatirlari<Kayit>(ayar.gecmis);
@@ -404,6 +445,12 @@ export function geriAl(no: unknown): Kayit {
     const esya = tam(k.esya, 1, 2_147_483_647, 'Geçmişteki eşya numarası'), simdikiFiyat = fiyatlar([esya])[esya]?.alis;
     if (simdikiFiyat === undefined || simdikiFiyat !== k.sonra) throw hata(409, 'Bu kayıttan sonra aynı eşyanın fiyatı yeniden değişmiş: önce daha yeni değişikliği geri alın.');
     return kaydet('fiyat', k, simdikiFiyat, tam(k.once, 0, FIYAT_AZAMI, 'Geçmişteki fiyat'), { esya, geriAlinan: k.no });
+  }
+  if (k.tur === 'satis') {
+    const esya = tam(k.esya, 1, 2_147_483_647, 'Geçmişteki eşya numarası'), simdikiAlan = satisAlani(esya), eski = k.once as SatisAlani;
+    if (!ayni(simdikiAlan, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı eşyanın satış fiyatı yeniden değişmiş: önce daha yeni değişikliği geri alın.');
+    if (!Array.isArray(eski) || eski.length !== 2) throw hata(400, 'Geçmişteki satış değeri bozuk');
+    return kaydet('satis', k, simdikiAlan, eski, { esya, geriAlinan: k.no });
   }
   if (k.tur === 'grup') {
     const simdikiGrup = grupDurumu(k.sid);

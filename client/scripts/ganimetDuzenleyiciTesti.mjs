@@ -31,6 +31,11 @@ const fiyatOku = async () => (await al(`fiyatlar?nolar=${fiyatEsyasi}`))[fiyatEs
 const eskiFiyat = await fiyatOku();
 const yedekSayisi = () => Number(sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NULL SELECT 0 ELSE SELECT COUNT(*) FROM ITEM_EDITOR_YEDEK WHERE Num = ${fiyatEsyasi}`)[0][0]);
 const yedekVardi = yedekSayisi() > 0;
+const satisAlani = () => sqlSorgu(`SELECT SellNpcType, SellNpcPrice FROM ITEM WHERE Num = ${fiyatEsyasi}`)[0];
+const eskiSatisAlani = satisAlani(); // testin sonunda ham hâliyle (NULL dahil) geri yazılır
+const satisYedekte = () => sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_SATIS_YEDEK') IS NOT NULL SELECT Num FROM ITEM_EDITOR_SATIS_YEDEK WHERE Num = ${fiyatEsyasi}`).length > 0;
+const satisYedekVardi = satisYedekte();
+const satisOku = async () => { const f = (await al(`fiyatlar?nolar=${fiyatEsyasi}`))[fiyatEsyasi]; return [f.satis, f.kural]; };
 
 const { ctx, kapat } = await edgeAc({ en: 1500, boy: 900 });
 const hatalar = [];
@@ -185,13 +190,14 @@ try {
   // fiyat: yeni eklenen eşyada alanı dolar; geçersiz değer reddedilir; kaydedince veritabanı değişir ve düşüş taslağı durur
   await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 7); await s.locator('#pencere .sonuclar .satir').first().click();
   const fiyatKutusu = s.locator('#detay table tr', { hasText: String(fiyatEsyasi) }).locator('.fiyat');
-  await fiyatKutusu.locator('input').waitFor({ timeout: 30000 });
-  assert.equal(await fiyatKutusu.locator('input').inputValue(), String(eskiFiyat));
-  assert.ok(!(await fiyatKutusu.locator('button').isVisible()));
-  await fiyatKutusu.locator('input').fill('1,5'); assert.ok(await fiyatKutusu.locator('button').isDisabled(), 'ondalık fiyat kabul edildi');
-  await fiyatKutusu.locator('input').fill('2100000001'); assert.ok(await fiyatKutusu.locator('button').isDisabled());
+  const alisGirdi = fiyatKutusu.locator('input.alis'), alisDugme = fiyatKutusu.locator('button.alisKaydet'), satisGirdi = fiyatKutusu.locator('input.satis'), satisDugme = fiyatKutusu.locator('button.satisKaydet');
+  await alisGirdi.waitFor({ timeout: 30000 });
+  assert.equal(await alisGirdi.inputValue(), String(eskiFiyat));
+  assert.ok(!(await alisDugme.isVisible()));
+  await alisGirdi.fill('1,5'); assert.ok(await alisDugme.isDisabled(), 'ondalık fiyat kabul edildi');
+  await alisGirdi.fill('2100000001'); assert.ok(await alisDugme.isDisabled());
   assert.ok(!(await s.locator('#dususKaydet').isDisabled()), 'geçersiz fiyat düşüş kaydını kapattı');
-  await fiyatKutusu.locator('input').fill(String(eskiFiyat + 6000));
+  await alisGirdi.fill(String(eskiFiyat + 6000));
   assert.match(await fiyatKutusu.innerText(), /Genel fiyattır/);
   await goruntu('ganimet-fiyat.png');
   // başlıktaki düğme genel fiyat değişikliğini onaylatır; "hayır" denince hiçbir şey yazılmaz
@@ -199,13 +205,22 @@ try {
   assert.match(sonSoru, /Genel fiyat/);
   assert.equal(await fiyatOku(), eskiFiyat, 'onaysız fiyat yazıldı');
   assert.equal((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).length, 1, 'onaysız düşüş yazıldı');
-  await fiyatKutusu.locator('button').click();
+  await alisDugme.click();
   await s.locator('.kutu.tamam', { hasText: '+reload_item' }).waitFor({ timeout: 90000 });
   assert.equal(await fiyatOku(), eskiFiyat + 6000);
-  assert.match(await fiyatKutusu.innerText(), new RegExp(`satış: ${Math.floor((eskiFiyat + 6000) / 6).toLocaleString('tr-TR').replaceAll('.', '[.]')}`));
+  assert.equal(await satisGirdi.inputValue(), String(Math.floor((eskiFiyat + 6000) / 6)), 'otomatik satış alışı izlemiyor');
+  // satış fiyatı ayrı: sabitlenir, 0 yazılamaz, "otomatiğe döndür" ile hesaplanan hâle döner
+  await satisGirdi.fill('0'); assert.ok(await satisDugme.isDisabled(), 'satış fiyatı 0 kabul edildi');
+  await satisGirdi.fill('1234'); await satisDugme.click();
+  await s.locator('.kutu.tamam', { hasText: 'satış fiyatı kaydedildi' }).waitFor({ timeout: 90000 });
+  assert.deepEqual(await satisOku(), [1234, 'npc']);
+  await goruntu('ganimet-satis.png');
+  const otomatik = fiyatKutusu.locator('button', { hasText: 'otomatiğe' });
+  await otomatik.click(); await otomatik.waitFor({ state: 'detached', timeout: 90000 });
+  assert.deepEqual(await satisOku(), [Math.floor((eskiFiyat + 6000) / 6), '']);
   assert.ok(!(await s.locator('#dususKaydet').isDisabled()), 'fiyat kaydı düşüş taslağını sildi');
   // listeden çıkan eşyanın yazılmış fiyatı da bırakılır: görünmeyen bir şey "bekliyor" sayılmaz
-  await fiyatKutusu.locator('input').fill(String(eskiFiyat + 9000));
+  await alisGirdi.fill(String(eskiFiyat + 9000));
   await dugme('Vazgeç').click();
   assert.ok(await ust.isDisabled(), 'listeden çıkan eşyanın fiyatı bekliyor kaldı');
   // geçmiş satırından sayfaya git, sonra fiyatı geri al
@@ -254,10 +269,11 @@ try {
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
   await sec(B); await sec(A);
   await dugme('+ Eşya ekle').click(); await esyaSec('stiletto', 7); await s.locator('#pencere .sonuclar .satir').first().click();
-  await fiyatKutusu.locator('input').waitFor({ timeout: 30000 });
-  await fiyatKutusu.locator('input').fill(String(eskiFiyat + 100));
+  await alisGirdi.waitFor({ timeout: 30000 });
+  await alisGirdi.fill(String(eskiFiyat + 100)); await satisGirdi.fill('50');
   await ust.click(); await kayitli();
-  assert.equal(await fiyatOku(), eskiFiyat + 100);
+  assert.match(sonSoru, /alış:.*\n.*satış:/);
+  assert.equal(await fiyatOku(), eskiFiyat + 100); assert.deepEqual(await satisOku(), [50, 'npc']);
   assert.deepEqual((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).map((y) => y.no), [fiyatEsyasi]);
   assert.deepEqual(hatalar, []);
   console.log(`GECTI (deneme canavarları ${A}, ${B}, ${C}); görüntüler: ${KLASOR}`);
@@ -267,6 +283,9 @@ try {
 } finally {
   await kapat();
   // Test yarıda kalsa da deneme fiyatı ve canavarlarda satır kalmasın
+  const [tur, satis] = eskiSatisAlani.map((x) => (x === '' ? 'NULL' : Number(x)));
+  sqlSorgu(`UPDATE ITEM SET SellNpcType = ${tur}, SellNpcPrice = ${satis} WHERE Num = ${fiyatEsyasi}`);
+  if (!satisYedekVardi && satisYedekte()) sqlSorgu(`DELETE FROM ITEM_EDITOR_SATIS_YEDEK WHERE Num = ${fiyatEsyasi}`);
   if ((await fiyatOku()) !== eskiFiyat) await yolla('fiyat', { sid: A, esya: fiyatEsyasi, onceki: await fiyatOku(), yeni: eskiFiyat });
   if (!yedekVardi && (await fiyatOku()) === eskiFiyat && yedekSayisi()) sqlSorgu(`DELETE FROM ITEM_EDITOR_YEDEK WHERE Num = ${fiyatEsyasi}`);
   for (const sid of [A, B, C]) {

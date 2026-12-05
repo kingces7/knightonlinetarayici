@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { sqlSorgu } from '../tarama/sql.ts';
-import { ayar, canavarListesi, canavarOku, FIYAT_AZAMI, fiyatKaydet, gecmisOzet, gecmisSatirlari, satisHesapla, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, grupDenetle, grupKaydet, grupOku, gruplar, type Yuva } from './ganimet-duzenle.ts';
+import { ayar, canavarListesi, canavarOku, FIYAT_AZAMI, fiyatKaydet, fiyatlar, satisKaydet, gecmisOzet, gecmisSatirlari, satisHesapla, dususKaydet, esyaAra, esyaUyarilari, geriAl, gecmisOku, yuvaDenetle, zarDenetle, zarKaydet, zarNormal, grupDenetle, grupKaydet, grupOku, gruplar, type Yuva } from './ganimet-duzenle.ts';
 
 const bos = (): Yuva[] => Array.from({ length: 12 }, () => ({ no: 0, oran: 0 }));
 const var_ = () => true, yok = () => false;
@@ -188,6 +188,36 @@ test('veritabanı: fiyat değiştir, yedekle, geri al; bozuk geçmiş değeri SQ
   } finally {
     sqlSorgu(`UPDATE ITEM SET BuyPrice = ${eski} WHERE Num = ${no}`);
     if (!yedekVardi) sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL DELETE FROM ITEM_EDITOR_YEDEK WHERE Num = ${no}`);
+    fs.rmSync(klasor, { recursive: true, force: true });
+    ayar.gecmis = gercek;
+  }
+});
+
+test('veritabanı: satış fiyatı sabitle, otomatiğe döndür, geri al; mağazada coin açığı reddedilir', { skip: !sql && 'SQL Server yok' }, () => {
+  const gercek = ayar.gecmis, klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'ganimet-satis-'));
+  ayar.gecmis = path.join(klasor, 'gecmis.jsonl');
+  const sid = canavarListesi()[0].sid, sutunlar = Array.from({ length: 24 }, (_, i) => `Item${i + 1}`).join(', ');
+  const no = Number(sqlSorgu(`SELECT TOP 1 i.Num FROM ITEM i JOIN ITEM_SELLTABLE s ON i.Num IN (${sutunlar}) WHERE s.iSellingGroup <> 249000 AND i.BuyPrice > 100 AND ISNULL(i.SellPrice, 0) = 0 AND ISNULL(i.SellNpcType, 0) = 0 AND ISNULL(i.Countable, 0) <> 2 ORDER BY i.Num`)[0][0]);
+  const alan = () => sqlSorgu(`SELECT SellNpcType, SellNpcPrice FROM ITEM WHERE Num = ${no}`)[0];
+  const yedekte = () => sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_SATIS_YEDEK') IS NOT NULL SELECT Num FROM ITEM_EDITOR_SATIS_YEDEK WHERE Num = ${no}`).length > 0;
+  const ilkHal = alan(), alis = fiyatlar([no])[no].alis, yedekVardi = yedekte();
+  try {
+    for (const yeni of [0, -1, 1.5, '5', FIYAT_AZAMI + 1, '1; DROP TABLE ITEM']) assert.throws(() => satisKaydet(sid, no, null, yeni), { kod: 400 });
+    assert.throws(() => satisKaydet(sid, no, 5, 7), { kod: 409 });
+    assert.throws(() => satisKaydet(sid, no, null, alis + 1), { kod: 400, message: /sınırsız coin/ });
+    assert.equal(satisKaydet(sid, no, null, null).kayit, null);
+    const r = satisKaydet(sid, no, null, alis - 1);
+    assert.deepEqual([r.fiyat.satis, r.fiyat.kural, alan(), r.kayit!.tur, yedekte()], [alis - 1, 'npc', ['1', String(alis - 1)], 'satis', true]);
+    assert.throws(() => fiyatKaydet(sid, no, alis, alis - 2), { kod: 400 }, 'alış sabit satışın altına indirilemez');
+    const r2 = satisKaydet(sid, no, alis - 1, null);
+    assert.deepEqual([r2.fiyat.kural, r2.fiyat.satis], ['', Math.floor(alis / 6)]);
+    assert.throws(() => geriAl(r.kayit!.no), { kod: 409 });
+    geriAl(r2.kayit!.no); geriAl(r.kayit!.no);
+    assert.deepEqual(alan(), ilkHal, 'ham değerler (NULL dahil) birebir döner');
+  } finally {
+    const [tur, fiyat] = ilkHal.map((x) => (x === '' ? 'NULL' : Number(x)));
+    sqlSorgu(`UPDATE ITEM SET SellNpcType = ${tur}, SellNpcPrice = ${fiyat} WHERE Num = ${no}`);
+    if (!yedekVardi) sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_SATIS_YEDEK') IS NOT NULL DELETE FROM ITEM_EDITOR_SATIS_YEDEK WHERE Num = ${no}`);
     fs.rmSync(klasor, { recursive: true, force: true });
     ayar.gecmis = gercek;
   }

@@ -2,7 +2,7 @@
 import { ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
 import { CanavarOnizleme, kucukResim } from './onizleme';
 import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
-import { esyaFiyatiAyarla } from '../oyun/veri';
+import { esyaFiyatiAyarla, esyaSatisAyarla } from '../oyun/veri';
 
 interface Yuva { no: number; oran: number }
 interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
@@ -15,6 +15,8 @@ interface GrupBilgisi { no: number; ad: string; icerik: number[]; esyalar: Recor
 const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200, FIYAT_AZAMI = 2_100_000_000;
 const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın).';
 const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reload_item yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+type Alan = 'alis' | 'satis';
+const ALAN_ADI: Record<Alan, string> = { alis: 'alış', satis: 'satış' };
 
 const pencere = bul<HTMLDialogElement>('pencere');
 const istek = istekci('/__ganimet');
@@ -39,7 +41,7 @@ let bilinen: Record<number, Esya> = {};
 let gruplar: Record<number, number[]> = {};
 let grupAdlari: Record<number, string> = {};
 let mesaj = '';
-const fiyatTaslak = new Map<number, string>(); // yazılmış ama kaydedilmemiş fiyatlar (yeniden çizimde korunur)
+const fiyatTaslak: Record<Alan, Map<number, string>> = { alis: new Map(), satis: new Map() }; // yazılmış ama kaydedilmemiş fiyatlar (yeniden çizimde korunur)
 const onizleme = new CanavarOnizleme();
 (window as unknown as { keOnizleme: CanavarOnizleme }).keOnizleme = onizleme; // tarayıcı testi için
 const acik = new Set<string>(['zar']); // açık duran katlanır bölümler (yeniden çizimde korunur)
@@ -50,8 +52,9 @@ const zarDegisti = () => !!detay && JSON.stringify(zarlar) !== JSON.stringify(de
 const odulsuzZar = () => zarlar.some((z) => !z.esyalar.some(Boolean));
 const kirli = () => dususDegisti() || zarDegisti();
 /** Kaydedilmemiş her şey: düşüş ve zar taslakları ile yazılmış fiyatlar. */
-const bekleyen = () => kirli() || fiyatTaslak.size > 0;
-const fiyatGecerli = (yazi: string) => /^\d+$/.test(yazi) && Number(yazi) <= FIYAT_AZAMI;
+const bekleyen = () => kirli() || fiyatTaslak.alis.size + fiyatTaslak.satis.size > 0;
+// Satışta 0 yazılamaz: sunucu 0'ı "otomatik" sayar.
+const fiyatGecerli = (yazi: string, alan: Alan) => /^\d+$/.test(yazi) && Number(yazi) <= FIYAT_AZAMI && (alan === 'alis' || Number(yazi) > 0);
 const baslikGuncelle = kaydetDugmesiKur(bekleyen, hepsiniKaydet);
 window.addEventListener('beforeunload', (e) => { if (bekleyen()) e.preventDefault(); });
 
@@ -94,7 +97,7 @@ async function sec(sid: number, sormadan = false): Promise<void> {
   } catch (e) { return hataGoster(e); }
   yuvalar = structuredClone(detay.yuvalar ?? bosYuvalar()); zarlar = structuredClone(detay.zarlar);
   bilinen = detay.esyalar; gruplar = detay.gruplar; grupAdlari = detay.grupAdlari ?? {};
-  if (baskasi) fiyatTaslak.clear();
+  if (baskasi) { fiyatTaslak.alis.clear(); fiyatTaslak.satis.clear(); }
   listeCiz(); detayCiz();
   if (baskasi) bul('detay').scrollTop = 0;
 }
@@ -126,39 +129,60 @@ function fiyatIste(no: number): Promise<void> {
   }));
 }
 
-/** Alış fiyatı (düzenlenebilir) ve mağazaya satış fiyatı. Fiyat eşyanın geneline aittir; düşüş listesinden bağımsız, hemen kaydedilir. */
+/**
+ * Alış (NPC'den satın alma) ve satış (NPC'ye satma) fiyatı ayrı ayrı. Fiyat eşyanın geneline aittir; düşüş listesinden bağımsız kaydedilir.
+ * Satış normalde alıştan hesaplanır ("otomatik"); elle yazılırsa sabit kalır.
+ */
 function fiyatHucresi(no: number): HTMLElement {
   const kutu = el('div', { className: 'fiyat' });
   const ciz = () => {
     const f = detay!.fiyatlar[no];
     if (!f) return kutu.replaceChildren(el('small', {}, '—'));
-    const girdi = el('input', { inputMode: 'numeric', value: fiyatTaslak.get(no) ?? String(f.alis), title: 'Alış fiyatı (Coin)', ariaLabel: 'Alış fiyatı' });
-    const dugme = el('button', { className: 'ana' }, 'Fiyatı kaydet');
-    const alt = el('div', {}, el('div', { className: 'uyari' }, 'Genel fiyattır: bütün mağazalar, satış ve tamir ücreti de değişir.'), dugme);
-    const durum = () => {
-      const yazi = girdi.value.trim(), gecerli = fiyatGecerli(yazi);
-      girdi.classList.toggle('gecersiz', !gecerli);
-      alt.hidden = gecerli && Number(yazi) === f.alis; dugme.disabled = !gecerli;
-      if (alt.hidden) fiyatTaslak.delete(no); else fiyatTaslak.set(no, yazi);
-      baslikGuncelle();
+    const alanKutusu = (alan: Alan, ad: string, not: string, uyari: string) => {
+      const girdi = el('input', { className: alan, inputMode: 'numeric', value: fiyatTaslak[alan].get(no) ?? String(f[alan]), title: `${ad} fiyatı (Coin)`, ariaLabel: `${ad} fiyatı` });
+      const dugme = el('button', { className: `ana ${alan}Kaydet` }, `${ad} fiyatını kaydet`);
+      const alt = el('div', {}, el('div', { className: 'uyari' }, uyari), dugme);
+      const durum = () => {
+        const yazi = girdi.value.trim(), gecerli = fiyatGecerli(yazi, alan);
+        girdi.classList.toggle('gecersiz', !gecerli);
+        alt.hidden = gecerli && Number(yazi) === f[alan]; dugme.disabled = !gecerli;
+        if (alt.hidden) fiyatTaslak[alan].delete(no); else fiyatTaslak[alan].set(no, yazi);
+        baslikGuncelle();
+      };
+      girdi.oninput = durum;
+      girdi.onkeydown = (o) => { if (o.key === 'Enter' && !alt.hidden && !dugme.disabled) dugme.click(); };
+      dugme.onclick = () => void fiyatKaydet(alan, no, Number(girdi.value.trim()), dugme);
+      durum();
+      return el('div', { className: 'fiyat-alani' }, el('label', {}, el('span', {}, ad), girdi), el('div', {}, el('small', {}, not)), alt);
     };
-    girdi.oninput = durum;
-    girdi.onkeydown = (o) => { if (o.key === 'Enter' && !alt.hidden && !dugme.disabled) dugme.click(); };
-    dugme.onclick = () => void fiyatKaydet(no, f.alis, Number(girdi.value.trim()), dugme);
-    kutu.replaceChildren(girdi, el('div', {}, el('small', {}, `satış: ${sayi(f.satis)}${f.kural === 'tam' ? ' (tam fiyat)' : f.kural === 'npc' ? ' (sabit; alışla değişmez)' : ''}`)), alt);
-    durum();
+    const otomatik = el('button', {}, 'Satışı otomatiğe döndür');
+    otomatik.onclick = () => void fiyatKaydet('satis', no, null, otomatik);
+    kutu.replaceChildren(
+      alanKutusu('alis', 'Alış', 'NPC’den satın alma', 'Genel fiyattır: bütün mağazalar, otomatik satış ve tamir ücreti de değişir.'),
+      alanKutusu('satis', 'Satış', f.kural === 'npc' ? 'sabit (alışla değişmez)' : f.kural === 'tam' ? 'otomatik: alışın tamamı' : 'otomatik: alış ÷ 6',
+        'Genel fiyattır: NPC’ye her satışta bu ödenir; premium farkı uygulanmaz.'),
+      ...(f.kural === 'npc' ? [otomatik] : []));
   };
   if (detay!.fiyatlar[no]) ciz();
   else fiyatIste(no).then(ciz, () => kutu.replaceChildren(el('small', {}, 'fiyat okunamadı')));
   return kutu;
 }
 
-async function fiyatKaydet(no: number, onceki: number, yeni: number, dugme: HTMLButtonElement): Promise<void> {
+/** Tek fiyatı yazar; sayfadaki fiyatı ve taslağı günceller. yeni = null yalnız satışta: otomatiğe döner. */
+async function fiyatYolla(d: Detay, alan: Alan, no: number, yeni: number | null): Promise<{ ad: string; uyari?: string }> {
+  const f = d.fiyatlar[no];
+  const onceki = alan === 'alis' ? f.alis : f.kural === 'npc' ? f.satis : null;
+  const r = await istek<{ fiyat: Fiyat; uyari?: string }>(alan === 'alis' ? 'fiyat' : 'satis-fiyati', { sid: d.sid, esya: no, onceki, yeni });
+  d.fiyatlar[no] = r.fiyat; fiyatTaslak[alan].delete(no);
+  return { ad: `${bilinen[no]?.ad ?? no} ${ALAN_ADI[alan]} fiyatı`, uyari: r.uyari };
+}
+
+async function fiyatKaydet(alan: Alan, no: number, yeni: number | null, dugme: HTMLButtonElement): Promise<void> {
   dugme.disabled = true; dugme.textContent = 'Kaydediliyor…';
   const d = detay!;
   try {
-    const r = await istek<{ fiyat: Fiyat; uyari?: string }>('fiyat', { sid: d.sid, esya: no, onceki, yeni });
-    d.fiyatlar[no] = r.fiyat; fiyatTaslak.delete(no); mesaj = r.uyari ?? `${bilinen[no]?.ad ?? no} fiyatı kaydedildi. ${FIYAT_UYGULA}`;
+    const r = await fiyatYolla(d, alan, no, yeni);
+    mesaj = r.uyari ?? `${r.ad} kaydedildi. ${FIYAT_UYGULA}`;
   } catch (e) { delete d.fiyatlar[no]; hataGoster(e); } // fiyat başka yerde değişmiş olabilir: yeniden okunur
   if (detay === d) detayCiz();
 }
@@ -182,10 +206,10 @@ function dugmeDurumu(): void {
 function detayCiz(): void {
   const d = detay!;
   ipucuGizle();
-  for (const [no, f] of Object.entries(d.fiyatlar)) esyaFiyatiAyarla(Number(no), f.alis);
+  for (const [no, f] of Object.entries(d.fiyatlar)) { esyaFiyatiAyarla(Number(no), f.alis); esyaSatisAyarla(Number(no), f.kural === 'npc' ? f.satis : null); }
   // Listeden çıkan eşyanın yazılmış fiyatı da bırakılır: "kaydet" ekranda olmayan bir fiyatı yazmasın.
   const sayfada = new Set(yuvalar.flatMap((y) => (y.no < GRUP_SINIRI ? gruplar[y.no] ?? [] : [y.no])));
-  for (const no of fiyatTaslak.keys()) if (!sayfada.has(no)) fiyatTaslak.delete(no);
+  for (const taslak of Object.values(fiyatTaslak)) for (const no of taslak.keys()) if (!sayfada.has(no)) taslak.delete(no);
   const aile = aileBolumu();
   bul('detay').replaceChildren(...[
     el('div', { className: 'ust' }, onizleme.kap, el('div', {},
@@ -231,7 +255,7 @@ function dususBolumu(): HTMLElement {
   const ekle = (no: number) => { const i = yuvalar.findIndex((y) => !y.no); if (i >= 0) { yuvalar[i] = { no, oran: 100 }; detayCiz(); } };
   return el('div', {},
     el('h3', {}, `Normal düşüşler (${dolu.length}/${YUVA} yuva)`),
-    el('table', {}, el('tr', {}, el('th', {}, 'Eşya ya da grup'), el('th', {}, 'Yüzde'), el('th', {}, 'Fiyat (alış)'), el('th', {}, 'Ortalama'), el('th', {})),
+    el('table', {}, el('tr', {}, el('th', {}, 'Eşya ya da grup'), el('th', {}, 'Yüzde'), el('th', {}, 'Fiyat (alış / satış)'), el('th', {}, 'Ortalama'), el('th', {})),
       ...dolu.map(({ y, i }) => {
         const ort = el('td', { className: 'kucuk' }, ortalama(y.oran));
         return el('tr', {}, el('td', {}, y.no < GRUP_SINIRI ? grupKutusu(y.no) : esyaKutusu(y.no)),
@@ -300,22 +324,23 @@ function zarBolumu(): HTMLElement {
  * İstenenleri sırayla yazar, canavarı veritabanından yeniden okur; yazılmayan taslaklar korunur.
  * Hata olursa durur (hiçbir şey yazılmadıysa sayfaya dokunulmaz).
  */
-async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: [number, string][] = []): Promise<void> {
+async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: (readonly [Alan, number, string])[] = []): Promise<void> {
   const d = detay!;
   let yuvaTaslagi = dususDegisti() ? structuredClone(yuvalar) : null, zarTaslagi = zarDegisti() ? structuredClone(zarlar) : null;
   const eskiBilinen = bilinen, eskiGruplar = gruplar;
-  const notlar = new Set<string>();
+  const notlar = new Set<string>(), yazilanFiyatlar: string[] = [];
   try {
     if (dususYaz) { await istek('dusus', { sid: d.sid, onceki: d.yuvalar, yeni: yuvaTaslagi }); yuvaTaslagi = null; notlar.add(UYGULA); }
     if (zarYaz) { await istek('zar', { sid: d.sid, onceki: d.zarlar, yeni: zarTaslagi }); zarTaslagi = null; notlar.add(UYGULA); }
-    for (const [no, yazi] of fiyatlar) {
-      const r = await istek<{ uyari?: string }>('fiyat', { sid: d.sid, esya: no, onceki: d.fiyatlar[no].alis, yeni: Number(yazi) });
-      fiyatTaslak.delete(no); notlar.add(r.uyari ?? `${bilinen[no]?.ad ?? no} fiyatı kaydedildi. ${FIYAT_UYGULA}`);
+    for (const [alan, no, yazi] of fiyatlar) {
+      const r = await fiyatYolla(d, alan, no, Number(yazi));
+      yazilanFiyatlar.push(r.ad); if (r.uyari) notlar.add(r.uyari);
     }
   } catch (e) {
     hataGoster(e);
-    if (!notlar.size) return;
+    if (!notlar.size && !yazilanFiyatlar.length) return;
   }
+  if (yazilanFiyatlar.length) notlar.add(`${yazilanFiyatlar.join(', ')} kaydedildi. ${FIYAT_UYGULA}`);
   mesaj = [...notlar].join(' ');
   await sec(d.sid, true);
   if (yuvaTaslagi) yuvalar = yuvaTaslagi;
@@ -325,11 +350,14 @@ async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: [number, str
 
 /** Başlıktaki düğme: bekleyen her şey. Hatalı alan varsa hiçbiri yazılmaz; genel fiyat değişikliği ayrıca onaylatılır. */
 async function hepsiniKaydet(): Promise<void> {
-  const d = detay!, fiyatlar = [...fiyatTaslak].filter(([no]) => d.fiyatlar[no]);
-  if (document.querySelector('#detay input.hatali') || fiyatlar.some(([, yazi]) => !fiyatGecerli(yazi)) || (zarDegisti() && odulsuzZar()))
+  const d = detay!;
+  const fiyatlar = (['alis', 'satis'] as const).flatMap((alan) => [...fiyatTaslak[alan]].map(([no, yazi]) => [alan, no, yazi] as const)).filter(([, no]) => d.fiyatlar[no]);
+  if (document.querySelector('#detay input.hatali') || fiyatlar.some(([alan, , yazi]) => !fiyatGecerli(yazi, alan)) || (zarDegisti() && odulsuzZar()))
     return alert('Önce kırmızı alanları düzeltin (her zarda en az bir ödül olmalı). Hiçbir şey kaydedilmedi.');
-  if (fiyatlar.length && !confirm(`Genel fiyat da değişecek (bütün mağazalar, satış ve tamir ücreti):\n${fiyatlar.map(([no, yazi]) => `${bilinen[no]?.ad ?? no}: ${sayi(d.fiyatlar[no].alis)} → ${sayi(Number(yazi))}`).join('\n')}\n\nKaydedilsin mi?`)) return;
-  await kaydet(dususDegisti(), zarDegisti(), fiyatlar);
+  if (fiyatlar.length && !confirm(`Genel fiyat da değişecek (bütün mağazalar):\n${fiyatlar.map(([alan, no, yazi]) => `${bilinen[no]?.ad ?? no} ${ALAN_ADI[alan]}: ${sayi(d.fiyatlar[no][alan])} → ${sayi(Number(yazi))}`).join('\n')}\n\nKaydedilsin mi?`)) return;
+  // Aynı eşyada alış, eldeki sabit satışın altına iniyorsa önce satış yazılır (sunucu "satış > alış" hâlini reddeder).
+  const oncelik = ([alan, no]: readonly [Alan, number, string]) => { const alis = fiyatTaslak.alis.get(no), f = d.fiyatlar[no]; return alan === 'satis' && alis !== undefined && f.kural === 'npc' && Number(alis) < f.satis ? 0 : 1; };
+  await kaydet(dususDegisti(), zarDegisti(), fiyatlar.sort((a, b) => oncelik(a) - oncelik(b)));
 }
 
 async function gorunumYenile(dugme: HTMLButtonElement): Promise<void> {
@@ -525,7 +553,7 @@ async function gecmisPenceresi(): Promise<void> {
     pencere.close(); mesaj = ''; await sec(k.sid, true);
   };
   const baslik = (k: GecmisSatiri) => (k.tur === 'grup' ? `Eşya grubu ${k.sid} ${k.ad}`
-    : k.tur === 'fiyat' ? `Eşya fiyatı: ${k.esyaAdi} (${k.ad} #${k.sid} sayfasından)`
+    : k.tur === 'fiyat' || k.tur === 'satis' ? `Eşya ${k.tur === 'satis' ? 'satış ' : ''}fiyatı: ${k.esyaAdi} (${k.ad} #${k.sid} sayfasından)`
     : `${k.ad} #${k.sid} · ${k.tur === 'zar' ? 'zar düşüşü' : 'normal düşüş'}`);
   const satir = (k: GecmisSatiri) => (k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`)
     : el('div', { className: 'satir', tabIndex: 0, title: k.tur === 'grup' ? 'Grubu aç' : 'Canavarın sayfasına git', onclick: () => void git(k), onkeydown: (o) => { if (o.key === 'Enter' && o.target === o.currentTarget) void git(k); } },
@@ -535,7 +563,7 @@ async function gecmisPenceresi(): Promise<void> {
           if (bekleyen() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
           try {
             const r = await istek<{ uyari?: string }>('geri-al', { no: k.no });
-            mesaj = `Geri alındı. ${k.tur === 'fiyat' ? (r.uyari ?? FIYAT_UYGULA) : UYGULA}`;
+            mesaj = `Geri alındı. ${k.tur === 'fiyat' || k.tur === 'satis' ? (r.uyari ?? FIYAT_UYGULA) : UYGULA}`;
             const sid = k.tur === 'grup' ? detay?.sid : k.sid; // grup kaydındaki numara canavar numarası değildir
             if (sid) await sec(sid, true);
             await gecmisPenceresi();

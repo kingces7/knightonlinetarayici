@@ -138,6 +138,8 @@ export function satisFiyati(e: { no: number; sunucuNo?: number; fiyat: number })
 const ekFiyat = new Map<number, number>();
 /** Drop Editor sayfası açıkken değiştirdiği fiyatı ipucunda hemen göstermek için. */
 export const esyaFiyatiAyarla = (no: number, alis: number): void => { ekFiyat.set(no, alis); };
+/** Aynısı sabit satış fiyatı için; null = otomatik (alıştan hesaplanır). */
+export const esyaSatisAyarla = (no: number, sabit: number | null): void => { if (sabit) ekSatisNpc.set(no, sabit); else ekSatisNpc.delete(no); };
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
 /** İstemcinin yanlış bildiği eşyaların sunucudaki gerçek [alış fiyatı, azami dayanıklılık] değeri (tamir ücreti bununla hesaplanır). */
 const ekTamir = new Map<number, [number, number]>();
