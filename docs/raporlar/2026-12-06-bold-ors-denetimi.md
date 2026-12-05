@@ -2,7 +2,7 @@
 
 Kaynak: `GameServer/ItemUpgradeSystem.cpp` (`CUser::ItemUpgrade`), `ExchangeSystemMain.cpp`, `NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`, `ITEM`. Veritabanında yalnız `SELECT`.
 
-**Sayılar sunucu eşleştirme mantığının taklidinden geliyor** (üç tablo sunucunun okuma sırasıyla dışa aktarıldı). Canlıda denenmedi.
+**Sayılar sunucu eşleştirme mantığının taklidinden geliyor** (üç tablo sunucunun okuma sırasıyla dışa aktarıldı). Yamadan sonraki canlı deneme sonda; açığın kendisi yamasız sunucuda canlıda denenmedi.
 
 **Düzeltme:** ilk sürümde "haritada henüz örs yok" yazmıştım; yanlıştı. Yalnız NPC konum tablosuna bakmıştım. Moradon'da (bölge 21–25) sunucu örsü harita nesnesinden oluşturuyor (`K_OBJECTPOS1098` tür 8, NPC 5001, 338;389; fast buldu). Yani açık, yama kurulana kadar canlıydı; yalnız elle hazırlanan paketle kullanılabiliyordu.
 
@@ -51,7 +51,7 @@ Aynı kök nedenden: eşyanın kendi yuvası malzeme olarak tekrar yazılırsa b
 - Örse en çok 10 m (`MAX_OBJECT_RANGE`): pencereyi açan nesne olayının menzili.
 - `Rate -> N` sohbet satırı kaldırıldı (müdür kararı). GM'e giden `SuccesRate` yardım satırları duruyor.
 - Başarı, yanma, ücret ve tüketim davranışı aynı.
-- Geçici tam kopyada `patch --binary -p0` + MSBuild Release x64: hatasız. **Canlıda henüz denenmedi.**
+- Geçici tam kopyada `patch --binary -p0` + MSBuild Release x64: hatasız. Kuruldu; canlı sonuçlar sonda.
 
 ## 3. Sorulan diğer riskler
 
@@ -115,10 +115,25 @@ Kullanıcı kararı gereği +7 üstü ganimette düşmüyor; +8'e yükseltmeyle 
 - Çevreye: `WIZ_OBJECT_EVENT 0x33`: `u8 8, u8 sonuç, u16 NPC` (örs efekti).
 - Duyuru: dört normal parşömende `WIZ_LOGOSSHOUT 0x7D`: `u8 2, u8 5, u8 sonuç, ad (1 bayt uzunluklu), u32 eşya no, i8 rütbe simgesi`. Yalnız `UpgradeNotice` bayraklı eşyada: normal sonuçlarda +5 ve +6'nın üçte biri, **+7 ve +8'in hepsi**. GM'in yükseltmesi duyurulmaz.
 
-## 7. Karar gerektiren
+## 7. `Rate -> N`
 
-- Sunucu her denemede (önizleme dahil) oyuncuya genel sohbetten **`Rate -> 55`** yazıyor. "Zar/şans gösterilmez" kuralıyla çelişiyor olabilir: client süzsün ya da sunucu yamasında kaldırılsın.
+Yamayla kaldırıldı (müdür kararı: Myko hata ayıklama kalıntısı). GM'e giden `SuccesRate` yardım satırları duruyor (müdür kararı: GM aracı).
 
-## Sırada
+## 8. Canlı uçtan uca test (yama kurulu, 2026-12-06 01:05): 26 / 26
 
-bugger ve ross yamaları gelince uçtan uca test: dürüst yükseltme (başarı, yanma, para yok, parşömen yok, 2 sn kuralı), 1 ve 2'deki iki hileli dizilimin reddedildiği, envanter ve veritabanı tutarlılığı.
+Geçici `KoOrs` (GM değil), Moradon örsü, istekler doğrudan paketle; sonuçlar yeniden girişte sunucunun envanterinden okundu.
+
+| Deneme | Sonuç |
+|---|---|
+| Nesne olayıyla örs açma | açılıyor |
+| Para yetmiyor | kod 3 |
+| Boş 2.–3. sıra (+7, Accessory Compound); tekrarlı yuva + 9. sırada Trina; Trina yerine aynı yuva; Reverse; Accessory Compound; alt 3; alt 7; `pos = -1`; fazladan 6. sıra; parşömen 3. sırada; örsten 31 m | hepsi kod 4, örs efekti yok |
+| Bunlardan sonra envanter ve para | birebir aynı |
+| Önizleme | kod 1, yeni numara; hiçbir şey harcanmadı |
+| +1 → +2, düşük parşömen | kod 1; parşömen −1, para −5.000; sohbette `Rate` yok |
+| 2 sn dolmadan ikinci istek | `0xE9` + kod 4; hiçbir şey harcanmadı |
+| +5, parşömen + Trina | yandı (şans %70); eşya, parşömen, Trina gitti; para −75.000 |
+| +7, orta parşömen | yandı (şans %6 başarı); eşya ve parşömen gitti; para −400.000; duyuru paketi geldi |
+| Son envanter ve para | beklenenle birebir; dokunulmayan eşyalar yerinde |
+
+Denenmedi: başkent örsleri (1, 2, 5–8) ve 22–25; Trina ile ya da +7'de **başarılı** sonuç (şans tutmadı); pencere üzerinden oynanış (bugger'da). Geçici karakter silindi.
