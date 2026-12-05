@@ -18,7 +18,7 @@
 | `.lilith` (Şifreli harita) | — | ✅ Okunuyor | Client tarafında açılıyor | RC4 şifre çözüldü; sunucu `.smd` harita dosyası yerine kullanılıyor (tarayıcı sunucu sürümünü kullanır) |
 | `.opd`, `.evt`, `.evtsub` (Harita olayları, kapılar) | — | ✅ Kısmen | Kapı koordinatları, işınlanma | Kapı/kol nesne olayları kullanılmıyor; hedef haritalar dönüştürülmedi |
 | `.tct` (Renk haritası) | — | ✅ Okunuyor | Zemin rengi (gerçek karo karışımı) | Şifre çözüldü (RC4); zemine bağlandı (ölçülerek); birebir karışım kuralı bilinmiyor |
-| `.tlt` (Işık haritası) | — | ⬜ Çözülmedi | — | — |
+| `.tlt` (Gölge/ışık dokuları) | `araclar/harita/golge.ts` | ✅ Okunuyor (geri yazma yok) | Zemindeki gölge ve renkli ışık | [formatlar/tlt.md](../formatlar/tlt.md) (bold, 2026-12-05) |
 | `.ens`, `.flag`, `.gev`, `.gfo`, `.glo`, `.gmd`, `.brd` | — | ⬜ Çözülmedi | — | — |
 | `.mob` (Canavar yerleşimi) | — | ⬜ Çözülmedi | Sunucu `K_NPCPOS1098`/`K_MONSTER` yerine sunucu tabloları kullanılıyor | — |
 | `.n3m`, `.n3me_lightmap`, `.n3pp`, `.NaviMesh`, `.rvr`, `.rvr2`, `.wap`, `.wal`, `.tcm`, `.sdt`, `.tsd`, `.trn`, `.tld`, `.swal`, `.pvr` | — | ⬜ Çözülmedi | Yol bulma, navigasyon, ışık haritaları | — |
