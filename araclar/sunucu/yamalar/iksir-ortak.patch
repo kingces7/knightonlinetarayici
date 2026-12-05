@@ -1,0 +1,44 @@
+iksir-ortak: can ve mana iksiri yine TEK sunucu beklemesinde (kullanici karari 2026-12-05: orijinal gibi). iksir-ayri.patch tersine cevrildi; damga ilkleme kaldi.
+Uygulama (LILITH_Game-Server kokunde): patch --binary -p0 < iksir-ortak.patch
+
+--- GameServer/User.h.orig
++++ GameServer/User.h
+@@ -340,7 +340,6 @@
+ 	SkillCastList		m_SkillCastList;
+ 	std::recursive_mutex	m_SkillCastListLock;
+ 	ULONGLONG				t_timeLastPotionUse;
+-	ULONGLONG				t_timeLastManaPotionUse; // KE: mana iksiri ayri beklenir
+ 
+ 	_USER_LOOT_SETTING pUserLootSetting;
+ 
+--- GameServer/User.cpp.orig
++++ GameServer/User.cpp
+@@ -273,7 +273,7 @@
+ 	m_tBlinkExpiryTime = 0;
+ 
+ 	m_tLastArrowUse = 0;
+-	t_timeLastPotionUse = t_timeLastManaPotionUse = 0;
++	t_timeLastPotionUse = 0; // KE: damga sifirdan baslar (can ve mana ortak)
+ 
+ 	m_mutetimestatus = m_attacktimestatus = 0;
+ 	ChickenStatus = 0;
+--- GameServer/MagicInstance.cpp.orig
++++ GameServer/MagicInstance.cpp
+@@ -1689,7 +1689,7 @@
+ 				// Skill mustn't do any damage or such.
+ 				if ((pType3->bDirectType == 1 || pType3->bDirectType == 2) && pType3->sFirstDamage > 0) {
+ 					//printf("%I64d\n", UNIXTIME2 - pCaster->t_timeLastPotionUse);
+-					if (pCaster && (UNIXTIME2 - (pType3->bDirectType == 2 ? pCaster->t_timeLastManaPotionUse : pCaster->t_timeLastPotionUse)) < PLAYER_POTION_REQUEST_INTERVAL) // KE: can/mana ayri
++					if (pCaster && (UNIXTIME2 - pCaster->t_timeLastPotionUse) < PLAYER_POTION_REQUEST_INTERVAL)
+ 						return SkillUseResult::SkillUseFail;
+ 				}
+ 			}
+@@ -3271,7 +3271,7 @@
+ 				&& pSkill.bItemGroup == 9
+ 				&& (pType->bDirectType == 1 || pType->bDirectType == 2)
+ 				&& pType->sFirstDamage > 0)
+-				(pType->bDirectType == 2 ? TO_USER(pSkillCaster)->t_timeLastManaPotionUse : TO_USER(pSkillCaster)->t_timeLastPotionUse) = UNIXTIME2;
++				TO_USER(pSkillCaster)->t_timeLastPotionUse = UNIXTIME2;
+ 		}
+ 
+ 		bool bSendLightningStunSkill = true;
