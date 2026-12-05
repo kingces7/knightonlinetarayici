@@ -766,7 +766,9 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] Duyuru (0x2E/0xC4), bölge kuralları ve durumlar (0x5E), etkinlik bildirimi (0x5F) işleniyor; 0x83 ve 0xE9 sessizce yutuluyor (bugger, 2026-12-04; docs/protokol.md).
 - [x] İşlenmeyen paketler kapatıldı (bold, 2026-12-05): 0x69 zaten işleniyordu (pazar); 0x81, 0x99, 0xC0 bilerek yok sayılıyor (docs/protokol.md "Bilerek yok sayılan paketler").
 - [ ] Başarım (achievement) penceresi yok (kullanıcı kararı: yapılsın mı?). Sunucu ilerlemeyi tutuyor ve kaydediyor: 454 başarım, 82'si eşya ödüllü, 133'ü unvanlı; penceresiz ödül alınamıyor, unvan seçilemiyor, "tamamlandı" bildirimi görünmüyor.
-- [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.); bölge vergisi mağaza fiyatında gösterilmiyor.
+- [ ] Zamanlı etkinliklere (BDW, Chaos, Juraid) tarayıcıdan katılma yok (0x5F alt 8 vb.).
+- [x] Bölge vergisi mağaza alış fiyatında gösteriliyor (ipucu, toplam, alınabilecek adet; bold, 2026-12-05). Bugün bütün oranlar vergisiz olduğu için ekranda fark görünmez.
+- [ ] Premium hesapta NPC'ye satış fiyatı ekranda düşük görünüyor: sunucu premium tipi 3–5, 7, 10–13'te alış / 4 öder, client alış / 6 gösterir (`satisFiyati`, client/src/oyun/veri.ts).
 - [x] Körlük: ekran efekti yapılmayacak (kullanıcı kararı 2026-12-04: orijinal gibi efektsiz, yalnız durum bilgisi).
 - [x] Karar (kullanıcı, 2026-12-04: "sadece reklamı kaldır" — notice_up.txt boşaltıldı, yedek oyun-dosyalari/yedek/sunucu-dosyalari/; karşılama metni aynen): sunucunun giriş duyurusu (notice_up.txt) Myko reklamı (MykoNetwork, KESN bayileri) ve karşılama "Welcome to DiabloKO" diyor; KnightEmpire metniyle değiştirilsin mi? (sunucu dosyası/ayarı, müdür)
 - [ ] `docs/protokol.md`: sunucunun ürettiği 127 opcode'dan 50'si hiç belgelenmemiş (liste: `node araclar/performans/paket-kapsami.ts`).
@@ -821,18 +823,18 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).** Elde yay/arbalet varken R, orijinaldeki gibi "Archery" skill'ini 1,45 sn arayla atar (ok harcanır, hedefe yürünmez, yürürken atılmaz). Gerçek sunucuda canavara karşı doğrulandı; oyuncuya karşı (PvP) canlı denenmedi (2026-12-05).
 - [x] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
 - [x] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** "Sonraki 10 madde" 1 ile yapıldı.
-- [ ] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
+- [x] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
 - [ ] **10. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
 
 ## Sonraki 10 madde (kullanıcı, 2026-12-05) — sıralı listenin ilk 7'si bitince başlanacak
 - [x] **1. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** İncelendi (2026-12-05): bu istemcinin `skill_magic_1.tbl` dosyasında bütün skill'ler tek adım (`iNumCombo` 0/1), yani çok vuruşlu zincir verisi yok; tek adımlık animasyon (≈1,2 sn), 1,2 sn kombo kilidi ve R'nin bekleyip sürmesi zaten orijinal gibi. Düzeltilen tek fark: sunucu reddi ("failed"/"Missed") skill beklemesini siliyordu.
   - [x] Ayrı bulgu: Blade of hate / Blade of Hell animasyonu El Morad kadın/erkek savaşçıda boştu (donuyordu): artık silah vuruşu oynuyor (bugger, 2026-12-05; bizim kararımız, orijinal dosyada da boş). Skill denetimi raporu: [raporlar/2026-12-05-bugger-skill-animasyon.md](raporlar/2026-12-05-bugger-skill-animasyon.md).
   - [ ] Skill efektleri tek tek gözle karşılaştırılmadı; başka oyuncunun hazırlık efekti, gerçek Slow ve ikinci ok efekti canlı denenmedi. Anlık güçlendirmelerde kendi efekti (Defense) eski karar gereği duruyor: orijinalde oynamaz.
-- [ ] **2. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
+- [x] **2. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
   - [x] Sunucu açıkları ve protokol (bugger, 2026-12-05; gerçek sunucuda doğrulandı).
-  - [ ] Arayüz (ross).
+  - [x] Arayüz (ross, 2026-12-05; c01dc9f). Gerçek sunucuda iki geçici karakterle uçtan uca denendi: tezgâh kurma, satış, eşya ve Coin geçişi, kendiliğinden kapanma.
 - [ ] **3. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
-- [ ] **4. Bölge vergisinin mağaza fiyatında gösterilmesi (bugger + ross).**
+- [x] **4. Bölge vergisinin mağaza fiyatında gösterilmesi (bold, 2026-12-05).** Gerçek sunucuda alışla doğrulandı (tarife 10); vergili oranlar yalnız birim testi ve client ekranında denendi.
 - [ ] **5. Luferson'un diğer iki yerleşimi (Linate, Bellua) ve El Morad'da eksik tüccarlar (fast).**
 - [x] **6. İşlenmeyen paketler: 0x69 MERCHANT_INOUT, 0x81, 0x99 USER_ACHIEVE (bold, 2026-12-05).** 0x69 zaten işleniyordu; diğerleri bilerek yok sayılıyor (docs/protokol.md). Açık kalan: başarım penceresi.
 - [ ] **7. Parti skill'leri ve parti sohbeti içeriği (bugger).**
