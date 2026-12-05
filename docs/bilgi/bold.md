@@ -42,7 +42,8 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 | `web/esya/` (ikonlar, `esyalar.json`, `tum.json`, `ek.json`, `itembox.glb`) | 18 MB | `npm run esyalar`, `tum-esyalar`, `esya-ek`, `itembox` | `Item_Org_us.tbl`, `Item` paketi dokuları; `tum-esyalar` sunucuya özel eşyaları DB'den alır | `tum-esyalar` **evet** |
 | `web/magaza/` | 0,8 MB | `sunucu/magaza-disa-aktar.ps1` → `npm run magaza` | DB `ITEM_SELLTABLE`; fiyat/eşya için `tum-esyalar` çıktısı | **evet** |
 | `web/oyun/` (`ganimet*.json`, `diyalog.json`, `iksir.json`, `kamera.json`, `oyuncu.json`) | 2,4 MB | `npm run ganimet` (içinde ps1), `diyalog` (önce `tbl-coz`), `iksirler`, `kamera`, `sunucu/oyuncu-disa-aktar.ps1` | DB `K_MONSTER_ITEM`, `MAKE_ITEM_GROUP*`; `Quest_Helper_us`, `SkillMagicTable_us` | ganimet/oyuncu/iksirler **evet** |
-| `web/beceri/`, `web/efekt/`, `web/ses/`, `web/fonts/` | 5,8 / 2,1 / 15 / 5,2 MB | `npm run beceriler`, `efekt`, `efekt-deneme`, `ses`, `yazitipi` | `SkillMagicTable_us`, `fx.tbl` + `fx` paketi, `sound.tbl` + `Snd`, `fonts` | hayır |
+| `web/beceri/`, `web/efekt/`, `web/ses/` | 5,8 / 2,1 / 15 MB | `npm run beceriler`, `efekt`, `efekt-deneme`, `ses` | `SkillMagicTable_us`, `fx.tbl` + `fx` paketi, `sound.tbl` + `Snd` | hayır |
+| `web/fonts/mgbasic.woff2`, `web/favicon.ico` | 23 / 4 KB | `npm run yazitipi` (Korece çizimler ve geniş `ı` atılır; eski `mgbasic.ttf` klasörde kaldıysa silinebilir), `simge` | `KnightEmpire/fonts`; USKO 1298 `Launcher.exe` simgesi | hayır |
 | `web/arayuz/` (983 dosya) | 79 MB | `npm run arayuz`, `node arayuz/giris-orijinal.ts`, `giris-orijinal-uif.ts` | `UI` paketi (`.uif`) + `LilithACS/*.lilith` (şifreli) | hayır |
 | `web/botlar/durum.json` | 40 KB | **çalışma anında** `botlar/telemetri.ts` yazar | | |
 | `botlar/harita-*.json` (27), `botlar/hesaplar.json` | 76 MB (kayıt dahil) | `npm run harita-botlar` / `node botlar/hesap-uret.ts` | web/harita `sunucu.json`+`arazi.json` / rastgele şifre | hesap **evet** |
@@ -55,7 +56,7 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 3. SQL dışa aktarımlar: `yerlesim-disa-aktar.ps1`, `bolge-disa-aktar.ps1` → `node harita/bolge-tara.ts`.
 4. Her harita için `npm run harita -- <ad>` (ad listesi: `donusturulmus/web/harita/` klasörleri ya da `Zones.csv`); sonra `npm run gokyuzu`; sonra her harita için `canavar-disa-aktar.ps1` + `npc-disa-aktar.ps1`.
 5. Modeller: `karakter -- <no…>` (ör. `11610 100 200 300 500 700 800`), `irk`, `giyim`, `node model/giris.ts`, `node model/intro.ts` (`irk`, `giris.ts`, `intro.ts` için USKO 1298 client gerekir), `pelerin`, `silahlar`.
-6. Veri: `esyalar`, `tum-esyalar` (**magaza'dan önce**), `esya-ek`, `itembox`, `magaza-disa-aktar.ps1` → `magaza`, `ganimet`, `beceriler`, `efekt`, `iksirler`, `kamera`, `oyuncu-disa-aktar.ps1`, `diyalog`, `ses`, `yazitipi`.
+6. Veri: `esyalar`, `tum-esyalar` (**magaza'dan önce**), `esya-ek`, `itembox`, `magaza-disa-aktar.ps1` → `magaza`, `ganimet`, `beceriler`, `efekt`, `iksirler`, `kamera`, `oyuncu-disa-aktar.ps1`, `diyalog`, `ses`, `yazitipi`, `simge`.
 7. `arayuz`, `node arayuz/giris-orijinal.ts`, `giris-orijinal-uif.ts`.
 8. `harita-botlar`; botlar için `node botlar/hesap-uret.ts` (+ `karakter-olustur.ts`, sunucu açıkken).
 Not: README'deki `npm run web-hazirla` ESKİ ve eksik (yalnız 1 harita, 7 model, eşya, font); tam liste yukarıdadır.
