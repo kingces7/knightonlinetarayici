@@ -4,7 +4,7 @@
 // Şimdilik yalnızca CANAVARLAR sunucudan gelir (tür 1); sabit dost NPC'ler (tür 2) yerel npc.json'dan görünmeye devam eder (aynı veritabanından, hareket etmezler).
 // Sunucu canavarında hasar/ölüm henüz sunucuya bağlı değil (saldırı paketleri sonraki adım).
 import * as THREE from 'three';
-import { Canavar, DigerOyuncu, type Oyuncu, YON_OFSET } from './varliklar';
+import { Canavar, DigerOyuncu, type Npc, type Oyuncu, YON_OFSET } from './varliklar';
 import { YAY_TURLERI, bolgeVergisiAyarla, canavarTuruSid, esyaKaynagi, esyaTablo, irkModeli, premiumDurumu } from './veri';
 import type { Hud } from '../arayuz/hud';
 import type { Paket } from '../ag/sunucu';
@@ -48,6 +48,8 @@ export interface SavasKancalari {
   gonder?: (opcode: number, govde: Uint8Array) => void;
   canavarSaldirdi?: (c: Canavar) => void;
   canavarVuruldu?: (c: Canavar, hasar: number) => void;
+  /** Sunucudaki dost NPC'nin ekrandaki (yerel npc.json) eşi. */
+  dostGoruntu?: (n: NpcBilgisi) => Npc | undefined;
   /** Kendi canımız değişti (düştüyse `hasar` > 0). */
   oyuncuVuruldu?: (hasar: number) => void;
   seviyeAtlandi?: () => void;
@@ -291,6 +293,8 @@ export class SunucuDunyasi {
   // ---------------------------------------------------------------- canavarlar
   /** Sunucudaki dost NPC'ler (mağaza, banka…): client'ın yerel NPC'leri bunlarla (K_NPC no + konum) eşleştirilir; alım/satım sunucu kimliğiyle yapılır. */
   readonly dostNpclar = new Map<number, NpcBilgisi>();
+  /** Dost NPC de vurabilir (ör. düşman başkentte): saldırısı yerel görüntüsünde oynar, adı ölüm iletisine yazılır. */
+  private dost(id: number): Npc | undefined { const n = this.dostNpclar.get(id); return n && this.kancalar.dostGoruntu?.(n); }
   private ekle(n: NpcBilgisi): void {
     if (n.tur !== 1) { this.dostNpclar.set(n.id, n); return; } // dost NPC: görüntüsü yerelde, kimliği burada
     const var_ = this.canavarlar.get(n.id);
@@ -405,6 +409,13 @@ export class SunucuDunyasi {
       if (yorum.darbe) { hedefCanavar?.agDarbe(); hedefOyuncu?.darbeOynat(); }
       return;
     }
+    const npc = this.dost(s.saldiran);
+    if (npc) {
+      const hk = s.hedef === this.benimSoketNo ? o?.konum : hedefOyuncu?.konum;
+      if (hk) npc.saldir(hk);
+      if (yorum.darbe) hedefOyuncu?.darbeOynat();
+      return;
+    }
     const c = this.canavarlar.get(s.saldiran);
     if (c && s.hedef === this.benimSoketNo && o) { // canavar bize saldırdı
       c.bak(o.konum); c.model?.oynatRastgele('saldir', 2, false, 0.1);
@@ -441,7 +452,7 @@ export class SunucuDunyasi {
     if (hasar > 0) {
       const c = this.canavarlar.get(d.saldiran);
       this.hud.mesaj(`${hasar} HP Damage`, 'hasar');
-      const katil = c?.tur.ad ?? this.oyuncular.get(d.saldiran)?.ad;
+      const katil = c?.tur.ad ?? this.oyuncular.get(d.saldiran)?.ad ?? (this.dostNpclar.has(d.saldiran) ? this.dost(d.saldiran)?.ad ?? 'NPC' : undefined);
       if (d.can <= 0 && katil) this.hud.mesaj(`You've been killed by ${katil}`, 'hasar'); // Texts_us 3038
       this.kancalar.oyuncuVuruldu?.(hasar);
     } else if (hasar < 0) this.hud.mesaj(`${-hasar} HP Recovered`, 'iyilesme');

@@ -355,6 +355,13 @@ export class Npc extends Varlik {
     this.yon = Math.atan2(Math.cos(r), Math.sin(r)) + YON_OFSET; // bak() ile aynı dönüşüm: (dx, dz) = (cos θ, sin θ)
   }
   get ad(): string { return this.tanim.ad; }
+  private donus = 0;
+  /** Sunucudaki eşi birine vurdu: ona döner, vuruş klibi varsa (anıtlarda yok) oynatıp beklemeye döner. */
+  saldir(hedef: THREE.Vector2): void {
+    this.bak(hedef);
+    const sn = this.model?.oynatRastgele('saldir', 2, false, 0.1);
+    if (sn) { clearTimeout(this.donus); this.donus = window.setTimeout(() => this.model?.oynat('bekle'), sn * 1000); }
+  }
   async modelYukle(): Promise<void> {
     this.model = await KarakterModeli.olustur(`/karakter/${this.tanim.model}.glb`);
     this.model.kok.scale.setScalar(this.tanim.boyut / 100);

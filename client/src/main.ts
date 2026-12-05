@@ -2113,6 +2113,7 @@ async function basla(): Promise<void> {
       sunucuDunyasi = new SunucuDunyasi(sahne, canavarlar, digerOyuncular, hud, s.benim.soketNo, oyuncu, {
         gonder: (op, govde) => sunucuOturumu?.gonder(op, govde),
         canavarSaldirdi: (c) => ses.modelSesi(c.tur.model, 'saldir', c.konum),
+        dostGoruntu: (d) => npcler.filter((n) => n.tanim.sid === d.protoNo).sort((p, q) => Math.hypot(p.konum.x - d.x, p.konum.y - d.z) - Math.hypot(q.konum.x - d.x, q.konum.y - d.z))[0],
         canavarVuruldu: (c) => ses.modelSesi(c.tur.model, 'darbe', c.konum),
         oyuncuVuruldu: () => {
           kalk(); ses.modelSesi(OYUNCU_SES_MODELI, oyuncu.olu ? 'olum' : 'darbe');
