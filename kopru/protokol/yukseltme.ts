@@ -1,47 +1,64 @@
 // Örs (eşya yükseltme): WIZ_ITEM_UPGRADE (0x5B), örs efekti (WIZ_OBJECT_EVENT) ve yükseltme duyurusu (WIZ_LOGOSSHOUT).
-// Sunucu: GameServer/ItemUpgradeSystem.cpp; denetim: docs/raporlar/2026-12-06-bold-ors-denetimi.md. Dört normal parşömen + Trina.
+// Sunucu: GameServer/ItemUpgradeSystem.cpp; denetim: docs/raporlar/2026-12-06-bold-ors-denetimi.md ve -ors-asama2.md.
 import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
 /** Sunucu kodları (UpgradeErrorCodes). */
 export const ORS_KODU = { YANDI: 0, BASARILI: 1, MESGUL: 2, PARA_YOK: 3, UYMUYOR: 4, KIRALIK_MUHURLU: 5 } as const;
-/** Dört normal parşömen: sunucu başkasını kabul etmiyor. */
-export const ORS_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016000, 379021000];
+const aralik = (ilk: number, son: number) => Array.from({ length: (son - ilk) / 1000 + 1 }, (_, i) => ilk + i * 1000);
+/** Sunucunun normal pencerede kabul ettiği parşömenler: 4 yükseltme, 4 element (silaha element ekler), 18 dispel. */
+export const ORS_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016000, 379021000,
+  379020000, 379025000, 379214000, 379229000,
+  379034000, 379035000, ...aralik(379138000, 379141000), ...aralik(379215000, 379220000), ...aralik(379230000, 379235000)];
+/** Reverse (rebirth) parşömeni: kullanıcı kararıyla şimdilik kapalı (sunucu da reddeder). */
+export const ORS_REVERSE = 379256000;
 /** Trina'lar (700002000 "Trina's Piece" ve orta/düşük sınıf olanlar): başarı oranını artırır; hangisinin hangi parşömenle olduğu ors.json'daki ayardan gelir. */
 export const ORS_TRINALARI: readonly number[] = [700002000, 352900000, 353000000];
+/** Takı penceresi: sunucu yalnız bu parşömeni ve isteğe bağlı Accessory Trina'yı kabul ediyor. */
+export const ORS_TAKI_PARSOMENI = 379159000;
+export const ORS_TAKI_TRINASI = 354000000;
 /** Örs NPC'si mi (K_NPC 5001–5005 "Magic anvil")? Proto numarası nesne olayında nesne numarası olarak da gider. */
 export const orsMu = (protoNo: number): boolean => protoNo >= 5001 && protoNo <= 5005;
 const OBJECT_ANVIL = 8;
-// Eşyanın ItemClass'ı → kabul ettiği parşömenler; listede olmayan sınıfta kısıt yok (4 = rebirth, 8 = takı: normal parşömen almaz).
-const SINIF_IZNI: Record<number, readonly number[]> = { 2: [379205000, 379016000, 379021000], 3: [379016000, 379021000], 4: [], 8: [] };
+// Parşömenin sınıfı (sunucu GetScrollType): 1 düşük, 2 orta, 3 yüksek.
+const parsomenSinifi = (no: number): number => (no >= 379221000 && no <= 379235000 ? 1 : no >= 379205000 && no <= 379220000 ? 2 : 3);
+// Eşyanın ItemClass'ı → kabul ettiği en düşük parşömen sınıfı; listede olmayan sınıfta kısıt yok (4 = rebirth, 8 = takı: bunların hiçbirini almaz).
+const EN_DUSUK_SINIF: Record<number, number> = { 2: 2, 3: 3, 4: 4, 8: 4 };
 
-/** Yükseltme isteği: 10 sıra; 0 = eşya, 1 = parşömen, 2 = varsa Trina, kalanlar boş (sunucu başka dizilimi reddeder). Yuva = çanta dizini 0–27. */
-export function yukseltmeIstegi(npcId: number, siralar: readonly { no: number; yuva: number }[]): Uint8Array {
-  const y = new PaketYazici().u8(2).u8(1).u16(npcId);
+/** İstek: 10 sıra, sırası `orsSiralari` / `takiSiralari`'ndan; kalanlar boş (sunucu başka dizilimi reddeder). `alt` 2 normal, 3 takı. Yuva = çanta dizini 0–27. */
+export function yukseltmeIstegi(npcId: number, siralar: readonly { no: number; yuva: number }[], alt: 2 | 3 = 2): Uint8Array {
+  const y = new PaketYazici().u8(alt).u8(1).u16(npcId);
   for (let i = 0; i < 10; i++) y.i32(siralar[i]?.no ?? 0).i8(siralar[i]?.yuva ?? -1);
   return y.baytlar();
 }
 
-/** Sunucunun istediği sıra: [eşya, parşömen, Trina?]; `malzemeler` herhangi sırada. `no(yuva)`: yuvadaki eşya numarası (boşsa 0). Dizilim bozuksa null. */
-export function orsSiralari(no: (yuva: number) => number, esyaYuvasi: number, malzemeler: readonly number[]): { no: number; yuva: number }[] | null {
-  const p = malzemeler.find((y) => ORS_PARSOMENLERI.includes(no(y))), t = malzemeler.find((y) => ORS_TRINALARI.includes(no(y)));
-  const yuvalar = [esyaYuvasi, p, t].filter((y) => y !== undefined);
-  if (p === undefined || yuvalar.length !== malzemeler.length + 1 || new Set(yuvalar).size !== yuvalar.length || !no(esyaYuvasi)) return null;
+/** [eşyalar…, parşömen, Trina?]: eşyalar aynı numara, bütün yuvalar ayrı, `malzemeler` herhangi sırada ve fazlasız. `no(yuva)`: yuvadaki eşya numarası (boşsa 0). */
+function siraKur(no: (yuva: number) => number, esyalar: readonly number[], parsomenler: readonly number[], trinalar: readonly number[], malzemeler: readonly number[]): { no: number; yuva: number }[] | null {
+  const p = malzemeler.find((y) => parsomenler.includes(no(y))), t = malzemeler.find((y) => trinalar.includes(no(y)));
+  const yuvalar = [...esyalar, p, t].filter((y) => y !== undefined);
+  if (p === undefined || yuvalar.length !== esyalar.length + malzemeler.length || new Set(yuvalar).size !== yuvalar.length) return null;
+  if (!no(esyalar[0]) || esyalar.some((y) => no(y) !== no(esyalar[0]))) return null;
   return yuvalar.map((yuva) => ({ no: no(yuva), yuva }));
 }
+/** Normal pencere: [eşya, parşömen, Trina?]; dizilim bozuksa null. */
+export const orsSiralari = (no: (yuva: number) => number, esyaYuvasi: number, malzemeler: readonly number[]) =>
+  siraKur(no, [esyaYuvasi], ORS_PARSOMENLERI, ORS_TRINALARI, malzemeler);
+/** Takı penceresi: [takı, takı, takı (aynı numara), parşömen, Accessory Trina?]; dizilim bozuksa null. */
+export const takiSiralari = (no: (yuva: number) => number, takiYuvalari: readonly number[], malzemeler: readonly number[]) =>
+  takiYuvalari.length === 3 ? siraKur(no, takiYuvalari, [ORS_TAKI_PARSOMENI], [ORS_TAKI_TRINASI], malzemeler) : null;
 
 export type OrsPaketi =
   | { tur: 'ac'; npcId: number }
-  /** `esyalar` gönderilen sırayla: [0] yükseltilen (başarıda YENİ numara), sonrakiler tüketilen malzemeler. */
+  /** `esyalar` gönderilen sırayla: [0] yükseltilen (başarıda YENİ numara), sonrakiler tüketilenler (takıda diğer iki takı da). */
   | { tur: 'sonuc'; kod: number; esyalar: { no: number; yuva: number }[] };
 
 export function orsPaketi(govde: Uint8Array): OrsPaketi | null {
   const o = new PaketOkuyucu(govde);
   const alt = o.u8();
   if (alt === 1) return { tur: 'ac', npcId: o.u16() };
-  if (alt !== 2) return null;
+  if (alt !== 2 && alt !== 3) return null;
   o.u8(); // yükselt / önizleme
   const kod = o.i8();
-  if (kod === ORS_KODU.YANDI) o.u8(); // Blessing Logos işareti
+  if (kod === ORS_KODU.YANDI && alt === 2) o.u8(); // Blessing Logos işareti (takıda yok)
   const esyalar: { no: number; yuva: number }[] = [];
   while (o.kalan >= 5) esyalar.push({ no: o.i32(), yuva: o.i8() });
   return { tur: 'sonuc', kod, esyalar };
@@ -79,7 +96,9 @@ export function orsKurali(veri: OrsVerisi): (esyaNo: number, parsomenNo: number,
   }
   return (esyaNo, parsomenNo, trinaNo = 0) => {
     const e = dizin.get(esyaNo), fark = e?.farklar.get(parsomenNo);
-    if (!e || fark === undefined || SINIF_IZNI[e.sinif]?.includes(parsomenNo) === false) return null;
+    if (!e || fark === undefined || e.tur === 11 || e.tur === 12) return null; // 11/12 = rebirth eşyası: yükseltilemez (kullanıcı kararı)
+    // takı parşömeni: yalnız +0 takı, ItemClass 1-4 değil; diğerleri: eşyanın sınıfı yetmeli
+    if (parsomenNo === ORS_TAKI_PARSOMENI ? e.derece !== 0 || (e.sinif >= 1 && e.sinif <= 4) : parsomenSinifi(parsomenNo) < (EN_DUSUK_SINIF[e.sinif] ?? 1)) return null;
     let ucret: number | undefined; // eşleşen SON ayar satırı geçer
     for (const [p, tur, derece, c, trina = 0] of veri.ayar) if (p === parsomenNo && trina === trinaNo && tur === e.tur && (derece === e.derece || derece === 99)) ucret = c;
     return ucret === undefined ? null : { yeni: esyaNo + fark, ucret };

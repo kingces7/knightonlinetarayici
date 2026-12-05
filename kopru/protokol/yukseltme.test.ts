@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PaketYazici } from './ikili.ts';
-import { orsDuyurusu, orsEfekti, orsKurali, orsPaketi, orsSiralari, orsUygula, yukseltmeIstegi, type OrsVerisi } from './yukseltme.ts';
+import { ORS_PARSOMENLERI, ORS_REVERSE, orsDuyurusu,orsEfekti, orsKurali, orsPaketi, orsSiralari, orsUygula, takiSiralari, yukseltmeIstegi, type OrsVerisi } from './yukseltme.ts';
 
 test('sıralar: parşömen ve Trina hangi sırayla verilirse verilsin [eşya, parşömen, Trina]; bozuk dizilim null', () => {
   const canta = [100110001, 379221000, 353000000, 379016000, 0];
@@ -71,6 +71,48 @@ test('kural: Trina kendi ayar satırını ister, Trina\'sız satır onun yerine 
   assert.deepEqual(k(100110001, 379221000, 353000000), { yeni: 100110002, ucret: 7000 });
   assert.equal(k(100110001, 379221000, 700002000), null); // yanlış Trina
   assert.equal(k(100110001, 379016000, 353000000), null); // bu parşömenin Trina'sı yok
+});
+
+test('element ve dispel parşömenleri: listede (Reverse değil), ItemClass sınıf kısıtı onlara da uygulanır', () => {
+  assert.equal(ORS_PARSOMENLERI.length, 26);
+  assert.equal(new Set(ORS_PARSOMENLERI).size, 26);
+  assert.ok(!ORS_PARSOMENLERI.includes(ORS_REVERSE));
+  const hepsi = [379025000, 379214000, 379229000, 379138000, 379215000, 379235000];
+  const k = orsKurali({
+    ayar: hepsi.map((p) => [p, 5, 99, 0, 0]),
+    grup: [1, 2, 3, 4].map((sinif) => [`5,1,${sinif}`, hepsi.map((p) => `${p - 379000000}:40`).join(' '), String(sinif * 1000)]),
+  });
+  const gecen = (sinif: number) => hepsi.filter((p) => k(sinif * 1000, p));
+  assert.deepEqual(gecen(1), hepsi);
+  assert.deepEqual(gecen(2), [379025000, 379214000, 379138000, 379215000]); // düşük sınıf parşömen almaz
+  assert.deepEqual(gecen(3), [379025000, 379138000]); // yalnız yüksek
+  assert.deepEqual(gecen(4), []);
+});
+
+test('takı: [takı×3, parşömen, Trina?], alt 3, yalnız +0, yanma cevabında logos baytı yok', () => {
+  const canta = [310110000, 310110000, 310110000, 379159000, 354000000, 310120000, 379221000];
+  const s = (takilar: number[], m: number[]) => takiSiralari((y) => canta[y] ?? 0, takilar, m)?.map((x) => x.yuva) ?? null;
+  assert.deepEqual(s([2, 0, 1], [4, 3]), [2, 0, 1, 3, 4]);
+  assert.deepEqual(s([0, 1, 2], [3]), [0, 1, 2, 3]);
+  assert.equal(s([0, 1], [3]), null); // iki takı
+  assert.equal(s([0, 0, 0], [3]), null); // aynı yuva üç kez
+  assert.equal(s([0, 1, 5], [3]), null); // farklı takı
+  assert.equal(s([0, 1, 2], [4]), null); // yalnız Trina
+  assert.equal(s([0, 1, 2], [6]), null); // takı parşömeni değil
+  const istek = yukseltmeIstegi(10005, takiSiralari((y) => canta[y] ?? 0, [0, 1, 2], [3, 4])!, 3);
+  assert.deepEqual([...istek.slice(0, 4), istek.length], [3, 1, 0x15, 0x27, 54]);
+  const g = new PaketYazici().u8(3).u8(1).i8(0).i32(310110000).i8(0).i32(310110000).i8(1).baytlar();
+  assert.deepEqual(orsPaketi(g), { tur: 'sonuc', kod: 0, esyalar: [{ no: 310110000, yuva: 0 }, { no: 310110000, yuva: 1 }] });
+
+  const k = orsKurali({
+    ayar: [[379159000, 4, 0, 100, 0], [379159000, 4, 0, 200, 354000000], [379159000, 4, 1, 300, 0], [379021000, 11, 99, 1, 0]],
+    grup: [['4,0,8', '159000:1', '310110000'], ['4,1,8', '159000:1', '310110001'], ['4,0,3', '159000:1', '310120000'], ['11,0,0', '21000:1', '275002000']],
+  });
+  assert.deepEqual(k(310110000, 379159000), { yeni: 310110001, ucret: 100 });
+  assert.deepEqual(k(310110000, 379159000, 354000000), { yeni: 310110001, ucret: 200 });
+  assert.equal(k(310110001, 379159000), null); // +1 ve üstü kapalı
+  assert.equal(k(310120000, 379159000), null); // takı sınıfı değil
+  assert.equal(k(275002000, 379021000), null); // rebirth eşyası
 });
 
 test('cevabın çantaya uygulanması: başarı, yanma, ret', () => {

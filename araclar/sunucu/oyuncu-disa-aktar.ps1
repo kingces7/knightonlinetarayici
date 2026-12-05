@@ -56,10 +56,10 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
 # ikinci tur (Type2) oldugu icin beceri.tip4'e girmez. 47 = sersemletme: hizi 100'dur, client onu hiz icin degil kilitleme icin kullanir.
 $yavaslatma = @{}
 foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOIN MAGIC m ON m.MagicNum = t.iNum WHERE ((t.BuffType IN (22,28,40,52) AND t.Speed BETWEEN 1 AND 99) OR t.BuffType = 47) AND (m.Type1 = 4 OR m.Type2 = 4)')) { $yavaslatma[[string]$s.iNum] = @{ turu = [int]$s.BuffType; hiz = [int]$s.Speed } }
-# Ors (yukseltme) kurallari -> ors.json (okuyan: kopru/protokol/yukseltme.ts orsKurali). Dort normal parsomen; sunucu gibi
-# (esya, parsomen) basina ilk NEW_UPGRADE satiri; ayni hedeflere sahip esyalar tek grupta, numaralari fark olarak.
-$parsomen = @(379221000, 379205000, 379016000, 379021000)
-$trina = @(0, 700002000, 352900000, 353000000) # 0 = Trina'siz satir
+# Ors (yukseltme) kurallari -> ors.json (okuyan: kopru/protokol/yukseltme.ts orsKurali). Parsomenler ORS_PARSOMENLERI ile ayni
+# (4 yukseltme, 4 element, 18 dispel) + taki parsomeni 379159000; sunucu gibi (esya, parsomen) basina ilk NEW_UPGRADE satiri; ayni hedeflere sahip esyalar tek grupta, numaralari fark olarak.
+$parsomen = @(379221000, 379205000, 379016000, 379021000, 379020000, 379025000, 379214000, 379229000, 379034000, 379035000, 379159000) + @((379138..379141) + (379215..379220) + (379230..379235) | ForEach-Object { $_ * 1000 })
+$trina = @(0, 700002000, 352900000, 353000000, 354000000) # 0 = Trina'siz satir; 354000000 = Accessory Trina
 $ayar = New-Object System.Collections.ArrayList
 foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemReqCoins FROM ITEM_UPGRADE_SETTINGS')) {
   $p = [int]$s.ReqItemID1; $t = [int]$s.ReqItemID2

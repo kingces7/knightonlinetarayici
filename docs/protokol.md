@@ -466,7 +466,10 @@ Dört normal parşömen (379221000, 379205000, 379016000, 379021000), isteğe ba
 
 - **Açma:** client `WIZ_OBJECT_EVENT` 0x33 → `u16 örs proto no (5001–5005), u16 örs NPC kimliği` (10 m içinde). Sunucu `0x5B`: `u8 1, u16 NPC kimliği`. Uzaktan tıklamaya `0x33`: `u8 8, u8 0`.
 - **İstek** (client → sunucu): `u8 2, u8 tür (1 yükselt, 2 önizleme), u16 NPC kimliği, 10 × (i32 eşya no, i8 çanta yuvası 0–27)`. Sıra 0 eşya, 1 parşömen, 2 boş ya da Trina; boş sıra `0, -1`.
-- **Cevap:** `u8 2, u8 tür, u8 sonuç, [sonuç 0 ise u8 logos], n × (i32 eşya no, i8 yuva)`. Sonuç: 0 eşya yandı, 1 başarılı (ilk kayıt YENİ numara), 2 meşgul, 3 para yok, 4 uymuyor, 5 kiralık/mühürlü/bağlı.
+- **Element / dispel:** aynı istek, `[eşya, parşömen]` (Trina yok). Element 379020000, 379025000, 379214000, 379229000; dispel 379034000, 379035000, 379138000–141000, 379215000–220000, 379230000–235000. Hepsi %100.
+- **Takı:** alt kod **3**, `[takı, takı, takı (aynı no, ayrı yuva), 379159000, boş ya da 354000000 "Accessory Trina"]`. Yalnız +0 → +1, 100.000.000 para, %70 (Trina ile %100); yanmada üç takı da gider.
+- **Kapalı** (sunucu sonuç 4): Reverse 379256000, alt 7 (rebirth), `ItemType` 11/12 eşyalar.
+- **Cevap:** `u8 alt (2 ya da 3), u8 tür, u8 sonuç, [alt 2 ve sonuç 0 ise u8 logos], n × (i32 eşya no, i8 yuva)`. Sonuç: 0 eşya yandı, 1 başarılı (ilk kayıt YENİ numara), 2 meşgul, 3 para yok, 4 uymuyor, 5 kiralık/mühürlü/bağlı.
 - Tüketilen parşömen ve yanan eşya için **ayrı paket gelmez**: client çantayı kendisi günceller; yeni eşyanın dayanıklılığı tamdır. Para `WIZ_GOLD_CHANGE` ile gelir.
 - İki istek arası en az 2 sn (önizleme de sayılır). Ölü / takasta / pazarda / madendeyken sunucu **cevap vermez**.
 - **Bölgeye efekt:** `0x33`: `u8 8, u8 sonuç, u16 NPC kimliği` (örs üstünde fx 10101 başarı, 10100 yanma).

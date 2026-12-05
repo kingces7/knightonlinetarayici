@@ -1,6 +1,6 @@
 // Örs (eşya yükseltme) — oyun mantığı ile pencere arasındaki sözleşme. Mantık: bugger; pencere: ross.
 // Kurallar sunucuyla aynı (GameServer/ItemUpgradeSystem.cpp); paketler kopru/protokol/yukseltme.ts.
-import { ORS_KODU, ORS_PARSOMENLERI, ORS_TRINALARI, orsKurali, orsSiralari, orsUygula, yukseltmeIstegi, type OrsPaketi, type OrsVerisi } from '../../../kopru/protokol/yukseltme.ts';
+import { ORS_KODU, ORS_PARSOMENLERI, ORS_REVERSE, ORS_TAKI_PARSOMENI, ORS_TAKI_TRINASI, ORS_TRINALARI, orsKurali, orsSiralari, orsUygula, takiSiralari, yukseltmeIstegi, type OrsPaketi, type OrsVerisi } from '../../../kopru/protokol/yukseltme.ts';
 import { type EsyaTanimi, esyaBulSunucu } from './veri';
 
 /** Seçimin ön denetimi: tamamsa sunucuda çıkacak eşya ve ücret; değilse oyuncuya gösterilecek ileti. */
@@ -35,6 +35,13 @@ export interface OrsIslemleri {
   denetle(esyaYuvasi: number, parsomenYuvalari: number[]): OrsDenetimi;
   /** null = istek sunucuya gitti, cevap `orsSonucu` ile gelir; yazı = gitmedi, nedeni göster. */
   yukseltmeDene(esyaYuvasi: number, parsomenYuvalari: number[]): string | null;
+  /** Takı penceresi: takı parşömeni / Accessory Trina mı. */
+  takiParsomeniMi(yuva: number): boolean;
+  takiTrinasiMi(yuva: number): boolean;
+  /** `takiYuvalari`: üç takı yuvası (ayrı çanta yuvaları, aynı takı); `malzemeYuvalari`: takı parşömeni + isteğe bağlı Accessory Trina. */
+  takiDenetle(takiYuvalari: number[], malzemeYuvalari: number[]): OrsDenetimi;
+  /** `yukseltmeDene` gibi; cevapta `yuva` = ilk takının yuvası. Başarısızlıkta üç takı da gider. */
+  takiDene(takiYuvalari: number[], malzemeYuvalari: number[]): string | null;
 }
 
 /** Onay sorusu (orijinal 6705): `yukseltmeDene`'den ÖNCE pencere sorar. */
@@ -75,35 +82,49 @@ export function orsSistemi(b: OrsBaglami): OrsIslemleri & { paket: (p: OrsPaketi
   const bayrakli = (e: EsyaTanimi & { bayrak?: number }) => BAYRAK_ILETISI[e.bayrak ?? 0];
 
   const turu = (yuva: number, liste: readonly number[]) => { const e = b.oyuncu.envanter[yuva]; return !!e && liste.includes(no(e)); };
-  const parsomenMi = (yuva: number) => turu(yuva, ORS_PARSOMENLERI), trinaMi = (yuva: number) => turu(yuva, ORS_TRINALARI);
-  const siralar = (esyaYuvasi: number, malzemeler: number[]) => orsSiralari((y) => { const e = b.oyuncu.envanter[y]; return e ? no(e) : 0; }, esyaYuvasi, malzemeler);
+  // Reverse de parşömen sayılır: pencerede parşömen yerine otursun, denetle nedenini söylesin
+  const parsomenMi = (yuva: number) => turu(yuva, ORS_PARSOMENLERI) || turu(yuva, [ORS_REVERSE]), trinaMi = (yuva: number) => turu(yuva, ORS_TRINALARI);
+  const yuvadakiNo = (y: number) => { const e = b.oyuncu.envanter[y]; return e ? no(e) : 0; };
+  type Siralar = ReturnType<typeof orsSiralari>;
+  const ret = (neden: string): OrsDenetimi => ({ tamam: false, neden });
 
-  const denetle = (esyaYuvasi: number, parsomenYuvalari: number[]): OrsDenetimi => {
-    const ret = (neden: string): OrsDenetimi => ({ tamam: false, neden });
+  /** `s`: sunucuya gidecek sıra; `p`: parşömenin sıradaki yeri (Trina varsa hemen ardında). */
+  const denetleSira = (s: Siralar, p: number): OrsDenetimi => {
     if (!kural) return ret(ILETI.YAPILAMAZ);
-    const s = siralar(esyaYuvasi, parsomenYuvalari);
     if (!s) return ret(ILETI.UYMUYOR);
     const engel = s.map((x) => bayrakli(b.oyuncu.envanter[x.yuva]!)).find(Boolean); if (engel) return ret(engel);
-    const r = kural(s[0].no, s[1].no, s[2]?.no);
+    const r = kural(s[0].no, s[p].no, s[p + 1]?.no);
     if (!r) return ret(ILETI.UYMUYOR);
     if (b.oyuncu.altin < r.ucret) return ret(ILETI.PARA_YOK);
     return { tamam: true, yeni: esyaBulSunucu(r.yeni), ucret: r.ucret };
+  };
+  const siralar = (esyaYuvasi: number, malzemeler: number[]) => orsSiralari(yuvadakiNo, esyaYuvasi, malzemeler);
+  const takiSirasi = (takilar: number[], malzemeler: number[]) => takiSiralari(yuvadakiNo, takilar, malzemeler);
+  const denetle = (esyaYuvasi: number, parsomenYuvalari: number[]): OrsDenetimi =>
+    parsomenYuvalari.some((y) => turu(y, [ORS_REVERSE])) ? ret('Reverse parşömeni şimdilik kapalı.') : denetleSira(siralar(esyaYuvasi, parsomenYuvalari), 1);
+  const takiDenetle = (takilar: number[], malzemeler: number[]) => denetleSira(takiSirasi(takilar, malzemeler), 3);
+
+  /** Ön denetimden geçen isteği yollar; null = gitti, yazı = gitmeme nedeni. */
+  const dene = (denetim: () => OrsDenetimi, s: () => Siralar, alt: 2 | 3): string | null => {
+    if (b.engel()) return ILETI.YAPILAMAZ;
+    if (bekleyen !== null || performance.now() - sonIstek < ORS_BEKLEME_MS) return 'Biraz bekle.';
+    const d = denetim();
+    if (!d.tamam) return d.neden;
+    b.gonder(yukseltmeIstegi(npcId, s()!, alt));
+    sonIstek = performance.now();
+    bekleyen = setTimeout(() => { bekleyen = null; b.sonuc({ basarili: false, kod: ORS_KODU.MESGUL, metin: ILETI.YAPILAMAZ, yuva: -1, yeni: null }); }, CEVAP_SURESI_MS);
+    return null;
   };
 
   return {
     parsomenMi,
     trinaMi,
     denetle,
-    yukseltmeDene(esyaYuvasi, parsomenYuvalari) {
-      if (b.engel()) return ILETI.YAPILAMAZ;
-      if (bekleyen !== null || performance.now() - sonIstek < ORS_BEKLEME_MS) return 'Biraz bekle.';
-      const d = denetle(esyaYuvasi, parsomenYuvalari);
-      if (!d.tamam) return d.neden;
-      b.gonder(yukseltmeIstegi(npcId, siralar(esyaYuvasi, parsomenYuvalari)!));
-      sonIstek = performance.now();
-      bekleyen = setTimeout(() => { bekleyen = null; b.sonuc({ basarili: false, kod: ORS_KODU.MESGUL, metin: ILETI.YAPILAMAZ, yuva: -1, yeni: null }); }, CEVAP_SURESI_MS);
-      return null;
-    },
+    yukseltmeDene: (esyaYuvasi, parsomenYuvalari) => dene(() => denetle(esyaYuvasi, parsomenYuvalari), () => siralar(esyaYuvasi, parsomenYuvalari), 2),
+    takiParsomeniMi: (yuva) => turu(yuva, [ORS_TAKI_PARSOMENI]),
+    takiTrinasiMi: (yuva) => turu(yuva, [ORS_TAKI_TRINASI]),
+    takiDenetle,
+    takiDene: (takilar, malzemeler) => dene(() => takiDenetle(takilar, malzemeler), () => takiSirasi(takilar, malzemeler), 3),
     paket(p) {
       if (p.tur === 'ac') { npcId = p.npcId; void yukle().then(() => { if (kural) b.ac(); }); return; }
       if (bekleyen !== null) { clearTimeout(bekleyen); bekleyen = null; }
