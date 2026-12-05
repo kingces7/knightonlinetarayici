@@ -1,0 +1,14 @@
+--- GameServer/GMCommandsHandler.cpp.orig
++++ GameServer/GMCommandsHandler.cpp
+@@ -2310,7 +2310,10 @@
+ 
+ COMMAND_HANDLER(CUser::HandleReloadDropsCommand) {
+ 	if (!m_GameMastersReloadTable) { g_pMain->SendHelpDescription(this, "Unauthorized attempt! Authorization is required to use commands. Please talk to Admin for Limitation of Authority."); return false; }
+-	return !isGM() ? false : g_pMain->HandleReloadDropsCommand(vargs, args, description);
++	if (!isGM()) return false;
++	g_pMain->HandleReloadDropsCommand(vargs, args, description);
++	g_pMain->SendHelpDescription(this, "Drop tablolar\xFD yeniden y\xFCklendi."); // istemci cp1254 okur
++	return true;
+ }
+ 
+ COMMAND_HANDLER(CUser::HandleReloadDropsRandomCommand) {
