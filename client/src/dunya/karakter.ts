@@ -142,8 +142,10 @@ export class KarakterModeli {
     this.kok.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!sonuc && m.isSkinnedMesh && m.skeleton.bones[i]) sonuc = m.skeleton.bones[i]; });
     return sonuc;
   }
+  private istenenPlug = new Map<string, number>();
   /** `yuva` ('sag' | 'sol') için eşya modelini takar; no = 0 ya da modeli yoksa kaldırır. */
   async plugTak(yuva: string, no: number): Promise<void> {
+    this.istenenPlug.set(yuva, no);
     const eski = this.plugler.get(yuva);
     if (eski?.no === no) return;
     if (eski) { eski.kemik.remove(eski.nesne); this.plugler.delete(yuva); }
@@ -154,7 +156,7 @@ export class KarakterModeli {
     const kemik = this.kemikBul(eklem); if (!kemik) return;
     try {
       const g = await yukle(`/silah/${bilgi.glb ?? no}.glb`);
-      if (this.plugler.get(yuva)) return; // bu arada başka bir istek takmış
+      if (this.istenenPlug.get(yuva) !== no || this.plugler.get(yuva)) return; // yüklenirken eşya değişti/çıkarıldı ya da başka bir istek taktı
       const nesne = g.scene.clone(true);
       kemik.add(nesne);
       this.plugler.set(yuva, { no, nesne, kemik });

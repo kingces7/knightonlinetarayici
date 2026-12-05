@@ -102,6 +102,7 @@ export function dosyaKontrolleri(t: Toplayici, bolgeler: Map<number, BolgeBilgis
   kapiKontrolleri(t, bolgeler);
   yerlesimDosyalari(t, diskteki, kullanilan, bolgeler);
   cizilmeyenler(t);
+  modelsizEldekiler(t);
   kullanilmayanHaritalar(t, diskteki, kullanilan, bolgeler);
 }
 
@@ -139,6 +140,27 @@ function cizilmeyenler(t: Toplayici): void {
     aciklama: 'Sunucu bu varlığı doğuruyor ama client türünü, model dosyasını ya da NPC kaydını bulamadığı için hiç çizmez (görünmez canavar/NPC). Haritası olmayan bölgeler sayılmaz.',
     oneri: 'Model: araclar\'da node model/cli.ts <model no>. NPC kaydı: sunucu/npc-disa-aktar.ps1. Canavar türü: sunucu/oyuncu-disa-aktar.ps1.',
   }, sorunlar.length, canavarlar.length + npcler.length, sorunlar);
+}
+
+/** Ele takılabilen (Slot ≤ 4) her sunucu eşyasının modeli: client numarayı tum.json'da (tam, yoksa taban) bulur, silah.json'dan /silah/<glb>.glb yükler. */
+function modelsizEldekiler(t: Toplayici): void {
+  const web = path.join(CIKTI_DIZINI, 'web');
+  const tumYol = path.join(web, 'esya', 'tum.json'), silahYol = path.join(web, 'silah', 'silah.json');
+  if (!fs.existsSync(tumYol) || !fs.existsSync(silahYol)) { t.atla('DOS-17', 'Elde görünmeyen silah/kalkan', 'tum.json ya da silah.json yok (npm run tum-esyalar, npm run silahlar)'); return; }
+  const bilinen = new Set((JSON.parse(fs.readFileSync(tumYol, 'utf8')) as { no: number }[]).map((e) => e.no));
+  const silah = JSON.parse(fs.readFileSync(silahYol, 'utf8')) as Record<string, { glb?: number }>;
+  const glbler = new Set(fs.readdirSync(path.join(web, 'silah')));
+  const satirlar = sqlSorgu('SELECT Num, strName FROM ITEM WHERE Slot <= 4 ORDER BY Num');
+  const sorunlar: string[] = [];
+  for (const [num, ad] of satirlar) {
+    const n = Number(num), taban = n - (n % 1000), no = !bilinen.has(n) && bilinen.has(taban) ? taban : n, k = silah[String(no)];
+    if (!k) sorunlar.push(`${n} ${ad}: silah.json'da yok (${no})`);
+    else if (!glbler.has(`${k.glb ?? no}.glb`)) sorunlar.push(`${n} ${ad}: silah/${k.glb ?? no}.glb yok`);
+  }
+  t.kaydet({
+    kod: 'DOS-17', kategori: 'Client', onem: 'ORTA', baslik: 'Elde görünmeyen silah/kalkan (modeli yok)',
+    aciklama: 'Eşya ele takılabiliyor ama client onun için model dosyası bulamaz; karakterin eli boş görünür.', oneri: 'araclar klasöründe: npm run tum-esyalar, sonra npm run silahlar.',
+  }, sorunlar.length, satirlar.length, sorunlar);
 }
 
 /** Kapıları doğrudan sunucu .smd dosyasından okur (sunucu.json'daki kopya eskimiş olabilir). */

@@ -21,6 +21,8 @@ export const WIZ = {
   ULUS_SEC: 0x05,
   HAREKET: 0x06,
   KULLANICI_GIRIS_CIKIS: 0x07,
+  /** Sunucu → client (WIZ_USERLOOK_CHANGE): bölgedeki bir oyuncunun giyili yuvası değişti (paketler.ts gorunumDegisti). */
+  GORUNUM_DEGISTI: 0x2d,
   NPC_GIRIS_CIKIS: 0x0a,
   /** client → sunucu: NPC'ye tıklandı (0x20). */
   NPC_OLAYI: 0x20,

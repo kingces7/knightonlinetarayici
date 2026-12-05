@@ -273,6 +273,15 @@ export function kullaniciGirisCikis(govde: Uint8Array): { tur: number; id: numbe
   return { tur, id, oyuncu, kalan: o.kalan };
 }
 
+/** Giyili yuva numarası (sunucu globals.h: HEAD 1 … FOOT 13) → görünümdeki adı; diğer yuvalar (takılar) dışarıdan görünmez. */
+const GORUNUM_YUVASI: Partial<Record<number, (typeof GORUNEN_YUVALAR)[number]>> = { 1: 'kask', 4: 'govde', 5: 'omuz', 6: 'sagEl', 8: 'solEl', 10: 'bacak', 12: 'eldiven', 13: 'ayak' };
+/** `WIZ_USERLOOK_CHANGE (0x2D)`: `u16 soket no, u8 yuva, u32 eşya no (0 = çıkarıldı), u16 dayanıklılık` (kaynak: User.cpp UserLookChange; değiştirene gönderilmez). */
+export function gorunumDegisti(govde: Uint8Array) {
+  const o = new PaketOkuyucu(govde);
+  const id = o.u16(), yuva = GORUNUM_YUVASI[o.u8()], no = o.u32(), dayaniklilik = o.u16();
+  return { id, yuva, no, dayaniklilik, kalan: o.kalan };
+}
+
 /** `WIZ_MOVE (0x06)` (sunucu → client): başka bir oyuncunun hareketi. Varış noktası ve hız; yankı: 1 başladı, 3 sürüyor, 0 durdu. */
 export function kullaniciHareketi(govde: Uint8Array): { id: number; x: number; z: number; y: number; hiz: number; yanki: number; kalan: number } {
   const o = new PaketOkuyucu(govde);

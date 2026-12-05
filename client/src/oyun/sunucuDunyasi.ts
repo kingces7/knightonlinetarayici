@@ -9,7 +9,7 @@ import { YAY_TURLERI, bolgeVergisiAyarla, canavarTuruSid, esyaKaynagi, esyaTablo
 import type { Hud } from '../arayuz/hud';
 import type { Paket } from '../ag/sunucu';
 import {
-  GIRIS_CIKIS, kullaniciGirisCikis, kullaniciHareketi, kullaniciListesi, npcGirisCikis, npcHareket, npcListesi, npcBolgesi, kullaniciBolgesi, kimlikIstegi,
+  GIRIS_CIKIS, gorunumDegisti, kullaniciGirisCikis, kullaniciHareketi, kullaniciListesi, npcGirisCikis, npcHareket, npcListesi, npcBolgesi, kullaniciBolgesi, kimlikIstegi,
   type KullaniciBilgisi, type NpcBilgisi,
 } from '../../../kopru/protokol/paketler.ts';
 import { WIZ } from '../../../kopru/protokol/opcode.ts';
@@ -181,6 +181,11 @@ export class SunucuDunyasi {
       case WIZ.KULLANICI_GIRIS_CIKIS: {
         const g = kullaniciGirisCikis(p.govde);
         if (g.tur === GIRIS_CIKIS.CIKIS) { this.sayac.oyuncuCikis++; this.oyuncuKaldir(g.id); } else if (g.oyuncu) { this.sayac.oyuncuGiris++; this.oyuncuEkle(g.oyuncu); }
+        break;
+      }
+      case WIZ.GORUNUM_DEGISTI: { // başka oyuncu silah/zırh giydi, çıkardı ya da silahsızlaştırıldı
+        const g = gorunumDegisti(p.govde), o = this.oyuncular.get(g.id), k = o && this.kayitlar.get(o);
+        if (o && k && g.yuva) { k.esyalar[g.yuva] = { no: g.no, dayaniklilik: g.dayaniklilik, bayrak: 0 }; this.gorunumUygula(o); }
         break;
       }
       case WIZ.HAREKET: { this.sayac.oyuncuHareket++; const h = kullaniciHareketi(p.govde); this.oyuncuHareketi(h.id, h.x, h.z, h.hiz, h.yanki); break; }
@@ -357,20 +362,29 @@ export class SunucuDunyasi {
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.gizli = k.gizli !== 0; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
+    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.gizli = k.gizli !== 0; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); this.kayitlar.set(var_, k); this.gorunumUygula(var_); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
     this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi; o.gizli = k.gizli !== 0;
     o.gm = k.yetki === 0; o.oturuyor = k.canDurumu === DURUM.OTURUYOR; // kayıttaki can durumu: 1 ayakta, 2 oturuyor, 3 ölü
+    this.kayitlar.set(o, k);
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;
-      // Görünen eşyalar: zırh parçaları ve eldeki silah/kalkan (sunucu kullanıcı kaydındaki giyili yuvalar)
-      const e = k.esyalar, kaynak = (no: number) => (no ? esyaKaynagi(no) : 0);
-      o.model?.giyimUygula(k.irk, { bas: kaynak(e.kask.no), govde: kaynak(e.govde.no), bacak: kaynak(e.bacak.no), el: kaynak(e.eldiven.no), ayak: kaynak(e.ayak.no) });
-      const sag = esyaTablo(e.sagEl.no), sol = esyaTablo(e.solEl.no);
-      o.silahTipi = sag?.tip ?? 0;
-      o.model?.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void o.model?.plugTak('sag', sag?.no ?? 0); void o.model?.plugTak('sol', sol?.no ?? 0); void o.model?.pelerinTak(k.irk, k.pelerinNo);
+      this.gorunumUygula(o);
       this.sahne.add(o.grup); this.oyuncuListesi.push(o);
     }).catch((e) => { console.warn('Oyuncu modeli yüklenemedi', k.ad, e); this.oyuncular.delete(k.id); });
+  }
+
+  /** Oyuncunun son sunucu kaydı: görünen eşyalar model yüklenince ve eşya değişince (0x2D) buradan çizilir. */
+  private readonly kayitlar = new WeakMap<DigerOyuncu, KullaniciBilgisi>();
+  /** Zırh parçaları, eldeki silah/kalkan ve pelerin. Model henüz yüklenmediyse yüklenince yeniden çağrılır. */
+  private gorunumUygula(o: DigerOyuncu): void {
+    const k = this.kayitlar.get(o); if (!k) return;
+    const e = k.esyalar, kaynak = (no: number) => (no ? esyaKaynagi(no) : 0);
+    const sag = esyaTablo(e.sagEl.no), sol = esyaTablo(e.solEl.no);
+    o.silahTipi = sag?.tip ?? 0;
+    const m = o.model; if (!m) return;
+    m.giyimUygula(k.irk, { bas: kaynak(e.kask.no), govde: kaynak(e.govde.no), bacak: kaynak(e.bacak.no), el: kaynak(e.eldiven.no), ayak: kaynak(e.ayak.no) });
+    m.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void m.plugTak('sag', sag?.no ?? 0); void m.plugTak('sol', sol?.no ?? 0); void m.pelerinTak(k.irk, k.pelerinNo);
   }
 
   /** Cat's/Lupine Eyes ile gizli düşmanların görüldüğü yarıçap (m); 0 = kapalı. */

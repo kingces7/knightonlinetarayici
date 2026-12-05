@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { GIRIS_CIKIS, ENVANTER_TOPLAM, benimBilgim, karakterListesi, karakterSecCevabi, oyunGirisCevabi, oyunHavasi, oyunSaati } from './paketler.ts';
+import { GIRIS_CIKIS, ENVANTER_TOPLAM, benimBilgim, karakterListesi, karakterSecCevabi, oyunGirisCevabi, oyunHavasi, oyunSaati, gorunumDegisti } from './paketler.ts';
+import { PaketYazici } from './ikili.ts';
 
 const klasor = path.dirname(fileURLToPath(import.meta.url));
 const ornek = JSON.parse(fs.readFileSync(path.join(klasor, 'ornekler', 'myko-oyuna-giris.json'), 'utf8')) as { paketler: Array<{ asama: string; opcode: number; hex: string }> };
@@ -150,4 +151,11 @@ test('KoTest\'in kendi WIZ_MYINFO paketi (klan üyesi): klan bloğu çözülür,
   assert.equal(m.kalan, 0);
   assert.deepEqual([m.ad, m.seviye, m.irk, m.sinif, m.altin, m.yetki], ['KoTest', 1, 12, 201, 50000, 1]);
   assert.deepEqual([m.klanNo, m.klan?.ad], [15001, 'Human']);
+});
+
+test('görünüm değişimi (0x2D, User.cpp biçimi; gerçek yakalama yok): sağ ele silah, sol eli boşaltma, görünmeyen yuva', () => {
+  const g = (yuva: number, no: number) => gorunumDegisti(new PaketYazici().u16(7).u8(yuva).u32(no).u16(5000).baytlar());
+  assert.deepEqual(g(6, 110110000), { id: 7, yuva: 'sagEl', no: 110110000, dayaniklilik: 5000, kalan: 0 });
+  assert.deepEqual([g(8, 0).yuva, g(8, 0).no], ['solEl', 0]);
+  assert.equal(g(9, 1).yuva, undefined); // yüzük
 });
