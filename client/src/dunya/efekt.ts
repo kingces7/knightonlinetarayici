@@ -13,8 +13,10 @@ interface FxParca {
   olusumAraligi?: number; olusumAdedi?: number; yayilimTuru?: number; yayilimAcisi?: number; toplanmaNoktasi?: number[];
   yon?: number[]; parcacikHizi?: number; parcacikDonusHizi?: number; yercekimi?: number; renkAnahtarlari?: number[] | null;
   dokuDonusHizi?: number; olcekHizX?: number; olcekHizY?: number;
+  /** Mesh'li yayıcı: parçacıklar bu şeklin merkezinden çıkar. */
+  yayici?: Sekil & { merkez: number[]; konum: number[]; fps: number };
   // mesh
-  meshler?: { konum: number[]; uv: number[]; indeks: number[]; dokular: string[]; fps: number }[]; sekil?: { donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] }; meshFps?: number | null; dokuYonu?: number; u?: number; v?: number; olcekHizi?: number[]; olcekIvmesi?: number[] | null; birimOlcek?: number[] | null;
+  meshler?: { konum: number[]; uv: number[]; indeks: number[]; dokular: string[]; fps: number }[]; sekil?: Sekil; meshFps?: number | null; dokuYonu?: number; u?: number; v?: number; olcekHizi?: number[]; olcekIvmesi?: number[] | null; birimOlcek?: number[] | null;
   // tahta / zemin tahtası
   boyutX?: number; boyutY?: number; boyutZ?: number; dokuDongu?: boolean; yaricap?: number; olcekIvmeX?: number; olcekIvmeY?: number; olcekHizZ?: number; aralik?: number;
   sadeceYDonus?: boolean; matris?: number[] | null; yerde?: boolean;
@@ -22,6 +24,7 @@ interface FxParca {
 interface FxVeri { id: number; omur: number; parcalar: FxParca[] }
 /** Mesh şeklinin animasyonu (CN3AnimKey): `hiz` anahtar/sn; konum 3, dönüş 4, ölçek 3 değer. */
 interface Anahtarlar { hiz: number; d: number[] }
+interface Sekil { donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] }
 
 /** `kare` (30 fps birimi) için iki komşu anahtar ve aradaki oran (orijinal CN3AnimKey::DataGet). */
 function anahtarArasi(a: Anahtarlar, en: number, kare: number): [number[], number[], number] {
@@ -29,20 +32,29 @@ function anahtarArasi(a: Anahtarlar, en: number, kare: number): [number[], numbe
   return [a.d.slice(i * en, (i + 1) * en), a.d.slice(j * en, (j + 1) * en), Math.min(1, x - i)];
 }
 
-/**
- * Mesh şeklinin o anki dönüşümü (z yansımalı). Orijinal: köşe → şeklin ölçek/dönüş/konumu → parçanın dönüş/ölçek/konumu. Kare = ömür × meshFPS, sonda kalır.
- * Konum anahtarı yoksa şekil konumu parçanın konumudur (CN3FXPartMesh::Init PosSet): yani parça konumu içte de uygulanır.
- */
-function sekilGuncelle(g: THREE.Object3D, p: FxParca, t: number): void {
-  const sk = p.sekil!, son = Math.max(0, ...sk.anahtar.map((a, i) => (a ? (a.d.length / (i === 1 ? 4 : 3)) * a.hiz / 30 - 1 : 0)));
-  const kare = Math.min(son, t * (p.meshFps ?? 30));
+/** Şeklin toplam kare sayısı (orijinal CN3Transform: anahtar sayısı × hız / 30). */
+const kareSayisi = (sk: Sekil) => Math.max(0, ...sk.anahtar.map((a, i) => (a ? (a.d.length / (i === 1 ? 4 : 3)) * a.hiz / 30 : 0)));
+
+/** Şeklin `kare`deki dönüşümü (z yansımalı); konum anahtarı yoksa `yedekKonum`. */
+function sekilGuncelle(g: THREE.Object3D, sk: Sekil, yedekKonum: number[], kare: number): void {
   const vek = (a: Anahtarlar | null, yedek: number[]) => { if (!a) return yedek; const [x, y, o] = anahtarArasi(a, 3, kare); return x.map((v, i) => v + (y[i] - v) * o); };
-  const konum = vek(sk.anahtar[0], p.konum), olcek = vek(sk.anahtar[2], sk.olcek);
+  const konum = vek(sk.anahtar[0], yedekKonum), olcek = vek(sk.anahtar[2], sk.olcek);
   g.position.set(konum[0], konum[1], -konum[2]);
   g.scale.set(olcek[0], olcek[1], olcek[2]);
-  const dortlu = (q: number[]) => (q[3] ? new THREE.Quaternion(-q[0], -q[1], q[2], q[3]) : new THREE.Quaternion()); // w = 0: dönüş yok
+  // boş dörtey: dönüş yok. Orijinal w = 0'a bakar; ham veride tam 0 yok, ama yarım turda w dosyaya 4 haneyle 0 yazılır → yalnız w'ye bakılmaz.
+  const dortlu = (q: number[]) => (q.some((v) => v) ? new THREE.Quaternion(-q[0], -q[1], q[2], q[3]) : new THREE.Quaternion());
   const d = sk.anahtar[1];
   if (d) { const [x, y, o] = anahtarArasi(d, 4, kare); g.quaternion.slerpQuaternions(dortlu(x), dortlu(y), o); } else g.quaternion.copy(dortlu(sk.donus));
+}
+
+/**
+ * Mesh'li yayıcının parça konumuna eklediği kayma (sahne ekseninde, ölçeksiz): mesh merkezi şeklin ölçek/dönüş/konumundan geçer.
+ * Kare sona gelince başa döner: parçacıklar karakterin etrafında döner (kullanıcı kararı; sızmış kaynakta kare hesabı ilk karede kalıyor).
+ */
+function yayiciKaymasi(y: NonNullable<FxParca['yayici']>, t: number): THREE.Vector3 {
+  const g = new THREE.Object3D(), toplam = kareSayisi(y);
+  sekilGuncelle(g, y, y.konum, toplam ? (t * y.fps) % toplam : 0);
+  return sahneV(y.merkez).multiply(g.scale).applyQuaternion(g.quaternion).add(g.position);
 }
 
 /** `azamiSure` aşılınca efekt bu kadar saniyede söner. */
@@ -163,9 +175,12 @@ export class EfektYoneticisi {
     const yayilimBitti = t >= Math.min(omur, o.sure) + p.solmaGiris; // yeni parçacık yaratmayı bırak (kaynak: parça ömrü dolunca Stop)
     const R = (v: THREE.Vector3) => v.applyAxisAngle(new THREE.Vector3(0, 1, 0), o.yon); // efekt, kullananın baktığı yöne döner (efekt +Z = karakterin önü)
     const merkez = o.kok0.clone().add(R(sahneV(p.konum).multiplyScalar(o.olcek)));
-    // yayıcı konumu: hız ve ivme (kaynak: CN3FXPartBase::Tick)
-    const kt = Math.min(t, omur);
-    const yayici = merkez.clone().add(R(sahneV(p.hiz).multiplyScalar(kt * o.olcek))).add(R(sahneV(p.ivme).multiplyScalar(0.5 * kt * kt * o.olcek)));
+    // yayıcı konumu: hız ve ivme (kaynak: CN3FXPartBase::Tick); mesh'li yayıcıda mesh merkezi eklenir
+    const yerelKayma = (an: number) => {
+      const k = Math.max(0, Math.min(an, omur)), v = sahneV(p.hiz).multiplyScalar(k).addScaledVector(sahneV(p.ivme), 0.5 * k * k);
+      return p.yayici ? v.add(yayiciKaymasi(p.yayici, Math.max(0, an))) : v;
+    };
+    const yayici = merkez.clone().add(R(yerelKayma(t).multiplyScalar(o.olcek)));
 
     if (p.tur === 1) {
       const yon = p.yon ?? [0, 0, 1], aciYay = p.yayilimAcisi ?? 0;
@@ -173,7 +188,9 @@ export class EfektYoneticisi {
         s.olusumSayaci += dt;
         if (s.olusumSayaci >= (p.olusumAraligi ?? 0.05) && s.taneler.length <= (p.adet ?? 30)) {
           s.olusumSayaci = 0;
-          for (let n = 0; n < (p.olusumAdedi ?? 1) && s.taneler.length < (p.adet ?? 30); n++) this.tanecikYarat(o, s, yayici, yon, aciYay);
+          // kaynak (CreateParticles): saçılma yönü, yayıcının o anki gidiş yönüne göre döner
+          const gidis = yerelKayma(t).sub(yerelKayma(t - 1 / 60));
+          for (let n = 0; n < (p.olusumAdedi ?? 1) && s.taneler.length < (p.adet ?? 30); n++) this.tanecikYarat(o, s, yayici, yon, aciYay, gidis);
         }
       }
       for (let n = s.taneler.length - 1; n >= 0; n--) {
@@ -192,6 +209,7 @@ export class EfektYoneticisi {
     if (p.solmaCikis > 0 && kalan < p.solmaCikis) alfa = Math.min(alfa, kalan / p.solmaCikis);
     // kaynak (BillBoard/BottomBoard Render): döngüsüz doku bitince (ya da doku yoksa) parça çizilmez
     const ham = Math.floor(t * p.dokuFps), kare = p.dokuDongu ? ham % s.dokular.length : ham, harita = s.dokular[kare] ?? null;
+    // shortcut: zemin = kök yüksekliği; uçan efektte uçuş yüksekliği olur (orijinal arazi yüksekliğini sorar), gerekirse arazi buraya verilir.
     const zemin = () => (o.zeminKokte ? o.kok.getWorldPosition(new THREE.Vector3()).y : o.kok0.y);
     const yuzeyGuncelle = (m: THREE.MeshBasicMaterial) => { m.opacity = alfa; if (m.map !== harita) { m.map = harita; m.needsUpdate = true; } };
     if (p.tur === 2) {
@@ -233,7 +251,8 @@ export class EfektYoneticisi {
       const kap = s.mesh as THREE.Group, ol = o.olcek;
       kap.position.copy(yayici);
       const don = kap.children[0], sekil = don.children[0];
-      if (p.sekil) sekilGuncelle(sekil, p, t);
+      // orijinal CN3FXPartMesh: kare = ömür × meshFPS, sonda kalır. Konum anahtarı yoksa şekil konumu parçanınkidir (Init PosSet: parça konumu içte de uygulanır).
+      if (p.sekil) sekilGuncelle(sekil, p.sekil, p.konum, Math.min(Math.max(0, kareSayisi(p.sekil) - 1), t * (p.meshFps ?? 30)));
       don.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.yon).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-p.donusHizi[0] * t, -p.donusHizi[1] * t, p.donusHizi[2] * t, 'ZYX'))); // orijinal sıra X, Y, Z; z yansımasında X ve Y ters
       const birim = p.birimOlcek ?? [1, 1, 1], hv = p.olcekHizi ?? [0, 0, 0], iv = p.olcekIvmesi ?? [0, 0, 0];
       kap.scale.set(Math.max(0, birim[0] + hv[0] * t + 0.5 * iv[0] * t * t) * ol, Math.max(0, birim[1] + hv[1] * t + 0.5 * iv[1] * t * t) * ol, Math.max(0, birim[2] + hv[2] * t + 0.5 * iv[2] * t * t) * ol);
@@ -251,9 +270,10 @@ export class EfektYoneticisi {
     } else s.bitti = true;
   }
 
-  private tanecikYarat(o: Ornek, s: ParcaDurumu, yayici: THREE.Vector3, yon: number[], aci: number): void {
+  private tanecikYarat(o: Ornek, s: ParcaDurumu, yayici: THREE.Vector3, yon: number[], aci: number, gidis: THREE.Vector3): void {
     const p = s.p, ol = o.olcek;
     const eksen = sahneV(yon).normalize(); if (eksen.lengthSq() < 1e-9) eksen.set(0, 0, 1);
+    else if (gidis.lengthSq() > 1e-12) eksen.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), gidis.clone().normalize())); // (0,0,−1): efektin +Z'si
     const q = this.hizala(eksen);
     const mn = sahneV(p.olusumMin ?? [0, 0, 0]), mx = sahneV(p.olusumMaks ?? [0, 0, 0]);
     const yerel = new THREE.Vector3(rastgele(mn.x, mx.x), rastgele(mn.y, mx.y), rastgele(mn.z, mx.z)).multiplyScalar(ol).applyQuaternion(q);

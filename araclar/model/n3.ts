@@ -99,12 +99,12 @@ function anahtarlariOku(r: Okuyucu): (Anahtarlar | null)[] {
   });
 }
 
-/** Efekt mesh şeklinin kendi dönüşü/ölçeği ve animasyon anahtarları (konumu efektte parçanınki ezer). */
-export function shapeAnimasyonu(b: Buffer): { donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] } {
+/** Efekt mesh şeklinin kendi konumu/dönüşü/ölçeği ve animasyon anahtarları (mesh parçasında konumu efektte parçanınki ezer; parçacık yayıcısında ezmez). */
+export function shapeAnimasyonu(b: Buffer): { konum: number[]; donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] } {
   const r = new Okuyucu(b);
-  r.str(); r.v3();
-  const donus = r.q4(), olcek = r.v3();
-  return { donus, olcek, anahtar: anahtarlariOku(r) };
+  r.str();
+  const konum = r.v3(), donus = r.q4(), olcek = r.v3();
+  return { konum, donus, olcek, anahtar: anahtarlariOku(r) };
 }
 
 /** Okuyucunun bulunduğu yerden bir nesne okur; sondaki 5 int'lik alanı da tüketir. */

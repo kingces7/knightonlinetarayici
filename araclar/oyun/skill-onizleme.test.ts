@@ -84,6 +84,21 @@ test('efekt: tahta sabit eğim ve boyut ivmesi uygular; dik tahta zemine oturur;
   assert.deepEqual([egik.visible, dik.visible], [true, false]); // 2 kare 10/sn: 0,2 sn'de biter
 });
 
+test('efekt: mesh’li yayıcı parçacığı etrafta döndürür; saçılma yönü yayıcının gidişine döner', async () => {
+  const sahne: any = new THREE.Scene(), em: any = new EfektYoneticisi(sahne, new THREE.PerspectiveCamera() as never);
+  em.yukleyici = { load: () => new THREE.Texture() };
+  const ortak = { tur: 1, baslangic: 0, omur: 2, hiz: [0, 0, 0], ivme: [0, 0, 0], konum: [0, 0, 0], donusHizi: [0, 0, 0], dokuFps: 0, dokular: ['a.png'], kaynakKarisim: 5, hedefKarisim: 2, solmaGiris: 0, solmaCikis: 0, cizimBayraklari: 0, adet: 1, olusumAraligi: 0, parcacikOmru: [5, 5], yon: [0, 0, 1], parcacikHizi: 0, yayilimTuru: 0 };
+  const y = 0.7071068; // 30 anahtar/sn: 0°, 90°, 180°, 270° (Y ekseni)
+  em.onbellek.set(1, Promise.resolve({ id: 1, omur: 2, parcalar: [
+    { ...ortak, yayici: { merkez: [-0.75, 0, 0], fps: 30, konum: [0, 0, 0], donus: [0, 0, 0, 1], olcek: [1, 1, 1], anahtar: [null, { hiz: 30, d: [0, 0, 0, 1, 0, y, 0, y, 0, 1, 0, 0, 0, y, 0, -y] }, null] } },
+    { ...ortak, hiz: [0, -1, 0], yayilimTuru: 1, yayilimAcisi: 0, parcacikHizi: 3 },
+  ] }));
+  const konum = async (kare: number) => { em.temizle(); sahne.clear(); await em.oynat(1, new THREE.Object3D()); em.guncelle(kare / 30); return sahne.children[0].children.map((c: any) => c.position.toArray().map((v: number) => +v.toFixed(2) || 0)); };
+  assert.deepEqual([(await konum(1))[0], (await konum(2))[0], (await konum(5))[0]], [[0, 0, -0.75], [0.75, 0, 0], [0, 0, -0.75]]); // döner ve başa sarar
+  await konum(1); em.guncelle(0.1);
+  assert.deepEqual(sahne.children[0].children[1].position.toArray().map((v: number) => +v.toFixed(2) || 0), [0, -0.13, 0]); // aşağı giden yayıcı: parçacık da aşağı saçılır
+});
+
 test('kombo: vuruşlar art arda zamanlanır, tek vuruşta yalnız animasyon', () => {
   const oynanan: (number | undefined)[] = [], zamanlar: number[] = [];
   const sure = komboOynat(1, [10, 11, 12], (an) => { oynanan.push(an); return 0.5; }, () => 0.4, (is, sn) => { zamanlar.push(sn); is(); });

@@ -3,7 +3,7 @@
 ## Sonuç
 - Skill ↔ efekt **numaralarında** değişiklik yok. 1298 tablosuyla farklar bizim istemcinin kendi efektleri (aşağıda).
 - Yanlış görünüm yine **efekt oynatıcısından** geliyordu. Düzeltmeler bütün sınıfları etkiler.
-- Kullanıcıya sorulacak **1 karar** var (dönen parçacıklar).
+- Dönen parçacıklar için kullanıcı kararı alındı ve uygulandı.
 
 ## Bu turda düzeltilenler
 | Sorun | Etkisi |
@@ -15,16 +15,8 @@
 
 Warrior turundaki düzeltmeler (anlık skill'de atanın efekti yok, ok uçuş yönüne döner, çoklu ok yelpazesi, mesh animasyonları, yay skill'lerinin ikinci efekti yalnız atana) Rogue için de geçerli.
 
-## Kullanıcı kararı: dönen parçacıklar
-Hide, Stealth, Evade, Safety, Scaled skin'de ışık parçacıklarını görünmez bir yol üretiyor. Dosyadaki yol, karakterin **etrafında tam tur** atıyor.
-
-| Seçenek | Görünüş |
-|---|---|
-| a) Şimdiki | Parçacıklar karakterin ortasından çıkar |
-| **b) Dönerek (öneri)** | Parçacıklar karakterin etrafında döner (Evade / Safety / Scaled skin'de sarmal) |
-| c) Sızmış kaynak koddaki gibi | Yol ilk karede donar; parçacıklar 0,75 m yanda tek noktadan çıkar. Büyük olasılıkla o koddaki bir hata |
-
-Gerçek 1298 istemcisinde hangisinin göründüğü doğrulanmadı.
+## Dönen parçacıklar (karar verildi)
+Hide, Stealth, Evade, Safety, Scaled skin'de ışık parçacıklarını görünmez bir yol üretiyor. Kullanıcı kararı: **parçacıklar karakterin etrafında döner** (Evade / Safety / Scaled skin'de sarmal). Mage turunun yamasıyla uygulandı; sayfa 2'deki görüntüler yeni hâli.
 
 ## Skill'ler
 Görüntüler: her efekt üç anda (0,1 / 0,35 / 0,9 sn). Sunucusuz çizim: efekt kendi karakterimizin **ayağında** oynatıldı. Oyunda hedefte, elde ya da uçarken görünür; bu yüzden ok ve el efektleri burada çok küçük ya da görünmez.

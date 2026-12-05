@@ -15,12 +15,25 @@ const SAYFALAR = [2010, 2020, 2030, 2040, 1010, 1020, 1030, 1040]; // dört sın
 const terfiSayfasi = (p: number) => (p >= 1050 && p <= 1129) || (p >= 2050 && p <= 2129); // terfi sayfaları (beceriler.ts ile aynı)
 const guvenli = (yol: string) => yol.toLowerCase().replace(/\.dxt$/, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
+const r4 = (a: ArrayLike<number>) => Array.from(a, (v) => Math.round(v * 10000) / 10000);
+/** Bazı shape'ler mesh/doku için eski klasörü yazıyor; dosya shape'in kendi klasöründe duruyor. */
+const bulucu = (od: OyunDosyalari, shapeYolu: string) => (y: string) => (od.var(y) ? y : shapeYolu.replace(/[^\\/]*$/, '') + y.replace(/^.*[\\/]/, ''));
+
+/** Parçacık yayıcısı olan shape: parçacıklar mesh'in merkezinden çıkar (orijinal CN3FXShape::CenterPos), şeklin animasyonu merkezi gezdirir. */
+function yayiciOku(od: OyunDosyalari, shapeYolu: string, fps: number): Record<string, unknown> {
+  const bul = bulucu(od, shapeYolu), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (const sp of shapeOku(od.oku(shapeYolu)).parcalar) {
+    const m = pmeshOku(od.oku(bul(sp.mesh)));
+    for (let i = 0; i < m.konum.length; i++) { const k = i % 3, v = m.konum[i] + sp.pivot[k]; mn[k] = Math.min(mn[k], v); mx[k] = Math.max(mx[k], v); }
+  }
+  const sekil = shapeAnimasyonu(od.oku(shapeYolu));
+  for (const k of sekil.anahtar) if (k) k.d = r4(k.d);
+  return { merkez: r4(mn.map((v, k) => (v + mx[k]) / 2)), fps, konum: r4(sekil.konum), donus: r4(sekil.donus), olcek: r4(sekil.olcek), anahtar: sekil.anahtar };
+}
+
 /** FX mesh parçası: .n3shape'in her parçasının .n3pmesh geometrisi ve doku kareleri. */
 function meshOku(od: OyunDosyalari, shapeYolu: string, hedef: string, yazilan: Set<string>): unknown[] {
-  const sh = shapeOku(od.oku(shapeYolu));
-  // Bazı shape'ler mesh/doku için eski klasörü yazıyor; dosya shape'in kendi klasöründe duruyor.
-  const klasor = shapeYolu.replace(/[^\\/]*$/, '');
-  const bul = (y: string) => (od.var(y) ? y : klasor + y.replace(/^.*[\\/]/, ''));
+  const sh = shapeOku(od.oku(shapeYolu)), bul = bulucu(od, shapeYolu);
   return sh.parcalar.map((sp) => {
     const m = pmeshOku(od.oku(bul(sp.mesh)));
     const dokular: string[] = [];
@@ -30,8 +43,7 @@ function meshOku(od: OyunDosyalari, shapeYolu: string, hedef: string, yazilan: S
       if (!yazilan.has(ad)) { const png = dokuPng(od, bul(d), 256); if (png) fs.writeFileSync(path.join(hedef, 'doku', `${ad}.png`), png.png); yazilan.add(ad); }
       dokular.push(`efekt/doku/${ad}.png`);
     }
-    const r = (a: ArrayLike<number>) => Array.from(a, (v) => Math.round(v * 10000) / 10000);
-    return { konum: r(m.konum), uv: r(m.uv), indeks: Array.from(m.indeks), dokular, fps: sp.fps, pivot: sp.pivot };
+    return { konum: r4(m.konum), uv: r4(m.uv), indeks: Array.from(m.indeks), dokular, fps: sp.fps, pivot: sp.pivot };
   });
 }
 
@@ -65,11 +77,13 @@ function main(): number {
         if (p.tur === 3) {
           try {
             const meshler = meshOku(od, p.sekilDosyasi, hedef, yazilan), sekil = shapeAnimasyonu(od.oku(p.sekilDosyasi));
-            const r = (a: number[]) => a.map((v) => Math.round(v * 10000) / 10000);
-            for (const k of sekil.anahtar) if (k) k.d = r(k.d);
+            for (const k of sekil.anahtar) if (k) k.d = r4(k.d);
             // orijinal CN3FXPartMesh::Load: sürüm 5'ten eski parçada birim ölçek şeklin ilk ölçek anahtarı ya da ölçeği
-            mesh = { meshler, sekil: { donus: r(sekil.donus), olcek: r(sekil.olcek), anahtar: sekil.anahtar }, birimOlcek: p.birimOlcek ?? sekil.anahtar[2]?.d.slice(0, 3) ?? r(sekil.olcek) };
+            mesh = { meshler, sekil: { donus: r4(sekil.donus), olcek: r4(sekil.olcek), anahtar: sekil.anahtar }, birimOlcek: p.birimOlcek ?? sekil.anahtar[2]?.d.slice(0, 3) ?? r4(sekil.olcek) };
           } catch { atlanan++; continue; }
+        }
+        if (p.tur === 1 && p.animasyonluMesh) { // dosyası yoksa parçacıklar parça konumundan çıkar
+          try { mesh = { yayici: yayiciOku(od, p.animasyonluMesh.dosya, p.animasyonluMesh.fps) }; } catch { console.log(`${id}: yayıcı mesh okunamadı: ${p.animasyonluMesh.dosya}`); }
         }
         for (const k of dokuKareleri(p)) {
           const ad = guvenli(k);
