@@ -13,6 +13,13 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 - [ ] **Luferson: bazı NPC'lere tıklayınca birkaç saniye sonra karakter ölüyor; dirilince gezerken yine ölüyor** (kullanıcı bildirdi 2026-12-05, eskiden beri var). Lider bugger (canlı yeniden üretim + kök neden), fast (NPC grup/ulus taraması), bold (client tıklama yolu). İlk şüphe: Luferson'da byGroup 3 (Nation NONE = herkese düşman) dost NPC'ler: Serendil 501, Safety Zone Gate1 551, Hera 13001 (act 7), Charon 22301, Lilith 23400, GM Market 29990. **Neden bulundu (fast + bold):** Hera 13001 byGroup 3 + act 7 + hasar 1000, Luferson ve El Morad'da 3'er yerde; GM'lere saldırmadığı için testte görünmemişti. **Düzeltildi** (DB, `araclar/sunucu/hera-saldirmasin-2026-12-05.sql`, 6d22222). Kalan: GameServer restart + GM olmayan karakterle canlı doğrulama (bugger); "Oyuna uygula" saldırgan NPC uyarısı (fast); client NPC saldırısını ve ölümde vuranın adını göstersin (bold).
 
+## ⚒️ Upgrade (örs) sistemi (kullanıcı isteği, 2026-12-06)
+Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`) hazır; client'ta hiçbir şey yok, Magic Anvil NPC'leri haritada yok.
+**Kullanıcı kararları:** başarısızlıkta eşya yanar (orijinal); şans ve ücretler şimdilik veritabanındaki gibi (3. aşamada denge); yüksek + duyurusu olsun. Upgrade Editor istenmedi.
+- [ ] 1. aşama, normal yükseltme: protokol + oyun mantığı (bugger), örs penceresi + efekt/ses + duyuru gösterimi (ross), Magic Anvil Moradon (21) + El Morad (2) + Karus (1) (fast), denetim ve uçtan uca test (bold).
+- [ ] 2. aşama: takı yükseltme, Trina's Piece, rebirth, element kilidi açma, dispel.
+- [ ] 3. aşama: şans/ücret dengesi (kullanıcıyla).
+
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
 - [x] Warrior sınıfının bütün skill'leri için tam test (bugger). Rapor: `docs/raporlar/2026-12-05-bugger-warrior-testi.md` (65933c5).
