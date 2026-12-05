@@ -61,7 +61,22 @@ Sunucu (`KnightCape.cpp`): pelerini değiştiren lidere `WIZ_CAPE 0x70`, klan ü
 
 Deneme: paket testleri + görünmez tarayıcıda iki geçici karaktere sunucu biçiminde paket elden verildi (boyalı pelerin takıldı; başka klan, klan 0 ve ret kodu etkisiz; 0xFFFF ile kalktı). Karakterler silindi.
 
-**Boya rengi canlıda doğrulanmadı.** Hiçbir klanın pelerini yok ve test klanı terfisiz. Terfi görevi 1–3. derece (en az 144.000 klan puanı) istiyor. Kısa yol: test klanında `KNIGHTS.Flag = 3` + sunucu yeniden başlatma; sonra lider `WIZ_CAPE` ile gerçek sunucudan boya yaptırabilir. Canlı doğrulama yalnız renk baytlarının ve iki bildirimin gerçekten geldiğini gösterir; **boyama formülü** (dokuyla çarpma) orijinal client olmadan doğrulanamaz.
+### Gerçek sunucudan boyalı pelerin (2026-12-06)
+
+Test klanı `KNIGHTS.Flag = 3` yapıldı (müdür; yedek `KNIGHTS_YEDEK_BOLDBOYA_20261205`) ve lider `WIZ_CAPE` ile temel pelerini (0) R 200, G 120, B 40'a boyattı.
+
+| Kontrol | Sonuç |
+|---|---|
+| Lidere gelen | `0x70: 1, ittifak 0, klan, pelerin 0, 200,120,40, 0` ve `0x3C: 36, klan, tür 3, pelerin 0, 200,120,40, 0` |
+| Üyeye gelen | yalnız `0x3C/36` |
+| İki ekran | ikisinde de boyalı pelerin |
+| `KNIGHTS` | `sCape 0`, renk 200/120/40 |
+| Üye yeniden girince | kendi rengi (MyInfo) ve liderinki (görünüm paketi) doğru okunuyor |
+| Klan dağıtılınca | pelerin ve kolluk iki ekranda kalktı |
+
+**Renk baytları ve iki bildirim doğrulandı; görünüş doğrulanmadı.** Seçilen parlak turuncu ekranda **koyu kahverengi** çıkıyor: temel kumaş koyu gri ve client boyayı kumaşla çarpıyor. Orijinalde daha canlı olması muhtemel, ama orijinal boyama kodu elde yok. Daha canlı istenirse: kumaşı parlaklık haritası gibi kullanıp boyanın parlaklığını korumak (`karakter.ts` `pelerinTak`).
+
+Not: ilk deneme, Map Editor "Uygula" sunucuyu yeniden başlattığı için yarıda kesildi; ikincisi kesintisiz tamamlandı. Klan dağıtıldı, KoKlanA/B silindi.
 
 ## Dağıtmanın reddedildiği orijinal durumlar (değiştirilmedi)
 
