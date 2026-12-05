@@ -21,6 +21,8 @@ test('denetim: yalnız tam sayılar, sınırlar ve var olan eşyalar kabul edili
   assert.throws(() => yuvaDenetle(liste, null, yok, yok));
   assert.deepEqual(yuvaDenetle(liste, liste, yok, yok), liste, 'veritabanında zaten duran değer değişmiyorsa engellenmez');
   assert.throws(() => yuvaDenetle(liste.slice(1), null, var_, var_));
+  const takas = [liste[1], liste[0], ...liste.slice(2)];
+  assert.deepEqual(yuvaDenetle(takas, liste, yok, yok), takas, 'yuva değiştirmek yeni eşya eklemek değildir');
   const z = { sira: 1, esik: 50, oran: 2500, esyalar: [180110008, 0, 0, 0, 0, 0, 0, 0] };
   assert.deepEqual(zarDenetle([z], var_), [z]);
   assert.deepEqual(zarDenetle([{ ...z, sira: 2 }, z], var_).map((x) => x.sira), [1, 2], 'sira düzenine konur');

@@ -44,6 +44,9 @@ input.gecersiz { border-color: #e66; background: #3a2226; }
 .grup-esyasi { display: flex; gap: 16px; align-items: flex-start; padding: 4px 0; border-bottom: 1px solid #2c343f; }
 .grup-esyasi > div:first-child { flex: 1; }
 .grup-taslagi { margin: 4px 0; }
+/* sürükle-bırak ile yuva değiştirme */
+.surukle { cursor: grab; }
+td.birakilacak { outline: 2px dashed #ffd34d; outline-offset: -2px; }
 /* kopyalama: canavar seçimi */
 .secim { max-height: 40vh; } label.satir { display: flex; gap: 8px; align-items: center; }
 /* aynı aileden canavar kartları */

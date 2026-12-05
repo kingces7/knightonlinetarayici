@@ -327,18 +327,19 @@ export function satisKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: 
 
 // ---- Denetim ----
 export function yuvaDenetle(yeni: unknown, eski: Yuva[] | null, esyaVar: (no: number) => boolean, grupVar: (no: number) => boolean): Yuva[] {
-  if (!Array.isArray(yeni) || yeni.length !== YUVA) throw hata(400, `Düşüş listesi ${YUVA} yuva olmalı`);
+  if (!Array.isArray(yeni) || yeni.length !== YUVA) throw hata(400, `Drop listesi ${YUVA} yuva olmalı`);
   return yeni.map((y: Partial<Yuva> | null, i) => {
     const no = tam(y?.no, 0, 2_147_483_647, `${i + 1}. yuva eşya/grup numarası`), oran = tam(y?.oran, 0, 10000, `${i + 1}. yuva oranı`);
     if (!no && oran) throw hata(400, `${i + 1}. yuvada oran var ama eşya yok`);
-    if (no && no !== eski?.[i].no && !(no < GRUP_SINIRI ? grupVar(no) : esyaVar(no))) throw hata(400, `${no < GRUP_SINIRI ? 'Grup' : 'Eşya'} ${no} veritabanında yok`);
+    // Listede (hangi yuvada olursa olsun) zaten duran numara yeni eklenmiş sayılmaz: yuva değiştirme (sürükle-bırak) boş grubu da taşıyabilsin.
+    if (no && !eski?.some((e) => e.no === no) && !(no < GRUP_SINIRI ? grupVar(no) : esyaVar(no))) throw hata(400, `${no < GRUP_SINIRI ? 'Grup' : 'Eşya'} ${no} veritabanında yok`);
     return { no, oran };
   });
 }
 
 /** Canavarın bütün zar listesini denetler (boş liste = zar yok). */
 export function zarDenetle(liste: unknown, esyaVar: (no: number) => boolean): Zar[] {
-  if (!Array.isArray(liste) || liste.length > ZAR_AZAMI) throw hata(400, `Bir canavarda en çok ${ZAR_AZAMI} zar düşüşü olabilir`);
+  if (!Array.isArray(liste) || liste.length > ZAR_AZAMI) throw hata(400, `Bir canavarda en çok ${ZAR_AZAMI} zar olabilir`);
   const siralar = new Set<number>();
   return liste.map((z: Partial<Zar> | null, i) => {
     const ad = `${i + 1}. zar`;
@@ -400,7 +401,7 @@ const BAYAT = 'Bu kayıt sayfa açıldıktan sonra değişmiş. Canavarı yenide
 
 export function dususKaydet(sid: unknown, onceki: unknown, yeni: unknown): Kayit | null {
   const c = canavarTemel(sid);
-  if (c.sIndex <= 0) throw hata(400, 'Bu canavarın düşüş listesi numarası (sItem) yok');
+  if (c.sIndex <= 0) throw hata(400, 'Bu canavarın drop listesi numarası (sItem) yok');
   const { yuvalar: simdiki, satirlar } = dususOku(c.sIndex);
   if (!ayni(simdiki, onceki)) throw hata(409, BAYAT);
   const k = esyaKatalogu(), grup = grupTablosu();
@@ -455,7 +456,7 @@ export function geriAl(no: unknown): Kayit {
   if (k.tur === 'grup') {
     const simdikiGrup = grupDurumu(k.sid);
     if (!ayni(simdikiGrup, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı grup yeniden değişmiş: önce daha yeni değişikliği geri alın.');
-    if (!k.once && grupKullananlar(k.sid).length) throw hata(409, 'Bu grup canavarların düşüşünde kullanılıyor: önce oralardan çıkarın.');
+    if (!k.once && grupKullananlar(k.sid).length) throw hata(409, 'Bu grup canavarların drop listelerinde kullanılıyor: önce oralardan çıkarın.');
     return kaydet('grup', k, simdikiGrup, k.once, { geriAlinan: k.no });
   }
   const dusus = k.tur === 'dusus' ? dususOku(k.sIndex) : null, simdiki = dusus ? dusus.yuvalar : zarOku(k.sid);
