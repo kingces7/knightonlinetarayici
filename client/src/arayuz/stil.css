@@ -62,6 +62,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiketler .etiket.oyuncu { font-size: 22px; }
 .etiketler .etiket small { display: block; font-family: Verdana, sans-serif; /* orijinal InfoStringSet: Verdana kalın */ font-size: 15px; font-weight: 700; color: #0f0; }
 
+/* ---- Skill penceresi yuvaları: yalnız dolular, oyunun çerçevesi (dokuda 165,245 · 43×42) 1,4 kat ---- */
+.ke-yuva-zemin { position: absolute; background: rgba(0,0,0,.733); pointer-events: none; } /* zemin resminin kendi rengi ve saydamlığı */
+.ke-yuva { position: absolute; background: url(/arayuz/doku/ui_el_skill01.png) -231px -343px / 716.8px 716.8px; pointer-events: none; }
+
 /* ---- Skill penceresi, Master sekmesi: kilitli pano (ustalikPanosu.ts) ---- */
 .ke-usta { position: absolute; z-index: 3; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #100c07; border: 1px solid #8a6a2a; box-shadow: inset 0 0 0 1px #000, inset 0 0 26px #000; color: #f4ecd2; font: 12px Verdana, sans-serif; text-align: center; text-shadow: 1px 1px 0 #000; }
 .ke-usta-kilit { flex: none; width: 22px; height: 23px; margin: 4px auto 6px; background: url(/arayuz/doku/re_chatroom.png) -204px -10px; transform: scale(1.6); } /* oyunun asma kilidi (re_chatroom img_lock) */

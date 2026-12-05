@@ -228,6 +228,7 @@ export class OyunArayuzu {
   private ustaPanosu: (anahtar: number | null) => void = () => {};
   private ustaAnahtari: number | null = null;
   private beceriSekme = 0; private beceriSayfa = 0; private beceriYuvaSayisi = 6;
+  private beceriCerceveleri: HTMLElement[] = [];
   /** Pasif skill (kullanılmaz, kendiliğinden etki eder: sunucu tablosunda tür 0 ve MP 0): skill ağacında yalnızca bilgi verir; çubuğa konmaz, basılmaz. */
   private pasifMi(no: number): boolean { const v = kurallar?.beceri[String(no)]; return !!v && v.tip === 0 && v.msp === 0; }
   private beceriBul(no: number): Beceri | undefined { return this.sinifBecerileri.find((x) => x.no === no) ?? this.tumBeceriler.find((x) => x.no === no); }
@@ -2159,6 +2160,24 @@ export class OyunArayuzu {
     p.metin('img_berserker_2', 'Passion'); // pencere dosyasında "Fervor"; sekme adıyla aynı olsun (kullanıcı isteği)
     this.ustaPanosu = ustalikPanosu(p, (el, e) => this.yuvaIpucu(el, e));
     for (let i = 0; i < 8; i++) if (!p.alan(String(i))) { this.beceriYuvaSayisi = i; break; }
+    // Boş yuva görünmesin, dolular büyüsün (kullanıcı isteği). Zemin resmi iki parça (152..289, 289..511; üst üste binip 4 sıra çerçeve çiziyor):
+    // çerçeveli bölge ikisinden de kesilip düz zeminle doldurulur; oyunun çerçevesi 1,4 kat büyütülüp (stil.css .ke-yuva) yalnız dolu yuvada gösterilir.
+    const [ust, alt] = ['137px', '222px'].map((h) => [...p.el.querySelectorAll<HTMLElement>('.ui-t4')].find((e) => e.style.width === '363px' && e.style.height === h && e.style.left === '0px'));
+    if (ust && alt) {
+      const [kokSol, kokUst] = p.kokKutu;
+      const yer = (el: HTMLElement, x: number, y: number, w: number, h: number) => Object.assign(el.style, { left: `${x - kokSol}px`, top: `${y - kokUst}px`, width: `${w}px`, height: `${h}px` });
+      ust.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 6px 34px, 357px 34px, 357px 100%, 6px 100%, 6px 34px)';
+      alt.style.clipPath = 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 6px 0, 357px 0, 357px 101px, 6px 101px, 6px 0)';
+      const zemin = document.createElement('div'); zemin.className = 'ke-yuva-zemin'; yer(zemin, 6, 186, 351, 204);
+      this.beceriCerceveleri = Array.from({ length: this.beceriYuvaSayisi }, (_, i) => {
+        const x = i % 2 ? 184 : 14, y = 193 + Math.floor(i / 2) * 68, cerceve = document.createElement('div');
+        cerceve.className = 'ke-yuva'; yer(cerceve, x, y, 60.2, 58.8);
+        const simge = p.alan(String(i)); if (simge) yer(simge, x + 7, y + 7, 44.8, 44.8);
+        for (const ad of p.bul(`string_list_${i}`)) { yer(ad, x + 66, y, 104, 58.8); Object.assign(ad.style, { whiteSpace: 'pre-line', alignItems: 'center', fontSize: '11.5px', lineHeight: '15px' }); }
+        return cerceve;
+      });
+      alt.after(zemin, ...this.beceriCerceveleri);
+    }
     // Fare tekerleği (Mouse3 topu): aşağı çevirince sonraki, yukarı çevirince önceki skill sayfası
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); ev.stopPropagation(); const yon = ev.deltaY > 0 ? 1 : ev.deltaY < 0 ? -1 : 0; if (!yon) return; const once = this.beceriSayfa; this.beceriSayfa += yon; this.beceriListesiniYenile(); if (this.beceriSayfa !== once) this.beceriCiz(); }, { passive: false });
     p.tikla.set('btn_right', () => { this.beceriSayfa++; this.beceriListesiniYenile(); this.beceriCiz(); });
@@ -2186,6 +2205,7 @@ export class OyunArayuzu {
       const b = this.beceriler[i];
       p.metin(`string_list_${i}`, b ? `${b.ad}\nLv. ${b.seviye}` : '');
       const alan = p.alan(String(i)); if (!alan) continue;
+      for (const e of [alan, this.beceriCerceveleri[i]]) if (e) e.style.display = b ? '' : 'none';
       alan.style.backgroundImage = b?.simge ? `url(/beceri/${b.simge})` : '';
       alan.style.backgroundSize = '100% 100%';
       alan.style.opacity = b && !this.beceriAcik(b) ? '0.4' : '1';
