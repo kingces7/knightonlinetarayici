@@ -16,7 +16,7 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 ## Devir notu (2026-12-05 06:10)
 
 - Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
-- Son GameServer restart: ~06:40 (parti-yalniz-ceza yaması dahil). Restart bekleyen yok. **5173 yeniden başlatma bekliyor** (50ea7df: ganimet-duzenle.ts iletisi); kullanıcı editördeyken yapma.
+- Son GameServer restart: ~06:40 (parti-yalniz-ceza yaması dahil). **Restart bekleyen: rdamage 1,0 (DB'de uygulandı; kullanıcı oyundaydı, "şimdi başlat" bekleniyor). Sonra bugger'a "uygulandı" yaz.** **5173 yeniden başlatma bekliyor** (50ea7df: ganimet-duzenle.ts iletisi); kullanıcı editördeyken yapma.
 - Ekipte süren işler: **bugger** B4 rdamage 1,0 SQL'i (kullanıcı kararı: R düşüşü tamamen kalksın; uygulama+restart+oyuncu-disa-aktar müdürde), sonra sınıf başına usta koşulu eşyaları JSON'u; **ross** skill penceresinde Master sekmesi + sınıfa özel kilitli usta eşya panosu (kullanıcı isteği; skill bar asset'leri; veri bugger'dan); **fast** arazi köşegeni (önce ölçüm); **bold** boşta.
 - Çalışma ağacında commit'lenmeyecekler: `.vscode/settings.json`, `harita-duzenlemeleri/*` (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki `_y.tmp.mjs` (ross'un geçici dosyası).
 - `ganimet-duzenlemeleri/gecmis.jsonl`: kullanıcının Drop Editor geçmişi; uygun anda kullanıcı verisi olarak commit'lenebilir.
