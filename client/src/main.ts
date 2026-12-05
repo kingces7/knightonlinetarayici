@@ -12,7 +12,7 @@ import { animBilgisiYukle, pelerinBilgisiYukle, silahBilgisiYukle } from './duny
 import { Hud } from './arayuz/hud';
 import { OyunArayuzu } from './arayuz/oyunArayuzu';
 import { Canavar, DigerOyuncu, GanimetKutusu, Npc, type NpcTanimi, type YuvaKonumu, Oyuncu, Varlik, acıyaYaklas } from './oyun/varliklar';
-import { YuklemeEkrani, ulusKaydet } from './arayuz/yuklemeEkrani';
+import { YuklemeEkrani } from './arayuz/yuklemeEkrani';
 import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './oyun/haritalar';
 import { KAPI_ADLARI, KAPI_DUYURULARI, bolgeAdiGuncelle } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
@@ -2080,7 +2080,7 @@ async function basla(): Promise<void> {
       await tumEsyalariYukle(); // sunucu her eşyayı verebilir: tüm eşya tablosu
       sunucuDunyasi?.tumunuKaldir(); sunucuOturumu?.kapat(); hareketGonderici = null; parti.temizle(); // yeni oturum: eski parti bilgisi geçersiz
       const s = hazirOturum ?? await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici, baglantiKoptu).catch(ipSiniriBildir); // hazirOturum: dünya girişten sonra kurulduysa bağlantı zaten açık
-      sunucuOturumu = s; ulusKaydet(s.ulus); // yükleme ekranı ulusa göre (Karus/El Morad)
+      sunucuOturumu = s;
       const hedefHarita = BOLGE_HARITASI[s.bolge]; // karakter başka bir bölgedeyse (ör. Luferson) o haritaya geçilir; kayıtlı giriş yeniden girer
       if (hedefHarita && hedefHarita !== HARITA.toLowerCase() && (!navigator.webdriver || parametre.has('bolgeYonlendir'))) {
         haritayaGec(hedefHarita, GECIS_BEKLEME_MS, s.benim.ad); // oyuncu.ad henüz güncellenmedi (varsayılan "kingces"): seçilen karakterin adı verilir
