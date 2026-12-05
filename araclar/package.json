@@ -21,6 +21,7 @@
     "giyim": "node model/giyim.ts",
     "esyalar": "node oyun/esyalar.ts && node oyun/yazitipi.ts",
     "itembox": "node oyun/itembox.ts",
+    "tezgah": "node oyun/tezgah.ts",
     "efekt-deneme": "node oyun/efekt-deneme.ts",
     "efekt": "node oyun/efekt.ts",
     "iksirler": "node oyun/iksirler.ts",

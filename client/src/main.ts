@@ -1,6 +1,7 @@
 // KnightEmpire — tarayıcı istemcisi giriş noktası (tek oyunculu mod).
 import { davetGoster, onayKutusu, tamamKutusu } from './arayuz/davetPenceresi';
 import { dogusTaslari, tiklananTas, tasCevabi, TAS_MENZILI, TAS_SORUSU, TAS_UZAK, type DogusTasi, type NesneOlayi } from './oyun/dogusTasi';
+import { tezgahGuncelle } from './oyun/tezgah';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
@@ -1231,6 +1232,7 @@ async function basla(): Promise<void> {
     if (!e.repeat) bastirilanTuslar.delete(e.code); // yeni basış: hazırlığı bilerek bozar
     // W/A/S/D: skill animasyonu yarıda kesilir (kullanıcı isteği). Basılı tutulan tuş değil yeni basış: koşarken atılan skill'in animasyonu oynar.
     if (!e.repeat && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && oyuncu.animKilidi > 0 && !buyuHazirlik && takas.asama !== 'acik') saldiriAniminiKes();
+    if (!e.repeat && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) arayuz?.pazarKapatmaSorusu(); // pazar açık değilse etkisiz
     const skillOynuyor = oyuncu.animKilidi > 0 && !okAtisiNo(); // yayda R her zaman aç/kapa (otomatik ok germe "skill sürüyor" sayılmaz). R: skill animasyonu sürerken saldırıyı kapatmaz, keser ve temel saldırıya geçer
     // Ses aç/kapat: orijinalde tuşu yok (M mini haritaya ayrıldı); Shift+M
     if (!e.repeat && e.code === 'KeyM' && e.shiftKey) { hud.mesaj(ses.sessizDegistir() ? 'Ses kapatıldı.' : 'Ses açıldı.', 'sistem'); return; }
@@ -2034,8 +2036,8 @@ async function basla(): Promise<void> {
     canavarlariGuncelle(dt);
     npcleriGuncelle(dt);
     sunucuDunyasi?.gizlilikGuncelle();
-    for (const d of digerOyuncular) { d.guncelle(dt); d.sahneyeYerlestir(arazi); }
-    oyuncu.sahneyeYerlestir(arazi);
+    for (const d of digerOyuncular) { d.guncelle(dt); d.sahneyeYerlestir(arazi); tezgahGuncelle(d); }
+    oyuncu.sahneyeYerlestir(arazi); tezgahGuncelle(oyuncu);
     gokyuzu?.guncelle(kamera.kamera.position);
     nesneAnimasyonunuIlerlet(dokuAnimlari, performance.now() / 1000);
     su?.guncelle(performance.now() / 1000);

@@ -381,6 +381,7 @@ export class SunucuDunyasi {
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
     this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi; o.gizli = k.gizli !== 0;
     o.gm = k.yetki === 0; o.klan = klan; o.oturuyor = k.canDurumu === DURUM.OTURUYOR; // kayıttaki can durumu: 1 ayakta, 2 oturuyor, 3 ölü
+    const bakis = Math.PI / 2 - k.yon / 100; o.bak(new THREE.Vector2(k.x + Math.cos(bakis), k.z + Math.sin(bakis))); // görüşe giren oyuncunun yönü (WIZ_ROTATE birimi): tezgâhı doğru tarafta dursun
     this.kayitlar.set(o, k);
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;

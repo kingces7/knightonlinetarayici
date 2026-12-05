@@ -76,10 +76,9 @@ export class PazarSistemi {
   /** Kendi tabelamda görünen ilk 4 eşya (sunucu gibi boş yuvalar atlanır). */
   get tabela(): number[] { return this.yuvalar.flatMap((s) => (s ? [s.e.sunucuNo ?? s.e.no] : [])).slice(0, 4); }
 
-  /** "Selling Merchant" düğmesi; pazar açıkken kapatma sorusu. */
+  /** "Selling Merchant" düğmesi. */
   baslat(): void {
     const i = this.k.istek(); if (!i) { this.k.yok(); return; }
-    if (this.durum === 'acik') { this.k.onayla('Do you want to quit vendor mode?', () => i.kapat()); return; }
     if (this.durum === 'kapali' || this.durum === 'soruldu') { this.durum = 'soruldu'; i.ac(); }
   }
 
@@ -155,7 +154,7 @@ export class PazarSistemi {
       const g = this.mesajGirdi; g.maxLength = MESAJ_SINIRI; g.spellcheck = false; g.autocomplete = 'off';
       girdiYerlestir(alan, g, () => g.blur(), () => this.onayBas());
     }
-    p.surukle(); this.k.kok.appendChild(p.el); sagaYerlestir(p, this.k);
+    p.surukle(); this.k.kok.appendChild(p.el); ortayaYerlestir(p, this.k);
     this.ciz();
   }
 
@@ -217,8 +216,9 @@ export class PazarSistemi {
     const p = this.p; if (!p) return;
     for (let i = 0; i < PAZAR_YUVASI; i++) {
       const s = this.yuvalar[i];
-      yuvaCiz(this.k, p.alan(`at${i}`), s?.e ?? null);
-      fiyatUste(p, `at${i}`, `st${i}`, s ? yuvaFiyati(s.fiyat) : '');
+      // yuvada tek yazı adet (kullanıcı isteği: üstte fiyat da yazınca iki adet gibi duruyordu); tane fiyatı bilgi kutusunda
+      const mal = s ? { ...s.e, fiyat: s.fiyat, kendiMalim: true } : null;
+      yuvaCiz(this.k, p.alan(`at${i}`), mal, true);
     }
     for (let i = 0; i < 28; i++) {
       const e = this.cantadaki(i);
@@ -261,7 +261,7 @@ export class PazarAlisveris {
       kaynakEleman: (y) => (y.k === 'pazar' && this.mallar[y.i] ? mal[y.i]! : null),
       birak: (y, h) => { if (y.k === 'pazar' && h?.k === 'canta') this.satinAl(y.i, h.i); },
     });
-    p.surukle(); this.k.kok.appendChild(p.el); sagaYerlestir(p, this.k);
+    p.surukle(); this.k.kok.appendChild(p.el); ortayaYerlestir(p, this.k);
     this.ciz();
   }
 
@@ -325,12 +325,13 @@ export class PazarAlisveris {
 /** MERCHANT_OPEN / BUY_OPEN hata kodu (satış ve alış pazarında aynı). */
 export const pazarAcHatasi = (kod: number): string => (kod === 30 ? 'Pazar açmak için seviyen yetersiz.' : kod === -2 ? 'Ölüyken pazar açılamaz.' : kod === -3 ? 'Takas sırasında pazar açılamaz.' : 'Pazar açılamadı.');
 
-/** Pazar pencerelerinin yeri: sağ üst; görev çubuğunun üstüne sığacak ölçekte. */
-export function sagaYerlestir(p: UiPencere, k: PazarKancalari): void {
+/** Pazar pencerelerinin yeri: ekranın ortası (kullanıcı isteği); görev çubuğunun üstüne sığacak ölçekte. */
+export function ortayaYerlestir(p: UiPencere, k: PazarKancalari): void {
   const [sl, st, sr, sb] = p.sinir();
   p.olcekAyarla(Math.max(0.4, Math.min(k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - k.altBos() - 14) / (sb - st))));
-  const [, t2, r2] = p.sinir();
-  p.el.style.left = `${innerWidth - r2 * p.olcek - 2}px`; p.el.style.top = `${10 - t2 * p.olcek}px`;
+  const [l2, t2, r2, b2] = p.sinir(), en = (r2 - l2) * p.olcek, boy = (b2 - t2) * p.olcek;
+  p.el.style.left = `${(innerWidth - en) / 2 - l2 * p.olcek}px`;
+  p.el.style.top = `${Math.max(4, Math.min((innerHeight - boy) / 2, innerHeight - k.altBos() - boy)) - t2 * p.olcek}px`;
 }
 
 export function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {

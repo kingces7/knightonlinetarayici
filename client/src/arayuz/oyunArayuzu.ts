@@ -1090,9 +1090,18 @@ export class OyunArayuzu {
   }
   /** Command > Merchant: "Merchant Menu"; pazar açıkken doğrudan kapatma sorusu. */
   private pazarMenusu(): void {
-    if (this.pazarNesnesi?.acik) this.pazarNesnesi.baslat();
-    else if (this.alisTezgahi?.acik) this.alisTezgahi.baslat();
+    if (this.pazarNesnesi?.acik || this.alisTezgahi?.acik) this.pazarKapatmaSorusu();
     else if (!this.pazarMesgul()) void this.genel.ac('re_el_store_select'); // biri hazırlanırken ikincisi açılamaz
+  }
+  private pazarSorusu: Promise<() => void> | null = null;
+  /** Açık pazarda Merchant düğmesi ya da yürüme tuşu: orijinal gibi tek Yes/No sorusu, Yes pazarı kapatır. */
+  pazarKapatmaSorusu(): void {
+    const satis = !!this.pazarNesnesi?.acik;
+    if (this.pazarSorusu || (!satis && !this.alisTezgahi?.acik)) return;
+    this.pazarSorusu = onayKutusu(document.body, 'Do you want to quit vendor mode?', 'Yes', 'No', (evet) => {
+      this.pazarSorusu = null;
+      if (evet) this.b.pazar?.[satis ? 'kapat' : 'alisKapat']();
+    });
   }
   /** MERCHANT_OPEN cevabı (1 = tamam, 30 = seviye yetmiyor, eksi = diğer retler). */
   pazarAcSonucu(kod: number): void { this.pazarNesnesi?.acSonucu(kod); }
@@ -1103,7 +1112,7 @@ export class OyunArayuzu {
     if (this.pazarNesnesi?.acik) this.b.oyuncu.pazarTabela = { alis: false, premium: false, esyalar: this.pazarNesnesi.tabela };
   }
   /** Satış ya da alış tezgahım kapandı. */
-  pazarKapandi(): void { this.pazarNesnesi?.kapandi(); this.alisTezgahi?.kapandi(); this.b.oyuncu.pazarTabela = null; }
+  pazarKapandi(): void { void this.pazarSorusu?.then((kapat) => kapat()); this.pazarSorusu = null; this.pazarNesnesi?.kapandi(); this.alisTezgahi?.kapandi(); this.b.oyuncu.pazarTabela = null; }
   // alış tezgahım
   alisAcSonucu(kod: number): void { this.alisTezgahi?.acSonucu(kod); }
   alisKuruldu(): void {

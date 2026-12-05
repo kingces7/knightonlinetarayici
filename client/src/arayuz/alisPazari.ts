@@ -4,7 +4,7 @@ import { UiPencere, girdiYerlestir } from './orijinal';
 import { adetKutusu } from './adetKutusu';
 import { cubukParcalari } from './mesajListesi';
 import { yuvaSurukle } from './yuvaSurukle';
-import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatUste, pazarAcHatasi, sagaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
+import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatUste, pazarAcHatasi, ortayaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
 import { alisEsyalari, type EsyaTanimi } from '../oyun/veri';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 
@@ -32,10 +32,9 @@ export class AlisTezgahi {
   get acik(): boolean { return this.durum === 'acik'; }
   get tabela(): number[] { return this.yuvalar.flatMap((s) => (s ? [s.no] : [])).slice(0, 4); }
 
-  /** "Buying Merchant" düğmesi; tezgah açıkken kapatma sorusu. */
+  /** "Buying Merchant" düğmesi. */
   baslat(): void {
     const i = this.k.istek(); if (!i) { this.k.yok(); return; }
-    if (this.durum === 'acik') { this.k.onayla('Do you want to quit vendor mode?', () => i.alisKapat()); return; }
     if (this.durum === 'kapali' || this.durum === 'soruldu') { this.durum = 'soruldu'; i.alisAc(); }
   }
 
@@ -89,7 +88,7 @@ export class AlisTezgahi {
     }
     p.tikla.set('btn_msg_ok', () => this.gonder());
     p.tikla.set('btn_msg_cancle', () => p.gizle('list')); p.tikla.set('btn_msg_close', () => p.gizle('list'));
-    p.surukle(); this.k.kok.appendChild(p.el); sagaYerlestir(p, this.k);
+    p.surukle(); this.k.kok.appendChild(p.el); ortayaYerlestir(p, this.k);
     this.ciz();
   }
 
@@ -298,7 +297,7 @@ export class AlisSatis {
       kaynakEleman: (y) => (y.k === 'canta' && this.k.envanter()[y.i] ? canta[y.i]! : null),
       birak: (y, h) => { if (y.k === 'canta' && h?.k === 'istek') this.sat(y.i, h.i); },
     });
-    p.surukle(); this.k.kok.appendChild(p.el); sagaYerlestir(p, this.k);
+    p.surukle(); this.k.kok.appendChild(p.el); ortayaYerlestir(p, this.k);
     this.ciz();
   }
 
