@@ -55,5 +55,16 @@ Bu bölgeler oyuna alınırken doğru `.smd` aranmalı ya da çarpışma `.opd`'
 Karo = 4 m, sıra `x*N+z`. **0 = engel, 1 = açık, ≥2 = olay/kapı.** Ölçüm (2026-12-04): canavar yerleşimlerinin %97'si 1 karoda; çarpışma yüzü basan karoların old_moradon'da %99'u, freezone_b'de %100'ü 0. Sunucudaki `IsMovable` (= değer 0) adı yanıltıcıdır: düz yürüyüş denetimi 0 karoda reddeder. Izgara yalnız gezinmeyi ve ilk yol denemesini etkiler; kovalama başarısız olursa canavar ızgarayı yok sayıp düz gider. `moradon` (`1098moradon_0826`) ızgarasının tamamı 0'dır.
 Düzenlenen binalar için güncelleme: `araclar/harita/karo-guncelle.ts` (`duzenleme-uygula.ts` çağırır).
 
+## Duvar uyuşmazlığı: sunucu, `.opd` ve yamaç (Luferson, 2026-12-05)
+Sunucu oyuncu hareketini duvara göre **denetlemez** (`IsValidPosition` yalnız harita sınırı); `.smd` ızgarası ve üçgenleri yalnız canavarlar içindir. Oyuncunun geçemediği yerler tamamen client kuralıdır. Orijinal client (OpenKO v1299 `PlayerMySelf::CheckCollision`) üç şeye bakar:
+
+1. **Nesne çarpışması:** `.opd` dosyasının `N3ShapeMgr` bölümü (`opdYuzleri`, `araclar/model/n3.ts`: `int32 uzunluk, ad, int32, float genişlik, float uzunluk, int32 yüzSayısı, vec3[yüz*3]`). `CARPISMA_OPD` haritalarında `carpisma.bin` budur; `karus2004` dahil (31.423 yüz).
+2. **Arazi yamacı** (`CN3Terrain::CheckIncline`, `MAX_INCLINE_CLIMB = 0,643`): adım atılacak yerdeki arazi üçgeni 40°'den dikse ve yön yokuş yukarı ya da yamaç boyuncaysa geçilmez; iniş serbest. Nesne/köprü zemininde uygulanmaz. Kare köşegeni `(ix+iz)` çift/tek dönüşümlü (`GetNormal`); haritanın 10 m kenar şeridi düz sayılır. Client: `client/src/dunya/yamac.ts`.
+3. **Harita kenarı:** orijinalde 30 m (`IsInTerrain`), GM muaf. **Uygulanmadı** (client 2 m): bazı haritalarda 30 m içinde orijinal kapı var (ör. `14th_oldmoradon` 506,249).
+
+**Ölçüm** (`karus2004`, şehirden client hareket koduyla bütün haritayı tarama): kural yokken sunucunun engel saydığı 28.694 karonun **tamamına** girilebiliyordu; kuralla 16.965'ine. Kalanlar tek tek nesne ve nehir kıyısı karolarıdır. Yeni kapanan alanlar minimap'teki dağ sırtlarıdır. 347 NPC/canavar yeri/kapının hiçbiri erişilemez olmadı.
+
+**Neden yalnız `karus2004`:** `YAMAC_HARITALARI` ölçülmüş haritalardır. `moradon` (1098) 40°'de El Morad'ın Ronark Land kapısına (622,898) yolu kaybediyor (yol 40–42°), `dungeon_b1th` ve `battlezone_e_fl` 45°'de bile alan kaybediyor (orijinalde zindanlarda ayrı kural var). `elmo2004` 40°'de hiçbir hedef kaybetmiyor; açmak için kümeye eklemek yeter. Test: `araclar/harita/karus-carpisma.test.ts`.
+
 ## Henüz kullanılmayan
 `uint16 sekil[]` (hücredeki nesne numaraları), kapılar ve nesne olayları (kapı/kol işlevleri).

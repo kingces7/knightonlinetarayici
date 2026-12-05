@@ -8,6 +8,7 @@ import { CIKTI_DIZINI, OYUN_DIZINI } from '../ortak/yollar.ts';
 import { CARPISMA_OPD } from './eslesme.ts';
 import { Dunya, yuru } from './yuruyus-sim.ts';
 import { yuzleriAl } from './carpisma-analiz.ts';
+import { YAMAC_HARITALARI, dikYokus } from '../../client/src/dunya/yamac.ts';
 
 const H = 'karus2004';
 const var_ = fs.existsSync(path.join(CIKTI_DIZINI, 'web', 'harita', H, 'arazi.bin')) && fs.existsSync(path.join(OYUN_DIZINI, 'Zones', `${H}.opd`));
@@ -23,4 +24,21 @@ test('gri yapı (1872,1200) içinden geçilmez (eski .smd çarpışmasında yokt
 test('açık arazide ve şehir çıkışında yürünür', { skip: !var_ }, () => {
   assert.ok(yuru(d, 1776, 1630, [[1776, 1670]]).vardi);
   assert.ok(yuru(d, 441, 1625, [[433, 1660]]).vardi);
+});
+test('yamaç kuralı: 40°den dik yokuş çıkılmaz, iniş ve hafif yokuş serbest, kenar şeridi muaf', () => {
+  const N = 9, egim = (metre: number) => Array.from({ length: N * N }, (_, i) => Math.floor(i / N) * metre); // x yönünde karo (4 m) başına `metre` yükselir
+  const dik = egim(3.6), hafif = egim(3.1); // 42° ve 38°
+  assert.equal(dikYokus(dik, N, 4, 14, 14, 1, 0), true, 'dik yokuş yukarı');
+  assert.equal(dikYokus(dik, N, 4, 14, 14, 0, 1), true, 'yamaç boyunca (orijinalde de kapalı)');
+  assert.equal(dikYokus(dik, N, 4, 14, 14, -1, 0), false, 'iniş');
+  assert.equal(dikYokus(hafif, N, 4, 14, 14, 1, 0), false, 'hafif yokuş');
+  assert.equal(dikYokus(dik, N, 4, 5, 14, 1, 0), false, 'kenar şeridi');
+});
+test('yamaç kuralı: Luferson dağ sırtlarına tırmanılamaz (eskiden tırmanılıyordu)', { skip: !var_ }, () => {
+  assert.ok(YAMAC_HARITALARI.has(H));
+  const kuralsiz = Object.assign(new Dunya(H, 'opd'), { harita: 'kuralsiz' }) as Dunya;
+  for (const [x0, z0, x1, z1] of [[240, 232, 280, 232], [1040, 1120, 1040, 1160], [1440, 1504, 1400, 1504]]) {
+    assert.ok(yuru(kuralsiz, x0, z0, [[x1, z1]]).vardi, `kuralsız (${x0},${z0})`);
+    assert.equal(yuru(d, x0, z0, [[x1, z1]]).vardi, false, `kurallı (${x0},${z0})`);
+  }
 });

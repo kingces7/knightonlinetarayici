@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KarakterModeli } from '../dunya/karakter';
 import type { Arazi } from '../dunya/arazi';
+import { YAMAC_HARITALARI, dikYokus } from '../dunya/yamac';
 import { type CanavarTuru, type EsyaTanimi, YENI_KARAKTER, esyaBul, kurallar, rastgele } from './veri';
 import { type SavasOyuncusu, toplamSavunma, toplamVurus } from './savas';
 
@@ -169,6 +170,8 @@ export abstract class Varlik {
   /** `fark` kadar ilerlemeyi dener: duvarlardan kayarak, dik yamaçlara tırmanmadan. */
   /** Harita kenarından en çok ne kadar yaklaşılabilir (m). Sunucu x, z < harita genişliği olmak şartıyla kabul eder; oyun yöneticisi (GM) kenara kadar gidebilir. */
   kenarPayi = 2;
+  /** Orijinal 40° yamaç engeli (dunya/yamac.ts): yalnız kendi karakterimiz; canavar ve başka oyuncuların konumu sunucudan gelir. */
+  protected yamacKurali = false;
   protected hareketEt(fark: THREE.Vector2): void {
     const arazi = Varlik.arazi;
     if (!arazi) { this.konum.add(fark); return; }
@@ -180,6 +183,7 @@ export abstract class Varlik {
       const mesafe = Math.hypot(nx - this.konum.x, nz - this.konum.y);
       // Dik yamaç: arazi bir adımda belirgin yükseliyorsa (eğim > ~54°) geçilmez. Köprü/kat zeminleri bundan muaf.
       if (!z.kat && z.y - y > 0.25 && (z.y - y) / Math.max(mesafe, 0.05) > 1.4) return false;
+      if (this.yamacKurali && !z.kat && YAMAC_HARITALARI.has(arazi.bilgi.ad) && dikYokus(arazi.yukseklik, arazi.bilgi.boyut, arazi.bilgi.birim, nx, nz, nx - this.konum.x, nz - this.konum.y)) return false;
       if (nx < this.kenarPayi || nz < this.kenarPayi || nx > arazi.genislik - this.kenarPayi || nz > arazi.genislik - this.kenarPayi) return false;
       this.konum.set(nx, nz);
       return true;
@@ -441,6 +445,7 @@ export class DigerOyuncu extends Varlik {
 
 // ---------------------------------------------------------------- Oyuncu
 export class Oyuncu extends Varlik {
+  protected override yamacKurali = true;
   pazarTabela: PazarTabelasi | null = null;
   seviye = 1;
   deneyim = 0;

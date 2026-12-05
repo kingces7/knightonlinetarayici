@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CIKTI_DIZINI } from '../ortak/yollar.ts';
 import { Carpisma } from '../../client/src/dunya/carpisma.ts';
+import { YAMAC_HARITALARI, dikYokus } from '../../client/src/dunya/yamac.ts';
 import { yuzleriAl } from './carpisma-analiz.ts';
 
 const BASAMAK = 0.7, YARICAP = 0.4;
@@ -46,6 +47,7 @@ export class Yuruyen {
       const zz = this.zeminBul(nx, nz);
       const mesafe = Math.hypot(nx - this.x, nz - this.z);
       if (!zz.kat && zz.y - y > 0.25 && (zz.y - y) / Math.max(mesafe, 0.05) > 1.4) return false;
+      if (!zz.kat && YAMAC_HARITALARI.has(this.d.harita) && dikYokus(this.d.h, this.d.n, 4, nx, nz, nx - this.x, nz - this.z)) return false;
       this.x = nx; this.z = nz; return true;
     };
     if (!dene(dx, dz) && !dene(dx, 0)) dene(0, dz);
