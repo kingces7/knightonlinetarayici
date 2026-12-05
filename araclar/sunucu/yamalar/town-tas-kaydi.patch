@@ -1,0 +1,11 @@
+--- GameServer/User.cpp.orig	2026-12-05 20:14:20.381534400 +0300
++++ GameServer/User.cpp	2026-12-05 20:14:26.444519000 +0300
+@@ -3839,7 +3839,7 @@
+ 	_OBJECT_EVENT* pEvent = nullptr;
+ 	pEvent = GetMap()->GetObjectEvent(m_sBind);	
+ 	// Resurrect at a bind/respawn point
+-	if (pEvent && pEvent->byLife == 1 && GetZoneID() != ZONE_DELOS && pEvent->sIndex != 101 && pEvent->sIndex != 201)
++	if (pEvent && pEvent->byLife == 1 && GetZoneID() != ZONE_DELOS)
+ 	{
+ 		SetPosition(pEvent->fPosX + x, 0.0f, pEvent->fPosZ + z);
+ 		x = short(pEvent->fPosX);

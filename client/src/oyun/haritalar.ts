@@ -38,7 +38,8 @@ const ELLE: Record<string, HaritaAyari> = {
   // Oyundaki Moradon (bölge 21) aşağıdaki 14th_oldmoradon'dur. Bölge 18'in müziği yok.
   // Şehir meydanı (oval alan) — kuşbakışı önizlemeye ve sunucudaki kapı olaylarına (x≈800-840, z≈526) göre.
   moradon: { baslangic: [815, 440], canavar: false, bolge: 18, deneyimKaybi: true },
-  // Sunucu NPC dizilimi, başlangıç noktası (START_POSITION1098 bölge 21 = 264, 302) ve kapılar bu haritaya uyuyor.
+  // Sunucu NPC dizilimi ve kapılar bu haritaya uyuyor. `baslangic` kapıdan giriş noktasıdır; sunucunun town/doğuş noktası
+  // (START_POSITION1098 bölge 21) şehir merkezidir (araclar/sunucu/town-noktalari-2026-12-05.sql).
   '14th_oldmoradon': { baslangic: [264, 302], canavar: false, bolge: 21, deneyimKaybi: true, sehir: [304, 341] }, // moradon town (ces)
   // Luferson Castle (Karus, sunucu bölgesi 1): sunucu eşi 1098karus2004.smd; kapıdan varış noktası (441, 1625).
   karus2004: { baslangic: [441, 1625], canavar: false, bolge: 1, deneyimKaybi: true, sehir: [433, 1629] }, // lufer town (ces)
