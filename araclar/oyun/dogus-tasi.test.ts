@@ -1,6 +1,7 @@
 // Yeniden doğma taşları: hangi nesne olayları taş sayılır, tıklama kutusu, sunucu cevabı.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+// @ts-expect-error araclar'da three yok; client'ın kopyası yüklenir, testte tipsiz (any) kalması yeterli
 import * as THREE from '../../client/node_modules/three/build/three.module.js';
 import { dogusTaslari, tiklananTas, tasCevabi } from '../../client/src/oyun/dogusTasi.ts';
 
