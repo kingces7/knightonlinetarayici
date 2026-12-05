@@ -33,7 +33,7 @@ import { mektupPaketi, type MektupPaketi } from '../../../kopru/protokol/mektup.
 import { pazarPaketi, pazarYenilenecekler, type PazarPaketi } from '../../../kopru/protokol/pazar.ts';
 import { degisimPaketi, type DegisimPaketi } from '../../../kopru/protokol/degisim.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
-import { klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
+import { KLAN_LIDER, klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
@@ -263,15 +263,17 @@ export class SunucuDunyasi {
       case WIZ.BOLGE_YETENEGI: this.bolgeYetenegi(bolgePaketi(p.govde)); break;
       case WIZ.KLAN: {
         const k = klanKurmaPaketi(p.govde);
-        if (k) { if (k.id === undefined || k.id === this.benimSoketNo) this.kancalar.klanKuruldu?.(k); } // başarı paketi bölgedeki herkese gider
-        else { const u = klanPaketi(p.govde); if (u) this.kancalar.klan?.(u); }
+        if (k) { // başarı paketi bölgedeki herkese gider
+          if (k.id === undefined || k.id === this.benimSoketNo) this.kancalar.klanKuruldu?.(k);
+          else this.klanEtiketi({ tur: 'katildi', id: k.id, klanNo: k.klanNo!, gorev: KLAN_LIDER, ad: k.ad!, derece: k.derece! });
+        } else { const u = klanPaketi(p.govde); if (u) { this.klanEtiketi(u); this.kancalar.klan?.(u); } }
         break;
       }
       case WIZ.ALISVERIS_MERKEZI: { const m = mektupPaketi(p.govde); if (m) this.kancalar.mektup?.(m); break; }
       case WIZ.PAZAR_GIRIS_CIKIS: this.kancalar.pazarYenile?.(pazarYenilenecekler(p.govde)); break;
       case WIZ.PAZAR: { const z = pazarPaketi(p.govde); if (z) this.kancalar.pazar?.(z); break; }
       case WIZ.DEGISIM: { const d = degisimPaketi(p.govde); if (d) this.kancalar.degisim?.(d); break; }
-      case WIZ.YETKI: { const u = yetkiDegisti(p.govde); if (u) this.kancalar.klan?.(u); break; }
+      case WIZ.YETKI: { const u = yetkiDegisti(p.govde); if (u) { this.klanEtiketi(u); this.kancalar.klan?.(u); } break; }
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
       case WIZ.ETKINLIK: { const e = etkinlikPaketi(p.govde); if (e) this.kancalar.etkinlik?.(e.ad, e.kalanSn); break; }
@@ -359,13 +361,23 @@ export class SunucuDunyasi {
   /** Satıcının üstündeki pazar tabelası (null: kaldır). */
   pazarTabelasiAyarla(id: number, tabela: DigerOyuncu['pazarTabela']): void { const o = this.oyuncular.get(id); if (o) o.pazarTabela = tabela; }
 
+  /** Çevredeki oyuncuların klan etiketi: katılma, ayrılma/atılma/dağıtma, görev (lider) değişimi. Kendimizinkini main.ts tutar. */
+  private klanEtiketi(p: KlanPaketi): void {
+    if (!('id' in p)) return;
+    const o = this.oyuncular.get(p.id); if (!o) return;
+    if (p.tur === 'katildi') o.klan = { ad: p.ad, gorev: p.gorev };
+    else if (p.tur === 'ayrildi' || p.klanNo === 0) o.klan = null;
+    else if (o.klan) o.klan = { ad: o.klan.ad, gorev: p.gorev };
+  }
+
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.gizli = k.gizli !== 0; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); this.kayitlar.set(var_, k); this.gorunumUygula(var_); return; } // ölüyken yeniden doğduysa ayağa kalkar
+    const klan = k.klan ? { ad: k.klan.ad, gorev: k.fame } : null;
+    if (var_) { var_.klan = klan; var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.gizli = k.gizli !== 0; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); this.kayitlar.set(var_, k); this.gorunumUygula(var_); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
     this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi; o.gizli = k.gizli !== 0;
-    o.gm = k.yetki === 0; o.oturuyor = k.canDurumu === DURUM.OTURUYOR; // kayıttaki can durumu: 1 ayakta, 2 oturuyor, 3 ölü
+    o.gm = k.yetki === 0; o.klan = klan; o.oturuyor = k.canDurumu === DURUM.OTURUYOR; // kayıttaki can durumu: 1 ayakta, 2 oturuyor, 3 ölü
     this.kayitlar.set(o, k);
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;

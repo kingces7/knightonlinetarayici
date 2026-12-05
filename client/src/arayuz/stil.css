@@ -60,6 +60,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 /* Sahnedeki ad etiketleri: orijinal ad yazı tipi MG Basic, kalın değil (KnightOnline.exe + Option.ini [FontState] State=1, IdBold=0). Boy kullanıcı isteğiyle orijinalden (12pt) büyük. "KILLS" sayacı bu kurallara girmez. */
 .etiketler .etiket { font-family: 'MGBasic', 'Segoe UI', sans-serif; font-weight: 400; font-size: 18px; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
 .etiketler .etiket.oyuncu { font-size: 22px; }
+.etiketler .etiket .klan { color: #f00; } /* klan adı: orijinal KNIGHTS_FONT_COLOR 0xffff0000, adla aynı boy (Option.ini ClanHeight=IdHeight) */
+.etiketler .etiket.lider span { border-bottom: 2px solid #0f0; } /* klan lideri (kullanıcı isteği) */
 .etiketler .etiket small { display: block; font-family: Verdana, sans-serif; /* orijinal InfoStringSet: Verdana kalın */ font-size: 15px; font-weight: 700; color: #0f0; }
 
 /* ---- Skill penceresi yuvaları: yalnız dolular, oyunun çerçevesi (dokuda 165,245 · 43×42) 1,4 kat ---- */

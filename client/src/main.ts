@@ -2055,7 +2055,7 @@ async function basla(): Promise<void> {
     hud.npcEtiketGuncelle(npcler, izdusum);
     oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken kendimizin ve parti üyelerinin adı sarı (kullanıcı kararı)
     hud.digerEtiketGuncelle(digerOyuncular, izdusum, new Set(oyuncu.partide ? partiListesi().map((u) => u.id) : []), oyuncu.ulus);
-    hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide, oyuncu);
+    hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide, oyuncu, klanim);
     // Hedef (agro) halkası: oyunun kendi yeşil halka resmi (Misc/target_symbol_plane), seçili canavarın ayağında
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;

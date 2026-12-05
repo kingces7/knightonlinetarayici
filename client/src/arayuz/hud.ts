@@ -6,6 +6,7 @@ import { olumKutusuAc } from './davetPenceresi';
 import { esyaBilgisiOlustur, type OyuncuOzeti } from './esyaBilgisi';
 import { UiPencere } from './orijinal';
 import type { Canavar, DigerOyuncu, GanimetKutusu, Npc, Oyuncu, PazarTabelasi } from '../oyun/varliklar';
+import { KLAN_LIDER } from '../../../kopru/protokol/klan.ts';
 
 const $ = <T extends HTMLElement>(html: string): T => {
   const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T;
@@ -43,14 +44,25 @@ export class Hud {
   /** O tuşu: oyuncu adlarını (kendimiz ve diğer oyuncular) açar/kapatır; yeni durumu döndürür. */
   nickDegistir(): boolean { this.nickAcik = !this.nickAcik; return this.nickAcik; }
   /** Karakterin üstündeki ad: partideyse sarı, değilse orijinal kendi-ad rengi (`.etiket.oyuncu.ben`). */
-  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number; pazarTabela?: PazarTabelasi | null }): void {
-    this.tabelaGuncelle(arayan, arayan.pazarTabela ?? null, p);
+  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number; pazarTabela?: PazarTabelasi | null }, klan: DigerOyuncu['klan']): void {
+    this.tabelaGuncelle(arayan, arayan.pazarTabela ?? null, p, undefined, this.nickAcik && !!klan);
     if (!this.oyuncuEtiketi) { this.oyuncuEtiketi = $<HTMLDivElement>('<div class="etiket oyuncu ben"><span></span></div>'); this.etiketler.appendChild(this.oyuncuEtiketi); }
     const el = this.oyuncuEtiketi;
     const span = el.querySelector('span')!; if (span.textContent !== ad) span.textContent = ad;
     el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
-    el.classList.toggle('parti', partide); this.partiYazisi(el, arayan);
+    el.classList.toggle('parti', partide); this.partiYazisi(el, arayan); this.klanYazisi(el, klan);
     el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
+  }
+
+  /** Adın üstünde kırmızı klan adı (orijinal PlayerBase: adla aynı boy), klan liderinin adının altında yeşil çizgi. */
+  private klanYazisi(el: HTMLElement, klan: DigerOyuncu['klan']): void {
+    let yazi = el.querySelector('.klan');
+    if (!klan) yazi?.remove();
+    else {
+      if (!yazi) { yazi = $<HTMLDivElement>('<div class="klan"></div>'); el.querySelector('span')!.before(yazi); }
+      if (yazi.textContent !== klan.ad) yazi.textContent = klan.ad;
+    }
+    el.classList.toggle('lider', klan?.gorev === KLAN_LIDER);
   }
 
   /** Parti arayan oyuncunun adının üstündeki yeşil yazı (orijinal InfoStringSet + Texts_us 6123: seviye ±8; üst sınır sunucunun en yüksek seviyesi 83). */
@@ -206,12 +218,12 @@ export class Hud {
       let el = this.digerEtiketleri.get(o);
       if (!el) { el = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(el); this.digerEtiketleri.set(o, el); }
       const span = el.querySelector('span')!; if (span.textContent !== o.ad) span.textContent = o.ad;
-      el.classList.toggle('parti', partidekiler.has(o.kimlik)); this.partiYazisi(el, o);
+      el.classList.toggle('parti', partidekiler.has(o.kimlik)); this.partiYazisi(el, o); this.klanYazisi(el, o.klan);
       el.classList.toggle('dost', !o.gm && o.ulus === benimUlus); el.classList.toggle('dusman', !o.gm && o.ulus !== benimUlus); // GM adı eski renginde
       const p = izdusum(o), adGorunur = this.nickAcik && p.gorunur && !(o.oturuyor && o.ulus !== benimUlus);
       el.style.display = adGorunur ? '' : 'none';
       if (adGorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
-      this.tabelaGuncelle(o, o.pazarTabela, p, () => this.pazarTik?.(o)); // ad gizliyken de tabela görünür
+      this.tabelaGuncelle(o, o.pazarTabela, p, () => this.pazarTik?.(o), adGorunur && !!o.klan); // ad gizliyken de tabela görünür
     }
   }
   digerEtiketKaldir(o: DigerOyuncu): void { const el = this.digerEtiketleri.get(o); if (el) { el.remove(); this.digerEtiketleri.delete(o); } this.tabelalar.get(o)?.el.remove(); this.tabelalar.delete(o); }
@@ -222,7 +234,7 @@ export class Hud {
   private tabelalar = new Map<object, { el: HTMLElement; imza: string }>();
   private tabelaSablonu: HTMLElement[] = [];
   private tabelaYuklemesi: Promise<void> | null = null;
-  private tabelaGuncelle(sahip: object, t: PazarTabelasi | null, p: { x: number; y: number; gorunur: boolean }, tikla?: () => void): void {
+  private tabelaGuncelle(sahip: object, t: PazarTabelasi | null, p: { x: number; y: number; gorunur: boolean }, tikla?: () => void, klanSatiri = false): void {
     const imza = t ? `${t.alis}|${t.premium}|${t.esyalar.join()}` : '';
     let k = this.tabelalar.get(sahip);
     if (k && k.imza !== imza) { k.el.remove(); this.tabelalar.delete(sahip); k = undefined; }
@@ -244,7 +256,7 @@ export class Hud {
       this.etiketler.appendChild(el); k = { el, imza }; this.tabelalar.set(sahip, k);
     }
     k.el.style.display = p.gorunur ? '' : 'none';
-    if (p.gorunur) k.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-30px)`;
+    if (p.gorunur) k.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(${klanSatiri ? -56 : -30}px)`;
   }
   /** Sahneden kalkan canavarın ad etiketini siler. */
   etiketKaldir(c: Canavar): void { const el = this.etiketHaritasi.get(c); if (el) { el.remove(); this.etiketHaritasi.delete(c); } }

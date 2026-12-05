@@ -392,6 +392,8 @@ export class DigerOyuncu extends Varlik {
   /** Sunucudaki soket numarası. */
   readonly kimlik: number;
   ad: string; seviye: number; ulus: number;
+  /** Ad etiketinin üstündeki klan adı ve sunucu görevi (1 lider); klansızsa null. */
+  klan: { ad: string; gorev: number } | null = null;
   /** Mini harita için: GM hiç gösterilmez, oturan düşman gizlenir. */
   gm = false; oturuyor = false;
   /** Gizlendiği için sahneden ve oyuncu listesinden çıkarıldı. */
