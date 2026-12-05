@@ -116,9 +116,12 @@ function cizilmeyenler(t: Toplayici): void {
   const glbYok = (model: number) => !fs.existsSync(path.join(web, 'karakter', `${model}.glb`));
   const acik = 'FROM K_NPCPOS1098 p JOIN ZONE_INFO1098 z ON z.ZoneNo = p.ZoneID AND z.Status = 1 WHERE p.NumNPC > 0';
   const sorunlar: string[] = [];
-  const canavarlar = sqlSorgu(`SELECT DISTINCT p.ZoneID, p.NpcID ${acik} AND p.ActType < 100`);
+  // Yerleşim tablosu dışından doğanlar da: rastgele patronlar ve canavar çağırma asasıyla çıkanlar (bölge 0 = her yerde).
+  const canavarlar = sqlSorgu(`SELECT p.ZoneID, p.NpcID ${acik} AND p.ActType < 100
+    UNION SELECT MonsterZone, MonsterID FROM MONSTER_BOSS_RANDOM_SPAWN
+    UNION SELECT 0, sSid FROM MONSTER_SUMMON_LIST`);
   for (const [z, sid] of canavarlar) {
-    if (!harita[z]) continue;
+    if (z !== '0' && !harita[z]) continue;
     const tur = kurallar.canavar.find((c) => c.sid === Number(sid)); // client de ilk kaydı kullanır
     if (!tur) sorunlar.push(`bölge ${z} canavar ${sid}: oyuncu.json'da türü yok`);
     else if (glbYok(tur.model)) sorunlar.push(`bölge ${z} canavar ${sid}: model ${tur.model}.glb yok`);
