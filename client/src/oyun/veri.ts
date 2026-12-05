@@ -2,6 +2,7 @@
 // Not: Gerçek değerler sunucu veritabanında; sunucu bağlandığında oradan gelecek.
 
 import { premiumTamirUcreti, satisBoleni, tamirUcreti } from '../../../kopru/protokol/envanter.ts';
+import { birKez } from './birKez.ts';
 
 export interface EsyaTanimi {
   /** Şimdiki dayanıklılık (sunucu: giyili/çanta yuvası kaydı ve WIZ_DURATION); yoksa azami (`dayanim`) sayılır. */ suru?: number;
@@ -123,12 +124,11 @@ function kendiAdli(t: EsyaTanimi): EsyaTanimi {
   const yaz = (s: string) => s.replace(/<selfname>/gi, () => kendiAdim);
   return Object.defineProperties(t, { ad: { get: () => yaz(ad) }, aciklama: { get: () => yaz(aciklama) } });
 }
+const tumListeYukle = birKez(async () => { // başarısızsa yalnız küçük liste kullanılır
+  for (const e of await (await fetch('/esya/tum.json')).json() as EsyaTanimi[]) tumEsya.set(e.no, kendiAdli({ ...e, ad: esyaAdiIngilizce(e.ad), simge: e.simge ? `/esya/${e.simge}` : '' })); // 'GÜNLÜK' (Türkçe 'günlük') bozuk karakterle gelir: İngilizce 'DAY'
+});
 export async function tumEsyalariYukle(): Promise<void> {
-  const ek = esyaEkYukle(); // beklenir: eşya kopyaları (esyaBulSunucu) adlarını ek.json'dan alır
-  if (!tumEsya.size) try {
-    for (const e of await (await fetch('/esya/tum.json')).json() as EsyaTanimi[]) tumEsya.set(e.no, kendiAdli({ ...e, ad: esyaAdiIngilizce(e.ad), simge: e.simge ? `/esya/${e.simge}` : '' })); // 'GÜNLÜK' (Türkçe 'günlük') bozuk karakterle gelir: İngilizce 'DAY'
-  } catch { /* tüm liste yoksa yalnız küçük liste kullanılır */ }
-  await ek;
+  await Promise.all([tumListeYukle(), esyaEkYukle()]); // ek.json beklenir: eşya kopyaları (esyaBulSunucu) adlarını ondan alır
 }
 /** Client'ın yalnız tabanını bildiği numaraların adı (araclar/oyun/esya-ek.ts istemciAdFarki). */
 const ekAd = new Map<number, string>();
@@ -178,26 +178,23 @@ export function esyaTamirUcreti(e: EsyaTanimi): number {
 }
 /** Türkçe/bozuk eşya adlarını İngilizceye çevirir (tablo değişmez). */
 export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.NL.K\]?/g, (_, n) => `[${n} ${n === '1' ? 'DAY' : 'DAYS'}]`).replace(/\bHazir Paket\b/g, 'Ready Pack').replace(/\((\d+) Adet\)/g, '($1 pcs)');
-export async function esyaEkYukle(): Promise<void> {
-  if (ekAlanlar.length) return;
-  try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]>; fiyat?: Record<string, number>; alis?: number[]; ad?: Record<string, string> };
-    for (const [n, f] of Object.entries(j.fiyat ?? {})) ekFiyat.set(Number(n), f);
-    for (const [n, t] of Object.entries(j.tamir ?? {})) ekTamir.set(Number(n), t);
-    for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
-    for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
-    for (const [n, d] of Object.entries(j.deger ?? {})) ekDeger.set(Number(n), d);
-    for (const n of j.unique) ekUnique.add(n);
-    for (const n of j.alis ?? []) ekAlis.add(n);
-    for (const [n, a] of Object.entries(j.ad ?? {})) ekAd.set(Number(n), a);
-    for (const n of j.buyulu ?? []) ekBuyulu.add(n);
-    for (const n of j.nadir ?? []) ekNadir.add(n);
-    for (const n of j.uretim ?? []) ekUretim.add(n);
-    for (const [n, d] of Object.entries(j.ek)) ekBilgi.set(Number(n), d);
-    for (const [n, d] of Object.entries(j.yukselt ?? {})) ekYukselt.set(Number(n), d);
-    ekAlanlar = j.alanlar;
-  } catch { /* ek bilgi yoksa ipucu yalnız temel satırları gösterir */ }
-}
+export const esyaEkYukle = birKez(async () => { // başarısızsa ipucu yalnız temel satırları gösterir
+  const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]>; fiyat?: Record<string, number>; alis?: number[]; ad?: Record<string, string> };
+  for (const [n, f] of Object.entries(j.fiyat ?? {})) ekFiyat.set(Number(n), f);
+  for (const [n, t] of Object.entries(j.tamir ?? {})) ekTamir.set(Number(n), t);
+  for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
+  for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
+  for (const [n, d] of Object.entries(j.deger ?? {})) ekDeger.set(Number(n), d);
+  for (const n of j.unique) ekUnique.add(n);
+  for (const n of j.alis ?? []) ekAlis.add(n);
+  for (const [n, a] of Object.entries(j.ad ?? {})) ekAd.set(Number(n), a);
+  for (const n of j.buyulu ?? []) ekBuyulu.add(n);
+  for (const n of j.nadir ?? []) ekNadir.add(n);
+  for (const n of j.uretim ?? []) ekUretim.add(n);
+  for (const [n, d] of Object.entries(j.ek)) ekBilgi.set(Number(n), d);
+  for (const [n, d] of Object.entries(j.yukselt ?? {})) ekYukselt.set(Number(n), d);
+  ekAlanlar = j.alanlar;
+});
 /** Sunucu eşya numarası (sunucuNo, yoksa no) unique eşya mı (ITEM.ItemType = 4)? */
 export const esyaBuyuluMu = (e: { no: number; sunucuNo?: number }): boolean => ekBuyulu.has(e.sunucuNo ?? e.no);
 export const esyaNadirMi = (e: { no: number; sunucuNo?: number }): boolean => ekNadir.has(e.sunucuNo ?? e.no);
