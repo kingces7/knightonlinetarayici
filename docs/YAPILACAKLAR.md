@@ -11,6 +11,9 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
+- [ ] **Hız skill'leri (Sprint, Swift vb.) saldırı sırasında da kullanılabilsin** (kullanıcı isteği 2026-12-05, bugger).
+- [ ] **Mastermind yeniden (kullanıcı isteği 2026-12-05):** bedel 200.000.000 Coin yerine 2 Gold bar (379068000; kullanıcı onayı); pencere solda açılır, envanter sağda, boyu envanter kadar; yuvalar 2|2 + altta 1 (5'ten fazla gereksinimde 3|3); oyunun UI asset'leriyle. Veri + Lua bugger, pencere ross, uygulama müdür. Gold bar'ın oyundaki kaynağı bugger'dan sorulacak.
+
 - [x] **Drop Editor güncellemesi (kullanıcı isteği 2026-12-05, fast):** (1) aynı adlı canavarlar alt alta; (2) aramada da alt alta, her satırda hangi haritada kaç adet olduğu; (3) "aynı aileden" → "family"; (4) "başka canavara kopyala" → "copy drops", açılan pencere yalnız aynı adlı aileyi gösterir.
 - [x] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast, 2026-12-05). Sayfadan çıkınca resim ve model dosyası bellekten bırakılır, sıradaki eski çizimler iptal edilir; arama ve "yalnız 5 ve üzeri" 1. sayfaya döner. Eski "ilk 300" sınırı kalktı. İlk 100 canavarı gezince: bellekte 107 resim / 72 MB → 20 resim / 36 MB. Bilinen bedel: önceki sayfaya dönünce resimleri yeniden çizilir.
 - [x] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
