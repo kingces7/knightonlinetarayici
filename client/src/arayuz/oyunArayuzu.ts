@@ -35,6 +35,7 @@ import { DegisimPenceresi, type DegisimIstekleri } from './degisimPenceresi';
 import type { DegisimKaydi } from '../../../kopru/protokol/degisim.ts';
 import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
 import { ustalikPanosu } from './ustalikPanosu';
+import { MastermindPenceresi } from './mastermindPenceresi';
 import { AlisSatis, AlisTezgahi } from './alisPazari';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
@@ -428,11 +429,16 @@ export class OyunArayuzu {
     const p = this.pencereler[ad]; if (!p) return;
     if (acik && this.takas && ad === 'envanter') { this.b.mesaj('Takas sırasında envanter açılamaz.'); return; } // yuva değişirse sunucudaki takas bozulur
     if (acik) {
+      if (ad === 'beceri') this.mastermindKapat(); // skill penceresi de sağa açılır
       // Sağdan açılan pencereler (envanter, skill, Command) aynı yeri kullanır: biri açılınca öbürleri kapanır.
       if (ad === 'envanter' || ad === 'beceri') {
         this.genel?.kapat('re_el_cmdlist');
         for (const o of ['envanter', 'beceri'] as Ad[]) if (o !== ad && this.acik.has(o)) this.ac(o, false);
         this.sagYerineOturt(ad);
+      }
+      if (ad === 'envanter' && this.mastermind) { // Mastermind sağdayken envanter onun soluna
+        const [, , sag] = p.sinir(), [x, y] = p.ekranIcinde(this.mastermind.sol - 4 - sag * p.olcek, parseFloat(p.el.style.top) || 0);
+        p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
       }
       this.acik.add(ad); p.el.style.display = ''; p.el.style.zIndex = String(++this.z);
       void p.el.offsetWidth; // başlangıç konumu işlensin, sonra kayarak gelsin
@@ -489,6 +495,7 @@ export class OyunArayuzu {
     if (kod === 'Escape' && this.alisTezgahi?.aramaKapat()) return true;
     if (kod === 'Escape' && this.magazaYeni?.acik) { this.magazaYeni.kapat(); return true; }
     if (kod === 'Escape' && this.tamirModu) { this.tamirModuDegistir(false); this.ac('envanter', false); return true; } // tamir modundan çık: imleç normale döner
+    if (kod === 'Escape' && this.mastermind) { this.mastermindKapat(); return true; }
     if (kod === 'Escape' && this.isinlanma?.acik) { this.isinlanma.kapat(); return true; }
     if (kod === 'Escape' && this.diyalog?.acik) { this.diyalog.kapat(); return true; }
     if (kod === 'Escape' && this.pano?.acik) { this.pano.esc(); return true; }
@@ -857,7 +864,7 @@ export class OyunArayuzu {
   }
   private npcPencereAcilis = 0;
   /** Mağaza ya da banka (NPC penceresi) açık mı? */
-  npcPencereAcik(): boolean { return !!this.degisimPenceresi || !!this.pazarAlis || !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
+  npcPencereAcik(): boolean { return !!this.mastermind || !!this.degisimPenceresi || !!this.pazarAlis || !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
   private diyalog: DiyalogPenceresi | null = null;
   /** NPC diyalog menüsü (sunucudan gelen SelectMsg): pencere ilk kullanımda yüklenir. */
   diyalogGoster(npcAdi: string, konusmaNo: number, dugmeler: number[]): void {
@@ -888,9 +895,18 @@ export class OyunArayuzu {
   }
   diyalogKapat(): void { this.diyalog?.sessizKapat(); this.isinlanma?.kapat(); }
 
-  /** Mastermind NPC penceresi (usta olma). İmza main.ts bağlanabilsin diye önden kondu; pencere henüz yazılmadı. */
-  mastermindAc(_npcAdi: string, _uyandir: () => void): void {}
-  mastermindKapat(): void {}
+  /** Mastermind NPC penceresi (usta olma): ekranın sağında açılır, envanter soluna gelir (mastermindPenceresi.ts). */
+  private mastermind: MastermindPenceresi | null = null;
+  mastermindAc(npcAdi: string, uyandir: () => void): void {
+    this.mastermindKapat(); this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
+    this.mastermind = new MastermindPenceresi(this.b.kok, arayuzOlcegi(), npcAdi, this.b.oyuncu.sinif, { uyandir, kapat: () => this.mastermindKapat(), ipucu: (el, e) => this.yuvaIpucu(el, e) });
+    this.mastermind.el.style.zIndex = String(++this.z);
+    this.ac('envanter', true);
+  }
+  mastermindKapat(): void {
+    if (!this.mastermind) return;
+    this.mastermind.kapat(); this.mastermind = null; this.b.ipucuGizle(); this.ac('envanter', false);
+  }
 
   /** Işınlanma kapısı listesi: oyunun kendi Zone List penceresi (El Morad için re_el_warp, Karus için re_ka_warp). */
   private isinlanma: IsinlanmaPenceresi | null = null; private isinlanmaUlus = 0;
@@ -1183,6 +1199,7 @@ export class OyunArayuzu {
 
   /** Oyun alanına (pencere dışına) tıklanınca: envanter, skill, karakter, mağaza, banka, diyalog ve bütün genel pencereler kapanır. */
   tumPencereleriKapat(): void {
+    this.mastermindKapat();
     for (const a of [...this.acik]) this.ac(a, false);
     this.degisimPenceresi?.kapat();
     this.pazarAlis?.kapat();
@@ -1194,6 +1211,7 @@ export class OyunArayuzu {
   }
   npcPencereleriniKapat(): void {
     if (performance.now() - this.npcPencereAcilis < 400) return;
+    this.mastermindKapat();
     this.degisimPenceresi?.kapat();
     this.pazarAlis?.kapat();
     if (this.magazaYeni?.acik) this.magazaYeni.kapat();
@@ -2244,10 +2262,11 @@ export class OyunArayuzu {
   private copaBirak: (k: YuvaKonumu) => void = () => {};
   /** Envanterde SOL tuşla sürükle-bırak (fare olaylarıyla; tarayıcının HTML5 sürüklemesine bağlı değil): çanta ↔ çanta, çanta ↔ ekipman, çöp yuvası. */
   private envanterSurukleKur(p: UiPencere): void {
-    type Hedef = YuvaKonumu | { tur: 'cop' } | { tur: 'cubuk'; i: number };
+    type Hedef = YuvaKonumu | { tur: 'cop' } | { tur: 'cubuk'; i: number } | { tur: 'usta'; i: number };
     yuvaSurukle<Hedef>(p.el, {
       yuvaBul: (h) => {
         const hedef = h as HTMLElement | null; if (!hedef?.closest) return null;
+        const usta = this.mastermind?.yuvaBul(hedef); if (usta != null) return { tur: 'usta', i: usta }; // Mastermind yuvası
         if (this.copHedefleri.some((c) => c === hedef || c.contains(hedef))) return { tur: 'cop' };
         for (const a of this.cubukYuvalari()) if (a === hedef || a.contains(hedef)) return { tur: 'cubuk', i: this.cubukSira(a) }; // iksir çubuğa bırakılır
         const el = hedef.closest('.ui-t9') as HTMLElement | null; if (!el) return null;
@@ -2256,14 +2275,15 @@ export class OyunArayuzu {
         return null;
       },
       kaynakEleman: (k) => {
-        if (k.tur === 'cop' || k.tur === 'cubuk' || this.tamirModu) return null; // orijinal: tamir modunda eşya taşınmaz
+        if (k.tur === 'cop' || k.tur === 'cubuk' || k.tur === 'usta' || this.tamirModu) return null; // orijinal: tamir modunda eşya taşınmaz
         const o = this.b.oyuncu;
         if (k.tur === 'c') return o.envanter[k.i] ? this.canta()[k.i] ?? null : null;
         return o.ekipman[k.i] ? this.ekipman(k.i) ?? null : null;
       },
       birak: (k, h) => {
-        if (k.tur === 'cop' || k.tur === 'cubuk' || !h) return;
+        if (k.tur === 'cop' || k.tur === 'cubuk' || k.tur === 'usta' || !h) return;
         this.b.ipucuGizle();
+        if (h.tur === 'usta') { const neden = k.tur === 'c' ? this.mastermind?.koy(h.i, this.b.oyuncu.envanter, k.i) : 'Yalnız çantadaki eşyalar konur.'; if (neden) this.b.mesaj(neden); return; } // görsel: eşya taşınmaz
         if (h.tur === 'cubuk') { const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : null, ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (ik) this.cubugaKoy(ik.beceri, this.cubukSayfa * 8 + h.i); else if (e) this.b.mesaj("Skill çubuğuna yalnız iksirler ve skill'ler konabilir."); return; }
         if (h.tur === 'cop') this.copaBirak(k); else this.b.esyaTasi(k, h);
       },
@@ -2362,6 +2382,7 @@ export class OyunArayuzu {
     this.hedefCiz(); this.ganimetCiz();
     this.magazaYeni?.ciz();
     this.degisimPenceresi?.ciz();
+    this.mastermind?.guncelle(this.b.oyuncu.envanter);
     if (this.acik.has('depo')) this.depoCiz();
     if (this.acik.has('envanter')) {
       // Önizleme, oyuncunun şu anki ırk/cinsiyet modelini gösterir: sunucudan ırk gelip oyun içi model değişince (ya da karakter değişince) önizleme de değişir.

@@ -2,19 +2,11 @@
 // Veri: /oyun/ustalik.json, anahtar ulus × 100 + meslek (1 savaşçı, 2 rogue, 3 büyücü, 4 rahip).
 import type { UiPencere } from './orijinal';
 import { esyaTablo, tumEsyalariYukle, type EsyaTanimi } from '../oyun/veri';
-
-interface Kosul { seviye?: number; para?: number; npc?: string; esyalar: { no: number; adet: number }[] }
+import { kosulAl } from '../oyun/ustaKosulu';
 
 /** Orijinal Texts_us 6039 / 6047 / 6055 / 6063. */
-const MESLEK_YAZISI = ['Learn the Master Skills of various weapons.', 'Learn the Master Skills of Archery and Assassination.',
+export const MESLEK_YAZISI = ['Learn the Master Skills of various weapons.', 'Learn the Master Skills of Archery and Assassination.',
   'Learn the Master Skills of elemental magic.', 'Learn the Master Skill of a Priest.'];
-
-let veri: Promise<Record<string, Kosul>> | null = null;
-/** Dosya yoksa (Vite sayfa döndürür) ya da bozuksa null; sonraki açılışta yeniden denenir. */
-const kosulAl = async (anahtar: number): Promise<Kosul | null> => {
-  veri ??= fetch('/oyun/ustalik.json').then((y) => y.json() as Promise<Record<string, Kosul>>);
-  try { return (await veri)[String(anahtar)] ?? null; } catch (e) { veri = null; console.warn('ustalik.json okunamadı', e); return null; }
-};
 
 const kutu = (sinif: string, metin = ''): HTMLDivElement => { const e = document.createElement('div'); e.className = sinif; e.textContent = metin; return e; };
 
@@ -24,7 +16,7 @@ export function ustalikPanosu(p: UiPencere, ipucu: (el: HTMLElement, e: EsyaTani
   const pano = kutu('ke-usta'), liste = kutu('ke-usta-liste'), yazi = kutu('ke-usta-yazi'), kosulYazisi = kutu('ke-usta-kosul');
   // sekme düğmelerinin altından sayfa oklarının altına kadar (re_el_skill koordinatları)
   Object.assign(pano.style, { left: `${8 - kokSol}px`, top: `${188 - kokUst}px`, width: '347px', height: '362px', display: 'none' });
-  pano.append(kutu('ke-usta-kilit'), kutu('ke-usta-baslik', 'Master'), yazi, kosulYazisi, liste, kutu('ke-usta-not', 'Usta olunca Master skill\'leri bu sekmede açılır.'));
+  pano.append(kutu('ke-usta-kilit'), kutu('ke-usta-baslik', 'Master'), yazi, kosulYazisi, liste, kutu('ke-usta-not', 'Eşyaları Mastermind\'a götür, Wake Up ile usta ol.'));
   pano.addEventListener('wheel', (e) => e.stopPropagation()); // liste kaydırılsın; pencerenin sayfa çevirme tekerleği karışmasın
   p.el.appendChild(pano);
 
