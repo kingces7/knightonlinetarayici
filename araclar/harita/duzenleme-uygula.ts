@@ -188,8 +188,9 @@ npcler.forEach((n: NpcDuzenlemesi) => {
 });
 canavarlar.forEach((c: CanavarDuzenlemesi) => {
   const e = c.eski;
+  const yon = c.yon === undefined ? '' : ` yön ${c.yon}`;
   const ozet = c.islem === 'ekle' ? `Canavar ekle sid ${c.sid} (${c.x},${c.z}) alan ${c.alan} adet ${c.adet} doğma ${c.dogus}` : c.islem === 'degistir' ? `Canavar değiştir sid ${c.sid} (${e!.x},${e!.z}) → (${c.x},${c.z}) alan ${c.alan} adet ${c.adet} doğma ${c.dogus}` : `Canavar sil sid ${c.sid} (${e!.x},${e!.z})`;
-  isler.push({ no: isler.length + 1, tur: 'canavar', ozet, beklenen: c.islem === 'ekle' ? 'sablon' : 'tek-satir', sorgu: c.islem === 'ekle' ? sablonCan(c.sid) : `(SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ${canEsles(c.sid, e!)})` });
+  isler.push({ no: isler.length + 1, tur: 'canavar', ozet: ozet + yon, beklenen: c.islem === 'ekle' ? 'sablon' : 'tek-satir', sorgu: c.islem === 'ekle' ? sablonCan(c.sid) : `(SELECT COUNT(*) FROM K_NPCPOS1098 WHERE ${canEsles(c.sid, e!)})` });
 });
 
 // ---------------------------------------------------------------- 1) salt okunur çözümleme (her modda)
@@ -243,11 +244,11 @@ function islemSql(i: Is): string {
   if (c.islem === 'ekle') {
     return `${ust}\nSET @sablon = ${sablonCan(c.sid)};\nIF @sablon IS NULL ${hataSql(i.no, `islem ${i.no}: sablon satir bulunamadi`)}\n`
       + `INSERT INTO K_NPCPOS1098 (ZoneID, NpcID, strName, mon_summon, mon_savepos, ActType, RegenType, DungeonFamily, SpecialType, TrapNumber, LeftX, TopZ, NumNPC, iRange, RegTime, byDirection, DotCnt, path, Room)\n`
-      + `SELECT ${Z}, ${c.sid}, (SELECT strName FROM K_MONSTER WHERE sSid=${c.sid}), s.mon_summon, s.mon_savepos, s.ActType, s.RegenType, s.DungeonFamily, s.SpecialType, s.TrapNumber, ${c.x}, ${c.z}, ${c.adet}, ${c.alan}, ${c.dogus}, s.byDirection, s.DotCnt, s.path, s.Room FROM K_NPCPOS1098 s WHERE s.ID=@sablon;\n`
+      + `SELECT ${Z}, ${c.sid}, (SELECT strName FROM K_MONSTER WHERE sSid=${c.sid}), s.mon_summon, s.mon_savepos, s.ActType, s.RegenType, s.DungeonFamily, s.SpecialType, s.TrapNumber, ${c.x}, ${c.z}, ${c.adet}, ${c.alan}, ${c.dogus}, ${c.yon ?? 's.byDirection'}, s.DotCnt, s.path, s.Room FROM K_NPCPOS1098 s WHERE s.ID=@sablon;\n`
       + `IF @@ROWCOUNT <> 1 ${hataSql(i.no + 100, `islem ${i.no}: INSERT 1 satir eklemedi`)}\n${satirGoster(i.no, 'ID=SCOPE_IDENTITY()')}`;
   }
   return `${ust}\nSELECT @n = COUNT(*), @id = MIN(ID) FROM K_NPCPOS1098 WHERE ${canEsles(c.sid, e)};\nIF @n <> 1 ${hataSql(i.no, `islem ${i.no}: eslesen satir sayisi 1 degil`)}\n`
-    + (c.islem === 'degistir' ? `UPDATE K_NPCPOS1098 SET LeftX=${c.x}, TopZ=${c.z}, NumNPC=${c.adet}, iRange=${c.alan}, RegTime=${c.dogus} WHERE ID=@id;` : `DELETE FROM K_NPCPOS1098 WHERE ID=@id;`)
+    + (c.islem === 'degistir' ? `UPDATE K_NPCPOS1098 SET LeftX=${c.x}, TopZ=${c.z}, NumNPC=${c.adet}, iRange=${c.alan}, RegTime=${c.dogus}${c.yon === undefined ? '' : `, byDirection=${c.yon}`} WHERE ID=@id;` : `DELETE FROM K_NPCPOS1098 WHERE ID=@id;`)
     + `\nIF @@ROWCOUNT <> 1 ${hataSql(i.no + 100, `islem ${i.no}: etkilenen satir sayisi 1 degil`)}${c.islem === 'sil' ? '' : `\n${satirGoster(i.no, 'ID=@id')}`}`;
 }
 const satirFarki = [...npcler, ...canavarlar].filter((x) => x.islem === 'ekle').length - [...npcler, ...canavarlar].filter((x) => x.islem === 'sil').length;

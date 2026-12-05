@@ -1,7 +1,7 @@
 // TASLAK sözleşme (ross): arayüzün çekirdekten beklediği şey. bugger kendi arayüzünü bildirince bu dosya ona göre uyarlanır;
 // arayüz kodu çekirdeğe yalnız `DuzenleyiciCekirdegi` üzerinden bağlanır.
 export type OgeTuru = 'nesne' | 'npc' | 'canavar';
-export type Arac = 'sec' | 'tasi' | 'dondur' | 'olcekle';
+export type Arac = 'sec' | 'tasi' | 'dondur' | 'olcekle' | 'yayilma';
 export type Vec3 = [number, number, number];
 export type CekirdekOlayi = 'secimDegisti' | 'degisti' | 'aracDegisti' | 'kaydedildi' | 'hata';
 
@@ -53,6 +53,10 @@ export interface DuzenleyiciCekirdegi {
   kopyala?(): string | null;
   /** Panodakinin kopyasını zemin noktasına koyar; pano boşsa false. */
   yapistir?(yer?: [number, number]): boolean;
+  /** Çoğaltma kipi: haritada her tıklama seçilinin bir kopyasını koyar. `cogalt` açar (adı döndürür) ya da açıksa kapatır. */
+  readonly cogaltmaAcik?: boolean;
+  cogalt?(): string | null;
+  cogaltmaBitir?(): void;
   aracSec(arac: Arac): void;
   uygula(degisiklik: Partial<Pick<SeciliOge, 'konum' | 'donus' | 'olcek' | 'bolge'>>): void;
   /** Kütüphaneden haritaya yeni nesne ekler; `yer` (x, z) verilmezse kameranın baktığı zemine. */

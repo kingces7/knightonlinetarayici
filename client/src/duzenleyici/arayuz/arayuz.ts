@@ -3,14 +3,16 @@
 import '../stil.css';
 import type { Arac, CanavarBolgesi, DuzenleyiciCekirdegi, ListeOgesi, OgeTuru, SeciliOge, TurOgesi, Vec3 } from './sozlesme';
 
-const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string }[] = [
+const ARACLAR: { arac: Arac; ad: string; tus: string; kod: string; ipucu?: string }[] = [
   { arac: 'sec', ad: 'Seç', tus: '1', kod: 'Digit1' }, { arac: 'tasi', ad: 'Taşı', tus: '2', kod: 'Digit2' },
-  { arac: 'dondur', ad: 'Döndür', tus: '3', kod: 'Digit3' }, { arac: 'olcekle', ad: 'Ölçekle', tus: '4', kod: 'Digit4' },
+  { arac: 'dondur', ad: 'Döndür', tus: '3', kod: 'Digit3', ipucu: 'Döndür: NPC ve canavarı halkasından sürükle (Shift: 15° adım)' }, { arac: 'olcekle', ad: 'Ölçek', tus: '4', kod: 'Digit4' },
+  { arac: 'yayilma', ad: '5G', tus: '5', kod: 'Digit5', ipucu: 'Ne kadar açık olursa canavarlar etrafa o kadar fazla yayılır' },
 ];
 // W A S D Q E, Shift, sağ tuş ve tekerlek kameranındır (çekirdek dinler); burada yalnız anlatılır.
 const KISAYOLLAR: [string, string][] = [
   ['W A S D', 'Haritada gez (Shift: hızlı)'], ['Q / E', 'Alçal / yüksel'], ['Sağ tuş + sürükle', 'Etrafa bak (fare kilitlenir; bırakınca ya da Esc ile çözülür)'], ['Fare tekerleği', 'Yakınlaş / uzaklaş'],
-  ['1 / 2 / 3 / 4', 'Seç / Taşı / Döndür / Ölçekle aracı'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
+  ['1 / 2 / 3 / 4 / 5', 'Seç / Taşı / Döndür / Ölçek / 5G aracı'], ['5G + sürükle', 'Canavarların yayılma genişliği'],
+  ['Döndür + halkayı sürükle', 'NPC/canavarı döndür (Shift: 15° adım)'], ['Ctrl+D (Çoğalt)', 'Tıkladığın yerlere kopya koy (Esc: bitir)'], ['Delete', 'Seçili öğeyi sil / kaldır'], ['Ctrl+Z / Ctrl+Y', 'Geri al / Yinele'],
   ['Ctrl+C / Ctrl+V', 'Seçili öğeyi kopyala / imlecin olduğu yere yapıştır'],
   ['F', 'Seçili öğenin yanına git'], ['T', 'Tam ekran aç / kapat'], ['Haritadakiler: tıkla', 'Öğeyi seç ve yanına git'],
   ['Ctrl+S', 'Kaydet'], ['F1', 'Bu yardım penceresi'], ['Esc', 'Yardımı kapat / Seç aracına dön'], ['Liste çift tık', 'Nesneyi ekle / NPC\'yi haritaya koy'],
@@ -76,14 +78,15 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
       haritalar.appendChild(d);
     }
   }).catch((e) => { console.warn('Harita listesi okunamadı', e); haritalar.textContent = 'Harita listesi okunamadı.'; });
-  const aracDugmeleri = ARACLAR.map((a) => ({ a, d: dugme(a.ad, `${a.ad} (${a.tus})`, () => c.aracSec(a.arac)) }));
+  const aracDugmeleri = ARACLAR.map((a) => ({ a, d: dugme(a.ad, `${a.ipucu ?? a.ad} (${a.tus})`, () => c.aracSec(a.arac)) }));
   ayrac();
   const silD = dugme('Sil', 'Seçili öğeyi sil / kaldır (Delete)', () => c.sil());
+  const cogaltD = dugme('Çoğalt', 'Seçili öğenin kopyasını haritada tıkladığın yerlere koy (Ctrl+D; Esc: bitir)', () => cogalt());
   ayrac();
   const geriD = dugme('Geri al', 'Geri al (Ctrl+Z)', () => c.geriAl());
   const yineleD = dugme('Yinele', 'Yinele (Ctrl+Y)', () => c.yinele());
   ayrac();
-  const kaydetD = dugme('Değişiklikleri kaydet', 'Kaydet (Ctrl+S)', () => kaydet());
+  const kaydetD = dugme('Kaydet', 'Değişiklikleri kaydet (Ctrl+S)', () => kaydet());
   const uygulaD = dugme('Oyuna uygula', '', () => void oyunaUygula());
   const sahipsizAyrac = ayrac();
   const sahipsizD = dugme('', '', () => c.sahipsizGoster?.(!c.sahipsizAcik));
@@ -266,6 +269,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     et.appendChild(k); bolgeSecIzgara.appendChild(et); bolgeSecili.set(alan, k);
   }
   alanlar.appendChild(bolgeGrubu);
+  const yonNotu = h('div', 'dz-bos', 'Dolaşan canavar yürümeye başlayınca yürüdüğü yöne döner.'); grupSatirlari.get('donus')!.appendChild(yonNotu);
   // Seçili nesnenin duvarı (çarpışma); secili.duvar yalnız çarpışma verisi yüklüyse dolu
   const duvarGrubu = h('div', 'dz-grup'); alanlar.appendChild(duvarGrubu);
   const duvarAdi = h('div', 'dz-duvar-ad'); const duvarYuzu = h('span');
@@ -300,12 +304,13 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     alanlar.style.display = s ? '' : 'none'; ozetAd.style.display = s ? '' : 'none'; gitD.style.display = s && c.odakla ? '' : 'none'; bos.style.display = s ? 'none' : '';
     if (s) {
       ozetAd.replaceChildren(h('span', 'dz-tur', TUR_AD[s.tur]), h('span', 'dz-ozet-ad', s.ad));
-      // NPC'de yalnız yön (y dönüşü) anlamlı; canavar bölgesinde konum/dönüş/ölçek yerine bölge alanları var
+      // NPC ve canavarda yalnız yön (y dönüşü) anlamlı; canavar bölgesinde konum/ölçek yerine bölge alanları var
       const bolgeMi = s.tur === 'canavar';
-      grupSatirlari.get('konum')!.style.display = grupSatirlari.get('donus')!.style.display = bolgeMi ? 'none' : '';
+      grupSatirlari.get('konum')!.style.display = bolgeMi ? 'none' : '';
+      yonNotu.style.display = bolgeMi ? '' : 'none';
       grupSatirlari.get('olcek')!.style.display = s.tur === 'nesne' ? '' : 'none';
       bolgeGrubu.style.display = bolgeMi ? '' : 'none';
-      kutular.get('donus')!.forEach((k, i) => { k.parentElement!.style.display = s.tur === 'npc' && i !== 1 ? 'none' : ''; });
+      kutular.get('donus')!.forEach((k, i) => { k.parentElement!.style.display = s.tur !== 'nesne' && i !== 1 ? 'none' : ''; });
     }
     degerleriDoldur(); isaretle();
   }
@@ -317,6 +322,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   function durumuCiz(): void {
     const kirli = c.kirli;
     aracDugmeleri.forEach(({ a, d }) => d.classList.toggle('secili', c.arac === a.arac));
+    cogaltD.disabled = !c.secili && !c.cogaltmaAcik; cogaltD.classList.toggle('secili', !!c.cogaltmaAcik);
     silD.disabled = !c.secili; geriD.disabled = !c.geriAlinabilir; yineleD.disabled = !c.yinelenebilir;
     kaydetD.classList.toggle('kirli', kirli); kaydetD.disabled = !kirli;
     uygulaD.disabled = kirli; uygulaD.title = kirli ? 'Önce kaydet (Ctrl+S)' : 'Kayıtlı değişiklikleri oyuna yazar; oyun sunucusu yeniden başlar';
@@ -400,6 +406,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const imlecIzle = (e: PointerEvent) => { imlec = kapsayici.contains(e.target as Node) ? null : [e.clientX, e.clientY]; };
   document.addEventListener('pointermove', imlecIzle);
   const kopyala = () => { const ad = c.kopyala?.(); bildir(ad ? `Kopyalandı: ${ad}. Ctrl+V ile imlecin olduğu yere yapıştır.` : 'Kopyalamak için önce bir öğe seç.'); };
+  const cogalt = () => { const acikti = c.cogaltmaAcik, ad = c.cogalt?.(); if (ad) bildir(`Çoğaltma: ${ad}. Haritada tıkladığın her yere kopyası konur; bitirmek için Esc.`); else if (!acikti) bildir('Çoğaltmak için önce bir öğe seç.'); };
   const yapistir = () => { if (!c.yapistir?.((imlec && c.zeminNoktasi(imlec[0], imlec[1])) ?? undefined)) bildir('Önce bir öğe seçip Ctrl+C ile kopyala.'); };
 
   // ---- Klavye ----
@@ -408,12 +415,12 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     const t = e.target as HTMLInputElement | null; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range' && e.key !== 'Escape') return;
     if (uygulaPencere.classList.contains('acik')) return;
     const ctrl = e.ctrlKey || e.metaKey;
-    if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); } else if (ctrl && e.code === 'KeyC') { kopyala(); } else if (ctrl && e.code === 'KeyV') { yapistir(); }
+    if (ctrl && e.code === 'KeyZ') { c.geriAl(); } else if (ctrl && e.code === 'KeyY') { c.yinele(); } else if (ctrl && e.code === 'KeyS') { kaydet(); } else if (ctrl && e.code === 'KeyC') { kopyala(); } else if (ctrl && e.code === 'KeyV') { yapistir(); } else if (ctrl && e.code === 'KeyD') { if (!e.repeat) cogalt(); }
     else if (ctrl || e.altKey) return;
     else if (e.key === 'Delete') c.sil(); else if (e.key === 'F1') yardim.classList.toggle('acik');
     else if (e.code === 'KeyF') c.odakla?.();
     else if (e.code === 'KeyT') { if (!e.repeat) tamEkran(); }
-    else if (e.key === 'Escape') { if (haritalar.classList.contains('acik')) haritalar.classList.remove('acik'); else if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
+    else if (e.key === 'Escape') { if (c.cogaltmaAcik) c.cogaltmaBitir?.(); else if (haritalar.classList.contains('acik')) haritalar.classList.remove('acik'); else if (yardim.classList.contains('acik')) yardim.classList.remove('acik'); else c.aracSec('sec'); }
     else { const a = ARACLAR.find((x) => x.kod === e.code); if (!a) return; c.aracSec(a.arac); }
     e.preventDefault();
   };

@@ -16,6 +16,7 @@ import { isiltiMalzemesi, isiltiMi } from '../dunya/nesneler';
 import { UcanKamera } from './ucanKamera';
 import { NesneOrnekleri } from './ornekleme';
 import { CarpismaGosterimi } from './carpisma';
+import { YonHalkasi, yonDuzelt, yonHesapla } from './yonHalkasi';
 import { SINIR, YerlesimKatmani, adSv, yuvarla, type BolgeDurumu, type BolgeTemel, type NpcDurumu, type NpcTemel, type Oge, type TurBilgisi } from './yerlesim';
 import { canavarTabani, npcTabani, type Taban } from './duzenlemeDenetle';
 import { HARITA_ADI, bosDuzenleme, donusCevir, donusumuOku, donusumuYaz, duzenlemeUygula, duzenlemeUyumsuzlugu, duzenlemeYukle, kokOzeti, nesneleriIndeksle, ornekAdi, ornekAdlariniYaz, type HaritaDuzenlemesi, type NesneDonusumu, type NesneKimligi } from './duzenleme';
@@ -70,6 +71,10 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   private readonly isinlayici = new THREE.Raycaster();
   private readonly kutu = new THREE.Box3Helper(new THREE.Box3(), 0xffe46b);
   private onizlemeKopya: THREE.Object3D | null = null; // sürükle-bırak: imlecin altındaki yarı saydam nesne (name = örnek adı)
+  private readonly halka = new YonHalkasi(); // NPC / canavar döndürme (nesne döndürme TransformControls ile)
+  private yonSurukleme: { o: Oge; once: NpcDurumu | BolgeDurumu; aci0: number; yon0: number } | null = null;
+  /** Çoğaltma kipi: haritada her tıklama panodakinin bir kopyasını koyar. */
+  cogaltmaAcik = false;
 
   private constructor(
     readonly harita: string, private kap: HTMLElement, private cizici: THREE.WebGLRenderer, private sahne: THREE.Scene, private kamera: THREE.PerspectiveCamera,
@@ -143,7 +148,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     if (uyumsuz) d.eklenenler.clear();
     if (uyarilar.length) setTimeout(() => d.hata(`${uyarilar.join(' ')} Kaydedersen eski dosya .bak olarak saklanır.`), 300);
     d.kayitliImza = JSON.stringify(d.duzenlemeUret());
-    sahne.add(d.kutu); d.kutu.visible = false;
+    sahne.add(d.kutu, d.halka.grup); d.kutu.visible = false;
     tc.setMode('translate');
 
     const url = new URLSearchParams(location.search);
@@ -194,7 +199,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const o = this.seciliOge; if (!o) return null;
     const y = this.arazi.yukseklikAl(o.x, o.z);
     if (o.tur === 'npc') return { tur: 'npc', id: o.id, ad: o.ad, konum: [o.x, y, o.z], donus: [0, o.yon, 0], olcek: [1, 1, 1] };
-    return { tur: 'canavar', id: o.id, ad: `${adSv(o)} (bölge)`, konum: [o.x, y, o.z], donus: [0, 0, 0], olcek: [1, 1, 1], bolge: { x1: o.x - o.alan, z1: o.z - o.alan, x2: o.x + o.alan, z2: o.z + o.alan, adet: o.adet, dogma: o.dogus } };
+    return { tur: 'canavar', id: o.id, ad: `${adSv(o)} (bölge)`, konum: [o.x, y, o.z], donus: [0, o.yon, 0], olcek: [1, 1, 1], bolge: { x1: o.x - o.alan, z1: o.z - o.alan, x2: o.x + o.alan, z2: o.z + o.alan, adet: o.adet, dogma: o.dogus } };
   }
   get geriAlinabilir(): boolean { return this.gecmis.length > 0; }
   get yinelenebilir(): boolean { return this.ileri.length > 0; }
@@ -247,22 +252,24 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   }
 
   // ---------------------------------------------------------------- seçim ve araç
-  /** Araç oku (TransformControls) yalnız seçili öğeye ve araç 'sec' değilse bağlıdır. Nesnede üç eksen; NPC/bölgede zemin düzlemi (taşı), yalnız yön (NPC döndür), yalnız boyut (bölge ölçekle). */
+  /** Araç oku (TransformControls) yalnız seçili öğeye ve araç 'sec' değilse bağlıdır. Nesnede üç eksen (taşı/döndür/ölçek); NPC/bölgede zemin düzlemi (taşı), yön halkası (döndür), bölge genişliği (5G). */
   private gizmoAyarla(): void {
     this.tc.detach(); this.tc.showX = this.tc.showY = this.tc.showZ = true;
     for (const n of this.kok.children) if (n.matrixAutoUpdate) { n.matrixAutoUpdate = false; n.updateMatrix(); }
-    if (this.arac === 'sec') return;
+    this.halka.grup.visible = false;
+    if (this.arac === 'sec' || this.cogaltmaAcik) return;
     if (this.seciliTur === 'nesne' && this.seciliId !== null) {
+      if (this.arac === 'yayilma') return;
       const n = this.indeks.get(this.seciliId);
       if (n) { n.matrixAutoUpdate = true; this.tc.setMode(ARAC_KIPI[this.arac]); this.tc.attach(n); }
       return;
     }
     const o = this.seciliOge; if (!o) return;
     if (this.arac === 'tasi') { this.tc.setMode('translate'); this.tc.showY = false; this.tc.attach(o.isaret); }
-    else if (this.arac === 'dondur' && o.tur === 'npc') { this.tc.setMode('rotate'); this.tc.showX = this.tc.showZ = false; this.tc.attach(o.isaret); }
-    else if (this.arac === 'olcekle' && o.tur === 'canavar') { this.tc.setMode('scale'); this.tc.showY = false; this.tc.attach(o.isaret); }
+    else if (this.arac === 'dondur') { this.halka.yerlestir(o.isaret.position, o.yon, this.kamera); this.halka.grup.visible = true; }
+    else if (this.arac === 'yayilma' && o.tur === 'canavar') { this.tc.setMode('scale'); this.tc.showY = false; this.tc.attach(o.isaret); }
   }
-  private secimiKaldir(): void { this.seciliTur = null; this.seciliId = null; this.seciliOge = null; this.gizmoAyarla(); this.carpismaSec(); this.kutuGuncelle(); this.yay('secimDegisti'); }
+  private secimiKaldir(): void { this.yonBitir(); this.seciliTur = null; this.seciliId = null; this.seciliOge = null; this.gizmoAyarla(); this.carpismaSec(); this.kutuGuncelle(); this.yay('secimDegisti'); }
   /** Seçili nesnenin çarpışma duvarını (varsa) gösterir; nesne seçili değilse temizler. */
   private carpismaSec(): void {
     if (!this.carpisma) return;
@@ -279,6 +286,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   get sahipsizYuz(): { s: number; o: number } { return this.carpisma?.sahipsizYuz ?? { s: 0, o: 0 }; }
 
   sec(tur: OgeTuru, id: string): void {
+    this.yonBitir();
     if (tur === 'nesne') {
       const g = this.kimlikler.get(id), n = g === undefined ? undefined : this.indeks.get(g);
       if (g === undefined || !n || this.silinenler.has(g) || (this.seciliTur === 'nesne' && g === this.seciliId)) return;
@@ -290,7 +298,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     }
     this.gizmoAyarla(); this.carpismaSec(); this.kutuGuncelle(); this.yay('secimDegisti');
   }
-  aracSec(arac: Arac): void { this.arac = arac; this.gizmoAyarla(); this.yay('aracDegisti'); }
+  aracSec(arac: Arac): void { this.yonBitir(); this.cogaltmaAcik = false; this.arac = arac; this.gizmoAyarla(); this.yay('aracDegisti'); }
   uzayDegistir(): void { this.tc.setSpace(this.tc.space === 'world' ? 'local' : 'world'); }
 
   // ---------------------------------------------------------------- düzenleme komutları
@@ -301,13 +309,13 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     let sonra: NpcDurumu | BolgeDurumu;
     if (o.tur === 'npc') {
       const n = once as NpcDurumu, k = degisiklik.konum, y = degisiklik.donus?.[1];
-      sonra = { x: k ? yuvarla(k[0]) : n.x, z: k ? yuvarla(k[2]) : n.z, yon: y === undefined ? n.yon : ((yuvarla(y) % 360) + 360) % 360, silindi: false };
+      sonra = { x: k ? yuvarla(k[0]) : n.x, z: k ? yuvarla(k[2]) : n.z, yon: y === undefined ? n.yon : yonDuzelt(y), silindi: false };
       if (this.yerlesim.disardaMi(sonra.x, sonra.z)) { this.hata(`Konum harita dışında: x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı.`); this.yay('degisti'); return; }
     } else {
-      const b = once as BolgeDurumu, k = degisiklik.konum, r = degisiklik.bolge;
+      const b = once as BolgeDurumu, k = degisiklik.konum, r = degisiklik.bolge, y = degisiklik.donus?.[1];
       let x = k ? yuvarla(k[0]) : b.x, z = k ? yuvarla(k[2]) : b.z, alan = b.alan;
       if (r) { x = yuvarla((r.x1 + r.x2) / 2); z = yuvarla((r.z1 + r.z2) / 2); alan = Math.max(Math.abs(r.x2 - r.x1), Math.abs(r.z2 - r.z1)) / 2; } // sunucu bölgesi kare: büyük kenar alınır
-      sonra = { x, z, alan: yuvarla(alan), adet: r ? yuvarla(r.adet) : b.adet, dogus: r ? yuvarla(r.dogma) : b.dogus, silindi: false };
+      sonra = { x, z, alan: yuvarla(alan), adet: r ? yuvarla(r.adet) : b.adet, dogus: r ? yuvarla(r.dogma) : b.dogus, yon: y === undefined ? b.yon : yonDuzelt(y), silindi: false };
       const alanTamam = (sonra.alan >= SINIR.alan[0] && sonra.alan <= SINIR.alan[1]) || (sonra.alan === 0 && o.eski?.alan === 0); // alan 0: yalnız mevcut sabit noktalı (patron) bölge değişmeden kalırsa
       if (!(alanTamam && sonra.adet >= SINIR.adet[0] && sonra.adet <= SINIR.adet[1] && sonra.dogus >= SINIR.dogus[0] && sonra.dogus <= SINIR.dogus[1])) { this.hata(`Bölge geçersiz: alan ${SINIR.alan[0]}-${SINIR.alan[1]}, adet ${SINIR.adet[0]}-${SINIR.adet[1]}, doğma ${SINIR.dogus[0]}-${SINIR.dogus[1]} sn olmalı.`); this.yay('degisti'); return; }
       if (this.yerlesim.disardaMi(sonra.x, sonra.z)) { this.hata(`Konum harita dışında: x ve z 0 ile ${Math.floor(this.arazi.genislik)} arasında olmalı.`); this.yay('degisti'); return; }
@@ -331,6 +339,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   }
 
   sil(): void {
+    this.yonBitir();
     if (this.seciliTur === 'nesne') {
       const id = this.seciliId; if (id === null) return;
       const once = this.durumOku(id);
@@ -344,7 +353,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   }
 
   // ---------------------------------------------------------------- kopyala / yapıştır (ross): yapıştırma mevcut ekle yollarından geçer, geri al/yinele aynen çalışır
-  private pano: { tur: 'nesne'; ad: string; donus: NesneDonusumu['donus']; olcek: NesneDonusumu['olcek'] } | { tur: 'npc'; ad: string; sid: number; yon: number } | { tur: 'canavar'; ad: string; sid: number; alan: number; adet: number; dogus: number } | null = null;
+  private pano: { tur: 'nesne'; ad: string; donus: NesneDonusumu['donus']; olcek: NesneDonusumu['olcek'] } | { tur: 'npc'; ad: string; sid: number; yon: number } | { tur: 'canavar'; ad: string; sid: number; alan: number; adet: number; dogus: number; yon: number } | null = null;
   /** Seçili öğeyi panoya alır; adını döndürür (seçim yoksa null). */
   kopyala(): string | null {
     if (this.seciliTur === 'nesne' && this.seciliId !== null) {
@@ -352,7 +361,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       const d = donusumuOku(n); this.pano = { tur: 'nesne', ad: ornekAdi(n), donus: [...d.donus] as NesneDonusumu['donus'], olcek: [...d.olcek] as NesneDonusumu['olcek'] };
     } else {
       const o = this.seciliOge; if (!o) return null;
-      this.pano = o.tur === 'npc' ? { tur: 'npc', ad: o.ad, sid: o.sid, yon: o.yon } : { tur: 'canavar', ad: o.ad, sid: o.sid, alan: o.alan, adet: o.adet, dogus: o.dogus };
+      this.pano = o.tur === 'npc' ? { tur: 'npc', ad: o.ad, sid: o.sid, yon: o.yon } : { tur: 'canavar', ad: o.ad, sid: o.sid, alan: o.alan, adet: o.adet, dogus: o.dogus, yon: o.yon };
     }
     return this.pano.ad;
   }
@@ -362,9 +371,19 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const [x, z] = yer ?? this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z];
     if (p.tur === 'nesne') this.ekle(p.ad, [x, z], p);
     else if (p.tur === 'npc') this.npcKoy(p.sid, [x, z], p.yon);
-    else { const a = p.alan || 10; this.canavarBolgeEkle(p.sid, { x1: x - a, z1: z - a, x2: x + a, z2: z + a, adet: p.adet, dogma: p.dogus }); }
+    else { const a = p.alan || 10; this.canavarBolgeEkle(p.sid, { x1: x - a, z1: z - a, x2: x + a, z2: z + a, adet: p.adet, dogma: p.dogus }, p.yon); }
     return true;
   }
+
+  /** Çoğalt: seçili öğe panoya alınır ve haritada her tıklama bir kopyasını koyar; adını döndürür. Açıkken çağrılırsa kapatır. */
+  cogalt(): string | null {
+    if (this.cogaltmaAcik) { this.cogaltmaBitir(); return null; }
+    this.yonBitir();
+    const ad = this.kopyala(); if (!ad) return null;
+    this.cogaltmaAcik = true; this.gizmoAyarla(); this.yay('aracDegisti');
+    return ad;
+  }
+  cogaltmaBitir(): void { if (!this.cogaltmaAcik) return; this.cogaltmaAcik = false; this.gizmoAyarla(); this.yay('aracDegisti'); }
 
   /** Kütüphaneden yeni nesne: verilen noktaya (yoksa kamera ortasında baktığı zemin noktasına), aynı adlı bir nesnenin kopyası olarak konur ve seçilir. `bicim`: yapıştırmada kopyalanan dönüş ve ölçek. */
   ekle(ornek: string, yer?: [number, number], bicim?: Pick<NesneDonusumu, 'donus' | 'olcek'>): void {
@@ -394,20 +413,20 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
   }
 
   /** Yeni canavar bölgesi: arayüzün verdiği dikdörtgenden kare (merkez + büyük kenarın yarısı); alan çok küçükse 10 m. Seçilir. */
-  canavarBolgeEkle(sid: number, bolge: CanavarBolgesi): void {
+  canavarBolgeEkle(sid: number, bolge: CanavarBolgesi, yon = 0): void {
     if (!this.yerlesim.canavarTuru(sid)) { this.hata(`Bilinmeyen canavar türü: ${sid}`); return; }
     const alan = Math.max(Math.abs(bolge.x2 - bolge.x1), Math.abs(bolge.z2 - bolge.z1)) / 2;
     const merkez: [number, number] = bolge.x1 === bolge.x2 && bolge.z1 === bolge.z2 ? (this.bakilanNokta() ?? [this.kamera.position.x, -this.kamera.position.z]) : [(bolge.x1 + bolge.x2) / 2, (bolge.z1 + bolge.z2) / 2];
     const a = yuvarla(alan) >= 1 ? yuvarla(alan) : 10;
     if (!(bolge.adet >= SINIR.adet[0] && bolge.adet <= SINIR.adet[1] && bolge.dogma >= SINIR.dogus[0] && a <= SINIR.alan[1])) { this.hata(`Bölge geçersiz: adet ${SINIR.adet[0]}-${SINIR.adet[1]}, doğma en az ${SINIR.dogus[0]} sn, alan en çok ${SINIR.alan[1]} olmalı.`); return; }
-    const o = this.yerlesim.bolgeOlustur(sid, this.yerlesim.haritaIci(yuvarla(merkez[0])), this.yerlesim.haritaIci(yuvarla(merkez[1])), a, yuvarla(bolge.adet), yuvarla(bolge.dogma), true);
+    const o = this.yerlesim.bolgeOlustur(sid, this.yerlesim.haritaIci(yuvarla(merkez[0])), this.yerlesim.haritaIci(yuvarla(merkez[1])), a, yuvarla(bolge.adet), yuvarla(bolge.dogma), true, undefined, yon);
     const once = this.yerlesim.durumOku(o), sonra = { ...once, silindi: false };
     this.ogeYaz(o, sonra); this.ogeKomutu(o, once, sonra);
     this.sec('canavar', o.id);
   }
 
-  geriAl(): void { const k = this.gecmis.pop(); if (!k) return; k.geri(); this.ileri.push(k); }
-  yinele(): void { const k = this.ileri.pop(); if (!k) return; k.ileri(); this.gecmis.push(k); }
+  geriAl(): void { this.yonBitir(); const k = this.gecmis.pop(); if (!k) return; k.geri(); this.ileri.push(k); }
+  yinele(): void { this.yonBitir(); const k = this.ileri.pop(); if (!k) return; k.ileri(); this.gecmis.push(k); }
 
   /** Kayıtlar sırayla gider: art arda Ctrl+S ikinci isteği eski sürümle yollamasın. */
   kaydet(): Promise<void> {
@@ -522,10 +541,32 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     else if (this.seciliOge) this.yerlesim.kutu(this.seciliOge, this.kutu.box);
   }
 
-  /** Işınla tıklanan öğeyi bulur: nesne (örnekli çizim), NPC işareti ya da canavar bölgesi; en yakın isabet kazanır. Silinmişler atlanır. */
-  private tikBul(ex: number, ey: number): { tur: OgeTuru; id: string } | null {
+  private isinAyarla(ex: number, ey: number): void {
     const r = this.cizici.domElement.getBoundingClientRect();
     this.isinlayici.setFromCamera(new THREE.Vector2(((ex - r.left) / r.width) * 2 - 1, -((ey - r.top) / r.height) * 2 + 1), this.kamera);
+  }
+
+  /** Döndürme sürüklemesi: halkaya ya da seçili öğenin kendisine basılırsa başlar. */
+  private yonBaslat(e: PointerEvent): boolean {
+    const o = this.seciliOge; if (!o || !this.halka.grup.visible) return false;
+    this.isinAyarla(e.clientX, e.clientY);
+    if (!this.halka.isabet(this.isinlayici) && !this.isinlayici.intersectObject(o.isaret, true).length) return false; // yalnız seçili öğe sınanır: öndeki nesne engellemez
+    const aci0 = this.halka.aci(this.isinlayici); if (aci0 === null) return false;
+    this.yonSurukleme = { o, once: this.yerlesim.durumOku(o), aci0, yon0: o.yon };
+    this.cizici.domElement.setPointerCapture(e.pointerId); this.cizici.domElement.style.cursor = 'grabbing';
+    return true;
+  }
+  /** Süren döndürmeyi tek bir geri alınabilir adım olarak bitirir. */
+  private yonBitir(): void {
+    const s = this.yonSurukleme; if (!s) return;
+    this.yonSurukleme = null; this.cizici.domElement.style.cursor = '';
+    const sonra = this.yerlesim.durumOku(s.o);
+    this.ogeYaz(s.o, sonra); this.ogeKomutu(s.o, s.once, sonra);
+  }
+
+  /** Işınla tıklanan öğeyi bulur: nesne (örnekli çizim), NPC işareti ya da canavar bölgesi; en yakın isabet kazanır. Silinmişler atlanır. */
+  private tikBul(ex: number, ey: number): { tur: OgeTuru; id: string } | null {
+    this.isinAyarla(ex, ey);
     let en: { mesafe: number; tur: OgeTuru; id: string } | null = null;
     for (const h of this.isinlayici.intersectObject(this.ornekler.grup, true)) {
       const n = this.ornekler.sahip(h.object, h.instanceId);
@@ -571,15 +612,27 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const birak = () => { this.tikla = null; this.silmeAlani?.durum(false, false); };
     dom.addEventListener('pointerdown', (e) => { // TransformControls bu basışta fareyi tuvale kilitler: bırakma sol panelin üstünde de buraya gelir
       if (e.button !== 0) { this.tikla = null; return; }
+      if (this.yonBaslat(e)) { this.tikla = null; return; }
       const s = this.secili; // araç okuna basıldıysa sürüklenen seçili öğedir
-      this.tikla = { x: e.clientX, y: e.clientY, oge: this.tc.axis && s ? { tur: s.tur, id: s.id } : this.tikBul(e.clientX, e.clientY), son: this.gecmis.at(-1) };
+      this.tikla = { x: e.clientX, y: e.clientY, oge: this.cogaltmaAcik ? null : this.tc.axis && s ? { tur: s.tur, id: s.id } : this.tikBul(e.clientX, e.clientY), son: this.gecmis.at(-1) };
     });
     dom.addEventListener('pointermove', (e) => {
+      const y = this.yonSurukleme;
+      if (y) {
+        if (!(e.buttons & 1)) { this.yonBitir(); return; }
+        this.isinAyarla(e.clientX, e.clientY);
+        const aci = this.halka.aci(this.isinlayici);
+        if (aci !== null) { this.yerlesim.yonYaz(y.o, yonHesapla(y.yon0, y.aci0, aci, e.shiftKey)); this.kutuGuncelle(); this.yay('degisti'); }
+        return;
+      }
+      if (this.halka.grup.visible && !e.buttons) { this.isinAyarla(e.clientX, e.clientY); dom.style.cursor = this.halka.isabet(this.isinlayici) ? 'grab' : ''; }
+      else if (!e.buttons && dom.style.cursor) dom.style.cursor = '';
       if (!(e.buttons & 1) && (this.tikla || this.tc.dragging)) { this.tc.pointerUp(null); birak(); return; } // sol tuş pencere dışında bırakılmış: sürükleme olduğu yerde biter
       if (this.tikla?.oge && surukleme(e)) this.silmeAlani?.durum(true, this.silmeAlani.icinde(e.clientX, e.clientY));
     });
-    dom.addEventListener('pointercancel', birak);
+    dom.addEventListener('pointercancel', () => { this.yonBitir(); birak(); });
     dom.addEventListener('pointerup', (e) => {
+      if (this.yonSurukleme) { if (e.button === 0) this.yonBitir(); return; }
       const t = this.tikla, suruklendi = surukleme(e); birak();
       if (!t || e.button !== 0) return;
       if (suruklendi) { // sürükleme tıklama sayılmaz; silme alanına bırakılan öğe silinir
@@ -589,6 +642,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
         }
         return;
       }
+      if (this.cogaltmaAcik) { const yer = this.zeminNoktasi(e.clientX, e.clientY); if (yer) this.yapistir(yer); return; }
       if (this.tc.dragging || this.tc.axis) return; // araç oklarına basış seçimi değiştirmez
       const s = this.tikBul(e.clientX, e.clientY);
       if (!s) { if (this.seciliTur !== null) this.secimiKaldir(); } else this.sec(s.tur, s.id);
@@ -603,6 +657,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
       const dt = Math.min(saat.getDelta(), 0.1);
       this.ucan.guncelle(dt);
       this.yerlesim.kare(dt, this.kamera);
+      if (this.halka.grup.visible && this.seciliOge) this.halka.yerlestir(this.seciliOge.isaret.position, this.seciliOge.yon, this.kamera);
       this.cizici.render(this.sahne, this.kamera);
     };
     kare();

@@ -28,3 +28,13 @@ test('Moradon\'a yeni muhafız eklenebilir (yerinde duran NPC satırından)', ()
   assert.match(cikti, /sid 571, ActType 100, RegenType 0/);
   assert.match(cikti, /veritabanı DEĞİŞMEDİ/);
 });
+
+test('canavar yönü eklemede ve değiştirmede veritabanına yazılır', () => {
+  const k = (JSON.parse(fs.readFileSync(path.join(KOK, 'donusturulmus', 'web', 'harita', '14th_oldmoradon', 'canavar.json'), 'utf8').replace(/^﻿/, '')).yerlesim as Record<string, number>[]).findIndex((b) => b.alan > 0);
+  const b = JSON.parse(fs.readFileSync(path.join(KOK, 'donusturulmus', 'web', 'harita', '14th_oldmoradon', 'canavar.json'), 'utf8').replace(/^﻿/, '')).yerlesim[k];
+  const eski = { sid: b.sid, x: b.x, z: b.z, alan: b.alan, adet: b.adet, dogus: b.dogus };
+  const cikti = calistir('14th_oldmoradon', '--sina', [], [{ islem: 'degistir', kayit: k, eski, ...eski, yon: 300 }, { islem: 'ekle', ...eski, x: eski.x + 3, yon: 270 }]);
+  assert.match(cikti, /#1 satır ID .*yön 300,/);
+  assert.match(cikti, /#2 satır ID .*yön 270,/);
+  assert.match(cikti, /veritabanı DEĞİŞMEDİ/);
+});

@@ -7,17 +7,18 @@ import * as THREE from 'three';
 import type { Arazi } from '../dunya/arazi';
 import { Npc } from '../oyun/varliklar';
 import type { CanavarDuzenlemesi, NpcDuzenlemesi } from './duzenlemeDenetle';
+import { yonDuzelt } from './yonHalkasi';
 
 export interface TurBilgisi { sid: number; ad: string; seviye?: number; model?: number; boyut?: number }
 export interface NpcTemel { sid: number; ad?: string; x: number; z: number; yon?: number; model?: number; boyut?: number }
-export interface BolgeTemel { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }
+export interface BolgeTemel { sid: number; x: number; z: number; alan: number; adet: number; dogus: number; yon?: number }
 
 export interface NpcDurumu { x: number; z: number; yon: number; silindi: boolean }
-export interface BolgeDurumu { x: number; z: number; alan: number; adet: number; dogus: number; silindi: boolean }
+export interface BolgeDurumu { x: number; z: number; alan: number; adet: number; dogus: number; yon: number; silindi: boolean }
 /** Görünen kısım: `govde` = model yokken/uzakta işaret; `varlik` = yüklenmiş oyun modeli (`varlik.secimKutusu` tıklama alanı). */
 interface Gorunum { isaret: THREE.Group; govde: THREE.Mesh; etiket: THREE.Sprite; modelNo: number; boyut: number; varlik?: Npc; modelIstendi?: boolean }
 export interface NpcOgesi extends NpcDurumu, Gorunum { tur: 'npc'; id: string; sid: number; ad: string; kayit?: number; eski?: { sid: number; x: number; z: number; yon: number }; ok: THREE.Mesh }
-export interface BolgeOgesi extends BolgeDurumu, Gorunum { tur: 'canavar'; id: string; sid: number; ad: string; seviye?: number; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; cizgi: THREE.Line }
+export interface BolgeOgesi extends BolgeDurumu, Gorunum { tur: 'canavar'; id: string; sid: number; ad: string; seviye?: number; kayit?: number; eski?: { sid: number; x: number; z: number; alan: number; adet: number; dogus: number }; eskiYon: number; cizgi: THREE.Line }
 export type Oge = NpcOgesi | BolgeOgesi;
 /** Canavarın adı + seviyesi (tür listesinde seviye yoksa yalnız ad). */
 export const adSv = (o: { ad: string; seviye?: number }): string => (o.seviye === undefined ? o.ad : `${o.ad} Sv ${o.seviye}`);
@@ -64,7 +65,7 @@ export class YerlesimKatmani {
       o.kayit = i; o.eski = { sid: n.sid, x: o.x, z: o.z, yon: o.yon };
     });
     bolgeler.forEach((b, i) => {
-      const o = this.bolgeOlustur(b.sid, yuvarla(b.x), yuvarla(b.z), yuvarla(b.alan), yuvarla(b.adet), yuvarla(b.dogus), false, `b${i}`);
+      const o = this.bolgeOlustur(b.sid, yuvarla(b.x), yuvarla(b.z), yuvarla(b.alan), yuvarla(b.adet), yuvarla(b.dogus), false, `b${i}`, yonDuzelt(b.yon ?? 0));
       o.kayit = i; o.eski = { sid: b.sid, x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus };
     });
   }
@@ -104,7 +105,8 @@ export class YerlesimKatmani {
     try { await v.modelYukle(); } catch { return; } // model dosyası yok: işaret kalır
     v.model!.guncelle(0); // bekleme pozunun ilk karesi (canlandırılmayan uzak model T pozunda kalmasın)
     v.model!.kok.traverse((n) => { n.raycast = () => undefined; }); // tıklama oyundaki gibi görünmez isabet silindirine; deri ağını ışınlamak pahalı
-    o.varlik = v; o.isaret.add(v.grup);
+    const tutucu = new THREE.Group(); tutucu.add(v.grup); // 5G sürüklemesinin ölçek telafisi burada: dönmüş model eğrilmez
+    o.varlik = v; o.isaret.add(tutucu);
     this.modelYerlestir(o);
   }
   /** Modeli öğenin yerine oyunun kuralıyla oturtur (arazi ya da köprü/kat zemini); işaret ve etiket modele göre ayarlanır. */
@@ -113,7 +115,7 @@ export class YerlesimKatmani {
     v.konum.set(o.x, o.z); v.yuksek = null; v.sahneyeYerlestir(this.arazi);
     const dy = v.grup.position.y - this.yuksek(o.x, o.z);
     v.grup.position.set(0, dy, 0);
-    v.grup.rotation.y = o.tur === 'npc' ? v.yon : Math.PI; // NPC: oyunun yon=0 açısı (grup ayrıca −yon döner); canavar: varsayılan kameraya dönük
+    v.grup.rotation.y = o.tur === 'npc' ? v.yon : v.yon - o.yon * RAD; // v.yon = oyunun yon=0 açısı; NPC'de işaret grubu, bölgede model −yon döner
     o.etiket.position.y = dy + Math.max(1.6, v.etiketY) + 0.9;
     if (o.tur === 'npc') { o.ok.scale.set(1, 0.45, 0.45); o.ok.position.set(v.secimYaricapi + 0.6, dy + 0.2, 0); } // ince ok, ayak hizasında
   }
@@ -130,7 +132,7 @@ export class YerlesimKatmani {
       const goster = yakin && this.gorus.intersectsSphere(this.kure);
       if (!o.varlik) { if (goster && o.modelNo && !o.modelIstendi) void this.modelYukle(o); continue; }
       o.varlik.grup.visible = goster; o.govde.visible = !yakin;
-      if (o.tur === 'canavar') o.varlik.grup.scale.set(1 / o.isaret.scale.x, 1, 1 / o.isaret.scale.z); // bölge boyutlandırılırken model esnemesin
+      if (o.tur === 'canavar') o.varlik.grup.parent!.scale.set(1 / o.isaret.scale.x, 1, 1 / o.isaret.scale.z); // bölge boyutlandırılırken model esnemesin
       if (goster && uzaklik < CANLANDIRMA_MESAFESI) o.varlik.model!.guncelle(dt);
     }
   }
@@ -143,7 +145,7 @@ export class YerlesimKatmani {
   }
 
   // ---------------------------------------------------------------- canavar bölgesi
-  bolgeOlustur(sid: number, x: number, z: number, alan: number, adet: number, dogus: number, silindi: boolean, id?: string): BolgeOgesi {
+  bolgeOlustur(sid: number, x: number, z: number, alan: number, adet: number, dogus: number, silindi: boolean, id?: string, yon = 0): BolgeOgesi {
     const ad = this.canavarAdlari.get(sid) ?? `Monster ${sid}`;
     const g = new THREE.Group();
     const elmas = new THREE.Mesh(new THREE.OctahedronGeometry(0.7).translate(0, 1, 0), new THREE.MeshBasicMaterial({ color: 0xff9f40 }));
@@ -152,7 +154,7 @@ export class YerlesimKatmani {
     const tur = this.canavarTuru(sid), seviye = tur?.seviye;
     const etiket = etiketUret(ad, `${seviye === undefined ? '' : ` Sv ${seviye}`} ×${adet}`); etiket.position.y = 3.2;
     g.add(elmas, cizgi, etiket); this.grup.add(g);
-    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, seviye, x, z, alan, adet, dogus, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100 };
+    const o: BolgeOgesi = { tur: 'canavar', id: id ?? `bn${++this.bolgeSayac}`, sid, ad, seviye, x, z, alan, adet, dogus, yon, eskiYon: yon, silindi, isaret: g, govde: elmas, cizgi, etiket, modelNo: tur?.model ?? 0, boyut: tur?.boyut ?? 100 };
     g.userData.oge = o; this.bolgeler.push(o); this.bolgeCiz(o);
     return o;
   }
@@ -178,11 +180,17 @@ export class YerlesimKatmani {
   }
 
   // ---------------------------------------------------------------- durum okuma/yazma (geri al/yinele ve araç için)
-  durumOku(o: Oge): NpcDurumu | BolgeDurumu { return o.tur === 'npc' ? { x: o.x, z: o.z, yon: o.yon, silindi: o.silindi } : { x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus, silindi: o.silindi }; }
+  durumOku(o: Oge): NpcDurumu | BolgeDurumu { return o.tur === 'npc' ? { x: o.x, z: o.z, yon: o.yon, silindi: o.silindi } : { x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus, yon: o.yon, silindi: o.silindi }; }
+  /** Döndürme sürüklenirken yalnız bakış yönünü canlı günceller (modeli yeniden yerleştirmeden). */
+  yonYaz(o: Oge, yon: number): void {
+    o.yon = yon;
+    if (o.tur === 'npc') o.isaret.rotation.set(0, -yon * RAD, 0, 'YXZ');
+    else if (o.varlik) o.varlik.grup.rotation.y = o.varlik.yon - yon * RAD;
+  }
   durumYaz(o: Oge, d: NpcDurumu | BolgeDurumu): void {
     if (o.tur === 'npc') { const n = d as NpcDurumu; o.x = n.x; o.z = n.z; o.yon = n.yon; o.silindi = n.silindi; this.npcCiz(o); return; }
     const b = d as BolgeDurumu; const adetDegisti = b.adet !== o.adet;
-    o.x = b.x; o.z = b.z; o.alan = b.alan; o.adet = b.adet; o.dogus = b.dogus; o.silindi = b.silindi;
+    o.x = b.x; o.z = b.z; o.alan = b.alan; o.adet = b.adet; o.dogus = b.dogus; o.yon = b.yon; o.silindi = b.silindi;
     this.bolgeCiz(o); if (adetDegisti) this.etiketiYenile(o);
   }
   /** Araç sürüklenirken işaretin (grup) o anki dönüşümünden durum; `tamsayi` true ise yuvarlar (sürükleme bitince). */
@@ -191,7 +199,7 @@ export class YerlesimKatmani {
     const x = tamsayi ? this.haritaIci(r(g.position.x)) : g.position.x, z = tamsayi ? this.haritaIci(r(-g.position.z)) : -g.position.z; // kalıcı durumda harita kenarına kenetlenir
     if (o.tur === 'npc') { const yon = (((-g.rotation.y / RAD) % 360) + 360) % 360; return { x, z, yon: tamsayi ? yuvarla(yon) % 360 : yon, silindi: o.silindi }; }
     const olcek = Math.max(Math.abs(g.scale.x), Math.abs(g.scale.z)), alan = Math.min(SINIR.alan[1], olcek === 1 ? o.alan : Math.max(1, r(o.alan * olcek))); // ölçek yalnız boyut sürüklenirse uygulanır (alan 0 bölge büyütülürse en az 1)
-    return { x, z, alan, adet: o.adet, dogus: o.dogus, silindi: o.silindi };
+    return { x, z, alan, adet: o.adet, dogus: o.dogus, yon: o.yon, silindi: o.silindi };
   }
 
   /** Işın isabetindeki nesnenin sahibi öge (yoksa/silinmişse null). */
@@ -212,10 +220,10 @@ export class YerlesimKatmani {
       this.durumYaz(o, k.islem === 'sil' ? { ...this.durumOku(o) as NpcDurumu, silindi: true } : { x: k.x, z: k.z, yon: k.yon, silindi: false });
     }
     for (const k of canavar) {
-      if (k.islem === 'ekle') { this.bolgeOlustur(k.sid, k.x, k.z, k.alan, k.adet, k.dogus, false); continue; }
+      if (k.islem === 'ekle') { this.bolgeOlustur(k.sid, k.x, k.z, k.alan, k.adet, k.dogus, false, undefined, k.yon ?? 0); continue; }
       const o = this.bolgeler.find((x) => x.kayit === k.kayit);
       if (!o || !o.eski || o.eski.sid !== k.eski!.sid || o.eski.x !== k.eski!.x || o.eski.z !== k.eski!.z) { uyari.push(`Canavar bölgesi #${k.kayit} (sid ${k.eski?.sid}) haritadaki kayıtla uyuşmuyor, atlandı`); continue; }
-      this.durumYaz(o, k.islem === 'sil' ? { ...this.durumOku(o) as BolgeDurumu, silindi: true } : { x: k.x, z: k.z, alan: k.alan, adet: k.adet, dogus: k.dogus, silindi: false });
+      this.durumYaz(o, k.islem === 'sil' ? { ...this.durumOku(o) as BolgeDurumu, silindi: true } : { x: k.x, z: k.z, alan: k.alan, adet: k.adet, dogus: k.dogus, yon: k.yon ?? o.yon, silindi: false });
     }
     return uyari;
   }
@@ -224,16 +232,16 @@ export class YerlesimKatmani {
   kayitlar(): { npc: NpcDuzenlemesi[]; canavar: CanavarDuzenlemesi[] } {
     const npc: NpcDuzenlemesi[] = [], canavar: CanavarDuzenlemesi[] = [];
     for (const o of this.npcler) {
-      if (o.kayit === undefined || !o.eski) { if (!o.silindi) npc.push({ islem: 'ekle', sid: o.sid, x: o.x, z: o.z, yon: o.yon }); continue; }
+      if (o.kayit === undefined || !o.eski) { if (!o.silindi) npc.push({ islem: 'ekle', sid: o.sid, x: o.x, z: o.z, yon: yonDuzelt(o.yon) }); continue; }
       const e = o.eski;
-      if (o.silindi) npc.push({ islem: 'sil', kayit: o.kayit, eski: e, ...e });
-      else if (o.x !== e.x || o.z !== e.z || o.yon !== e.yon) npc.push({ islem: 'tasi', kayit: o.kayit, eski: e, sid: e.sid, x: o.x, z: o.z, yon: o.yon });
+      if (o.silindi) npc.push({ islem: 'sil', kayit: o.kayit, eski: e, ...e, yon: yonDuzelt(e.yon) });
+      else if (o.x !== e.x || o.z !== e.z || o.yon !== e.yon) npc.push({ islem: 'tasi', kayit: o.kayit, eski: e, sid: e.sid, x: o.x, z: o.z, yon: yonDuzelt(o.yon) });
     }
     for (const o of this.bolgeler) {
-      if (o.kayit === undefined || !o.eski) { if (!o.silindi) canavar.push({ islem: 'ekle', sid: o.sid, x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus }); continue; }
+      if (o.kayit === undefined || !o.eski) { if (!o.silindi) canavar.push({ islem: 'ekle', sid: o.sid, x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus, ...(o.yon ? { yon: o.yon } : {}) }); continue; }
       const e = o.eski;
       if (o.silindi) canavar.push({ islem: 'sil', kayit: o.kayit, eski: e, ...e });
-      else if (o.x !== e.x || o.z !== e.z || o.alan !== e.alan || o.adet !== e.adet || o.dogus !== e.dogus) canavar.push({ islem: 'degistir', kayit: o.kayit, eski: e, sid: e.sid, x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus });
+      else if (o.x !== e.x || o.z !== e.z || o.alan !== e.alan || o.adet !== e.adet || o.dogus !== e.dogus || o.yon !== o.eskiYon) canavar.push({ islem: 'degistir', kayit: o.kayit, eski: e, sid: e.sid, x: o.x, z: o.z, alan: o.alan, adet: o.adet, dogus: o.dogus, ...(o.yon !== o.eskiYon ? { yon: o.yon } : {}) });
     }
     return { npc, canavar };
   }
