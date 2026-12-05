@@ -19,7 +19,7 @@ import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
 import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
 import { beceriPaketi, bitenBuffTuru, manaDegisti, spSinifi, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
 import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts';
-import { DURUM, STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
+import { DURUM, STAT_ANAHTARLARI, durumPaketi, gorusYaricapi, statCevabi } from '../../../kopru/protokol/karakter.ts';
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
 import { ozelHedefCevabi, sohbetPaketi, type SohbetPaketi } from '../../../kopru/protokol/sohbet.ts';
 import { isinlanmaPaketi, warpKonumu, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
@@ -243,12 +243,14 @@ export class SunucuDunyasi {
       case WIZ.DURUM_DEGISTI: { // tür 3 = anormal durum, tür 4 = selam/kışkırtma (orijinal MsgRecv_UserState / StateChange)
         const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id);
         if (d.tur === 1 && v && v !== this.oyuncu) (v as DigerOyuncu).oturuyor = d.durum === DURUM.OTURUYOR;
-        if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum);
+        if (d.tur === 3 && v) { v.blinkBitis = blinkBitisi(d.durum); if (v.blinkBitis) v.gizli = false; } // ışınlanınca sunucu gizliliği ayrıca bildirmeden kaldırır
+        if (d.tur === 7 && v) v.gizli = d.durum !== 0;
         if (d.tur === 2 && v) v.partiArayisi = d.durum;
         const anim = d.tur === 4 ? duyguAnimNo(d.durum) : 0;
         if (anim && v?.model && !v.olu) { v.animKilidi = v.model.numaraOynat(anim) || 0; if (v !== this.oyuncu) (v as DigerOyuncu).duyguda = true; }
         break;
       }
+      case WIZ.GIZLENME_GORME: this.gorus = gorusYaricapi(p.govde); break;
       case WIZ.TAKAS: this.kancalar.takas?.(takasPaketi(p.govde)); break;
       case WIZ.ISINLA: { const w = warpKonumu(p.govde); this.kancalar.isinlandi?.(w.x, w.z); break; } // eskiden işlenmiyordu: sunucu bizi ışınlayınca client yerinde kalıyor, iki taraf ayrışıyordu
       case WIZ.YENIDEN_DOGUS: { const y = yenidenDogusCevabi(p.govde); this.kancalar.yenidenDogdu?.(y.x, y.z); break; }
@@ -355,9 +357,9 @@ export class SunucuDunyasi {
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
+    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.gizli = k.gizli !== 0; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
-    this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi;
+    this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi; o.gizli = k.gizli !== 0;
     o.gm = k.yetki === 0; o.oturuyor = k.canDurumu === DURUM.OTURUYOR; // kayıttaki can durumu: 1 ayakta, 2 oturuyor, 3 ölü
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;
@@ -369,6 +371,27 @@ export class SunucuDunyasi {
       o.model?.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void o.model?.plugTak('sag', sag?.no ?? 0); void o.model?.plugTak('sol', sol?.no ?? 0); void o.model?.pelerinTak(k.irk, k.pelerinNo);
       this.sahne.add(o.grup); this.oyuncuListesi.push(o);
     }).catch((e) => { console.warn('Oyuncu modeli yüklenemedi', k.ad, e); this.oyuncular.delete(k.id); });
+  }
+
+  /** Cat's/Lupine Eyes ile gizli düşmanların görüldüğü yarıçap (m); 0 = kapalı. */
+  private gorus = 0;
+  /**
+   * Gizlenen düşman sahneden ve listeden çıkar (görünmez, hedeflenemez, adı ve mini harita noktası yok); kendi ulusumuz, GM ve gözü açık olan yarı saydam görür. Her karede çağrılır.
+   * shortcut: arenadaki aynı ulustan rakip de görür; arena için ayrı kural istenirse buraya.
+   */
+  gizlilikGuncelle(): void {
+    const ben = this.oyuncu; if (!ben) return;
+    for (const o of this.oyuncular.values()) {
+      if (!o.gizli && !o.saklandi) continue;
+      const sakla = o.gizli && !ben.gm && o.ulus !== ben.ulus && !((o.agHedef ?? o.konum).distanceTo(ben.konum) < this.gorus);
+      const i = this.oyuncuListesi.indexOf(o); // modeli henüz yüklenmemişse listede değildir; yüklenince sonraki karede saklanır
+      if (sakla && i >= 0) { this.sahne.remove(o.grup); this.oyuncuListesi.splice(i, 1); this.hud.digerEtiketKaldir(o); o.saklandi = true; }
+      else if (!sakla && o.saklandi) {
+        o.saklandi = false;
+        if (o.agHedef) { o.konum.copy(o.agHedef); o.agHedef = null; } // saklıyken yürütülmedi: son bildirilen yerde belirir
+        this.sahne.add(o.grup); this.oyuncuListesi.push(o);
+      }
+    }
   }
 
   private oyuncuKaldir(id: number): void {

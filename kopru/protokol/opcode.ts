@@ -43,6 +43,8 @@ export const WIZ = {
   ESYA_ALIM_SATIM: 0x21,
   STAT_DEGISTI: 0x28,
   DURUM_DEGISTI: 0x29,
+  /** Sunucu → client (WIZ_STEALTH): `u8 açık, u16 yarıçap` — Cat's/Lupine Eyes: yarıçaptaki gizli oyuncular görünür. */
+  GIZLENME_GORME: 0x60,
   /** Takas (0x30): client ↔ sunucu, alt komutlar komut.ts. */
   TAKAS: 0x30,
   /** Client → sunucu: karakteri kaydet (WIZ_DATASAVE, gövdesiz). */

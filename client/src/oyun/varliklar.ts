@@ -43,12 +43,14 @@ export abstract class Varlik {
   blinkBitis = 0;
   /** Sunucudaki "Seeking party" durumu: 1 yok, 2 parti arıyor (ad üstünde yazı), 3 partisine üye arıyor. */
   partiArayisi = 1;
+  /** Stealth/Hide açık (sunucu durum türü 7): görebilene yarı saydam; düşmana hiç gösterilmez (SunucuDunyasi.gizlilikGuncelle). */
+  gizli = false;
   get blinkli(): boolean { return performance.now() / 1000 < this.blinkBitis; }
   /**
    * Orijinal PlayerBase::Render (FlickerFactorSet(0.7)): geçen sürenin her saniyesinde ilk 0,5 sn alfa 0,7, sonraki 0,5 sn 0,35; ani geçiş, yalnız model (ad ve gölge etkilenmez).
    * Başlangıç = blinkBitis - 10 (tam sayı) olduğundan "geçen süre % 1 < 0,5" ile "kalan % 1 > 0,5" aynıdır.
    */
-  blinkUygula(): void { const kalan = this.blinkBitis - performance.now() / 1000; this.model?.alfaAyarla(kalan > 0 ? (kalan % 1 > 0.5 ? 0.7 : 0.35) : 1); }
+  blinkUygula(): void { const kalan = this.blinkBitis - performance.now() / 1000; this.model?.alfaAyarla(kalan > 0 ? (kalan % 1 > 0.5 ? 0.7 : 0.35) : this.gizli ? 0.5 : 1); }
   readonly grup = new THREE.Group();
   /** Tıklama için görünmez çarpışma kapsülü. */
   secimKutusu: THREE.Mesh;
@@ -383,6 +385,8 @@ export class DigerOyuncu extends Varlik {
   ad: string; seviye: number; ulus: number;
   /** Mini harita için: GM hiç gösterilmez, oturan düşman gizlenir. */
   gm = false; oturuyor = false;
+  /** Gizlendiği için sahneden ve oyuncu listesinden çıkarıldı. */
+  saklandi = false;
   /** Sunucunun bildirdiği varış noktası ve hız (m/sn). */
   agHedef: THREE.Vector2 | null = null; agHiz = 0;
   /** Sunucuya göre hareket sürüyor mu (son paket yankı 1/3)? Sürüyorsa bir sonraki paket gelene kadar aynı yönde devam edilir ve koşu animasyonu kesilmez. */

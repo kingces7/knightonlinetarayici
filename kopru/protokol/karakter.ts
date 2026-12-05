@@ -20,3 +20,5 @@ export const DURUM = { AYAKTA: 1, OTURUYOR: 2 } as const;
 export function oturmaIstegi(otur: boolean): Uint8Array { return new PaketYazici().u8(1).u32(otur ? DURUM.OTURUYOR : DURUM.AYAKTA).baytlar(); }
 /** Bölgeye yayılan durum paketi: `u16 oyuncu, u8 tür, u32 durum`. */
 export function durumPaketi(govde: Uint8Array): { id: number; tur: number; durum: number } { const o = new PaketOkuyucu(govde); return { id: o.u16(), tur: o.u8(), durum: o.u32() }; }
+/** WIZ_STEALTH: gizlenenleri görme yarıçapı (m); 0 = kapandı. */
+export function gorusYaricapi(govde: Uint8Array): number { const o = new PaketOkuyucu(govde); return o.u8() ? o.u16() : 0; }

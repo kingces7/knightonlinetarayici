@@ -2018,6 +2018,7 @@ async function basla(): Promise<void> {
     yonetici?.guncelle(dt);
     canavarlariGuncelle(dt);
     npcleriGuncelle(dt);
+    sunucuDunyasi?.gizlilikGuncelle();
     for (const d of digerOyuncular) { d.guncelle(dt); d.sahneyeYerlestir(arazi); }
     oyuncu.sahneyeYerlestir(arazi);
     gokyuzu?.guncelle(kamera.kamera.position);
