@@ -592,7 +592,13 @@ async function basla(): Promise<void> {
     const kaynak = benim ? oyuncu.grup : sunucuDunyasi?.oyuncular.get(p.kullanan)?.grup ?? null;
     if (!benim && p.komut !== BECERI_KOMUTU.BASARISIZ) { const dig = sunucuDunyasi?.oyuncular.get(p.kullanan); if (dig) digerBeceriFazi(dig, p); }
     if (p.komut === BECERI_KOMUTU.BASARISIZ) {
-      if (benim) { oyuncu.beceriBekleme.delete(p.no); beceriKilidi = 0; const m = BECERI_HATALARI[p.veri[3]]; if (m) hud.mesaj(m.replace('%s', buyuAdi({ ad: '' }, p.no)), 'hasar'); }
+      if (benim) {
+        // Orijinal MsgRecv_Fail bekleme sayacına dokunmaz: anlık (kombo) skill reddedilse de, ıskalayan (-104) her skill'de de bekleme ve kombo kilidi sürer.
+        const kural = kurallar?.beceri[String(p.no)];
+        const beklemeSurer = p.veri[3] === -104 || (!!kural && !kural.hazirlik && kural.tip !== 2 && p.veri[3] !== -100);
+        if (!beklemeSurer) { oyuncu.beceriBekleme.delete(p.no); beceriKilidi = 0; } // shortcut: hazırlıklı büyü/okta eski davranış, çünkü reddedilen hazırlıktan sonra uçuş/etki yine gönderiliyor
+        const m = BECERI_HATALARI[p.veri[3]]; if (m) hud.mesaj(m.replace('%s', buyuAdi({ ad: '' }, p.no)), 'hasar');
+      }
       return;
     }
     if (p.komut !== BECERI_KOMUTU.ETKI) return;

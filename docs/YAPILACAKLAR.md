@@ -334,7 +334,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] **Parti sistemi (devam):** Party düğmesi ve davet gönderme/alma yapıldı (`kopru/protokol/parti.ts`), ama canlı sunucuda iki oyuncuyla denenmedi. Eksikler: parti üye listesi/can çubukları (PARTY_INSERT üye paketi), partiden çıkma/dağıtma, lider devri; gelen davet şimdilik tarayıcı onay kutusuyla soruluyor (özel pencere yapılabilir). Alış-veriş (Trade) düğmesi Party'ye dönüştüğü için yok. → Yapıldı: üye listesi, ayrılma, lider devri, davet penceresi.
 - [x] **Bilgi penceresi taşması:** Kullanıcı yazıların taştığını bildirdi; geliştirme ortamında yeniden üretilemedi (1280×800 ve 1920×1080'de yazı pencerede kırpılıyor, köşeden büyütünce açılıyor). Uzun sözcükler artık satır kırıyor. Sürerse kullanıcıdan ekran görüntüsü iste. — **denetim (ross, 2026-11-22):** 120+ karakterlik boşluksuz satırla denendi, taşma yok (rossEskiMaddeDenetimi.mjs).
 
-- [ ] **Skill combo (orijinal):** `MagicSkillMng.cpp` — yakın dövüş skill'i (`CastTime == 0`) tablodaki `iNumCombo` kadar animasyon adımı (`iAct[0..2]`) oynatır; her adım `saldırıHızı × 1,2 sn`; adımlar sürerken (`m_iSkillStep > 0`) sürekli saldırı (R) bekler, bitince kendiliğinden devam eder; son adımdan sonra `iReCastTime / 10` sn skill bekleme başlar. Bizde şimdilik skill tek animasyon; "R beklemesi/devamı" yapıldı, çok adımlı combo ve `SkillMagicTable Type1` (iNumCombo, iAct) henüz okunmuyor.
+- [x] **Skill combo (orijinal):** İncelendi (2026-12-05): bu istemcinin `skill_magic_1.tbl` dosyasında bütün skill'ler tek adım (`iNumCombo` 0/1), yani çok vuruşlu zincir verisi yok; tek adımlık animasyon (≈1,2 sn), 1,2 sn kombo kilidi ve R'nin bekleyip sürmesi zaten orijinal gibi. Düzeltilen tek fark: sunucu reddi ("failed"/"Missed") skill beklemesini siliyordu.
 
 ## Sunucu bağlantısı: kalanlar (2026-11-17)
 - [x] Parti tam: üye listesi, ayrılma, lider, üye canı (0x2F alt komutları; şimdilik yalnız davet/kabul) → Yapıldı (3 hesapla doğrulandı).
@@ -792,12 +792,13 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **5. Parti üyelerinin can değeri (WIZ_PARTY_HP 0xE8) işlenmesi (bugger + ross).** Parti penceresinde her üyenin can çubuğu üstünde "can/azami" yazıyor (dosyadaki `str_hp`; okunsun diye beyaz). Gerçek sunucuda doğrulandı (2026-12-05).
 - [x] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).** Elde yay/arbalet varken R, orijinaldeki gibi "Archery" skill'ini 1,45 sn arayla atar (ok harcanır, hedefe yürünmez, yürürken atılmaz). Gerçek sunucuda canavara karşı doğrulandı; oyuncuya karşı (PvP) canlı denenmedi (2026-12-05).
 - [x] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
-- [ ] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).**
+- [x] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** "Sonraki 10 madde" 1 ile yapıldı.
 - [ ] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
 - [ ] **10. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
 
 ## Sonraki 10 madde (kullanıcı, 2026-12-05) — sıralı listenin ilk 7'si bitince başlanacak
-- [ ] **1. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).**
+- [x] **1. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** İncelendi (2026-12-05): bu istemcinin `skill_magic_1.tbl` dosyasında bütün skill'ler tek adım (`iNumCombo` 0/1), yani çok vuruşlu zincir verisi yok; tek adımlık animasyon (≈1,2 sn), 1,2 sn kombo kilidi ve R'nin bekleyip sürmesi zaten orijinal gibi. Düzeltilen tek fark: sunucu reddi ("failed"/"Missed") skill beklemesini siliyordu.
+  - [ ] Ayrı bulgu: Blade of hate / Blade of Hell / Berserk Echo (savaşçı usta skill'leri) animasyon 136'yı kullanıyor; dönüştürülmüş modelde bu klip boş (0 sn), karakter 0,8 sn donuk duruyor. `.n3anim` tarafı incelenecek.
 - [ ] **2. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
 - [ ] **3. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
 - [ ] **4. Bölge vergisinin mağaza fiyatında gösterilmesi (bugger + ross).**
