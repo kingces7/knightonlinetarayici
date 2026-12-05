@@ -1,0 +1,144 @@
+--- GameServer/Npc.h.orig
++++ GameServer/Npc.h
+@@ -221,7 +221,7 @@
+ 	uint8	m_byType;
+ 	int		m_sRegenTime;		// NPC regeneration period of time
+ 
+-	uint8	m_byDirection;
++	int16	m_byDirection;
+ 
+ 	int		m_nLimitMinX;		// È°µ¿ ¿µ¿ª
+ 	int		m_nLimitMinZ;
+--- GameServer/Npc.cpp.orig
++++ GameServer/Npc.cpp
+@@ -3872,7 +3872,7 @@
+ 		vDir = vE - vS;
+ 		vDir.Normalize();
+ 		Yaw2D(vDir.x, vDir.z, fDir);
+-		m_byDirection = (uint8)fDir;
++		m_byDirection = (int16)fDir;
+ 	}
+ 
+ 	RegisterRegion();
+--- GameServer/NpcThread.h.orig
++++ GameServer/NpcThread.h
+@@ -14,7 +14,7 @@
+ 	void _LoadAllObjects();
+ 	void _mNpcAdd(CNpc* pnpc);
+ 	void _mNpcRemove(CNpc* pnpc);
+-	void _AddNPC(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ, uint16 sCount = 1, uint16 sRadius = 0, uint16 sDuration = 0, uint8 nation = 0, int16 socketID = -1, uint16 nEventRoom = 0, uint8 byDirection = 0, uint8 bMoveType = 0, uint8 bGateOpen = 0, uint16 nSummonSpecialType = 0, uint32 nSummonSpecialID = 0);
++	void _AddNPC(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ, uint16 sCount = 1, uint16 sRadius = 0, uint16 sDuration = 0, uint8 nation = 0, int16 socketID = -1, uint16 nEventRoom = 0, int16 byDirection = 0, uint8 bMoveType = 0, uint8 bGateOpen = 0, uint16 nSummonSpecialType = 0, uint32 nSummonSpecialID = 0);
+ 	void _AddPetNPC(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ,
+ 		uint16 sCount /*= 1*/, uint16 sRadius /*= 0*/, uint16 sDuration /*= 0*/, uint8 nation /*= 0*/, int16 socketID /*= -1*/, uint16 nEventRoom /* = 0 */, uint8 nType /* = 0 */, uint32 nSkillID /* = 0 */);
+ 	INLINE uint16 GetZoneID() { return m_sZoneID; };
+--- GameServer/NpcThread.cpp.orig
++++ GameServer/NpcThread.cpp
+@@ -358,7 +358,7 @@
+ 		pNpc->SetPosition(fRandom_X, 0.0f, fRandom_Z);
+ 
+ 		pNpc->m_sRegenTime = sRegTime * SECOND;
+-		pNpc->m_byDirection = (uint8)bDirection;
++		pNpc->m_byDirection = bDirection;
+ 		pNpc->m_sMaxPathCount = bDotCnt;
+ 
+ 		pNpc->pNpcBossInfo.isBoss = false;
+@@ -538,7 +538,7 @@
+ #pragma region CGameServerDlg::SpawnEventNpc
+ void CGameServerDlg::SpawnEventNpc(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ,
+ 	uint16 sCount /*= 1*/, uint16 sRadius /*= 0*/, uint16 sDuration /*= 0*/, uint8 nation /*= 0*/, int16 socketID /*= -1*/, uint16 nEventRoom /* = 0 */,
+-	uint8 byDirection /* = 0 */, uint8 bMoveType /* = 0 */, uint8 bGateOpen/* = 0 */, uint16 nSummonSpecialType/* = 0 */, uint32 nSummonSpecialID/* = 0 */)
++	int16 byDirection /* = 0 */, uint8 bMoveType /* = 0 */, uint8 bGateOpen/* = 0 */, uint16 nSummonSpecialType/* = 0 */, uint32 nSummonSpecialID/* = 0 */)
+ {
+ 	CNpcThread* zoneitrThread = m_arNpcThread.GetData(byZone);
+ 	if (zoneitrThread) zoneitrThread->_AddNPC(sSid, bIsMonster, byZone, fX, fY, fZ, sCount, sRadius, sDuration,
+@@ -549,7 +549,7 @@
+ #pragma region CNpcThread::_AddNNPC
+ void CNpcThread::_AddNPC(uint16 m_sSid, bool m_bIsMonster, uint8 m_byZone, float m_fX, float m_fY, float m_fZ,
+ 	uint16 m_sCount /*= 1*/, uint16 sRadius /*= 0*/, uint16 m_sDuration /*= 0*/, uint8 m_nation /*= 0*/, int16 m_socketID /*= -1*/, uint16 m_nEventRoom /* = 0 */,
+-	uint8 m_byDirection /* = 0 */, uint8 m_bMoveType /* = 0 */, uint8 m_bGateOpen/* = 0 */, uint16 m_nSummonSpecialType/* = 0 */, uint32 m_nSummonSpecialID/* = 0 */)
++	int16 m_byDirection /* = 0 */, uint8 m_bMoveType /* = 0 */, uint8 m_bGateOpen/* = 0 */, uint16 m_nSummonSpecialType/* = 0 */, uint32 m_nSummonSpecialID/* = 0 */)
+ {
+ 
+ 	if (!m_sCount || m_fX < 0.0f || m_fZ < 0.0f)
+@@ -617,7 +617,7 @@
+ 		pNpc->m_sDuration = m_sDuration;
+ 
+ 		if (m_byDirection > 0)
+-			pNpc->m_byDirection = uint8(m_byDirection);
++			pNpc->m_byDirection = m_byDirection;
+ 
+ 		uint16 sNpcID = GetFreeID();
+ 		if (sNpcID == uint16(-1)) {
+--- GameServer/NpcSignalling.h.orig
++++ GameServer/NpcSignalling.h
+@@ -28,7 +28,7 @@
+ 	AddNPCSignals(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ,
+ 		uint16 sCount = 1, uint16 sRadius = 0, uint16 sDuration = 0,
+ 		uint8 nation = 0, int16 socketID = -1, uint16 nEventRoom = 0,
+-		uint8 byDirection = 0, uint8 bMoveType = 0, uint8 bGateOpen = 0,
++		int16 byDirection = 0, uint8 bMoveType = 0, uint8 bGateOpen = 0,
+ 		uint16 nSummonSpecialType = 0, uint32 nSummonSpecialID = 0,
+ 		bool bIsEvent = true)
+ 	{
+@@ -66,7 +66,7 @@
+ 	int16 m_socketID;
+ 	uint16 m_nEventRoom;
+ 	uint8 m_nation;
+-	uint8 m_byDirection;
++	int16 m_byDirection;
+ 	uint8 m_bMoveType;
+ 	uint8 m_bGateOpen;
+ 	uint16 m_nSummonSpecialType;
+--- GameServer/GameServerDlg.h.orig
++++ GameServer/GameServerDlg.h
+@@ -782,7 +782,7 @@
+ 	CBot * GetBotPtr(std::string findName, NameType type);
+ 
+ 	// Spawns an event NPC/monster
+-	void SpawnEventNpc(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ, uint16 sCount = 1, uint16 sRadius = 0, uint16 sDuration = 0, uint8 nation = 0, int16 socketID = -1, uint16 nEventRoom = 0, uint8 byDirection = 0, uint8 bMoveType = 0, uint8 bGateOpen = 0, uint16 nSummonSpecialType = 0, uint32 nSummonSpecialID = 0);
++	void SpawnEventNpc(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ, uint16 sCount = 1, uint16 sRadius = 0, uint16 sDuration = 0, uint8 nation = 0, int16 socketID = -1, uint16 nEventRoom = 0, int16 byDirection = 0, uint8 bMoveType = 0, uint8 bGateOpen = 0, uint16 nSummonSpecialType = 0, uint32 nSummonSpecialID = 0);
+ 
+ 	// Spawns an event Pet / GuardSummon
+ 	void SpawnEventPet(uint16 sSid, bool bIsMonster, uint8 byZone, float fX, float fY, float fZ, uint16 sCount = 1, uint16 sRadius = 0, uint16 sDuration = 0, uint8 nation = 0, int16 socketID = -1, uint16 nEventRoom = 0, uint8 nType = 0, uint32 nSkillID = 0);
+--- GameServer/ChaosStone.cpp.orig
++++ GameServer/ChaosStone.cpp
+@@ -37,7 +37,7 @@
+ 			if (!pChaosInfo->ChaosStoneON)
+ 				continue;
+ 
+-			g_pMain->SpawnEventNpc(pChaosRespawn->sChaosID, true, (uint8)pChaosRespawn->sZoneID, pChaosRespawn->sSpawnX, 0, pChaosRespawn->sSpawnZ, pChaosRespawn->sCount, pChaosRespawn->sRadiusRange, 0, 0, -1, 0, (uint8)pChaosRespawn->sDirection, 0, 0, 0, 0);
++			g_pMain->SpawnEventNpc(pChaosRespawn->sChaosID, true, (uint8)pChaosRespawn->sZoneID, pChaosRespawn->sSpawnX, 0, pChaosRespawn->sSpawnZ, pChaosRespawn->sCount, pChaosRespawn->sRadiusRange, 0, 0, -1, 0, (int16)pChaosRespawn->sDirection, 0, 0, 0, 0);
+ 		}
+ 		g_pMain->ChaosStoneRespawnOkey = false;
+ 	}
+@@ -109,7 +109,7 @@
+ 			_CHAOS_STONE_INFO* pChaosInfo = g_pMain->m_ChaosStoneInfoArray.GetData(Info);
+ 			if (pChaosInfo != nullptr)
+ 			{
+-				g_pMain->SpawnEventNpc(pChaosRespawn->sChaosID, true, (uint8)pChaosRespawn->sZoneID, pChaosRespawn->sSpawnX, 0, pChaosRespawn->sSpawnZ, pChaosRespawn->sCount, pChaosRespawn->sRadiusRange, 0, 0, -1, 0, (uint8)pChaosRespawn->sDirection, 0, 0, 0, 0);
++				g_pMain->SpawnEventNpc(pChaosRespawn->sChaosID, true, (uint8)pChaosRespawn->sZoneID, pChaosRespawn->sSpawnX, 0, pChaosRespawn->sSpawnZ, pChaosRespawn->sCount, pChaosRespawn->sRadiusRange, 0, 0, -1, 0, (int16)pChaosRespawn->sDirection, 0, 0, 0, 0);
+ 				pChaosInfo->sSpawnTime = 30  * MINUTE;
+ 			}
+ 		}
+--- GameServer/DrakiTowerSystem.cpp.orig
++++ GameServer/DrakiTowerSystem.cpp
+@@ -299,7 +299,7 @@
+ 		if (pDrakiMonster == nullptr || pDrakiMonster->bDrakiStage != RoomIndex)
+ 			continue;
+ 
+-		g_pMain->SpawnEventNpc(pDrakiMonster->sMonsterID, pDrakiMonster->bMonster == 0 ? true : false, ZONE_DRAKI_TOWER, pDrakiMonster->sPosX, 0, pDrakiMonster->sPosZ, 1, 0, DRAKI_TOWER_MONSTER_KILL_TIME, pDrakiMonster->bMonster == 0 ? 3 : 0, -1, GetEventRoom(), (uint8)pDrakiMonster->sDirection, 1, 0, SpawnEventType::DrakiTowerSummon, GetEventRoom());
++		g_pMain->SpawnEventNpc(pDrakiMonster->sMonsterID, pDrakiMonster->bMonster == 0 ? true : false, ZONE_DRAKI_TOWER, pDrakiMonster->sPosX, 0, pDrakiMonster->sPosZ, 1, 0, DRAKI_TOWER_MONSTER_KILL_TIME, pDrakiMonster->bMonster == 0 ? 3 : 0, -1, GetEventRoom(), (int16)pDrakiMonster->sDirection, 1, 0, SpawnEventType::DrakiTowerSummon, GetEventRoom());
+ 	}
+ }
+ #pragma endregion
+--- GameServer/DungeonDefenceSystem.cpp.orig
++++ GameServer/DungeonDefenceSystem.cpp
+@@ -440,7 +440,7 @@
+ 			continue;
+ 
+ 		if (pDrakiMonster->ID == pRoomInfo->m_DefenceStageID)
+-			g_pMain->SpawnEventNpc(pDrakiMonster->MonsterID, pDrakiMonster->isMonster == 0 ? true : false, ZONE_DUNGEON_DEFENCE, pDrakiMonster->PosX, 0, pDrakiMonster->PosZ, pDrakiMonster->sCount, pDrakiMonster->sRadiusRange, -1, pDrakiMonster->isMonster == 0 ? 3 : 0, -1, EventRoom, (uint8)pDrakiMonster->sDirection, 1, 0, SpawnEventType::DungeonDefencSummon, EventRoom);
++			g_pMain->SpawnEventNpc(pDrakiMonster->MonsterID, pDrakiMonster->isMonster == 0 ? true : false, ZONE_DUNGEON_DEFENCE, pDrakiMonster->PosX, 0, pDrakiMonster->PosZ, pDrakiMonster->sCount, pDrakiMonster->sRadiusRange, -1, pDrakiMonster->isMonster == 0 ? 3 : 0, -1, EventRoom, (int16)pDrakiMonster->sDirection, 1, 0, SpawnEventType::DungeonDefencSummon, EventRoom);
+ 	}
+ }
+ #pragma endregion
