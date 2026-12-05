@@ -250,6 +250,7 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `alis-pazari` (5 Ara) | MerchantHandler.cpp | Alıcı pazarı (Buying Merchant): fiyat × adet taşması (4 coine 10 eşya) ve satıcı para sınırı; satıcı durum denetimi; uzaktan/başka bölgeden ve bakılmayan tezgaha satış yok; meşgul tezgaha ikinci bakan reddedilir; alıcı ağırlık sınırı; seri numarası taşınır; süreli eşya satılamaz; tür 255 eşya satıcıda kalmaz; liste toplamı taşması ve yarım denemeden kalan kayıtlar; hatalı açılış satıcı tezgahını silmez | Uygulandı (5 Ara, müdür); gerçek sunucuda `donusturulmus/test-bugger/alis-pazar.mjs` ile doğrulandı (meşgul tezgâh, ağırlık, süreli ve tür 255 eşya denenmedi) |
 | `iksir-ortak` (5 Ara) | User.h, User.cpp, MagicInstance.cpp | `iksir-ayri` geri alındı (kullanıcı kararı: orijinal gibi can ve mana iksiri tek 2,4 sn bekleme); damga ilkleme kaldı | Yama hazır (kuru deneme ve derleme denetimi temiz); müdür derleyecek |
 | `parti-isinlanma-konum` (5 Ara) | MagicInstance.cpp | Üyeye ışınlanma (Descent, Type8 WarpType 25 ve 27) üyenin sunucudaki geçerli konumunu kullanır (`curX1`/`m_oldwill*` yalnız yürüyünce yazılıyordu); `patch -p0 --binary` | Uygulandı (06:07 exe) ve canlı denendi (WarpType 25) |
+| `parti-yalniz-ceza` (5 Ara) | User.cpp | Partide canavarın 50 m içinde başka üye yoksa exp/NP tek başına kuralıyla (`GetRewardModifier`; parti çarpanı ve bonusu uygulanmaz). Kullanıcı kararı; `patch -p0 --binary` | Uygulandı (06:29 exe) ve canlı denendi |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 
@@ -542,7 +543,7 @@ Toplam C++ (cpp/h): Client 449 dosya; WarFare + N3Base ≈ **117 bin satır**, S
 | Yeni karakter: 0 coin, eşyasız, başlangıç mektubu yok, NP 500 | `yeni-karakter-sifir-baslangic.sql`, `baslangic-np-500.sql` |
 | Beyaz/mor eşya kuralı, +7 ve üstü düşmez, 17+43 eşya silindi | Yedekler `ITEM_*_YEDEK` |
 | Moradon PvP (karşıt ulus birbirine saldırabilir), herkes ücretsiz stat/skill sıfırlama, GM eşya dükkânı (grup 999000) | Yamalar, Bölüm 2.4 |
-| Orijinal exp kuralları (seviye farkı çarpanı, parti 1+0,3×(üye−1)) | `orijinal-exp-kurallari.patch` |
+| Orijinal exp kuralları (seviye farkı çarpanı, parti 1+0,3×(üye−1)); tek sapma: yakında üyesi olmayan parti oyuncusu tek başına sayılır (kullanıcı kararı 5 Ara) | `orijinal-exp-kurallari.patch`, `parti-yalniz-ceza.patch` |
 | Commit/push yalnız müdür | Ajanlar commit atmaz |
 
 ### 5.4 Önemli sayılar

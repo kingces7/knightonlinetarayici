@@ -711,7 +711,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
   Yama: `araclar/sunucu/yamalar/orijinal-exp-kurallari.patch`; GameServer derlendi ve yeniden başlatıldı (23:58).
 - [x] P3 LEVEL_UP 51-80 düzgün eğri (`araclar/sunucu/denge-levelup-51-80.sql`, yedek `LEVEL_UP_YEDEK_20261121`); client oyuncu.json yenilendi.
 - [x] Doğrulama (bugger, 2026-12-05): parti exp sayıları, seviye farkı, L50→51/L53→54 geçişi. Gerçek sunucuda iki test karakteriyle, Kecoon captain (L20, 231 exp), sayılar formülle birebir (`donusturulmus/test-bugger/parti-exp.mjs`): L50→51 ve L53→54 geçişi (taşan exp aktarılıyor, yeni sınır 2.353.000 / 3.005.000); solo ×0,2, ×0,5, ×0,8, ×1; parti L51+L54 → 146 / 155; L15+L15 (canavar 5 seviye yüksek, ×1,5) → 226 / 226. Client sunucunun gönderdiği toplamın farkını yazıyor, sınırı sunucudan alıyor (kodda doğrulandı, ekranda bakılmadı).
-  - Not (orijinal formül, değiştirilmedi): partide düşük canavar cezası yok; üyelerden yalnız biri 50 m içindeyse o da cezasız tam exp alıyor (soloda ×0,2 olacakken).
+  - [x] **Kullanıcı kararı (2026-12-05): açık kapatıldı.** Canavarın 50 m içinde başka parti üyesi yoksa exp ve NP tek başına kuralıyla hesaplanır (düşük canavar ×0,2 / ×0,5 / ×0,8; güçlü canavar parti bonusu da yok); yakında üye varsa orijinal parti kuralı. `araclar/sunucu/yamalar/parti-yalniz-ceza.patch`; üç durum gerçek sunucuda geçti (`parti-exp.mjs yakin|uzak|uzakyuksek`).
 - [ ] B4 oto-vuruş hasarı: önce gerçek test karakterleriyle ölçülecek (Bugger), sonra karar (rdamage 0,4 önerisi).
 - [x] P4 aykırı exp'li 12 canavar (Orc bandit 7001/7002 L10 ama exp ~29-40k vb.) ve P6 Troll Warrior 1742 hasar 6016: kullanıcı onayı bekliyor. (673. satırda yapıldı.)
 - Boss (32600/32601) 5 sn doğuş: kullanıcı kararı "dokunma".
