@@ -888,6 +888,10 @@ export class OyunArayuzu {
   }
   diyalogKapat(): void { this.diyalog?.sessizKapat(); this.isinlanma?.kapat(); }
 
+  /** Mastermind NPC penceresi (usta olma). İmza main.ts bağlanabilsin diye önden kondu; pencere henüz yazılmadı. */
+  mastermindAc(_npcAdi: string, _uyandir: () => void): void {}
+  mastermindKapat(): void {}
+
   /** Işınlanma kapısı listesi: oyunun kendi Zone List penceresi (El Morad için re_el_warp, Karus için re_ka_warp). */
   private isinlanma: IsinlanmaPenceresi | null = null; private isinlanmaUlus = 0;
   isinlanmaListesi(satirlar: KapiSatiri[]): void {

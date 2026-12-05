@@ -21,6 +21,7 @@ export interface GorevSatiri { satir: number; gorev: number; tetik: number; menu
 export function uygunGorevler(v: DiyalogVerisi, npcSid: number, seviye: number, sinif: number, durumlar: ReadonlyMap<number, number>): GorevSatiri[] {
   const ulus = Math.floor(sinif / 100), grup = sinifGrubu(sinif), cikti: GorevSatiri[] = [], gorulen = new Set<number>();
   for (const [satir, lv, , sg, ul, gorev, durum, tetik, menu] of v.yardimci[String(npcSid)] ?? []) {
+    if (gorev === 273) continue; // ustalık görevi kapalı: yalnız Mastermind (kullanıcı kararı)
     if (lv > seviye || (ul !== 3 && ul !== ulus) || (sg !== 5 && sg !== grup)) continue;
     const mevcut = durumlar.get(gorev) ?? 0;
     if (mevcut === 2 || mevcut !== durum || gorulen.has(gorev)) continue;

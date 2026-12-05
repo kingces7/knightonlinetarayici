@@ -7,35 +7,34 @@
 1. **Ustalık = seviye 60 sınıf yükseltme** (105 → 106, 107 → 108, 109 → 110, 111 → 112; El Morad 2xx). Master panosu bunu gösterir.
 2. **Skill açma görevleri** (`MAGIC.Etc` 334–390): usta **olduktan sonra** tek tek skill açar. Ustalık değildir (aşağıda ikinci tablo).
 
-## 1. Ustalık için istenenler
+## 1. Ustalık: Mastermind NPC'si (kullanıcı kararı, 2026-12-05)
 
-Şart: ilk terfi yapılmış (sınıf % 100 = 5, 7, 9 ya da 11) ve seviye ≥ 60. Coin istenmiyor. İki ulus aynı eşyaları ister.
+Usta olmanın tek yolu **Mastermind** (K_NPC 29991; Luferson, El Morad, Colony Zone). Şart: ilk terfi (sınıf % 100 = 5, 7, 9 ya da 11), seviye ≥ 60, aşağıdaki eşyalar **ve 200.000.000 Coin**. İki ulus aynı eşyaları ister. Eşyalar orijinal ustalık görevininkiler.
 
-| Meslek | İstenen (eşya no) | NPC (El Morad / Karus) |
-|---|---|---|
-| Savaşçı | Lobo Pendant ×1 (320410011), Lupus Pendant ×1 (320410012), Lycaon Pendant ×1 (320410013), Magic Jewel Powder ×1 (379236000) | [Warrior Master] Skaki (14201 / 24201) |
-| Rogue | Tail of Shaula ×1 (379040000), Tail of Lesath ×1 (379041000), Fang of Bakirra ×1 (379042000), Magic Jewel Powder ×1 (379236000) | [Secret Agent] Clarence (14202 / 24202) |
-| Büyücü | Kekuri Ring ×1 (330310014), Feather of Harpy Queen ×1 (379046000), Zombie Eye ×50 (379044000), Magic Jewel Powder ×2 (379236000) | [Archmage] Drake (14203 / 24203) |
-| Rahip | Holy water of Temple ×1 (379047000), Magic Jewel Powder ×1 (379236000), Silver bar ×1 (379067000) | [Priest] Minerva (14204 / 24204) |
+| Meslek | İstenen (eşya no) |
+|---|---|
+| Savaşçı | Lobo Pendant ×1 (320410011), Lupus Pendant ×1 (320410012), Lycaon Pendant ×1 (320410013), Magic Jewel Powder ×1 (379236000) |
+| Rogue | Tail of Shaula ×1 (379040000), Tail of Lesath ×1 (379041000), Fang of Bakirra ×1 (379042000), Magic Jewel Powder ×1 (379236000) |
+| Büyücü | Kekuri Ring ×1 (330310014), Feather of Harpy Queen ×1 (379046000), Zombie Eye ×50 (379044000), Magic Jewel Powder ×2 (379236000) |
+| Rahip | Holy water of Temple ×1 (379047000), Magic Jewel Powder ×1 (379236000), Silver bar ×1 (379067000) |
 
-NPC'ler haritada kayıtlı: Karus 24xxx bölge 1, El Morad 14xxx bölge 2 (`K_NPCPOS1098`).
+- **Tek kaynak:** `araclar/sunucu/lua/29991_Mastermind.lua` (`SEVIYE`, `UCRET`, `ISTENEN`). Şart değişirse burası değişir, sonra `npm run ustalik`.
+- Sunucu eşyayı yalnız çantada ve **tek yığında** sayar. Eksik şartta sessiz kalır; nedeni client söyler (`client/src/oyun/ustaKosulu.ts`).
+- Eski ücretsiz yol (usta NPC'lerinin 273 görevi) `araclar/sunucu/mastermind-2026-12-05.sql` ile kapanır.
 
-### Kanıt
+### Orijinal görev (kapatılan yol, bilgi)
 
-- `QUEST_HELPER`: görev no `sEventDataIndex = 273`, `bLevel = 60`, `nExchangeIndex` = 461 (savaşçı), 462 (rogue), 463 (büyücü), 464 (rahip).
-- `ITEM_EXCHANGE` 461–464: yukarıdaki eşya ve adetler (`nOriginItemNum/Count`).
-- Sunucunun çalıştırdığı betikler (`calistir/Quests/<NPC>_*.lua`): `EVENT 532` seviye ve sınıf şartı, `EVENT 536` aynı eşyaları sayar, `EVENT 537` alır ve `PromoteUser` çağırır.
-- `../Knight-Online-Project-master` (başka sunucu sürümü) farklı eşyalar kullanıyor (8100900xx); bizim veriyle ilgisi yok, kullanılmadı.
+`QUEST_HELPER.sEventDataIndex = 273`, `ITEM_EXCHANGE` 461–464; Skaki / Clarence / Drake / Minerva (14201–14204, 24201–24204) betiklerinde `EVENT 532/536/537`. Coin istemiyordu.
 
 ## Client dosyası
 
 `npm run ustalik` (araclar/) → `donusturulmus/web/oyun/ustalik.json`:
 
 ```json
-{ "101": { "seviye": 60, "npc": "[Warrior Master] Skaki", "esyalar": [ { "no": 320410011, "adet": 1 } ] } }
+{ "101": { "seviye": 60, "npc": "Mastermind", "esyalar": [ { "no": 320410011, "adet": 1 } ], "para": 200000000 } }
 ```
 
-Anahtar `ulus × 100 + meslek` (ulus 1 Karus, 2 El Morad; meslek 1 savaşçı, 2 rogue, 3 büyücü, 4 rahip). Coin istenirse `para` alanı gelir (şu an hiçbirinde yok). Eşyaların hepsi `esya/tum.json`'da var.
+Anahtar `ulus × 100 + meslek` (ulus 1 Karus, 2 El Morad; meslek 1 savaşçı, 2 rogue, 3 büyücü, 4 rahip). Eşyaların hepsi `esya/tum.json`'da var.
 
 ## 2. Skill açma görevleri (bilgi; client dosyasında yok)
 

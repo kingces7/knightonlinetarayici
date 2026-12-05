@@ -56,6 +56,7 @@ import { skillPuaniIstegi } from '../../kopru/protokol/skillPuani.ts';
 import { OldurmeSayaci } from './arayuz/oldurmeSayaci';
 import { gorevSecimiIstegi, type GorevPaketi } from '../../kopru/protokol/gorev.ts';
 import { diyalogVerisi, uygunGorevler } from './oyun/diyalogVeri';
+import { kosulAl, ustaAnahtari, ustaEksigi, ustaMi, ustaSinifEngeli } from './oyun/ustaKosulu';
 import { npcOlayiIstegi, secimCevabi, type SecimMesaji } from '../../kopru/protokol/diyalog.ts';
 import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasimaIstegi, type TasimaCevabi } from '../../kopru/protokol/envanter.ts';
 import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
@@ -1432,12 +1433,27 @@ async function basla(): Promise<void> {
       { yazi: 'Stat puanlarımı sıfırla.', sec: () => sifirlamaPenceresi.sor(1) },
       { yazi: 'Walk away.', sec: () => undefined }]);
   };
+  /** Mastermind (sid 29991; kullanıcı kararı): seviye 60 ustalık. Pencere görseldir; şartları sunucu betiği denetleyip eşyaları ve Coin'i alır. */
+  const MASTERMIND_SID = 29991;
+  const ustaOl = async (n: Npc) => {
+    const kosul = await kosulAl(ustaAnahtari(oyuncu.sinif));
+    const engel = ustaSinifEngeli(oyuncu.sinif) ?? (kosul ? ustaEksigi(oyuncu, kosul) : 'Eşya listesi henüz hazır değil.');
+    if (engel) { hud.mesaj(engel, 'sistem'); return; }
+    if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
+    const id = npcSunucuKimligi(n); if (!id) return;
+    aktifDiyalog = { npc: n, lua: '' }; sunucuOturumu!.gonder(WIZ.NPC_OLAYI, npcOlayiIstegi(id)); // menü gelince diyalogSunucudan 1. düğmeyi seçer
+  };
   const npcEtkilesim = (n: Npc) => {
     if (takas.asama === 'acik' || pazarda()) return; // orijinal: takas sürerken (ve pazarda) NPC penceresi açılmaz
     if (arayuz?.npcPencereAcik()) return; // açık bir NPC penceresi varken yenisi açılmaz
     if (n.tanim.sid === KUNABARL_SID && sunucuOturumu && arayuz) {
       if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
       kunabarlMenusu(n); return;
+    }
+    if (n.tanim.sid === MASTERMIND_SID && sunucuOturumu && arayuz) {
+      if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
+      if (ustaMi(oyuncu.sinif)) { hud.mesaj(ustaSinifEngeli(oyuncu.sinif)!, 'sistem'); return; }
+      arayuz.mastermindAc(n.ad, () => void ustaOl(n)); return;
     }
     if (n.tanim.sid === GEZGIN_SSID && sunucuOturumu && arayuz) {
       if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
@@ -1489,6 +1505,7 @@ async function basla(): Promise<void> {
   const diyalogSunucudan = (m: SecimMesaji) => {
     if (!aktifDiyalog) return;
     aktifDiyalog.lua = m.lua;
+    if (aktifDiyalog.npc.tanim.sid === MASTERMIND_SID) { sunucuOturumu?.gonder(WIZ.SECIM_MESAJI, secimCevabi(0, m.lua)); return; } // onay "Wake Up" idi; menü gösterilmez
     arayuz?.diyalogGoster(aktifDiyalog.npc.ad, m.baslik, m.dugmeler);
   };
   /** Mağazaya satış (sunucu NPCHandler.cpp): fiyat = alış fiyatı / 6 (varsayılan kural; coin/külçe tam fiyat: `satisFiyati`). */
@@ -2137,7 +2154,7 @@ async function basla(): Promise<void> {
         beceri: (p) => beceriSunucudan(p),
         buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => kurallar?.beceri[String(b.no)]?.tip4?.turu !== tur); },
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
-        sinifDegisti: (s) => { arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
+        sinifDegisti: (s) => { arayuz?.mastermindKapat(); arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
         skillSifirlandi: (sonuc) => {
           sifirlamaPenceresi.kapat(); // premium/jeton varsa sunucu fiyat sormadan sıfırlar
           if (sonuc === 1) { hud.mesaj('Skill puanların sıfırlandı.', 'odul'); parlama(); }
