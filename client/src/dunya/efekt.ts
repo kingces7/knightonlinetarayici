@@ -17,6 +17,7 @@ interface FxParca {
   meshler?: { konum: number[]; uv: number[]; indeks: number[]; dokular: string[]; fps: number }[]; sekil?: { donus: number[]; olcek: number[]; anahtar: (Anahtarlar | null)[] }; meshFps?: number | null; dokuYonu?: number; u?: number; v?: number; olcekHizi?: number[]; olcekIvmesi?: number[] | null; birimOlcek?: number[] | null;
   // tahta / zemin tahtası
   boyutX?: number; boyutY?: number; boyutZ?: number; dokuDongu?: boolean; yaricap?: number; olcekIvmeX?: number; olcekIvmeY?: number; olcekHizZ?: number; aralik?: number;
+  sadeceYDonus?: boolean; matris?: number[] | null; yerde?: boolean;
 }
 interface FxVeri { id: number; omur: number; parcalar: FxParca[] }
 /** Mesh şeklinin animasyonu (CN3AnimKey): `hiz` anahtar/sn; konum 3, dönüş 4, ölçek 3 değer. */
@@ -58,7 +59,7 @@ interface Tanecik {
   baslangicNoktasi: THREE.Vector3; yerel: THREE.Vector3; hiz: THREE.Vector3; dusus: number; dusmeHizi: number; donus: number; eksen: THREE.Vector3;
 }
 interface ParcaDurumu {
-  p: FxParca; dokular: THREE.Texture[]; olusumSayaci: number; taneler: Tanecik[]; mesh?: THREE.Object3D; mats?: THREE.SpriteMaterial[]; bitti: boolean;
+  p: FxParca; dokular: THREE.Texture[]; olusumSayaci: number; taneler: Tanecik[]; mesh?: THREE.Object3D; mats?: THREE.MeshBasicMaterial[]; bitti: boolean;
 }
 interface Ornek { zeminKokte: boolean; yon: number; azami: number | null; veri: FxVeri; kok: THREE.Object3D; nokta: THREE.Object3D | null; kok0: THREE.Vector3; t: number; sure: number; parcalar: ParcaDurumu[]; grup: THREE.Group; olcek: number }
 
@@ -105,6 +106,13 @@ export class EfektYoneticisi {
 
   private malzeme(p: FxParca, harita: THREE.Texture | undefined): THREE.SpriteMaterial {
     const m = new THREE.SpriteMaterial({ map: harita ?? null, transparent: true, depthWrite: false, fog: false });
+    this.karisim(m, p);
+    return m;
+  }
+
+  /** Düz yüzey (tahta, zemin tahtası, mesh) malzemesi. */
+  private yuzeyMalzemesi(p: FxParca, harita?: THREE.Texture): THREE.MeshBasicMaterial {
+    const m = new THREE.MeshBasicMaterial({ map: harita ?? null, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
     this.karisim(m, p);
     return m;
   }
@@ -182,27 +190,34 @@ export class EfektYoneticisi {
     if (p.solmaGiris > 0 && t < p.solmaGiris) alfa = t / p.solmaGiris * son;
     const kalan = bitisT - t;
     if (p.solmaCikis > 0 && kalan < p.solmaCikis) alfa = Math.min(alfa, kalan / p.solmaCikis);
-    const kare = s.dokular.length ? (p.dokuDongu ? Math.floor(t * p.dokuFps) % s.dokular.length : Math.min(s.dokular.length - 1, Math.floor(t * p.dokuFps))) : 0;
+    // kaynak (BillBoard/BottomBoard Render): döngüsüz doku bitince (ya da doku yoksa) parça çizilmez
+    const ham = Math.floor(t * p.dokuFps), kare = p.dokuDongu ? ham % s.dokular.length : ham, harita = s.dokular[kare] ?? null;
+    const zemin = () => (o.zeminKokte ? o.kok.getWorldPosition(new THREE.Vector3()).y : o.kok0.y);
+    const yuzeyGuncelle = (m: THREE.MeshBasicMaterial) => { m.opacity = alfa; if (m.map !== harita) { m.map = harita; m.needsUpdate = true; } };
     if (p.tur === 2) {
       if (!s.mats) {
-        s.mats = []; const kap = new THREE.Group(); s.mesh = kap; o.grup.add(kap);
-        for (let n = 0; n < Math.max(1, p.adet ?? 1); n++) { const m = this.malzeme(p, s.dokular[0]); s.mats.push(m); const sp = new THREE.Sprite(m); sp.renderOrder = 5; kap.add(sp); }
+        s.mats = []; const kap = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1); s.mesh = kap; o.grup.add(kap);
+        for (let n = 0; n < Math.max(1, p.adet ?? 1); n++) { const m = this.yuzeyMalzemesi(p, s.dokular[0]); s.mats.push(m); const q = new THREE.Mesh(geo, m); q.renderOrder = 5; q.matrixAutoUpdate = false; kap.add(q); }
       }
-      const ol = o.olcek, bx = Math.max(0, (p.boyutX ?? 1) + (p.olcekHizX ?? 0) * t) * ol, by = Math.max(0, (p.boyutY ?? 1) + (p.olcekHizY ?? 0) * t) * ol;
-      let konum = yayici.clone();
-      const kam = this.kamera.getWorldPosition(new THREE.Vector3()), fark = kam.clone().sub(konum), yaricap = (p.yaricap ?? 0) * ol;
-      if (fark.length() > yaricap && yaricap > 0) konum.add(fark.normalize().multiplyScalar(yaricap)); // kaynak: kameraya doğru yarıçap kadar öne çekilir
-      (s.mesh as THREE.Group).children.forEach((c, n) => { c.position.copy(konum); c.scale.set(bx, by, 1); const m = s.mats![n]; m.map = s.dokular[kare] ?? null; m.opacity = alfa; m.rotation = (p.donusHizi[0] ?? 0) * t; m.needsUpdate = true; });
+      const ol = o.olcek, boy = (b = 1, h = 0, i = 0) => Math.max(0, b + h * t + 0.5 * i * t * t) * ol;
+      const bx = boy(p.boyutX, p.olcekHizX, p.olcekIvmeX), by = boy(p.boyutY, p.olcekHizY, p.olcekIvmeY);
+      const konum = yayici.clone(), fark = this.kamera.getWorldPosition(new THREE.Vector3()).sub(yayici), yaricap = (p.yaricap ?? 0) * ol;
+      // dik tahta yalnız dik eksende döner; değilse kamera düzlemine paraleldir
+      const yon = p.sadeceYDonus ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(fark.x, fark.z)) : this.kamera.getWorldQuaternion(new THREE.Quaternion());
+      if (yaricap > 0 && fark.length() > yaricap) { const it = fark.setLength(yaricap); if (p.sadeceYDonus) it.y = 0; konum.add(it); } // kameraya doğru yarıçap kadar öne
+      if (p.yerde) konum.y += zemin() + by / 2 - yayici.y; // alt kenar zeminde
+      // sabit eğim matrisi (D3D satır düzeni; kamera uzayında z ters), sonra ekran düzleminde dönüş
+      const e = p.matris, egim = new THREE.Matrix4();
+      if (e) egim.set(e[0], e[4], 0, 0, e[1], e[5], 0, 0, -e[2], -e[6], 1, 0, 0, 0, 0, 1);
+      const matris = new THREE.Matrix4().compose(konum, yon, new THREE.Vector3(1, 1, 1)).multiply(new THREE.Matrix4().makeRotationZ((p.donusHizi[0] ?? 0) * t)).multiply(egim).scale(new THREE.Vector3(bx, by, 1));
+      const kap = s.mesh as THREE.Group; kap.visible = !!harita;
+      kap.children.forEach((c, n) => { c.matrix.copy(matris); c.matrixWorldNeedsUpdate = true; yuzeyGuncelle(s.mats![n]); });
     } else if (p.tur === 4) {
-      if (!s.mesh) {
-        const m = new THREE.MeshBasicMaterial({ map: s.dokular[0] ?? null, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
-        this.karisim(m, p);
-        const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); g.rotation.x = -Math.PI / 2; g.renderOrder = 2; s.mesh = g; o.grup.add(g);
-      }
-      const g = s.mesh as THREE.Mesh, m = g.material as THREE.MeshBasicMaterial, ol = o.olcek;
+      if (!s.mesh) { const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.yuzeyMalzemesi(p, s.dokular[0])); g.rotation.x = -Math.PI / 2; g.renderOrder = 2; s.mesh = g; o.grup.add(g); }
+      const g = s.mesh as THREE.Mesh, ol = o.olcek;
       g.scale.set(Math.max(0, (p.boyutX ?? 1) + (p.olcekHizX ?? 0) * t) * ol, Math.max(0, (p.boyutZ ?? 1) + (p.olcekHizZ ?? 0) * t) * ol, 1);
       g.rotation.z = -(p.donusHizi[1] ?? 0) * t; // orijinal BottomBoard: RotationY(ömür × hız); z yansımasında yön ters
-      g.position.set(yayici.x, (o.zeminKokte ? o.kok.getWorldPosition(new THREE.Vector3()).y : o.kok0.y) + 0.05 + (p.aralik ?? 0), yayici.z); m.opacity = alfa; m.map = s.dokular[kare] ?? null; m.needsUpdate = true;
+      g.position.set(yayici.x, zemin() + 0.05 + (p.aralik ?? 0), yayici.z); g.visible = !!harita; yuzeyGuncelle(g.material as THREE.MeshBasicMaterial);
     } else if (p.tur === 3 && p.meshler?.length) {
       if (!s.mesh) {
         const kap = new THREE.Group(), don = new THREE.Group(), sekil = new THREE.Group(); // dıştan içe: konum+ölçek, parça dönüşü, şeklin kendi dönüşümü
@@ -211,9 +226,8 @@ export class EfektYoneticisi {
           const g = new THREE.BufferGeometry();
           const konum = new Float32Array(mm.konum.length); for (let n = 0; n < mm.konum.length; n += 3) { konum[n] = mm.konum[n]; konum[n + 1] = mm.konum[n + 1]; konum[n + 2] = -mm.konum[n + 2]; } // z yansıması
           g.setAttribute('position', new THREE.BufferAttribute(konum, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(mm.uv), 2)); g.setIndex(mm.indeks);
-          const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
-          this.karisim(m, p);
-          const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; sekil.add(mesh); s.mats.push(m as unknown as THREE.SpriteMaterial);
+          const m = this.yuzeyMalzemesi(p);
+          const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; sekil.add(mesh); s.mats.push(m);
         }
       }
       const kap = s.mesh as THREE.Group, ol = o.olcek;
@@ -224,7 +238,7 @@ export class EfektYoneticisi {
       const birim = p.birimOlcek ?? [1, 1, 1], hv = p.olcekHizi ?? [0, 0, 0], iv = p.olcekIvmesi ?? [0, 0, 0];
       kap.scale.set(Math.max(0, birim[0] + hv[0] * t + 0.5 * iv[0] * t * t) * ol, Math.max(0, birim[1] + hv[1] * t + 0.5 * iv[1] * t * t) * ol, Math.max(0, birim[2] + hv[2] * t + 0.5 * iv[2] * t * t) * ol);
       sekil.children.forEach((c, n) => {
-        const mm = p.meshler![n], m = s.mats![n] as unknown as THREE.MeshBasicMaterial, fps = p.dokuFps > 0 ? p.dokuFps : mm.fps;
+        const mm = p.meshler![n], m = s.mats![n], fps = p.dokuFps > 0 ? p.dokuFps : mm.fps;
         const kare = mm.dokular.length ? (p.dokuDongu ? Math.floor(t * fps) % mm.dokular.length : Math.min(mm.dokular.length - 1, Math.floor(t * fps))) : -1;
         if (kare >= 0) { const dk = this.doku(mm.dokular[kare], true); if (m.map !== dk) { m.map = dk; m.needsUpdate = true; } }
         if (p.dokuYonu && (p.u || p.v)) { // doku akması (orijinal CN3FXPartMesh::MoveTexUV)
