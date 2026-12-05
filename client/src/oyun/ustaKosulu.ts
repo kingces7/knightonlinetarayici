@@ -22,17 +22,20 @@ export function ustaSinifEngeli(sinif: number): string | null {
 /** İlk terfili sınıfın koşul anahtarı (ör. 105 -> 101, 212 -> 204). */
 export const ustaAnahtari = (sinif: number): number => sinif - (sinif % 100) + ((sinif % 100) - 3) / 2;
 
-interface Aday { seviye: number; sinif: number; altin: number; envanter: readonly ({ no: number; sunucuNo?: number; adet?: number } | null | undefined)[] }
+type Canta = readonly ({ no: number; sunucuNo?: number; adet?: number; sayilabilir?: boolean } | null | undefined)[];
+interface Aday { seviye: number; sinif: number; envanter: Canta }
+
+/** Sunucunun saydığı gibi (GetItemCount): yığılan eşyada ilk yığının adedi, yığılmayanda (Gold bar) o eşyanın yuva sayısı. */
+export function ustaSayisi(envanter: Canta, no: number): number {
+  const ayni = envanter.filter((x) => x && (x.sunucuNo ?? x.no) === no);
+  return ayni[0]?.sayilabilir ? ayni[0].adet ?? 1 : ayni.length;
+}
 
 /** Wake Up'a engel olan ilk neden; hepsi tamamsa null. */
 export function ustaEksigi(o: Aday, k: UstaKosulu): string | null {
   const sinifEngeli = ustaSinifEngeli(o.sinif);
   if (sinifEngeli) return sinifEngeli;
   if (o.seviye < k.seviye) return 'I think you need more training';
-  if (o.altin < k.para) return `You need ${k.para.toLocaleString('en-US')} Coins`;
-  const eksik = k.esyalar.some(({ no, adet }) => {
-    const e = o.envanter.find((x) => x && (x.sunucuNo ?? x.no) === no); // sunucu gibi: o eşyanın ilk yığını sayılır
-    return !e || (e.adet ?? 1) < adet;
-  });
-  return eksik ? 'Gerekli eşyalar eksik (aynı eşya tek yığında olmalı).' : null;
+  const eksik = k.esyalar.some(({ no, adet }) => ustaSayisi(o.envanter, no) < adet);
+  return eksik ? 'Gerekli eşyalar eksik (yığılan eşya tek yığında olmalı).' : null;
 }

@@ -10,18 +10,18 @@ export const MASTERMIND_BETIGI = path.join(DEPO_KOKU, 'araclar', 'sunucu', 'lua'
 
 export interface Ustalik { seviye: number; npc: string; esyalar: { no: number; adet: number }[]; para: number }
 
-/** Betikteki SEVIYE, UCRET ve ISTENEN satırlarından; iki ulus aynı eşyaları ister. */
+/** Betikteki SEVIYE ve ISTENEN satırlarından; iki ulus aynı eşyaları ister. `para` hep 0: Coin istenmiyor, alan pencereyle ortak biçimde kalıyor. */
 export function ustalikTablosu(lua: string): Record<string, Ustalik> {
   const sayi = (ad: string): number => {
     const m = lua.match(new RegExp(`^local ${ad} = (\\d+);`, 'm'));
     if (!m) throw new Error(`betikte ${ad} bulunamadı`);
     return Number(m[1]);
   };
-  const seviye = sayi('SEVIYE'), para = sayi('UCRET'), sonuc: Record<string, Ustalik> = {};
+  const seviye = sayi('SEVIYE'), sonuc: Record<string, Ustalik> = {};
   for (const [, sinif, liste] of lua.matchAll(/^\s*\[(\d+)\] = \{(.*)\},/gm)) {
     const meslek = (Number(sinif) - 3) / 2; // ilk terfi 5/7/9/11 -> 1/2/3/4
     const esyalar = [...liste.matchAll(/\{(\d+),(\d+)\}/g)].map(([, no, adet]) => ({ no: Number(no), adet: Number(adet) }));
-    for (const ulus of [1, 2]) sonuc[ulus * 100 + meslek] = { seviye, npc: 'Mastermind', esyalar, para };
+    for (const ulus of [1, 2]) sonuc[ulus * 100 + meslek] = { seviye, npc: 'Mastermind', esyalar, para: 0 };
   }
   const eksik = [101, 102, 103, 104, 201, 202, 203, 204].filter((k) => !sonuc[k]?.esyalar.length);
   if (eksik.length) throw new Error(`ustalık verisi eksik: ${eksik.join()}`);

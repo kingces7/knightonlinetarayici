@@ -721,7 +721,9 @@ async function basla(): Promise<void> {
     if (!v || oyuncu.olu) return;
     // Beklemedeyken ya da kendisi hazırlanırken basış hiçbir tepki vermez (kullanıcı kararı: ileti, ses, animasyon, sıraya alma yok)
     if ((oyuncu.beceriBekleme.get(no) ?? 0) > simdiSn() || buyuHazirlik?.no === no) return;
-    if (beceriKilidi > simdiSn() && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir
+    const hizBuyusu = v.tip4?.turu === 6 && v.tip4.hiz > 100; // Sprint, Swift, Light feet, hız parşömeni
+    // Orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir. Hız skill'leri saldırırken de basılır (kullanıcı kararı).
+    if (!hizBuyusu && beceriKilidi > simdiSn() && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return;
     if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
     const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'beceri'); return; } // sunucuda genel silah denetimi yok
     if (v.seviye > 70) { hud.mesaj('This skill is not available.', 'beceri'); return; } // oyunda skill'ler 70'e kadar
@@ -763,6 +765,8 @@ async function basla(): Promise<void> {
     } else { hud.mesaj(`${v.ad} henüz kullanılamıyor.`, 'sistem'); return; }
     kalk();
     if (sunucuOturumu && alanDusman && !alanBasildi) { alanHedeflemeBasla(no, v); return; } // alan skill'i: yer seçilir (halka imleci izler), sol tıkla atılır
+    // Süreli hız skill'i (Swift) süren hazırlığın (ok germe) yerine geçer: o atış yapılmaz, beklemesi de silinir.
+    if (hizBuyusu && v.hazirlik && buyuHazirlik) { komboyuKes(); oyuncu.beceriBekleme.delete(buyuHazirlik.no); hazirlikEfektiniDurdur(buyuHazirlik.no, oyuncu.grup); buyuHazirlik = null; }
     hud.mesaj(`Using ${buyuAdi(v, no)}`, 'beceri'); // orijinal IDS_SKILL_USE (sarı)
     if (sunucuOturumu) { sunucuBecerisi(no, v, hedef, dost, alanBasildi ? alanNoktasi : undefined, uyeKimligi); return; } // sunucu modu: kuralları sunucu uygular (MP, hasar, buff, bekleme)
     // Efekt istisnaları: Sprint'te altın toplanma (Ability_cast) yok, yalnız mavi rüzgâr izi (kullanıcı kararı); Defense tabloya uygun altın efektini kullanır.
@@ -1435,7 +1439,7 @@ async function basla(): Promise<void> {
       { yazi: 'Stat puanlarımı sıfırla.', sec: () => sifirlamaPenceresi.sor(1) },
       { yazi: 'Walk away.', sec: () => undefined }]);
   };
-  /** Mastermind (sid 29991; kullanıcı kararı): seviye 60 ustalık. Pencere görseldir; şartları sunucu betiği denetleyip eşyaları ve Coin'i alır. */
+  /** Mastermind (sid 29991; kullanıcı kararı): seviye 60 ustalık. Pencere görseldir; şartları sunucu betiği denetleyip eşyaları (2 Gold bar dahil; Coin istenmez) alır. */
   const MASTERMIND_SID = 29991;
   const ustaOl = async (n: Npc) => {
     const kosul = await kosulAl(ustaAnahtari(oyuncu.sinif));

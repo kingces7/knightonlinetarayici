@@ -9,17 +9,18 @@
 
 ## 1. Ustalık: Mastermind NPC'si (kullanıcı kararı, 2026-12-05)
 
-Usta olmanın tek yolu **Mastermind** (K_NPC 29991; Luferson, El Morad, Colony Zone). Şart: ilk terfi (sınıf % 100 = 5, 7, 9 ya da 11), seviye ≥ 60, aşağıdaki eşyalar **ve 200.000.000 Coin**. İki ulus aynı eşyaları ister. Eşyalar orijinal ustalık görevininkiler.
+Usta olmanın tek yolu **Mastermind** (K_NPC 29991; Luferson, El Morad, Colony Zone). Şart: ilk terfi (sınıf % 100 = 5, 7, 9 ya da 11), seviye ≥ 60 ve aşağıdaki eşyalar, **her meslekte ayrıca Gold bar ×2** (379068000). Coin istenmez (kullanıcı kararı, 2026-12-05; önceki bedel 200.000.000 Coin idi). İki ulus aynı eşyaları ister. Gold bar dışındakiler orijinal ustalık görevinin eşyaları.
 
-| Meslek | İstenen (eşya no) |
+| Meslek | İstenen (eşya no), Gold bar ×2 hariç |
 |---|---|
 | Savaşçı | Lobo Pendant ×1 (320410011), Lupus Pendant ×1 (320410012), Lycaon Pendant ×1 (320410013), Magic Jewel Powder ×1 (379236000) |
 | Rogue | Tail of Shaula ×1 (379040000), Tail of Lesath ×1 (379041000), Fang of Bakirra ×1 (379042000), Magic Jewel Powder ×1 (379236000) |
 | Büyücü | Kekuri Ring ×1 (330310014), Feather of Harpy Queen ×1 (379046000), Zombie Eye ×50 (379044000), Magic Jewel Powder ×2 (379236000) |
 | Rahip | Holy water of Temple ×1 (379047000), Magic Jewel Powder ×1 (379236000), Silver bar ×1 (379067000) |
 
-- **Tek kaynak:** `araclar/sunucu/lua/29991_Mastermind.lua` (`SEVIYE`, `UCRET`, `ISTENEN`). Şart değişirse burası değişir, sonra `npm run ustalik`.
-- Sunucu eşyayı yalnız çantada ve **tek yığında** sayar. Eksik şartta sessiz kalır; nedeni client söyler (`client/src/oyun/ustaKosulu.ts`).
+- **Tek kaynak:** `araclar/sunucu/lua/29991_Mastermind.lua` (`SEVIYE`, `ISTENEN`). Şart değişirse burası değişir, sonra `npm run ustalik`.
+- Sunucu eşyayı yalnız çantada sayar: yığılan eşyada **tek yığın**; yığılmayanda (Gold bar, `ITEM.Countable = 0`) her yuva 1 sayılır. `RobItem` tek çağrıda tek yuvadan aldığı için betik yığılmayanı tek tek alır (`YIGILMAZ`). Eksik şartta sunucu sessiz kalır; nedeni client söyler (`client/src/oyun/ustaKosulu.ts`, `ustaSayisi`).
+- **Gold bar kaynağı:** Sundries (genel eşya) satıcıları, 100.000.000 Coin (dükkân grubu 255000, ilk sayfanın son sırası; vergi eklenmez). Veritabanında ödül kutuları ve çekilişlerde de geçiyor.
 - Eski ücretsiz yol (usta NPC'lerinin 273 görevi) `araclar/sunucu/mastermind-2026-12-05.sql` ile kapanır.
 - **Yeni NPC eklerken dikkat:** `K_NPC.byGroup = 3` sunucuda "herkese düşman" (`Nation::NONE`) demek; Kunabarl yalnız Moradon barış bölgesi olduğu için vurmuyor. İki ulusa açık NPC için `byGroup 0`, `byActType 1`.
 - Sunucu ölü karakterin (HP 0) NPC tıklamasını sessizce yok sayar; test karakteri hazırlarken HP de yazılmalı.
