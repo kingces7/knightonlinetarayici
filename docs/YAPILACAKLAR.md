@@ -23,7 +23,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [ ] Skill penceresinde boş slotlar kalksın, dolu slotlar uygun biçimde büyüsün (ross).
 - [x] Bütün doğuş taşlarına portaldaki gibi yeşil halka (bold, d70345b): taşa tıklayınca çıkar; yarıçap etkileşim sınırı 9 m (sunucu 10 m), yani "içindeysen çalışır" alanı. Eğimde araziye yatar. Canlı sunucuda taş kaydetme denenmedi.
 - [x] Portal yeşil halkası uymuyordu, düzeldi (bold, d70345b): yarıçap model boyundan tahmindi (1,6–10,9 m) → hepsi 6 m (client istek mesafesi; sunucu 10 m kabul eder). Halka ve tıklama kutusu yanlış z ile havadaydı (Moradon +3/+8 m, zindanlarda 59 m'ye kadar) → yerde. Canlı sunucuda geçiş denenmedi.
-- [ ] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi).
+- [x] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi; 59c10ee). Çevrimdışı denendi, gerçek sunucuda denenmedi. Mastermind NPC'si gelince panodaki NPC adı ve alt not güncellenecek.
+- [ ] **Mastermind NPC'si (kullanıcı kararı 2026-12-05):** seviye 60 usta olma = orijinal ustalık eşyaları + 200.000.000 Coin; sağa yaslı pencerede eşyalar soluk yuvalara sürüklenir, "Wake Up". Eski ücretsiz yol (görev 273, Skaki vb.) kapanır. Yer: Luferson, El Morad, Colony Zone. Bölüşüm: fast NPC + yerleşim, ross pencere, bugger Lua + QUEST_HELPER SQL + bağlantı, müdür uygulama + restart. Usta skill şartlarını kullanıcı sonra kendisi düzenleyecek.
 
 ## 🟢 Şu an sıradaki
 
