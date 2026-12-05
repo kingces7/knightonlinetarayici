@@ -9,6 +9,12 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
   - Açık olduğu yerler: `oyun-dosyalari/derleme/calistir/GameServer.ini` → `[BONUS] DROP=40` (yedek: `GameServer.ini.drop40-oncesi`) ve canlı sunucuda `+drop_add 40` (odin ile gönderildi).
   - Geri alma: ini'de `DROP=0` yap; canlıda GM ile `+drop_add 0` yaz (ya da yeniden başlat).
 
+## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
+- [ ] Map Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast).
+- [ ] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
+- [ ] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
+- [ ] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross).
+
 ## 🟢 Şu an sıradaki
 
 - [x] **Sürüm 7 (şifreli) dokuların çözülmesi** — çözüldü (RC4, parola `KnightOnline.exe` içinde); 588 `.dxt`/`.tct` ve `.gtt` içindeki 960 karo dokusu okunuyor. Ayrıntı ve kanıtlar: [formatlar/model.md](formatlar/model.md).
