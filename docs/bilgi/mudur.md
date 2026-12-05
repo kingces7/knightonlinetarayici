@@ -17,5 +17,5 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 
 - Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
 - Son GameServer: parti Descent konum yaması dahil (06:08). Restart bekleyen yok.
-- Ekipte süren işler: **bold** editör hızı (Drop Editor'de canavar seçimi ~1 sn); **fast** Linate'teki Hera'yı örsten kaydırma (restart ister), sonra Drop Editor grup içi sürükle-bırak, sonra tanımı olmayan modeller; **bugger** kıpırdamayan üyeyle Descent testi; **ross** boşta.
+- Ekipte süren işler: **bold** editör hızı (Drop Editor'de canavar seçimi ~1 sn); **fast** Linate'teki Hera'yı örsten kaydırma (restart ister), sonra Drop Editor grup içi sürükle-bırak, sonra tanımı olmayan modeller; **bugger** parti exp doğrulaması (YAPILACAKLAR 713), sonra klan kurma maddesi (423); **ross** kendi alanından en kolay açık maddeyi seçiyor. Descent yaması canlıda doğrulandı.
 - Çalışma ağacında commit'lenmeyecekler: `.vscode/settings.json`, `harita-duzenlemeleri/*` (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki `_y.tmp.mjs` (ross'un geçici dosyası).
