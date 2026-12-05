@@ -1,6 +1,6 @@
 // Davet penceresi (parti daveti vb.): tarayıcı confirm() yerine oyunun kendi genel mesaj kutusu (MessageBox.uif: Text_title, Text_Message, btn_yes, btn_no).
 // Accept / Decline düğmeleri; Enter kabul, Esc ret; süre dolunca otomatik ret. Aynı anda tek davet: yenisi gelince eskisi reddedilir.
-import { UiPencere } from './orijinal';
+import { UiPencere, sprite } from './orijinal';
 
 export interface DavetSecenek {
   baslik: string;
@@ -89,8 +89,9 @@ export async function girdiSor(ust: HTMLElement, s: GirdiSecenek): Promise<() =>
   const alan = p.alan(s.alan ?? 'Edit_Common');
   if (alan) {
     alan.replaceChildren(); alan.style.pointerEvents = 'auto';
+    sprite(alan, 'ui_message', [0.654296875, 0.048828125, 0.748046875, 0.0703125], 173, 20); // oyunun yazı alanı zemini (re_creat_clan Edit_Clan; MessageBox alanında resim yok)
     girdi.type = 'text'; girdi.maxLength = s.maks ?? 20; girdi.spellcheck = false; girdi.autocomplete = 'off';
-    Object.assign(girdi.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 5px', background: '#000', border: '1px solid #8f6128', outline: '0', color: '#fff', font: '13px Verdana, Arial, sans-serif', userSelect: 'text' });
+    Object.assign(girdi.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '0 5px', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '13px Verdana, Arial, sans-serif', userSelect: 'text' });
     alan.appendChild(girdi);
   }
   ust.appendChild(p.el); addEventListener('keydown', tus, true);
