@@ -15,6 +15,10 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
+- [ ] Town kuralı: doğuş taşına kayıt yoksa town, bulunduğu haritanın kendi ulusu için olan şehir merkezi town noktasına götürür (kullanıcı kararı 2026-12-05; bold).
+- [ ] Oyunda hâlâ görünmeyen silahlar tespit edilip görünür yapılacak (kullanıcı isteği 2026-12-05; fast).
+- [ ] Bütün takılar (yüzük, küpe, kolye, kemer) çalışsın ve karakterde görünsün (kullanıcı kararı 2026-12-05; statlar bold, karakter penceresi ross). Elde edilebilirlik bu işin konusu değil.
+
 - [ ] Adet ("kaç tane?") kutusu birebir orijinal pencere: yalnız sayı + OK/Cancel (kullanıcı kararı 2026-12-05, ross dilim 2d). Notice penceresindeki Lilith maskotu kalsın; KILLS seri yazı sırası (FIRST KILL … LEGENDARY HERO) kalsın (kullanıcı kararı).
 
 - [x] Map Editor'de canavar seviyeleri görünsün (kullanıcı isteği 2026-12-05, ross; 22b3f6c).
