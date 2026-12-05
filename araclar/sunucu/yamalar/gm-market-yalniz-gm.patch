@@ -1,0 +1,12 @@
+--- GameServer/NPCHandler.cpp.orig
++++ GameServer/NPCHandler.cpp
+@@ -860,7 +860,8 @@
+ 		if ((pNpc = g_pMain->GetNpcPtr(npcid, GetZoneID())) == nullptr
+ 			|| (pNpc->GetType() != NPC_MERCHANT && pNpc->GetType() != NPC_TINKER && pNpc->GetType() != NPC_LOYALTY_MERCHANT && pNpc->GetType() != NPC_PET_TRADE)
+ 			|| pNpc->m_iSellingGroup != group
+-			|| !isInRange(pNpc, MAX_NPC_RANGE))
++			|| !isInRange(pNpc, MAX_NPC_RANGE)
++			|| (pNpc->m_iSellingGroup == 999000 && !isGM())) // GM Market yalniz GM'e (KnightEmpire)
+ 			goto fail_return;
+ 	}
+ 	else if (type == 5)
