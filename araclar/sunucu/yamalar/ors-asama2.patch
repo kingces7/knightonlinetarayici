@@ -1,0 +1,65 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -861,16 +861,44 @@
+ 	}
+ 
+ 
+-	// KnightEmpire (ors guvenligi): 1. asamada yalniz [esya, 4 normal parsomenden biri, bos ya da Trina]; kalan siralar bos, yuvalar ayri.
++	// KnightEmpire (ors guvenligi): her istek tek bicimli: [esya, malzemeler], kalan siralar bos, yuvalar ayri.
+ 	// Baska dizilimde NEW_UPGRADE / ayar eslesmesi parsomene bakmadan %100'luk satira dusuyordu; 9.-10. siradaki Trina tuketilmiyordu.
+-	// Taki ve rebirth istekleri ayni fonksiyondan gectigi icin 2. asamaya kadar kapali.
++	// alt 2: [esya, normal parsomen, bos ya da Trina] ya da [esya, element / dispel parsomeni].
++	// alt 3 (taki): [taki, ayni taki, ayni taki, Accessory Compound, bos ya da yuzuk Trina], yalniz +0 -> +1 (kullanici karari).
++	// Reverse (379256000), rebirth istegi (alt 7) ve rebirth esyalar (ItemType 11/12) kapali (kullanici karari).
+ 	{
+-		bool gecerli = nUpgradeType == ITEM_UPGRADE
+-			&& snItemID[0] > 0
+-			&& (snItemID[1] == 379221000 || snItemID[1] == 379205000 || snItemID[1] == 379016000 || snItemID[1] == 379021000)
+-			&& (snItemID[2] == 0 || snItemID[2] == ITEM_TRINA || snItemID[2] == ITEM_MIDDLE_CLASS_TRINA || snItemID[2] == ITEM_LOW_CLASS_TRINA)
+-			&& nItems.size() == (snItemID[2] == 0 ? 2u : 3u); // 0-2. siradaki her esyanin gecerli bir canta yuvasi var
+-		for (int i = 3; i < 10; i++)
++		static const int32 normalParsomen[] = { 379221000, 379205000, 379016000, 379021000 };
++		static const int32 elementDispel[] = { 379020000, 379025000, 379214000, 379229000, // element
++			379034000, 379035000, 379138000, 379139000, 379140000, 379141000, 379215000, 379216000, 379217000, 379218000, 379219000, 379220000,
++			379230000, 379231000, 379232000, 379233000, 379234000, 379235000 }; // dispel
++
++		_ITEM_TABLE kaynak = g_pMain->GetItemPtr(snItemID[0]);
++		bool gecerli = snItemID[0] > 0 && !kaynak.isnull() && kaynak.m_ItemType != 11 && kaynak.m_ItemType != 12;
++		size_t dolu = 0; // 0. siradan itibaren dolu olmasi beklenen sira sayisi
++
++		if (nUpgradeType == ITEM_UPGRADE)
++		{
++			bool normal = false, diger = false;
++			for (int32 no : normalParsomen)
++				normal = normal || snItemID[1] == no;
++			for (int32 no : elementDispel)
++				diger = diger || snItemID[1] == no;
++
++			bool trinaTamam = snItemID[2] == 0 || snItemID[2] == ITEM_TRINA || snItemID[2] == ITEM_MIDDLE_CLASS_TRINA || snItemID[2] == ITEM_LOW_CLASS_TRINA;
++			gecerli = gecerli && ((normal && trinaTamam) || (diger && snItemID[2] == 0));
++			dolu = snItemID[2] == 0 ? 2 : 3;
++		}
++		else if (nUpgradeType == ITEM_ACCESSORIES)
++		{
++			gecerli = gecerli && snItemID[1] == snItemID[0] && snItemID[2] == snItemID[0]
++				&& snItemID[3] == 379159000 && (snItemID[4] == 0 || snItemID[4] == 354000000)
++				&& kaynak.m_byGrade == 0;
++			dolu = snItemID[4] == 0 ? 4 : 5;
++		}
++		else
++			gecerli = false;
++
++		for (size_t i = dolu; i < 10; i++)
+ 			if (snItemID[i] != 0)
+ 				gecerli = false;
+ 
+@@ -878,7 +906,8 @@
+ 		foreach(itr, nItems)
+ 			yuvalar.insert(itr->second.bPos);
+ 
+-		if (!gecerli || yuvalar.size() != nItems.size())
++		// nItems yalniz gecerli canta yuvasi olan siralari tutar
++		if (!gecerli || nItems.size() != dolu || yuvalar.size() != nItems.size())
+ 			goto fail_return;
+ 	}
+ 

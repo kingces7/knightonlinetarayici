@@ -2,6 +2,22 @@
 
 Takı, Reverse, element ve dispel için. Sayılar `ItemUpgrade` eşleştirmesinin taklidinden; veritabanında yalnız `SELECT`. **Canlıda denenmedi** (bu yollar sunucuda kapalı).
 
+## Kullanıcı kararları (2026-12-06) ve yazılan yama
+
+Reverse şimdilik kapalı; element olduğu gibi (Blessed Elemental, unique eşyayı +0 → +1 taşımak için); takı yalnız +0 → +1; rebirth eşyaları yükseltilemez. Aşağıdaki öneri bölümleri karardan öncesine aittir.
+
+`araclar/sunucu/yamalar/ors-asama2.patch` (`ors-guvenlik` üstüne):
+
+| İstek | Kabul edilen tek biçim |
+|---|---|
+| alt 2, normal | `[eşya, 379221000/379205000/379016000/379021000, boş ya da Trina]` |
+| alt 2, element / dispel | `[eşya, parşömen]`: 379020000, 379025000, 379214000, 379229000; 379034000, 379035000, 379138000–379141000, 379215000–379220000, 379230000–379235000 |
+| alt 3, takı | `[x, x, x, 379159000, boş ya da 354000000]`, x `byGrade` 0 |
+
+Kalan sıralar boş, yuvalar ayrı. Reverse, alt 7 ve `ItemType` 11/12 eşyalar reddedilir. **Not:** rebirth eşyalarda bugün eşleşen tek işlem dispeldi (6 parşömen, 150'şer eşya); karar gereği o da kapandı. Takıda +0 → +1 yalnız `Accessory Compound` ile var (77 takı): %70, yüzük Trina'sıyla %100, **100.000.000 para**.
+
+Geçici tam kopyada `patch --binary -p0` + MSBuild Release x64 hatasız. Kurulunca canlı test gerekiyor.
+
 ## Karar gerektiren: Reverse'e en düşük seviye şartı
 
 Reverse her satırda %100 (500.000 para + parşömen; `[Scrolls] Charon` satıyor). Eşyayı yeniden doğuş sürümüne çeviriyor.
