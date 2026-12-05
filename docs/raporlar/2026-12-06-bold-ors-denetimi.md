@@ -2,11 +2,13 @@
 
 Kaynak: `GameServer/ItemUpgradeSystem.cpp` (`CUser::ItemUpgrade`), `ExchangeSystemMain.cpp`, `NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`, `ITEM`. Veritabanında yalnız `SELECT`.
 
-**Sayılar sunucu eşleştirme mantığının taklidinden geliyor** (üç tablo sunucunun okuma sırasıyla dışa aktarıldı). Canlıda denenmedi: haritada henüz örs NPC'si yok (tür 24, konum sayısı 0).
+**Sayılar sunucu eşleştirme mantığının taklidinden geliyor** (üç tablo sunucunun okuma sırasıyla dışa aktarıldı). Canlıda denenmedi.
+
+**Düzeltme:** ilk sürümde "haritada henüz örs yok" yazmıştım; yanlıştı. Yalnız NPC konum tablosuna bakmıştım. Moradon'da (bölge 21–25) sunucu örsü harita nesnesinden oluşturuyor (`K_OBJECTPOS1098` tür 8, NPC 5001, 338;389; fast buldu). Yani açık, yama kurulana kadar canlıydı; yalnız elle hazırlanan paketle kullanılabiliyordu.
 
 ## Sonuç
 
-Örsler haritaya konmadan **sunucu yamasıyla kapatılması gereken bir kritik açık** var. Dürüst istek yolu sağlam.
+**Sunucu yamasıyla kapatılması gereken bir kritik açık** var. Dürüst istek yolu sağlam.
 
 ## 1. KRİTİK: boş bırakılan sıralarla %100 yükseltme
 
@@ -42,6 +44,15 @@ Aynı kök nedenden: eşyanın kendi yuvası malzeme olarak tekrar yazılırsa b
 
 `NEW_UPGRADE.nReqItem == sıra 1` kendiliğinden zorunlu olur. 2. aşama (takı, rebirth, element) kendi biçimini ister. Yalnız dört parşömene izin gerekli, çünkü düzgün biçimde bile Reverse (96 eşya), Blessed Elemental (98) ve Elemental (2) %100 ile seviye atlatıyor; bunlar 2. aşamanın konusu.
 
+## Yazılan yama: `araclar/sunucu/yamalar/ors-guvenlik.patch`
+
+- Yalnız yukarıdaki tek biçim kabul ediliyor; Trina üç Trina'dan biri olabilir (uyuşmazsa ayar satırı eşleşmediği için "uymuyor").
+- Takı (alt işlem 3) ve rebirth (7) istekleri 2. aşamaya kadar **kapalı**: aynı fonksiyondan geçiyorlar, aynı açık oradan da kullanılabiliyordu (takıda ayrıca üç "aynı takı" aynı yuvayı gösterebiliyordu).
+- Örse en çok 10 m (`MAX_OBJECT_RANGE`): pencereyi açan nesne olayının menzili.
+- `Rate -> N` sohbet satırı kaldırıldı (müdür kararı). GM'e giden `SuccesRate` yardım satırları duruyor.
+- Başarı, yanma, ücret ve tüketim davranışı aynı.
+- Geçici tam kopyada `patch --binary -p0` + MSBuild Release x64: hatasız. **Canlıda henüz denenmedi.**
+
 ## 3. Sorulan diğer riskler
 
 | Konu | Durum |
@@ -54,7 +65,7 @@ Aynı kök nedenden: eşyanın kendi yuvası malzeme olarak tekrar yazılırsa b
 | Mühürlü, bağlı, kiralık, kopya eşya ve malzeme | Reddediliyor (sonuç 5) |
 | Yanlış parşömen | Dürüst biçimde `NEW_UPGRADE` ve ayar satırı eşleşmezse "uymuyor", kayıp yok. `ItemClass` 0 ya da 7 olan eşyada sınıf denetimi hiç yapılmıyor (veri kısıtlıyor) |
 | Trina uygun değil | Ayar satırı yoksa "uymuyor", kayıp yok |
-| NPC mesafesi | **Denetlenmiyor:** aynı bölgedeki herhangi bir yerden örs kullanılabilir (düşük) |
+| NPC mesafesi | Denetlenmiyordu; yamayla 10 m şartı eklendi |
 | Sunucu çökerse | Eşya, para, parşömen bellekte birlikte değişiyor; kayıt öncesi çökmede hepsi birlikte geri döner |
 | `UserMaxUpgradeCount` (99) | Sayaç hiç artmıyor; sınır etkisiz |
 | Blessing Logos (`890092000`) | Başarısızlıkta eşya numarasını denetimden önce azaltıyor (olmayan eşyaya dönüşebilir). 1. biçim yaması bunu da kapatır; 2. aşamada düzeltilmeli |

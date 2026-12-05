@@ -4,7 +4,7 @@
 - Kullanıcı kararı: "oyunun bizim versiyonumuzda haritalarda succubus yok. bu canavarı kaldırabiliriz."
 - Müdür 2958'in **SUCCUBUS** satırını sildi (`araclar/sunucu/cift-sid-2958-hobgoblin-2026-12-06.sql`; yedek `K_MONSTER_YEDEK_CIFT_20261206`). 2958 artık yalnız HOBGOBLIN (hasar 781). `oyuncu.json` ve editör listeleri yenilendi, GameServer yeniden başlatıldı. Aşağıdaki öneri betiği (`cift-sid-2958-2026-12-06.sql`) kullanılmadı ve artık çalıştırılırsa kendini durdurur.
 - Kontrol: veritabanında çift sSid kalmadı; `oyuncu.json`'da 2958 tek kayıt.
-- **Açık kalan:** haritalarda hâlâ SUCCUBUS adlı canavar var, numarası **2959** (ayrı tür, dokunulmadı): bölge 71 (25 canavar), 106 (25), 108 (20), 111 (30). Bu bölgelerin hepsi açık (ZONE_INFO1098 Status=1). "Haritalarda succubus yok" kararı bunları da kapsıyorsa ayrıca karar gerekir.
+- Haritalarda ayrı bir tür olan **2959 SUCCUBUS** da var: bölge 71 (25 canavar), 106 (25), 108 (20), 111 (30). **Kullanıcı kararı: kalsın, dokunulmayacak.** Konu kapandı.
 
 ## Özet
 - Tek çift kayıt **sSid 2958**: SUCCUBUS ve HOBGOBLIN. K_NPC'de çift yok.
