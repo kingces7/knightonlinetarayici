@@ -20,7 +20,7 @@ const yolla = async (yol, govde) => (await getir(`${ADRES}/__ganimet/${yol}`, { 
 
 assert.equal((await al('gecmis')).length, 0, 'test sunucusu ayrı ve boş geçmiş dosyasıyla başlatılmalı (dosyanın başındaki komut)');
 
-// sahada olmayan, düşüşü ve zarı olmayan, listesini kimseyle paylaşmayan AYNI ADLI üç canavar ("copy drops" yalnız aynı adlıları gösterir)
+// sahada olmayan, düşüşü ve zarı olmayan, listesini kimseyle paylaşmayan AYNI ADLI üç canavar ("copy drops" boş aramada aynı adlıları önerir)
 const [A, B, C] = sqlSorgu(`SELECT TOP 3 sSid FROM (SELECT m.sSid, m.strName, COUNT(*) OVER (PARTITION BY m.strName) AS n FROM K_MONSTER m
   WHERE m.sItem > 0 AND NOT EXISTS (SELECT 1 FROM K_MONSTER_ITEM i WHERE i.sIndex = m.sItem)
   AND NOT EXISTS (SELECT 1 FROM ZAR_DUSUSU z WHERE z.sSid = m.sSid) AND NOT EXISTS (SELECT 1 FROM K_NPCPOS1098 p WHERE p.NpcID = m.sSid AND p.ActType < 100)
@@ -273,6 +273,19 @@ try {
   assert.ok(await s.locator('#kopyaIleri').isDisabled(), 'hedefsiz kopyalama açık');
   const adA = (await al(`canavar?sid=${A}`)).ad, hedefAdlari = (await s.locator('#pencere .secim label').allInnerTexts()).map((t) => t.split('#')[0].trim()); // flex satır: ad ile numara arasında satır sonu olur
   assert.ok(hedefAdlari.length >= 2 && hedefAdlari.every((a) => a === adA), `pencerede başka adlı canavar var: ${hedefAdlari}`);
+  // elle arama bütün canavarlarda: başka adlı, sahada hiç olmayan biri "5 ve üzeri" kutusu açıkken de ad ve numarayla bulunur; kaynak canavar çıkmaz; arama silinince öneri döner
+  const kutu = s.locator('#pencere label', { hasText: 'yalnız 5 ve üzeri' }).locator('input'), aramaKutusu = s.locator('#pencere input').first();
+  const yabanci = liste.find((c) => !c.saha.length && c.ad !== adA && c.ad.length > 5), secenek = (sid) => s.locator(`#pencere .secim input[value="${sid}"]`);
+  assert.ok(yabanci, 'sahada olmayan başka adlı deneme canavarı bulunamadı');
+  await kutu.check();
+  for (const q of [` ${yabanci.ad.toUpperCase()} `, String(yabanci.sid)]) {
+    await aramaKutusu.fill(''); await aramaKutusu.fill(q);
+    assert.equal(await secenek(yabanci.sid).count(), 1, `elle arama bulamadı: ${q}`);
+    assert.ok(await kutu.isDisabled(), 'elle aramada "5 ve üzeri" kutusu açık kaldı');
+  }
+  await aramaKutusu.fill(String(A)); assert.equal(await secenek(A).count(), 0, 'kaynak canavar hedef olarak çıktı');
+  await aramaKutusu.fill(''); await kutu.uncheck();
+  assert.deepEqual((await s.locator('#pencere .secim label').allInnerTexts()).map((t) => t.split('#')[0].trim()), hedefAdlari, 'arama silinince aynı adlı öneri dönmedi');
   for (const sid of [B, C]) { await s.locator('#pencere input').first().fill(String(sid)); await s.locator(`#pencere .secim input[value="${sid}"]`).check(); }
   await goruntu('ganimet-kopya-sec.png');
   await s.locator('#kopyaIleri').click();

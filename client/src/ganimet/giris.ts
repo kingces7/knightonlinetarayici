@@ -77,9 +77,12 @@ let sayfa = 1;
 
 function sayfayaGit(n: number): void { sayfa = n; listeCiz(); bul('liste').scrollTop = 0; }
 
+/** Elle arama: adın bir parçası ya da numaranın başı (q küçük harfli). */
+const eslesir = (c: Canavar, q: string) => c.ad.toLowerCase().includes(q) || String(c.sid).startsWith(q);
+
 function listeCiz(): void {
   const q = bul<HTMLInputElement>('ara').value.trim().toLowerCase(), yalniz = bul<HTMLInputElement>('sahada').checked;
-  const arananlar = canavarlar.filter((c) => !q || c.ad.toLowerCase().includes(q) || String(c.sid).startsWith(q));
+  const arananlar = canavarlar.filter((c) => !q || eslesir(c, q));
   // Listede ayrıca bizim eklediğimiz ve değiştirilen canavarlar (ozel) hep durur; aile kartları ve kopyalama yalnız slotta.
   const uygun = yalniz ? arananlar.filter((c) => slotta(c) || c.ozel) : arananlar, gizli = arananlar.length - uygun.length;
   const sayfaAdedi = Math.max(1, Math.ceil(uygun.length / SAYFA_BOYU));
@@ -558,21 +561,29 @@ function kopyalaPenceresi(secili = new Set<number>()): void {
   if (kirli()) return alert('Önce bu canavardaki değişiklikleri kaydedin ya da vazgeçin.');
   const kaynak = detay!;
   const ad = (sid: number) => canavarlar.find((c) => c.sid === sid)?.ad ?? `#${sid}`;
-  const ara = el('input', { placeholder: 'Canavar numarası', size: 36 });
+  const ara = el('input', { placeholder: 'Canavar adı ya da numarası', size: 36 });
   const sahada =el('input', { type: 'checkbox', checked: bul<HTMLInputElement>('sahada').checked });
   const normal = el('input', { type: 'checkbox', checked: !!kaynak.yuvalar, disabled: !kaynak.yuvalar }), zarli = el('input', { type: 'checkbox', checked: !!kaynak.zarlar.length, disabled: !kaynak.zarlar.length });
   const liste = el('div', { className: 'sonuclar secim' }), sayac = el('div', { className: 'kucuk' });
   const ileri = el('button', { className: 'ana', id: 'kopyaIleri' }, 'Seçilenlere kopyala…');
-  // Kullanıcı kararı: yalnız düzenlenen canavarla aynı adlılar hedef olabilir.
+  // Kullanıcı isteği 2026-12-06: boş aramada aynı adlılar önerilir; elle arama BÜTÜN canavarlarda yapılır (doğuşu olmayanlar da; "5 ve üzeri" süzgeci uygulanmaz).
   const adaslar = canavarlar.filter((c) => c.sid !== kaynak.sid && adAnahtari(c.ad) === adAnahtari(kaynak.ad));
-  const uygun = () => adaslar.filter((c) => (!sahada.checked || slotta(c)) && String(c.sid).startsWith(ara.value.trim()));
+  const aranan = () => ara.value.trim().toLowerCase();
+  const uygun = () => {
+    const q = aranan();
+    return q ? canavarlar.filter((c) => c.sid !== kaynak.sid && eslesir(c, q)) : adaslar.filter((c) => !sahada.checked || slotta(c));
+  };
   const durum = () => {
     sayac.textContent = `${secili.size} canavar seçili${secili.size ? `: ${[...secili].slice(0, 6).map((s) => `${ad(s)} #${s}`).join(', ')}${secili.size > 6 ? '…' : ''}` : ''}`;
     ileri.disabled = !secili.size || (!normal.checked && !zarli.checked);
   };
   const ciz = () => {
-    const l = uygun(), gizli = sahada.checked ? adaslar.filter((c) => !slotta(c)).length : 0;
-    const baslik = adaslar.length ? `${l.length} canavar${l.length > 200 ? ' (ilk 200 gösteriliyor)' : ''}${gizli ? ` · az doğan ${gizli} tanesi gizli` : ''}` : 'Aynı adlı başka canavar yok.';
+    const q = aranan(), l = uygun(), gizli = !q && sahada.checked ? adaslar.filter((c) => !slotta(c)).length : 0;
+    sahada.disabled = !!q;
+    const kesik = l.length > 200 ? ' (ilk 200 gösteriliyor)' : '';
+    const baslik = q ? (l.length ? `${l.length} sonuç, bütün canavarlarda${kesik}` : 'Eşleşen canavar yok.')
+      : adaslar.length ? `Aynı adlı ${l.length} canavar${kesik}${gizli ? ` · az doğan ${gizli} tanesi gizli` : ''} · başkası için adını ya da numarasını yazın`
+        : 'Aynı adlı başka canavar yok; adını ya da numarasını yazarak arayın.';
     liste.replaceChildren(el('small', {}, baslik), ...l.slice(0, 200).map((c) => {
       const kutu = el('input', { type: 'checkbox', checked: secili.has(c.sid), value: String(c.sid) });
       kutu.onchange = () => { if (kutu.checked) secili.add(c.sid); else secili.delete(c.sid); durum(); };
