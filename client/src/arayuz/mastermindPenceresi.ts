@@ -1,11 +1,10 @@
 // Mastermind NPC penceresi (usta olma; kullanıcı kararı): ekranın solunda, envanter boyunda. Çerçeve, kapatma topuzu ve yuvalar
 // envanterin kendi dokusundan. Eşyalar iki yanda (2|2, kalanı altta ortada; 5'ten fazlaysa 3|3) + "Wake Up".
 // Yuva yalnız görseldir: eşya çantadan taşınmaz, sunucu Wake Up'ta alır.
-import { UiPencere, karusMu, type Kutu, type PencereVeri, type Sade } from './orijinal';
+import { UiPencere, karusMu, sprite, type Kutu, type PencereVeri, type Sade } from './orijinal';
 import { kosulAl, ustaAnahtari, ustaSayisi } from '../oyun/ustaKosulu';
 import { esyaTablo, tumEsyalariYukle, type EsyaTanimi } from '../oyun/veri';
 import { MESLEK_YAZISI } from './ustalikPanosu';
-import { sprite } from './magazaPenceresi';
 
 type Canta = Parameters<typeof ustaSayisi>[0];
 export interface MastermindKancalari { uyandir: () => void; kapat: () => void; ipucu: (el: HTMLElement, e: EsyaTanimi) => void }

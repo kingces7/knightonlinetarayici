@@ -1,7 +1,8 @@
 // NPC alış-satış penceresi: oyunun kendi "Transaction" penceresi (LilithACS\re_el_Transaction.lilith → re_el_transaction.json).
 // Üstte mağaza (6×4, sayfalı, fiyat yuvaların altında), altta envanter (7×4) + ağırlık + Coin. Pencerenin ortadaki alış/satış sepeti bu sürümde olmadığı için gizlenir ve alttaki bölüm yukarı çekilir.
 // Kullanım: mağaza eşyasına SAĞ tık, ÇİFT tık ya da envantere SÜRÜKLEME = kaç tane alınacağı sorulur; envanter eşyasına SAĞ tık (ya da mağazaya sürükleme) = sat. Tamirci NPC'de "Repair" modu.
-import { UiPencere } from './orijinal';
+import { UiPencere, sprite } from './orijinal';
+import { tasDugme } from './mastermindPenceresi';
 import { yuvaSurukle } from './yuvaSurukle';
 import { bolgeVergisi, esyaTamirUcreti, satisFiyati, type EsyaTanimi } from '../oyun/veri';
 import { alinabilirAdet, alisToplami } from '../../../kopru/protokol/magaza.ts';
@@ -12,11 +13,7 @@ const SURUKLE = 'application/x-ke-islem';
 /** Gizlenen sepet bölümünün yüksekliği (pencere tasarımı px): alttaki kısım bu kadar yukarı çekilir. */
 const KAYMA = 160; // envanter eskisinden biraz daha aşağıda: mağaza ızgarasının altında nefes payı kalır
 
-/** Oyunun kendi arayüz dokusundan (512×512 atlas, /arayuz/doku) bir parçayı elemana çizer: uv = [u0, v0, u1, v1]. */
-export function sprite(el: HTMLElement, doku: string, uv: [number, number, number, number], w: number, h: number): void {
-  const rw = (uv[2] - uv[0]) * 512, rh = (uv[3] - uv[1]) * 512;
-  Object.assign(el.style, { backgroundImage: `url(/arayuz/doku/${doku}.png)`, backgroundRepeat: 'no-repeat', backgroundSize: `${(512 * w) / rw}px ${(512 * h) / rh}px`, backgroundPosition: `${-(uv[0] * 512 * w) / rw}px ${-(uv[1] * 512 * h) / rh}px` });
-}
+export { sprite };
 export const UV_DUGME: [number, number, number, number] = [0.71484375, 0.005859375, 0.85546875, 0.052734375]; // oyunun düğme dokusu
 export const UV_KUTU: [number, number, number, number] = [0.5078125, 0.861328125, 0.8203125, 0.90625]; // altın çubuğu (sayı kutusu)
 
@@ -86,14 +83,15 @@ export class MagazaPenceresi {
     Object.assign(this.tamirDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '50px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 11px Verdana, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px' });
     this.tamirDugme.textContent = 'Repair'; this.tamirDugme.addEventListener('click', () => this.tamirModuDegistir(!this.tamirModu)); p.el.appendChild(this.tamirDugme);
     // GM dükkanı (GM Market) sekmesi: Normal → Upgrade +1…+9 → Unique (tıkla = sonraki, sağ tık = önceki); +N ve unique eşyalar orijinal renkleriyle (mor / sarı) görünür
-    Object.assign(this.sekmeDugme.style, { position: 'absolute', left: '8px', top: '36px', width: '112px', height: '22px', lineHeight: '20px', textAlign: 'center', font: '700 11px Verdana, sans-serif', color: '#ffe9a8', border: '1px solid #8f6128', background: 'rgba(40,30,18,.9)', cursor: 'pointer', display: 'none', zIndex: '2', borderRadius: '3px', userSelect: 'none' });
-    this.sekmeDugme.addEventListener('click', () => this.sekmeDegistir(1)); this.sekmeDugme.addEventListener('contextmenu', (ev) => { ev.preventDefault(); this.sekmeDegistir(-1); }); p.el.appendChild(this.sekmeDugme);
+    this.sekmeDugme = tasDugme('', 112, 22, () => this.sekmeDegistir(1));
+    Object.assign(this.sekmeDugme.style, { position: 'absolute', left: '8px', top: '36px', font: '700 11px Verdana, sans-serif', lineHeight: '22px', display: 'none', zIndex: '2', userSelect: 'none' });
+    this.sekmeDugme.addEventListener('contextmenu', (ev) => { ev.preventDefault(); this.sekmeDegistir(-1); }); p.el.appendChild(this.sekmeDugme);
     // Kategori sekmeleri: "Store" başlığı ile mağaza ızgarasının arasında
-    Object.assign(this.kategoriSeridi.style, { position: 'absolute', left: '22px', width: '296px', top: '71px', height: '22px', display: 'none', gap: '3px', zIndex: '2' });
+    Object.assign(this.kategoriSeridi.style, { position: 'absolute', left: '22px', width: '296px', top: '71px', height: '22px', display: 'none', gap: '3px', justifyContent: 'center', zIndex: '2' });
     KATEGORILER.forEach((ad, i) => {
-      const d = document.createElement('div'); d.textContent = ad; d.dataset.kategori = String(i);
-      Object.assign(d.style, { flex: '1', font: '700 10px Verdana, sans-serif', lineHeight: '20px', textAlign: 'center', border: '1px solid #8f6128', borderRadius: '3px', cursor: 'pointer', userSelect: 'none', pointerEvents: 'auto' });
-      d.addEventListener('click', () => { this.soruKapat(); this.k.ipucuGizle(); this.kategori = i; this.sayfalariKur(this.kaynak); });
+      const d = tasDugme(ad, 56, 21, () => { this.soruKapat(); this.k.ipucuGizle(); this.kategori = i; this.sayfalariKur(this.kaynak); });
+      d.dataset.kategori = String(i);
+      Object.assign(d.style, { font: '700 10px Verdana, sans-serif', lineHeight: '21px', userSelect: 'none', pointerEvents: 'auto' });
       this.kategoriSeridi.appendChild(d);
     });
     p.el.appendChild(this.kategoriSeridi);
@@ -207,11 +205,11 @@ export class MagazaPenceresi {
     this.kategoriSeridi.style.display = turler.size >= 2 ? 'flex' : 'none';
     Array.from(this.kategoriSeridi.children as HTMLCollectionOf<HTMLElement>).forEach((d, i) => {
       d.style.display = !i || turler.has(i) ? '' : 'none';
-      d.style.color = i === this.kategori ? '#1a1208' : '#ffe9a8'; d.style.background = i === this.kategori ? '#d8a94e' : 'rgba(40,30,18,.9)';
+      d.style.filter = i === this.kategori ? '' : 'brightness(.6)'; // seçili sekme parlak
     });
     this.sayfa = 0; this.imza = ''; this.ciz();
   }
-  private sekmeYazisi(): void { const s = MagazaPenceresi.SEKMELER[this.sekme]; this.sekmeDugme.textContent = s === 'n' ? 'Normal' : s === 'u' ? 'Unique' : `Upgrade +${s}`; this.sekmeDugme.style.color = s === 'u' ? '#ffe03a' : s === 'n' ? '#ffe9a8' : '#c98be0'; }
+  private sekmeYazisi(): void { const s = MagazaPenceresi.SEKMELER[this.sekme], st = this.sekmeDugme.style; this.sekmeDugme.textContent = s === 'n' ? 'Normal' : s === 'u' ? 'Unique' : `Upgrade +${s}`; st.color = s === 'u' ? '#ffe03a' : s === 'n' ? '#fff' : '#d9a0f0'; st.textShadow = '0 0 3px #000, 0 1px 2px #000'; }
   /** Mağazayı açar. `tamirci`: NPC aynı zamanda tamir ediyor mu. */
   ac(npcAdi: string, sayfalar: EsyaTanimi[][], tamirci: boolean): void {
     this.soruKapat(); this.normalSayfalar = sayfalar; this.sekme = 0; this.kategori = 0; this.sayfalariKur(sayfalar);

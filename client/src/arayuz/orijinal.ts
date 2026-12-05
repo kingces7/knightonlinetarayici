@@ -47,6 +47,12 @@ export function ulusKaydet(ulus: number): void { try { sessionStorage.setItem(UL
 /** Kodun elle kullandığı atlasların ulus karşılığı (ör. ui_el_myinfo → ui_ka_myinfo). Parçaların atlas içindeki yeri farklı olabilir: UV'yi ulusa göre ver. */
 export const ulusDokusu = (ad: string): string => (karusMu() ? ad.replace('el_', 'ka_') : ad);
 
+/** Oyunun kendi arayüz dokusundan (512×512 atlas, /arayuz/doku) bir parçayı elemana çizer: uv = [u0, v0, u1, v1]. */
+export function sprite(el: HTMLElement, doku: string, uv: [number, number, number, number], w: number, h: number): void {
+  const rw = (uv[2] - uv[0]) * 512, rh = (uv[3] - uv[1]) * 512;
+  Object.assign(el.style, { backgroundImage: `url(/arayuz/doku/${doku}.png)`, backgroundRepeat: 'no-repeat', backgroundSize: `${(512 * w) / rw}px ${(512 * h) / rh}px`, backgroundPosition: `${-(uv[0] * 512 * w) / rw}px ${-(uv[1] * 512 * h) / rh}px` });
+}
+
 export class UiPencere {
   readonly el = document.createElement('div');
   readonly ad: string;
