@@ -17,7 +17,7 @@ export function nesneAnimasyonunuIlerlet(animlar: DokuAnimasyonu[], saniye: numb
   }
 }
 
-export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: HaritaDuzenlemesi | null = null): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[] }> {
+export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: HaritaDuzenlemesi | null = null): Promise<THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[]; tasKutulari?: THREE.Box3[] }> {
   const gltf = await new GLTFLoader().loadAsync(url);
   if (duzenleme) { ornekAdlariniYaz(gltf); duzenlemeUygula(gltf.scene, duzenleme); } // harita düzenleyicisinin taşıdığı/sildiği/eklediği nesneler; parçalar birleştirilmeden ÖNCE
   gltf.scene.updateMatrixWorld(true);
@@ -33,10 +33,14 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
   const animlar: DokuAnimasyonu[] = [];
   const ayriMeshler: THREE.Mesh[] = [];
   const kutular: THREE.Box3[] = []; // birleştirmeden önce her parçanın dünya sınır kutusu (ör. portal tabanının boyutu için)
+  const tasKutulari: THREE.Box3[] = []; // yeniden doğma taşı modellerinin parçaları (tıklama kutusu için)
   gltf.scene.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    kutular.push(new THREE.Box3().setFromObject(m));
+    const kutu = new THREE.Box3().setFromObject(m);
+    kutular.push(kutu);
+    if (/bindpoint|magicston/i.test(m.name)) tasKutulari.push(kutu);
+    if (m.name.includes('obj_ka_bindpoint_magic')) return; // Luferson yeniden doğma taşının üstündeki portal animasyonu çizilmez (kullanıcı kararı); bu parça yalnız karus2004'te var
     const anim = (m.userData as { anim?: { fps: number; kareler: string[] } }).anim;
     if (anim) {
       // Animasyonlu parça birleştirilmez: kendi malzemesi ve dünya konumlu kendi geometrisi olur
@@ -65,8 +69,8 @@ export async function nesneleriYukle(url: string, anizotropi = 8, duzenleme: Har
     if (!gruplar.has(mat)) gruplar.set(mat, []);
     gruplar.get(mat)!.push(g.index ? g.toNonIndexed() : g);
   });
-  const sonuc = new THREE.Group() as THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[] };
-  sonuc.name = 'nesneler'; sonuc.animlar = animlar; sonuc.kutular = kutular;
+  const sonuc = new THREE.Group() as THREE.Group & { animlar?: DokuAnimasyonu[]; kutular?: THREE.Box3[]; tasKutulari?: THREE.Box3[] };
+  sonuc.name = 'nesneler'; sonuc.animlar = animlar; sonuc.kutular = kutular; sonuc.tasKutulari = tasKutulari;
   for (const m of ayriMeshler) sonuc.add(m);
   for (const [mat, geos] of gruplar) {
     const birlesik = mergeGeometries(geos, false);

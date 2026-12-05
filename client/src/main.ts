@@ -1,5 +1,6 @@
 // KnightEmpire — tarayıcı istemcisi giriş noktası (tek oyunculu mod).
-import { davetGoster, tamamKutusu } from './arayuz/davetPenceresi';
+import { davetGoster, onayKutusu, tamamKutusu } from './arayuz/davetPenceresi';
+import { dogusTaslari, tiklananTas, tasCevabi, TAS_MENZILI, TAS_SORUSU, TAS_UZAK, type DogusTasi, type NesneOlayi } from './oyun/dogusTasi';
 import * as THREE from 'three';
 import { Arazi } from './dunya/arazi';
 import { nesneleriYukle, nesneAnimasyonunuIlerlet, type DokuAnimasyonu } from './dunya/nesneler';
@@ -139,8 +140,8 @@ async function basla(): Promise<void> {
   halka.visible = false; halka.renderOrder = 2; sahne.add(halka);
   // Portal seçim halkası: ince yeşil çember (birim yarıçap; yarıçapla ölçeklenir, kalınlık ≈ %5), canavar/NPC halkasından ayrı
   let dokuAnimlari: DokuAnimasyonu[] = [];
-  let nesneKutulari: THREE.Box3[] = [];
-  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
+  let nesneKutulari: THREE.Box3[] = [], tasKutulari: THREE.Box3[] = [];
+  try { const n = await nesneleriYukle(`/harita/${HARITA}/nesneler.glb`, undefined, await duzenlemeSozu); dokuAnimlari = n.animlar ?? []; nesneKutulari = n.kutular ?? []; tasKutulari = n.tasKutulari ?? []; sahne.add(n); } catch (e) { console.warn('Nesneler yüklenemedi', e); }
   // Kış görünümü: karlı sürümün süsleri (düzenlenmez, çarpışmasız) ve kar yağışı
   let kar: Kar | null = null;
   if (arazi.bilgi.kis) {
@@ -317,8 +318,10 @@ async function basla(): Promise<void> {
     return r > 0 ? r * 0.76 : 1.6; // kutu eksene hizalı: dönük altıgen taban köşeden ≈%20 şişirir (Moradon portalı: kutu 7,4 m, taban ≈ 6 m) → dış kenar
   };
   const kapiMetinleri = new Map<number, { ad: string; duyuru: string }>(); // kapı no → İngilizce ad/duyuru (sunucu bunları .smd'den Korece gönderir; oyunda Korece yazı görünmez)
+  let dogusNoktalari: DogusTasi[] = []; // yeniden doğma taşları (oyun/dogusTasi.ts)
   try {
-    const sj = await (await fetch(`/harita/${HARITA}/sunucu.json`)).json() as { kapilar?: { id: number; ad: string; duyuru: string }[]; nesneOlaylari: { sahip: number; indeks: number; tur: number; durum: number; x: number; y: number; z: number }[] };
+    const sj = await (await fetch(`/harita/${HARITA}/sunucu.json`)).json() as { kapilar?: { id: number; ad: string; duyuru: string }[]; nesneOlaylari: (NesneOlayi & { sahip: number })[] };
+    dogusNoktalari = dogusTaslari(sj.nesneOlaylari, tasKutulari);
     for (const k of sj.kapilar ?? []) kapiMetinleri.set(k.id, { ad: k.ad, duyuru: k.duyuru });
     for (const n of sj.nesneOlaylari) {
       if (n.tur !== 5 || n.durum !== 1) continue;
@@ -1476,6 +1479,14 @@ async function basla(): Promise<void> {
     if (oyuncu.konum.distanceTo(k.konum) <= KAPI_MENZILI) { oyuncu.yuruHedef = null; kapiKullan(k); return; }
     const hedef = k.konum.clone(); oyuncu.yuruHedef = hedef; acilacakKapi = { k, hedef };
   };
+  let tasSorusu: Promise<() => void> | null = null;
+  const tasaTikla = (t: DogusTasi) => {
+    if (!sunucuOturumu) { hud.mesaj('Yeniden doğma noktası için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
+    if (arayuz?.npcPencereAcik()) return;
+    if (oyuncu.konum.distanceTo(t.konum) > TAS_MENZILI) { hud.mesaj(TAS_UZAK, 'sistem'); return; }
+    void tasSorusu?.then((kapat) => kapat()); // ikinci tıklama üst üste kutu açmaz
+    tasSorusu = onayKutusu(document.body, TAS_SORUSU, 'Yes', 'No', (evet) => { if (evet) sunucuOturumu?.gonder(WIZ.NESNE_OLAYI, nesneOlayiIstegi(t.indeks)); });
+  };
   const yalnizAscii = (m: string | undefined, yedek = ''): string => (m && !/[^\x20-\x7E]/.test(m) ? m : yedek); // Korece ya da bozuk yazı oyunda gösterilmez
   const kapiListesiGoster = (kapilarSunucu: { no: number; ad: string; duyuru?: string; bolge: number; ucret: number }[]) => {
     const indeks = sonKapiIndeksi;
@@ -1533,7 +1544,7 @@ async function basla(): Promise<void> {
       // Orijinal client (OnMouseRBtnPress): uzaktaki NPC'ye otomatik yürünmez, "çok uzak" uyarısı verilir; eskiden yürüyüş karakteri canavarlı bölgelerden geçirip öldürüyordu
       if (oyuncu.konum.distanceTo(n.konum) > MAGAZA_MENZILI - 0.5) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
       oyuncu.yuruHedef = null; npcEtkilesim(n);
-    }
+    } else { const t = tiklananTas(dogusNoktalari, isin.ray); if (t) tasaTikla(t); }
   });
   // Oyun alanına (pencere dışına) sol tıklayınca açık bütün pencereler kapanır
   tuval.addEventListener('pointerdown', (e) => { if (e.button === 0) arayuz?.tumPencereleriKapat(); });
@@ -2094,7 +2105,7 @@ async function basla(): Promise<void> {
           else if (p.kod === 2) hud.mesaj(`You need to be at least level ${p.enDusukSeviye ?? '?'}.`, 'sistem');
           else if (p.kod !== 1) hud.mesaj(ISINLANMA_HATALARI[p.kod] ?? 'Bu kapıyı kullanamazsın.', 'sistem');
         },
-        nesneOlayi: () => hud.mesaj('Bu kapıyı kullanamazsın.', 'sistem'),
+        nesneOlayi: (govde) => hud.mesaj(tasCevabi(govde) ?? 'Bu kapıyı kullanamazsın.', 'sistem'),
         bolgeDegisimi: (govde) => {
           const alt = govde[0];
           if (alt === BOLGE_DEGISIMI.ISINLANMA) {
