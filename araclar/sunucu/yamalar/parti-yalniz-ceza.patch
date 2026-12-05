@@ -1,0 +1,14 @@
+--- GameServer/User.cpp.orig
++++ GameServer/User.cpp
+@@ -2686,7 +2686,10 @@
+ 	if (nPartyMembers < 2) nPartyMembers = 1;
+ 
+ 	// Calculate the amount to adjust the XP/NP based on level difference.
+-	float fModifier = pNpc->GetPartyRewardModifier(nTotalLevel, nPartyMembers); // KnightEmpire: orijinal parti carpani
++	// KnightEmpire: yakinda baska uye yoksa tek basina kurali (dusuk canavar cezasi); uzaktaki parti arkadasiyla ceza atlanamaz
++	float fModifier = partyUsers.size() > 1
++		? pNpc->GetPartyRewardModifier(nTotalLevel, nPartyMembers) // orijinal parti carpani
++		: pNpc->GetRewardModifier(partyUsers.front()->GetLevel());
+ 
+ 	if (iNpcExp > 0)
+ 	{
