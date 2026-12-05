@@ -53,3 +53,20 @@ Gerek yok. Reverse'te seviye atlayan satırların hepsi tür de değiştiriyor (
 `Panic` (145912437–439, +0) Reverse ile Large Breaker +1 / +5 / **+11** oluyor. Bu üç eşya ve `<selfname>` Adaga kaynağı ganimet gruplarında ve satıcıda yok (görev ve takas tabloları taranmadı). Önerilen `byGrade >= 7` şartı bunları da kapatır.
 
 Yalnız %100 adımlarla ve önerilen biçimlerle +1 bir eşyadan en fazla +3'e çıkılıyor; sonsuz döngü yok.
+
+## Canlı uçtan uca test (yama kurulu, 2026-12-06 01:40): 25 / 25
+
+Geçici `KoOrs` (GM değil), Moradon örsü, istekler doğrudan paketle; sonuçlar yeniden girişte sunucudan okundu.
+
+| Deneme | Sonuç |
+|---|---|
+| Reverse; alt 7; rebirth eşyada dispel; element + fazladan sıra; Reduce; takıda yanlış parşömen, aynı yuva, +7 kolye, alt 2 ile, fazladan sıra; eski boş sıra açığı | hepsi kod 4; sonrasında envanter ve para birebir aynı |
+| Element → dispel (Mythril Staff +3) | ikisi de kod 1, beklenen numaralar |
+| Blessed Elemental, `<selfname>` mızrak +0 → +1 | kod 1 |
+| Takı +0 → +1, yüzük Trina'lı ve Trina'sız | ikisi de kod 1; ilk yuvada +1, diğer iki takı ve Trina gitti; 2 × 100.000.000 para |
+| Normal +1 → +2 | kod 1 |
+| Son para, parşömenler, dokunulmayan eşyalar | birebir beklenen |
+
+Takının yanma yolu bu turda çıkmadı (şans tuttu); bugger kendi canlı denemesinde gördü (logos baytı yok). Geçici karakter silindi.
+
+**Kullanıcı kararları (2026-12-06):** rebirth eşyada hiçbir örs işlemi yok (dispel kapalı kalıyor); takı ücreti 100M şimdilik aynı.
