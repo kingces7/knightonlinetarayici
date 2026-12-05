@@ -64,9 +64,29 @@ Bunun veri hatası olduğu açık: açıklamayla çelişiyor ve sonuçlar eşyay
 
 - Parşömenler 379018000, 023000, 212000, 227000: **hiç tarif yok**, üretmek gerekir.
 - Veride hazır hedef var: kaynak numara + 20 = aynı eşyanın dirençli sürümü (yükseltilebilir türde, diğer değerleri aynı).
-- Kapsam: **1.232 zırh/kalkan** (kask-bot dörtlüsü 1.182, kalkan 50). Silah yok. Direnç türü eşyaya göre sabit, oyuncu seçemez.
+- Kapsam: **1.232 zırh/kalkan** (zırh 1.182, kalkan 50). Silah yok. Direnç türü eşyaya göre sabit, oyuncu seçemez.
 - İş: tarifleri üreten tek SQL + izin listesi + istemci listesi; enchant işi kadar.
 
-## İstenirse ek doğrulama
+## 1298 karşılaştırması (müdür onayıyla yapıldı)
 
-`Knight All in one\Knight Online Gerekli Db\JPKO_0.1a.bak` (1298 sunucu veritabanı) ayrı, geçici bir veritabanı olarak açılırsa 1298'in Reduce ve Immune tarifleri bizimkiyle karşılaştırılabilir. Açmadım; müdür onayı gerekir.
+`JPKO_0.1a.bak` geçici, salt okunur `JPKO_GECICI_20261206` veritabanı olarak açıldı, yalnız Reduce karşılaştırıldı, sonra silindi. `LILITH_MYKO`'ya dokunulmadı.
+
+- 1298'de yalnız düz (379019000) ve Blessed (379024000) Reduce var; orta ve düşük yok.
+- Kural: yalnız temel sürüm (+1 … +10, numara sonu 001–010), hedef **numara + 30**. Bizim doğru satırlarımız bu desende (3.270 eşyanın 3.149'u).
+- 1298 oranları: düz **%30**, Blessed **%95**, ücret 0. (Kullanıcı kararı: %50 ve %100.)
+- **783 eksik eşya 1298'den tamamlanamıyor:** 578'i 1298'de yok, 205'i 1298 kuralının uygulanmadığı sürümler.
+- 1298'in geçerli Reduce çiftlerinden bizim `ITEM`'de de bulunan 2.710'unun hepsinde tarifimiz zaten var.
+
+## Silme SQL'i
+
+`araclar/sunucu/ors-reduce-2026-12-06.sql` müdür onayıyla **uygulandı** (2026-12-06). Kalan satırlar:
+
+| Parşömen | Kalan satır (= eşya) |
+|---|---|
+| 379024000 Blessed | 3.270 |
+| 379019000 Düz | 3.270 |
+| 379213000 Orta | 1.968 |
+| 379228000 Düşük | 1.028 |
+| Toplam | 9.536 (önce 61.068) |
+
+Sunucunun sınıf kuralı (`ItemClass` 4 ve 8) yüzünden düz ve Blessed'de 3.270 eşyanın 120'sine basılamaz (çoğu "Hepa's" silahı, Durandal, Salamander Staff, Tentora kalkanı); istemci 3.150 gösterir.

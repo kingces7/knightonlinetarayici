@@ -5,11 +5,12 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 /** Sunucu kodları (UpgradeErrorCodes). */
 export const ORS_KODU = { YANDI: 0, BASARILI: 1, MESGUL: 2, PARA_YOK: 3, UYMUYOR: 4, KIRALIK_MUHURLU: 5 } as const;
 const aralik = (ilk: number, son: number) => Array.from({ length: (son - ilk) / 1000 + 1 }, (_, i) => ilk + i * 1000);
-/** Sunucunun normal pencerede kabul ettiği parşömenler: 4 yükseltme, 4 element (silaha element ekler), 18 dispel, 20 enchant (zırha ve kalkana stat). */
+/** Sunucunun normal pencerede kabul ettiği parşömenler: 4 yükseltme, 4 element (silaha element ekler), 18 dispel, 20 enchant (zırha ve kalkana stat), 4 Reduce (giyme şartını düşürür). */
 export const ORS_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016000, 379021000,
   379020000, 379025000, 379214000, 379229000,
   379034000, 379035000, ...aralik(379138000, 379141000), ...aralik(379215000, 379220000), ...aralik(379230000, 379235000),
-  379017000, 379022000, ...aralik(379026000, 379033000), 379206000, ...aralik(379208000, 379211000), ...aralik(379222000, 379226000)];
+  379017000, 379022000, ...aralik(379026000, 379033000), 379206000, ...aralik(379208000, 379211000), ...aralik(379222000, 379226000),
+  379019000, 379024000, 379213000, 379228000];
 /** Reverse (rebirth) parşömeni: kullanıcı kararıyla şimdilik kapalı (sunucu da reddeder). */
 export const ORS_REVERSE = 379256000;
 /** Trina'lar (700002000 "Trina's Piece" ve orta/düşük sınıf olanlar): başarı oranını artırır; hangisinin hangi parşömenle olduğu ors.json'daki ayardan gelir. */

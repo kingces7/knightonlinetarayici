@@ -73,9 +73,9 @@ test('kural: Trina kendi ayar satırını ister, Trina\'sız satır onun yerine 
   assert.equal(k(100110001, 379016000, 353000000), null); // bu parşömenin Trina'sı yok
 });
 
-test('element, dispel ve enchant parşömenleri: listede (Reverse değil), ItemClass sınıf kısıtı onlara da uygulanır', () => {
-  assert.equal(ORS_PARSOMENLERI.length, 46);
-  assert.equal(new Set(ORS_PARSOMENLERI).size, 46);
+test('element, dispel, enchant ve Reduce parşömenleri: listede (Reverse değil), ItemClass sınıf kısıtı onlara da uygulanır', () => {
+  assert.equal(ORS_PARSOMENLERI.length, 50);
+  assert.equal(new Set(ORS_PARSOMENLERI).size, 50);
   assert.ok(!ORS_PARSOMENLERI.includes(ORS_REVERSE));
   const hepsi = [379025000, 379214000, 379229000, 379138000, 379215000, 379235000, 379017000, 379206000, 379222000];
   const k = orsKurali({
