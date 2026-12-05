@@ -9,8 +9,8 @@ let istekNo = 0;
 let bitti = false; // giriş ekranı kapandı (ya da hiç açılmayacak)
 const sonra: (() => void)[] = [];
 
-/** Giriş ekranı açılacak mı (main.ts girisEkraniAc ile aynı koşul)? */
-function girisBeklenir(): boolean {
+/** Giriş ekranı açılacak mı? Otomatik tarayıcılarda (testler) kapalı; ?giris=1 zorla açar, ?giris=0 kapatır. */
+export function girisBeklenir(): boolean {
   const g = new URLSearchParams(location.search).get('giris');
   return !(g === '0' || (g !== '1' && navigator.webdriver));
 }

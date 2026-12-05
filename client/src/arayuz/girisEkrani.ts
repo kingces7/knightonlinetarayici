@@ -55,6 +55,8 @@ globalThis.addEventListener?.('pagehide', () => { try { sessionStorage.setItem(S
 const sekmeGirisi = (): { hesap: string; sifre: string } | null => {
   try { const k = JSON.parse(sessionStorage.getItem(SEKME_GIRIS) ?? 'null') as { hesap: string; sifre: string } | null; return k ? { hesap: k.hesap, sifre: atob(k.sifre) } : null; } catch { return null; }
 };
+/** Bu sayfa açılışında kayıtlı sekme hesabıyla kendiliğinden giriş yapılacak mı (F5, portal, /swap)? */
+export const otomatikGirisVar = (): boolean => { try { return sekmeYenilendi && !new URLSearchParams(location.search).has('unut') && !sessionStorage.getItem(CIKIS_ANAHTARI) && !!sekmeGirisi(); } catch { return false; } };
 /** "Zaten oyunda" yanıtında otomatik yeniden deneme sayısı (0,6 sn arayla): eski oturumun sunucuda kapanması 1-2 sn sürer. */
 const OTOMATIK_DENEME = 8;
 

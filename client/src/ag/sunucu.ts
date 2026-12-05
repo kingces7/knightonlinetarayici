@@ -156,6 +156,7 @@ async function girisSunucusu(kopru: string, hesap: string, sifre: string): Promi
 /**
  * Tam bağlantı akışı. Başarılı olunca oyun sunucusu bağlantısı AÇIK kalır (`kapat()` ile kapatılır).
  * `karakterAdi` verilmezse `secici` (karakter seçim ekranı) sorulur; o da yoksa hesabın ilk dolu karakter yuvası seçilir.
+ * `hazirla(bolge)`: karakter seçildikten sonra, "oyunu başlat"tan önce beklenir (harita yükleme; sunucu oyuna girmemiş bağlantıyı 10 dk bekler).
  */
 /** Karakter seçim ekranının açık oyun bağlantısı üzerinden yapabildikleri: karakter oluşturma ve listeyi yenileme. */
 export interface OlusturmaAraclari {
@@ -166,7 +167,7 @@ export interface OlusturmaAraclari {
   yenile: () => Promise<KarakterOzeti[]>;
 }
 
-export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSAYILAN_KOPRU, karakterAdi?: string, secici?: (yuvalar: KarakterOzeti[], araclar: OlusturmaAraclari) => Promise<string>, koptu?: () => void): Promise<SunucuOturumu> {
+export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSAYILAN_KOPRU, karakterAdi?: string, secici?: (yuvalar: KarakterOzeti[], araclar: OlusturmaAraclari) => Promise<string>, koptu?: () => void, hazirla?: (bolge: number) => Promise<void>): Promise<SunucuOturumu> {
   const sunucuAdi = await girisSunucusu(kopru, hesap, sifre);
 
   const b = await Baglanti.ac(`${kopru}/oyun`);
@@ -198,6 +199,7 @@ export async function sunucuyaBaglan(hesap: string, sifre: string, kopru = VARSA
     const sec = karakterSecCevabi((await b.bekle(WIZ.KARAKTER_SEC)).govde);
     if (!sec.basarili || sec.bolge === undefined) throw new SunucuHatasi(`Character selection failed (code ${sec.kod}).`);
 
+    await hazirla?.(sec.bolge);
     b.gonder(WIZ.OYUN_BASLAT, new PaketYazici().u8(1).yazi(karakter.ad, false).baytlar());
     const benim = benimBilgim((await b.bekle(WIZ.BENIM_BILGIM)).govde);
     Object.assign(premiumDurumu, { tur: benim.kullanilanPremium, klan: false }); // klan premium'u (varsa) ardından WIZ_PREMIUM ile gelir

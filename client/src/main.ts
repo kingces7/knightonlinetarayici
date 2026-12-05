@@ -27,7 +27,8 @@ import { EfektYoneticisi } from './dunya/efekt';
 import { sunucuyaBaglan, IpSiniriHatasi, type SunucuOturumu } from './ag/sunucu';
 import { SifirlamaPenceresi } from './arayuz/sifirlamaPenceresi';
 import { sifirlamaFiyatIstegi, sifirlamaIstegi } from '../../kopru/protokol/sinif.ts';
-import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI } from './arayuz/girisEkrani';
+import { CIKIS_ANAHTARI, GirisEkrani, SWAP_ANAHTARI, otomatikGirisVar } from './arayuz/girisEkrani';
+import { girisBeklenir } from './oyun/girisMuzigi';
 import { duyguDegeri, duyguIstegi } from '../../kopru/protokol/komut.ts';
 import { TAKAS_COIN, TAKAS_KOMUTU, takasCevabi, takasEkleIstegi, takasIptalIstegi, takasIstegi, takasOnayIstegi, type TakasPaketi } from '../../kopru/protokol/takas.ts';
 import { TakasDurumu, takasUygula } from '../../kopru/protokol/takasDurumu.ts';
@@ -66,7 +67,7 @@ import { beceriVurusu, canavarVurusu, oyuncuVurusu, vurusAraligi } from './oyun/
 
 paraBirimiKur(); // "Noah" yok: ekrandaki her yazı Coin olur
 const parametre = new URLSearchParams(location.search);
-const HARITA = parametre.get('harita') ?? '14th_oldmoradon';
+let HARITA = parametre.get('harita') ?? '14th_oldmoradon'; // girişten sonra karakterin bölgesine göre değişebilir (dunyayiKur)
 let ayar = VARSAYILAN_AYAR; // basla() içinde bolgeler.json okunduktan sonra haritaAyari(HARITA) ile belirlenir
 const SIS = new THREE.Color(0x9fb4c8);
 /** Hedefin boyuna göre menzil: büyük canavarın merkezi uzaktadır (orijinal DistanceExceptRadius). */
@@ -104,6 +105,37 @@ function durum(metin: string): void {
   if (el) el.textContent = metin;
   if (!yukleme) yukleme = new YuklemeEkrani();
   yukleme.ilerle(ADIMLAR[metin] ?? 0.05, metin.replace('…', '...'));
+}
+
+/** Harita/karakter geçişinde sayfa, bağlantının kapanışı tamamlanınca yenilenir; bu süre yalnız üst sınırdır (Exit'te sabit bekleme).
+ *  Eski oturum sunucuda hâlâ açıksa girisEkrani.ts "already in the game" yanıtında 0,6 sn aralıkla yeniden dener. */
+const GECIS_BEKLEME_MS = 500;
+/** Sayfayı yeniler; giriş ekranı bu kez kendiliğinden giriş yapmaz (alanlar dolu gelir). */
+const girisEkraninaDon = (gecikmeMs: number) => {
+  try { sessionStorage.removeItem(SWAP_ANAHTARI); sessionStorage.setItem(CIKIS_ANAHTARI, '1'); } catch { /* depolama kapalı */ }
+  setTimeout(() => location.reload(), gecikmeMs);
+};
+/** Sunucu bağlantısı biz kapatmadan koptu (sunucu yeniden başladı, köprü kapandı…): oyunun mesaj kutusu, OK ile giriş ekranı. */
+let kopmaBildirildi = false;
+const baglantiKoptu = () => {
+  if (kopmaBildirildi) return; kopmaBildirildi = true;
+  const ust = document.body.appendChild(document.createElement('div')); // giriş ve karakter oluşturma katmanlarının (9000-9100) üstünde; arkası tıklanamaz
+  Object.assign(ust.style, { position: 'fixed', inset: '0', zIndex: '9500', background: 'rgba(0,0,0,.55)', pointerEvents: 'auto' });
+  void tamamKutusu(ust, '', 'Disconnected from server', () => girisEkraninaDon(0))
+    .catch(() => girisEkraninaDon(0));
+};
+/** Aynı internet bağlantısından fazla karakter: giriş ekranının üstünde oyunun mesaj kutusu; ileti ekranın durum satırında da kalır. */
+function ipSiniriBildir(e: unknown): never {
+  if (e instanceof IpSiniriHatasi) {
+    const ust = document.body.appendChild(document.createElement('div'));
+    Object.assign(ust.style, { position: 'fixed', inset: '0', zIndex: '9500', background: 'rgba(0,0,0,.55)', pointerEvents: 'auto' });
+    void tamamKutusu(ust, 'Giriş Reddedildi', e.message, () => ust.remove()).catch(() => ust.remove());
+  }
+  throw e;
+}
+
+function yuklemeyiBitir(): void {
+  if (yukleme) { yukleme.ilerle(1, ''); const y = yukleme; yukleme = null; setTimeout(() => y.kapat(), 500); }
 }
 
 async function basla(): Promise<void> {
@@ -1499,23 +1531,6 @@ async function basla(): Promise<void> {
   };
   const ISINLANMA_HATALARI: Record<number, string> = { 0: 'Bu kapıyı şu an kullanamazsın.', 3: 'You cannot enter during the Castle Siege War.', 4: 'You cannot enter during the Lunar War.', 5: 'You cannot enter when you have 0 national points.', 255: 'Bu kapıyı kullanamazsın.' };
   let bekleyenBolge: { harita: string } | null = null;
-  /** Harita/karakter geçişinde sayfa, bağlantının kapanışı tamamlanınca yenilenir; bu süre yalnız üst sınırdır (Exit'te sabit bekleme).
-   *  Eski oturum sunucuda hâlâ açıksa girisEkrani.ts "already in the game" yanıtında 0,6 sn aralıkla yeniden dener. */
-  const GECIS_BEKLEME_MS = 500;
-  /** Sayfayı yeniler; giriş ekranı bu kez kendiliğinden giriş yapmaz (alanlar dolu gelir). */
-  const girisEkraninaDon = (gecikmeMs: number) => {
-    try { sessionStorage.removeItem(SWAP_ANAHTARI); sessionStorage.setItem(CIKIS_ANAHTARI, '1'); } catch { /* depolama kapalı */ }
-    setTimeout(() => location.reload(), gecikmeMs);
-  };
-  /** Sunucu bağlantısı biz kapatmadan koptu (sunucu yeniden başladı, köprü kapandı…): oyunun mesaj kutusu, OK ile giriş ekranı. */
-  let kopmaBildirildi = false;
-  const baglantiKoptu = () => {
-    if (kopmaBildirildi) return; kopmaBildirildi = true;
-    const ust = document.body.appendChild(document.createElement('div')); // giriş ve karakter oluşturma katmanlarının (9000-9100) üstünde; arkası tıklanamaz
-    Object.assign(ust.style, { position: 'fixed', inset: '0', zIndex: '9500', background: 'rgba(0,0,0,.55)', pointerEvents: 'auto' });
-    void tamamKutusu(ust, '', 'Disconnected from server', () => girisEkraninaDon(0))
-      .catch(() => girisEkraninaDon(0));
-  };
   /** `karakter` verilirse (girişte karakter başka bölgedeyse) yeni sayfa o karakterle girer; verilmezse `/swap` hedefi korunur, yoksa mevcut karakter. */
   const haritayaGec = (harita: string, gecikmeMs: number, karakter?: string) => {
     const q = new URLSearchParams(location.search); q.set('harita', harita);
@@ -1930,7 +1945,7 @@ async function basla(): Promise<void> {
     }
   };
   document.getElementById('yukleniyor')?.remove();
-  if (yukleme) { yukleme.ilerle(1, ''); const y = yukleme; yukleme = null; setTimeout(() => y.kapat(), 500); }
+  if (document.body.dataset.girisAcik !== '1') yuklemeyiBitir(); // girişten sonra kuruluyorsa ekran oyuna girilene kadar kalır
   /** Oyun adımı: mantık + ağ + sahne güncellemesi. `ciz` false ise (pencere arkada, tarayıcı çizim karesi vermiyor) yalnız çizim atlanır. */
   const oyunAdimi = (dt: number, ciz: boolean) => {
     if (document.body.dataset.girisAcik === '1') return; // giriş/taht salonu katmanı oyun kanvasını tamamen örter (bold): arkadaki oyun sahnesi çizilmez ve güncellenmez
@@ -2005,17 +2020,10 @@ async function basla(): Promise<void> {
      * Sunucu modu (Aşama 4, deneysel): köprü + Myko sunucusu çalışırken konsoldan `await ke.sunucuyaBaglan(hesap, sifre)`.
      * Giriş sunucusundan geçip karakteri seçer, oyuna girer ve gelen karakter verisini (seviye, statlar, can/mana, altın, eşyalar, konum) oyuncuya uygular.
      */
-    sunucuyaBaglan: async (hesap: string, sifre: string, kopru?: string, karakter?: string, secici?: Parameters<typeof sunucuyaBaglan>[4]) => {
+    sunucuyaBaglan: async (hesap: string, sifre: string, kopru?: string, karakter?: string, secici?: Parameters<typeof sunucuyaBaglan>[4], hazirOturum?: SunucuOturumu) => {
       await tumEsyalariYukle(); // sunucu her eşyayı verebilir: tüm eşya tablosu
       sunucuDunyasi?.tumunuKaldir(); sunucuOturumu?.kapat(); hareketGonderici = null; parti.temizle(); // yeni oturum: eski parti bilgisi geçersiz
-      const s = await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici, baglantiKoptu).catch((e: unknown) => {
-        if (e instanceof IpSiniriHatasi) { // giriş ekranının üstünde oyunun mesaj kutusu; ileti ekranın durum satırında da kalır
-          const ust = document.body.appendChild(document.createElement('div'));
-          Object.assign(ust.style, { position: 'fixed', inset: '0', zIndex: '9500', background: 'rgba(0,0,0,.55)', pointerEvents: 'auto' });
-          void tamamKutusu(ust, 'Giriş Reddedildi', e.message, () => ust.remove()).catch(() => ust.remove());
-        }
-        throw e;
-      });
+      const s = hazirOturum ?? await sunucuyaBaglan(hesap, sifre, kopru, karakter, secici, baglantiKoptu).catch(ipSiniriBildir); // hazirOturum: dünya girişten sonra kurulduysa bağlantı zaten açık
       sunucuOturumu = s; ulusKaydet(s.ulus); // yükleme ekranı ulusa göre (Karus/El Morad)
       const hedefHarita = BOLGE_HARITASI[s.bolge]; // karakter başka bir bölgedeyse (ör. Luferson) o haritaya geçilir; kayıtlı giriş yeniden girer
       if (hedefHarita && hedefHarita !== HARITA.toLowerCase() && (!navigator.webdriver || parametre.has('bolgeYonlendir'))) {
@@ -2135,17 +2143,51 @@ async function basla(): Promise<void> {
     sunucuDurumu: () => sunucuDunyasi ? { canavar: sunucuDunyasi.canavarlar.size, oyuncu: sunucuDunyasi.oyuncular.size, sayac: { ...sunucuDunyasi.sayac }, bilinmeyenTurler: [...sunucuDunyasi.bilinmeyenTurler] } : null };
 }
 
+let dunya: Promise<void> | null = null;
+/** Oyun dünyasını (harita, modeller, oyun döngüsü) bir kez kurar. Girişten sonra çağrılırsa karakterin bölgesindeki harita yüklenir; adres de güncellenir (F5 ve harita geçişi aynı haritayı görsün). */
+function dunyayiKur(bolge?: number): Promise<void> {
+  return dunya ??= (async () => {
+    if (bolge !== undefined) {
+      await bolgeleriYukle();
+      const harita = BOLGE_HARITASI[bolge];
+      if (harita && harita !== HARITA.toLowerCase() && (!navigator.webdriver || parametre.has('bolgeYonlendir'))) {
+        HARITA = harita; const q = new URLSearchParams(location.search); q.set('harita', harita); history.replaceState(null, '', `?${q}`);
+      }
+    }
+    await basla();
+    await tumEsyalariYukle(); // oyuna girmeden hazır olsun: gelen paketler bekletilmesin
+  })();
+}
+const yuklemeHatasi = (e: unknown): void => { durum('Error: ' + (e as Error).message); console.error(e); };
+
 // Giriş ekranı (hesap/şifre → karakter seçimi). Otomatik tarayıcılarda (testler) kapalıdır; ?giris=1 zorla açar, ?giris=0 kapatır.
 async function girisEkraniAc(): Promise<void> {
-  const g = new URLSearchParams(location.search).get('giris');
-  if (g === '0' || (g !== '1' && navigator.webdriver)) return;
-  const ke = (window as unknown as { ke: { sunucuyaBaglan: (h: string, s: string, k?: string, c?: string, sec?: Parameters<typeof sunucuyaBaglan>[4]) => Promise<unknown> } }).ke;
+  const secimVerisi = dunya ? null : Promise.all([kurallariYukle(), animBilgisiYukle()]); // karakter seçme/oluşturma ekranlarının dünyadan önce gerek duyduğu veri
+  type Ke = { sunucuyaBaglan: (h: string, s: string, k?: string, c?: string, sec?: Parameters<typeof sunucuyaBaglan>[4], hazir?: SunucuOturumu) => Promise<unknown> };
   const ekran = new GirisEkrani({
     kok: document.getElementById('arayuz')!,
-    baglan: async (hesap, sifre, sec) => { await ke.sunucuyaBaglan(hesap, sifre, undefined, undefined, async (yuvalar, araclar) => sec(yuvalar.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif })), araclar)); },
+    baglan: async (hesap, sifre, sec) => {
+      const secici: Parameters<typeof sunucuyaBaglan>[4] = async (yuvalar, araclar) => { await secimVerisi; return sec(yuvalar.map((y) => ({ ad: y.ad, seviye: y.seviye, sinif: y.sinif })), araclar); };
+      // Dünya henüz yoksa önce karakter seçilir, sonra o karakterin haritası yüklenir, en son oyuna girilir (orijinal client'ın sırası).
+      const ertelendi = !dunya;
+      // dünya kurulamazsa hata yazılı yükleme ekranı ekranda kalır (yukleme = null: aşağıda kapatılmaz)
+      const hazirla = (bolge: number) => dunyayiKur(bolge).catch((e: unknown) => { yuklemeHatasi(e); yukleme = null; throw e; });
+      try {
+        const oturum = ertelendi ? await sunucuyaBaglan(hesap, sifre, undefined, undefined, secici, baglantiKoptu, hazirla).catch(ipSiniriBildir) : undefined;
+        await dunya;
+        await (window as unknown as { ke: Ke }).ke.sunucuyaBaglan(hesap, sifre, undefined, undefined, secici, oturum);
+      } finally { if (ertelendi) yuklemeyiBitir(); }
+    },
   });
   await ekran.ac();
 }
 
+async function ac(): Promise<void> {
+  const giris = girisBeklenir();
+  if (!giris || otomatikGirisVar()) await dunyayiKur(); // testler ve kendiliğinden giriş (F5, /swap, portal): harita adresten, önce dünya
+  else document.getElementById('yukleniyor')?.remove(); // giriş penceresi hemen: dünya karakter seçilince kurulur
+  if (giris) await girisEkraniAc();
+}
+
 tarayiciKilidiniKur();
-basla().then(girisEkraniAc).catch((e) => { durum('Error: ' + (e as Error).message); console.error(e); });
+ac().catch(yuklemeHatasi);
