@@ -1,0 +1,60 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -72,7 +72,12 @@
+ 		|| ScrollNum == 379016000
+ 		|| ScrollNum == 379020000
+ 		|| ScrollNum == 379018000
+-		|| ScrollNum == 379019000)
++		|| ScrollNum == 379019000
++		|| ScrollNum == 379017000 // KnightEmpire: duz yuksek enchant (STR, HP, DEX, INT, MAGIC)
++		|| ScrollNum == 379026000
++		|| ScrollNum == 379027000
++		|| ScrollNum == 379028000
++		|| ScrollNum == 379029000)
+ 		return UpgradeScrollType::HighClassScroll;
+ 
+ 	else if (ScrollNum == 379256000)
+@@ -863,7 +868,8 @@
+ 
+ 	// KnightEmpire (ors guvenligi): her istek tek bicimli: [esya, malzemeler], kalan siralar bos, yuvalar ayri.
+ 	// Baska dizilimde NEW_UPGRADE / ayar eslesmesi parsomene bakmadan %100'luk satira dusuyordu; 9.-10. siradaki Trina tuketilmiyordu.
+-	// alt 2: [esya, normal parsomen, bos ya da Trina] ya da [esya, element / dispel parsomeni].
++	// alt 2: [esya, normal parsomen, bos ya da Trina] ya da [esya, element / dispel / enchant parsomeni].
++	// enchant: yalniz zirh (Kind 210-240) ve kalkan (60) - hangisine hangisinin basilacagini NEW_UPGRADE tarifi belirler; stat bonusu olan esyaya basilmaz. Oran ITEM_UPGRADE_SETTINGS'ten.
+ 	// alt 3 (taki): [taki, ayni taki, ayni taki, Accessory Compound, bos ya da yuzuk Trina], yalniz +0 -> +1 (kullanici karari).
+ 	// Reverse (379256000), rebirth istegi (alt 7) ve rebirth esyalar (ItemType 11/12) kapali (kullanici karari).
+ 	{
+@@ -871,6 +877,10 @@
+ 		static const int32 elementDispel[] = { 379020000, 379025000, 379214000, 379229000, // element
+ 			379034000, 379035000, 379138000, 379139000, 379140000, 379141000, 379215000, 379216000, 379217000, 379218000, 379219000, 379220000,
+ 			379230000, 379231000, 379232000, 379233000, 379234000, 379235000 }; // dispel
++		static const int32 enchantParsomen[] = { 379017000, 379026000, 379027000, 379028000, 379029000, // duz yuksek
++			379022000, 379030000, 379031000, 379032000, 379033000, // blessed yuksek
++			379206000, 379208000, 379209000, 379210000, 379211000, // orta
++			379222000, 379223000, 379224000, 379225000, 379226000 }; // dusuk
+ 
+ 		_ITEM_TABLE kaynak = g_pMain->GetItemPtr(snItemID[0]);
+ 		bool gecerli = snItemID[0] > 0 && !kaynak.isnull() && kaynak.m_ItemType != 11 && kaynak.m_ItemType != 12;
+@@ -878,14 +888,20 @@
+ 
+ 		if (nUpgradeType == ITEM_UPGRADE)
+ 		{
+-			bool normal = false, diger = false;
++			bool normal = false, diger = false, enchant = false;
+ 			for (int32 no : normalParsomen)
+ 				normal = normal || snItemID[1] == no;
+ 			for (int32 no : elementDispel)
+ 				diger = diger || snItemID[1] == no;
++			for (int32 no : enchantParsomen)
++				enchant = enchant || snItemID[1] == no;
++
++			bool zirh = kaynak.m_bKind == 210 || kaynak.m_bKind == 220 || kaynak.m_bKind == 230 || kaynak.m_bKind == 240;
++			bool statsiz = !kaynak.m_sStrB && !kaynak.m_sStaB && !kaynak.m_sDexB && !kaynak.m_sIntelB && !kaynak.m_sChaB && !kaynak.m_MaxHpB && !kaynak.m_MaxMpB;
++			enchant = enchant && statsiz && (zirh || kaynak.m_bKind == 60);
+ 
+ 			bool trinaTamam = snItemID[2] == 0 || snItemID[2] == ITEM_TRINA || snItemID[2] == ITEM_MIDDLE_CLASS_TRINA || snItemID[2] == ITEM_LOW_CLASS_TRINA;
+-			gecerli = gecerli && ((normal && trinaTamam) || (diger && snItemID[2] == 0));
++			gecerli = gecerli && ((normal && trinaTamam) || ((diger || enchant) && snItemID[2] == 0));
+ 			dolu = snItemID[2] == 0 ? 2 : 3;
+ 		}
+ 		else if (nUpgradeType == ITEM_ACCESSORIES)
