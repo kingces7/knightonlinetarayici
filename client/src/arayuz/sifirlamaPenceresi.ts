@@ -7,6 +7,8 @@ export type SifirlamaTuru = 1 | 2;
 export interface SifirlamaKancalari {
   /** Stat sıfırlama yalnız üzerinde eşya yokken yapılır (sunucu da denetler). */
   giyiliVar: () => boolean;
+  /** Premium 12 ya da iade jetonu: sunucu fiyat sorusuna cevap vermeden hemen sıfırlar, onayı client sorar. */
+  sormadanSifirlar: () => boolean;
   fiyatSor: (tur: SifirlamaTuru) => void;
   onayla: (tur: SifirlamaTuru) => void;
   mesaj: (m: string) => void;
@@ -33,7 +35,8 @@ export class SifirlamaPenceresi {
   /** Sunucuya fiyatı sorar; cevap gelince onay penceresi açılır. Stat sıfırlama yalnız üzerinde eşya yokken. */
   sor(tur: SifirlamaTuru): void {
     if (tur === 1 && this.k.giyiliVar()) { this.kapat(); this.k.mesaj('You cannot change your stat while there are items equipped on you.'); return; }
-    this.tur = tur; this.k.fiyatSor(tur);
+    this.tur = tur;
+    if (this.k.sormadanSifirlar()) this.fiyat(0); else this.k.fiyatSor(tur);
   }
 
   /** Seçim penceresi (sunucu açtırır). */

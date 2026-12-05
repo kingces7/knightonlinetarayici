@@ -7,7 +7,7 @@ export interface SinifDegisti {
   sonuc?: number; altin?: number; skillPuani?: number;
   /** Alt 3 başarıda: yeni statlar, türev değerler ve boş stat puanı. */
   stat?: { str: number; sta: number; dex: number; int: number; cha: number }; enCokCan?: number; enCokMana?: number; azamiAgirlik?: number; puan?: number;
-  /** Alt 5: sorulan sıfırlamanın fiyatı. */
+  /** Alt 5: sorulan sıfırlamanın fiyatı. Alt 3/4 sonuç 0: istenen Coin (0 = sorun Coin değil). */
   fiyat?: number;
 }
 /**
@@ -17,7 +17,7 @@ export interface SinifDegisti {
 export function sinifDegisti(govde: Uint8Array): SinifDegisti {
   const o = new PaketOkuyucu(govde), alt = o.u8();
   if (alt === 3 || alt === 4) {
-    const sonuc = o.u8(); if (sonuc !== 1) return { alt, sonuc };
+    const sonuc = o.u8(); if (sonuc !== 1) return sonuc === 0 ? { alt, sonuc, fiyat: o.u32() } : { alt, sonuc };
     const altin = o.u32(); if (alt === 4) return { alt, sonuc, altin, skillPuani: o.u8() };
     const stat = { str: o.u16(), sta: o.u16(), dex: o.u16(), int: o.u16(), cha: o.u16() }, enCokCan = o.u16(), enCokMana = o.u16(); o.u16();
     return { alt, sonuc, altin, stat, enCokCan, enCokMana, azamiAgirlik: o.u32(), puan: o.u16() };

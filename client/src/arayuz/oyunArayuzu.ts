@@ -59,6 +59,8 @@ export interface ArayuzBaglami {
   hedefOyuncu?: () => { ad: string; seviye: number; can: number; enCok: number } | null; partiSec?: (id: number) => void; partiAyril?: (id: number) => void; partiLider?: (id: number) => void; partiDagit?: () => void;
   /** Boş skill puanını bir ağaca ver (5–8). */
   skillPuaniVer?: (agac: number) => void;
+  /** Skill penceresindeki "Reset Skill" düğmesi. */
+  skillSifirla?: () => void;
   diyalogSec?: (sira: number) => void; diyalogKapandi?: () => void;
   /** Envanterde sürükle-bırak: kaynak yuvadaki eşyayı hedef yuvaya taşır/yer değiştirir. */
   esyaTasi: (kaynak: YuvaKonumu, hedef: YuvaKonumu) => void;
@@ -1498,6 +1500,7 @@ export class OyunArayuzu {
     for (const id of adlar) for (const e of p.bul(id)) e.querySelectorAll<HTMLElement>('.ui-yazi').forEach((y) => { if (/rgb\(69, 224, 252\)|#45e0fc/i.test(y.style.color)) { y.dataset.renk0 = '#f4ecd2'; y.style.color = '#f4ecd2'; } }); // sekme düğmelerinin mavi durum rengi açık krem
     sekmeRengi();
     if (!terfili) return;
+    p.goster('btn_reset_skill'); p.tikla.set('btn_reset_skill', () => this.b.skillSifirla?.()); // yalnız terfili sınıfta: ağaç puanı ondan önce verilemez
     // Ağaç puanı paneli (Attack | Defence / Fervor | Master): hücreleri ince altın çizgiler ayırır (pencere kutusunun koordinatlarıyla; kök sol kenarı çıkarılır)
     const [kokSol, kokUst] = p.kokKutu; p.el.querySelectorAll('.ke-agac-cizgi').forEach((e) => e.remove());
     const cizgi = (x: number, y: number, w: number, h: number) => { const e = document.createElement('div'); e.className = 'ke-agac-cizgi'; Object.assign(e.style, { position: 'absolute', left: `${x - kokSol}px`, top: `${y - kokUst}px`, width: `${w}px`, height: `${h}px`, background: 'rgba(143,97,40,.95)', boxShadow: '0 0 0 1px rgba(0,0,0,.45)', pointerEvents: 'none', zIndex: '1' }); p.el.appendChild(e); };

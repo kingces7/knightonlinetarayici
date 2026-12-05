@@ -17,7 +17,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI, KAPI_DUYURULARI, bolgeAdiGuncelle } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyaTablo, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, parsomenler, parsomenKurallariniEkle, type IksirKurali } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyaTablo, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, parsomenler, parsomenKurallariniEkle, type IksirKurali, premiumDurumu } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -498,6 +498,7 @@ async function basla(): Promise<void> {
   const seviyeEfekti = (v: { ulus: number; grup: THREE.Object3D }) => void efektler.oynat(v.ulus === 1 ? 30401 : 30402, v.grup);
   const sifirlamaPenceresi = new SifirlamaPenceresi(document.getElementById('arayuz') ?? document.body, {
     giyiliVar: () => oyuncu.ekipman.some(Boolean), mesaj: (m) => hud.mesaj(m, 'sistem'),
+    sormadanSifirlar: () => premiumDurumu.tur === 12 || oyuncu.envanter.some((e) => !!e && (e.sunucuNo ?? e.no) === 810512000), // sunucu NPCHandler.cpp ClassChange (RETURNTOKENS)
     fiyatSor: (tur) => sunucuOturumu?.gonder(WIZ.SINIF_DEGISTI, sifirlamaFiyatIstegi(tur)),
     onayla: (tur) => sunucuOturumu?.gonder(WIZ.SINIF_DEGISTI, sifirlamaIstegi(tur)),
   });
@@ -887,6 +888,8 @@ async function basla(): Promise<void> {
         sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
         girisEkraninaDon(GECIS_BEKLEME_MS);
       },otur: () => oturDegistir(), yuruKos: () => yuruKosDegistir(), esyaCikar: (p) => esyaCikar(p), beceriKullan: (no) => beceriKullan(no), magazaSatinAl: (e) => magazaSatinAl(e), magazaSat: (i, adet) => magazaSat(i, adet), ganimetAl: (k, s) => hud.ganimetAl(k, s), haritaBilgi: () => ({ ad: HARITA, genislik: arazi.genislik }), npcler: () => npcler.map((n) => ({ ad: n.ad, x: n.konum.x, y: n.konum.y, sid: n.tanim.sid })), canavarlar: () => canavarlar, npcUluslari: () => new Map([...(sunucuDunyasi?.dostNpclar.values() ?? [])].map((d) => [d.protoNo, d.ulus])), kapilar: () => kapilar.map((k) => ({ x: k.konum.x, y: k.konum.y })),
+      // Skill penceresindeki "Reset Skill": Kunabarl menüsüyle aynı yol (fiyat → onay → sıfırlama). Ölüyken, pazarda ve takasta kapalı (orijinal sunucu XSafe_Reset gibi).
+      skillSifirla: () => { if (sunucuOturumu && !oyuncu.olu && !pazarda() && takas.asama !== 'acik') sifirlamaPenceresi.sor(2); },
       skillPuaniVer: (agac) => {
         const o = oyuncu.skillPuanlari;
         if (!sunucuOturumu) { hud.mesaj('Skill puanı için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
@@ -2161,15 +2164,15 @@ async function basla(): Promise<void> {
         buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => kurallar?.beceri[String(b.no)]?.tip4?.turu !== tur); },
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.mastermindKapat(); arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },
-        skillSifirlandi: (sonuc) => {
-          sifirlamaPenceresi.kapat(); // premium/jeton varsa sunucu fiyat sormadan sıfırlar
+        skillSifirlandi: (sonuc, fiyat) => {
+          sifirlamaPenceresi.kapat();
           if (sonuc === 1) { hud.mesaj('Skill puanların sıfırlandı.', 'odul'); parlama(); }
-          else hud.mesaj(sonuc === 2 ? 'There are no points to reset.' : 'Skill sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
+          else hud.mesaj(sonuc === 2 ? 'There are no points to reset.' : fiyat ? `You need ${fiyat.toLocaleString('en-US')} Coins` : 'Skill sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
         },
-        statSifirlandi: (sonuc) => {
+        statSifirlandi: (sonuc, fiyat) => {
           sifirlamaPenceresi.kapat();
           if (sonuc === 1) { hud.mesaj('Stat puanların sıfırlandı.', 'odul'); parlama(); }
-          else hud.mesaj(sonuc === 4 ? 'You cannot change your stat while there are items equipped on you.' : sonuc === 2 ? 'There are no points to reset.' : 'Stat sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
+          else hud.mesaj(sonuc === 4 ? 'You cannot change your stat while there are items equipped on you.' : sonuc === 2 ? 'There are no points to reset.' : fiyat ? `You need ${fiyat.toLocaleString('en-US')} Coins` : 'Stat sıfırlama yapılamadı (seviye ya da Coin yetersiz).', 'sistem');
         },
         sifirlamaPenceresi: () => sifirlamaPenceresi.ac(),
         sifirlamaFiyati: (f) => sifirlamaPenceresi.fiyat(f),

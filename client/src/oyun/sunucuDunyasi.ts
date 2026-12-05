@@ -92,9 +92,9 @@ export interface SavasKancalari {
   /** Oyuncu terfi etti (yeni sınıf numarası). */
   sinifDegisti?: (sinif: number) => void;
   /** Skill sıfırlama cevabı: 1 başarılı (puanlar güncellendi), 2 sıfırlanacak puan yok, 0 olmadı. */
-  skillSifirlandi?: (sonuc: number) => void;
+  skillSifirlandi?: (sonuc: number, fiyat?: number) => void;
   /** Stat sıfırlama cevabı: 1 başarılı (statlar güncellendi), 2 zaten sıfır, 4 üzerinde eşya var, 0 olmadı. */
-  statSifirlandi?: (sonuc: number) => void;
+  statSifirlandi?: (sonuc: number, fiyat?: number) => void;
   /** Sunucu sıfırlama penceresini açtırdı / sorulan sıfırlamanın fiyatını bildirdi. */
   sifirlamaPenceresi?: () => void;
   sifirlamaFiyati?: (fiyat: number) => void;
@@ -200,11 +200,11 @@ export class SunucuDunyasi {
         if (s.alt === 6 && s.id === this.benimSoketNo && s.sinif !== undefined && this.oyuncu) { this.oyuncu.sinif = s.sinif; this.kancalar.sinifDegisti?.(s.sinif); }
         else if (s.alt === 4 && this.oyuncu) { // skill sıfırlama cevabı (yalnız bize gelir)
           if (s.sonuc === 1) { this.oyuncu.altin = s.altin!; this.oyuncu.skillPuanlari = this.oyuncu.skillPuanlari.map((_, i) => (i === 0 ? s.skillPuani! : 0)); }
-          this.kancalar.skillSifirlandi?.(s.sonuc!);
+          this.kancalar.skillSifirlandi?.(s.sonuc!, s.fiyat);
         } else if (s.alt === 3 && this.oyuncu) { // stat sıfırlama cevabı
           const o = this.oyuncu;
           if (s.sonuc === 1) { o.altin = s.altin!; o.stat = s.stat!; o.bonusPuan = s.puan!; o.enCok = s.enCokCan!; o.enCokMana = s.enCokMana!; o.can = Math.min(o.can, o.enCok); o.mana = Math.min(o.mana, o.enCokMana); o.azamiAgirlik = s.azamiAgirlik!; this.sonSunucuCan = Math.round(o.can); this.sonSunucuMana = Math.round(o.mana); }
-          this.kancalar.statSifirlandi?.(s.sonuc!);
+          this.kancalar.statSifirlandi?.(s.sonuc!, s.fiyat);
         } else if (s.alt === 1) this.kancalar.sifirlamaPenceresi?.();
         else if (s.alt === 5) this.kancalar.sifirlamaFiyati?.(s.fiyat!);
         break;
