@@ -22,9 +22,9 @@ Bozuk satır seçilirse zarar kalıcı (hasar düşüyor, eşya türü değişip
 
 (Yalnız `ITEM`'de olan kaynaklar.)
 
-## Uygulanan SQL'den sonra kalan (2026-12-06, salt okuma)
+## Uygulanan SQL'den sonra (2026-12-06, salt okuma)
 
-bugger'ın `ors-reduce-2026-12-06.sql` betiği uygulanmış: 9.536 satır, düz Reduce %50, çift başına tek satır. Betik `minDamage` / `maxDamage` karşılaştırmadığı için **28 zararlı satır duruyor** (14 silah × düz ve Blessed): Raptor / Exceptional Raptor, Shard / Exceptional Shard, Iron Bow / Exceptional Iron Bow, Iron Impact (+6, +7). `nIndex`: 162944, 185332, 164232, 185008, 161637, 182933, 163029, 184860, 171185, 190657, 174840, 197049, 171632, 190110, 169121, 191371, 170686, 191912, 176805, 200185, 170685, 191911, 171642, 194815, 180698, 200192, 176707, 200663. Yama bunları reddediyor; silinmeleri ve `ors.json`'dan çıkmaları gerek.
+İlk turda 14 silahın 28 zararlı satırı (hasar aralığını siliyordu) tabloda kalmıştı. bugger bunları ve 166 ters satırı da sildi (müdür onayıyla). Doğrulandı: **9.342 satır**, (eşya, parşömen) başına tek, hepsi numara+30, sunucu süzgecinin reddedeceği satır yok. Kaynak eşya: düz ve Blessed 3.206, orta 1.932, düşük 998. Aşağıdaki iki madde bu silmeyle kapandı.
 
 ## SQL ve client için (bugger)
 

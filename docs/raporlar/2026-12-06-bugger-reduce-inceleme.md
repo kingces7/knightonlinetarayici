@@ -89,4 +89,19 @@ Bunun veri hatası olduğu açık: açıklamayla çelişiyor ve sonuçlar eşyay
 | 379228000 Düşük | 1.028 |
 | Toplam | 9.536 (önce 61.068) |
 
-Sunucunun sınıf kuralı (`ItemClass` 4 ve 8) yüzünden düz ve Blessed'de 3.270 eşyanın 120'sine basılamaz (çoğu "Hepa's" silahı, Durandal, Salamander Staff, Tentora kalkanı); istemci 3.150 gösterir.
+### Ek silme (aynı gün, müdür onayıyla uygulandı)
+
+`araclar/sunucu/ors-reduce-ek-2026-12-06.sql`: yukarıdaki süzgeçte iki açık vardı.
+
+- **28 satır** (14 silah: Raptor, Shard, Iron Bow, Iron Impact; düz ve Blessed): sonuç, rastgele hasar aralığını (`minDamage` / `maxDamage`, sunucu vuruşta kullanır) siliyordu. bold buldu.
+- **166 satır** (Hero Sword / Mace, Practice Dagger, Sacred / Tentora Shield): ters numaralı çift, giyme şartını sıfıra indiriyordu.
+
+| Parşömen | Son durum |
+|---|---|
+| 379024000 Blessed | 3.206 |
+| 379019000 Düz | 3.206 |
+| 379213000 Orta | 1.932 |
+| 379228000 Düşük | 998 |
+| Toplam | 9.342, hepsi numara + 30 |
+
+Sunucunun sınıf kuralı (`ItemClass` 4 ve 8) yüzünden düz ve Blessed'de 3.206 eşyanın 116'sına basılamaz (çoğu "Hepa's" silahı, Durandal, Salamander Staff); istemci 3.090 gösterir.
