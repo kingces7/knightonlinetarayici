@@ -11,6 +11,7 @@ metadata:
 Kullanıcı kararları (2026-12-05):
 - Oyunda görev olmasını istemiyor, oyun sandbox olacak.
 - Bir haritada TOPLAMI 5'ten az doğan canavar olmaz (fast'in listesindeki 112 canavar, bosslar dahil, kaldırıldı). Mevcut 2-3'lü slotlar, haritadaki toplam 5+ ise olduğu gibi kalır; birleştirilmez.
+- İstisna (aynı gün): Dragon tooth Mentor (32600, kullanıcının kendi patronu) Moradon'da tek doğar; geri kondu. Kekurikekukaka (32601) geri konmadı.
 - Juraid Mountain ve Border Defence War "şimdilik işim yok, yük olmasın" diye oyundan çıkarıldı.
 - Seviye 60 usta olma Mastermind NPC'sinden (docs/bilgi/ustalik.md). Usta skill'lerinin ayrı şartları olacak; kullanıcı onları tek tek KENDİSİ düzenleyecek (araç/mekanik henüz tasarlanmadı).
 

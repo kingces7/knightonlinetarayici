@@ -90,6 +90,7 @@
 Kullanıcı kararı: dört tablonun **hepsi** kaldırılsın; Border Defence War ve Juraid Mountain da çıkarılsın.
 - Silinen: bu listedeki 96 doğuş satırı (112 canavar) ve iki etkinlik bölgesinin 2.520 satırı (canavar ve NPC). Sahadaki canavar 7.758 → 6.086.
 - Border Defence War ve Juraid Mountain'ın otomatik açılışı kapatıldı. Bölge tanımları (ZONE_INFO) duruyor: yalnız haritanın kaydıdır, sunucu kodu bu bölge numaralarını kullanır, silmenin kazancı yok.
+- **Sonradan istisna (kullanıcı kararı, 2026-12-05):** Dragon tooth Mentor (32600) Moradon'a geri kondu (`araclar/sunucu/dragon-tooth-mentor-geri-2026-12-05.sql`); Blessed Item Upgrade Scroll'un kaynağı da böylece geri geldi.
 - Betik ve geri alma: `araclar/sunucu/az-dogan-ve-etkinlik-kaldir-2026-12-05.sql` (yedek tablolar `*_20261205`).
 
 **Başka kaynağı kalmayan eşyalar** (bakılan: sahada doğan canavarların düşüşleri, NPC dükkânları, takaslar, görev ödülleri; yükseltmeyle elde etme bakılmadı):

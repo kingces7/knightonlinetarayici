@@ -23,7 +23,7 @@ INSERT INTO @az (NpcID, ZoneID) VALUES
   (7022,11),
   (450,21),
   (451,21),
-  (32600,21),
+  -- (32600,21) Dragon tooth Mentor: ISTISNA, kullanici karari 2026-12-05 (dragon-tooth-mentor-geri-2026-12-05.sql)
   (32601,21),
   (2052,31),
   (2251,31),
