@@ -785,6 +785,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **Veride hazır al-sat açığı (fast, 2026-12-05):** GM Market'teki Drop Scroll (510599000) ve iki Magpie scroll (518011000/518012000) alıştan pahalıya satılıyordu; satışları otomatiğe (alış ÷ 6) döndürüldü (`araclar/sunucu/al-sat-acigi-2026-12-05.sql`, yedek `ITEM_ALSAT_YEDEK_20261205`). Oyuna `+reload_item` ile yansır.
 - [ ] **GM Market sunucuda GM'e özel değil:** `NPCHandler.cpp ItemTrade` satış grubu 999000 alışında GM denetimi yapmıyor; değiştirilmiş bir client GM olmadan da alış fiyatını ödeyip alabilir (bizim oyun ekranı NPC'yi yalnız GM'e gösteriyor). Kapatmak için küçük sunucu yaması gerekir.
 - [ ] **"Ronark Land" → "Colony Zone" (fast, 2026-12-05):** kapı menüsü, parti panosu, görev konuşmaları ve Map Editor etiketi değişti; sunucu duyuruları için `yamalar/colony-zone-adi.patch` derlenecek (müdür). Açık (kullanıcıya sorulacak): "Ronark Land Base" (kapalı bölge), eşya/NPC adları ("Ronark Land Monument", "Ronark Land Information Paper" vb.) ve ulaşılamayan bölge 113 (Map Editor'de hâlâ "Ronark Land").
+- [x] **Map Editor'de Traveller (fast, 2026-12-05):** NPC > Türler aramasında çıkar; modeli şapkalı, çantalı yaşlı gezgin (31300; `araclar/sunucu/traveller-model-2026-12-05.sql`). Oyunda yeni model GameServer yeniden başlayınca görünür.
 - [x] **Prison kaldırıldı (fast, 2026-12-05; müdür devreye aldı):** `yamalar/prison-kaldir.patch` (+hapis "Prison kaldırıldı." der, sheriff oylaması ışınlamaz) + `araclar/sunucu/prison-kaldir-2026-12-05.sql` (13 doğuş satırı, yedek `K_NPCPOS1098_PRISON_YEDEK_20261205`).
 
 ## Sıralı 10 madde, kolaydan zora (müdür, 2026-12-05; kullanıcı isteği)
@@ -803,6 +804,8 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **1. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).** İncelendi (2026-12-05): bu istemcinin `skill_magic_1.tbl` dosyasında bütün skill'ler tek adım (`iNumCombo` 0/1), yani çok vuruşlu zincir verisi yok; tek adımlık animasyon (≈1,2 sn), 1,2 sn kombo kilidi ve R'nin bekleyip sürmesi zaten orijinal gibi. Düzeltilen tek fark: sunucu reddi ("failed"/"Missed") skill beklemesini siliyordu.
   - [ ] Ayrı bulgu: Blade of hate / Blade of Hell / Berserk Echo (savaşçı usta skill'leri) animasyon 136'yı kullanıyor; dönüştürülmüş modelde bu klip boş (0 sn), karakter 0,8 sn donuk duruyor. `.n3anim` tarafı incelenecek.
 - [ ] **2. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
+  - [x] Sunucu açıkları ve protokol (bugger, 2026-12-05; gerçek sunucuda doğrulandı).
+  - [ ] Arayüz (ross).
 - [ ] **3. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**
 - [ ] **4. Bölge vergisinin mağaza fiyatında gösterilmesi (bugger + ross).**
 - [ ] **5. Luferson'un diğer iki yerleşimi (Linate, Bellua) ve El Morad'da eksik tüccarlar (fast).**

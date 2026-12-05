@@ -9,10 +9,11 @@ export const SOHBET_TURU = { GENEL: 1, OZEL: 2, PARTI: 3, BAGIRMA: 5, KLAN: 6, T
 export function sohbetIstegi(tur: number, mesaj: string): Uint8Array { return new PaketYazici().u8(tur).yazi(mesaj.slice(0, 128)).baytlar(); }
 
 export interface SohbetPaketi { tur: number; ulus: number; gonderenId: number; gonderen: string; mesaj: string; rutbe: number; sistem: number }
-/** Gelen sohbet (sunucu → client): `u8 tür, u8 ulus, i16 gönderen, u8+ad, u16+mesaj, i8 rütbe, u8 sistem`. */
+/** Gelen sohbet (sunucu → client): `u8 tür, u8 ulus, i16 gönderen, u8+ad, u16+mesaj, i8 rütbe, u8 sistem`.
+ * Sunucunun bilgi iletileri (`SendHelpDescription`, GM komut cevapları) son iki baytı yollamaz. */
 export function sohbetPaketi(govde: Uint8Array): SohbetPaketi {
   const o = new PaketOkuyucu(govde);
-  const tur = o.u8(), ulus = o.u8(), gonderenId = o.i16(), gonderen = o.yazi(false), mesaj = o.yazi(), rutbe = o.i8(), sistem = o.u8();
+  const tur = o.u8(), ulus = o.u8(), gonderenId = o.i16(), gonderen = o.yazi(false), mesaj = o.yazi(), rutbe = o.kalan ? o.i8() : 0, sistem = o.kalan ? o.u8() : 0;
   return { tur, ulus, gonderenId, gonderen, mesaj, rutbe, sistem };
 }
 

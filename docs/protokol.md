@@ -424,7 +424,7 @@ Paket `u8 alt` ile başlar. **Eşya ekleme 0x68 ile değil** (sunucu `HOOKACTIVE
 ## Alıcı pazarı (Buying Merchant, aynı `WIZ_MERCHANT` 0x68)
 
 Kaynak: `MerchantHandler.cpp` (`BuyingMerchant*`). Client: `kopru/protokol/pazar.ts` (`alis*`). Bütün istekler 0x68 ile (eşya listesi XSafe değil).
-Aşağıdaki sunucu kuralları `alis-pazari.patch` ile; **canlı sunucuda henüz denenmedi**.
+Aşağıdaki sunucu kuralları `alis-pazari.patch` ile; gerçek sunucuda doğrulandı (2026-12-05, `alis-pazar.mjs`: liste, satış, taşma reddi, uzaklık, seri no). Meşgul tezgâh, ağırlık, süreli ve tür 255 eşya denenmedi.
 
 | alt | İstek | Cevap |
 |---|---|---|
@@ -432,7 +432,7 @@ Aşağıdaki sunucu kuralları `alis-pazari.patch` ile; **canlı sunucuda henüz
 | 0x22 kur | `u8 n (1–12), n × (u32 eşya, u16 adet, u32 tane fiyatı)` | `u8 1`. Reddedilirse cevap yok. GM'de tezgah bir bota açılır |
 | 0x23 liste | `u16 alıcı` (aynı bölge, ≤18 m) | `u8 1, u16 alıcı, 12 × (u32 eşya, u16 adet, u16 dayanım, u32 fiyat)`; meşgulse alt 5 `i16 -7, kısa yazı` |
 | 0x24 sat | `u8 çanta, u8 pazar yuvası, u16 adet` | satana 0x25 `u8 1, u8 yuva, u16 istenen kalan, u8 çanta, u16 çantada kalan`, sonra `0x24, u8 1`; alıcıya 0x26 `u8 yuva, u16 0, yazı (satan)`. Reddedilirse cevap yok |
-| 0x27 kapat | — | bölgeye `u16 alıcı`; o an bakana ayrıca alt 29 `u16 1` |
+| 0x27 kapat | — | bölgeye `u16 alıcı` (sahibine iki kez gelir); o an bakana ayrıca alt 29 `u16 1` |
 | 0x28 | (yalnız sunucudan) | bölgeye `u16 alıcı, 4 × u32 eşya` (tabela; 0x31 de `durum 1` döner) |
 
 - Bakmayı bırakınca satıcı pazarındaki alt 8 yollanır.
