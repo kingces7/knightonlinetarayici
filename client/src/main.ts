@@ -17,7 +17,7 @@ import { BOLGE_HARITASI, VARSAYILAN_AYAR, bolgeleriYukle, haritaAyari } from './
 import { KAPI_ADLARI, KAPI_DUYURULARI, bolgeAdiGuncelle } from './oyun/kapiAdlari';
 import { paraBirimiKur } from './arayuz/paraBirimi';
 import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, kapiSecimiIstegi, nesneOlayiIstegi } from '../../kopru/protokol/isinlanma.ts';
-import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
+import { type BeceriKurali, canavarTurleri, kurallar, OYUNCU_MODELI, IRK_MODELLERI, modeldenIrk, giyimEkipmani, elSilahiTipi, solSilahTipi, OK_NO, YAY_TURLERI, OYUNCU_SES_MODELI, irkModeli, kurallariYukle, tumEsyalariYukle, esyaBulSunucu, esyaTablo, esyalariYukle, ganimetUret, ganimetYukle, gerekenDeneyim, magazaSayfalari, magazaSimgeleriniOnYukle, magazaKonum, magazaYukle, rastgele, esyaDegeriUygula, satisFiyati, type EsyaTanimi, iksirEsya, iksirBeceri, iksirleriYukle, type IksirKurali } from './oyun/veri';
 import * as savas from './oyun/savas';
 import { Ses } from './oyun/ses';
 import { Gokyuzu } from './dunya/gokyuzu';
@@ -61,7 +61,7 @@ import { ESYA_YONU, esyaSilmeCevabi, esyaSilmeIstegi, esyaTamirIstegi, esyaTasim
 import { ALTIN_NO, GANIMET_HATALARI, GANIMET_KODU, esyaAlmaIstegi,kutuAcmaIstegi, type AlmaCevabi, type KutuIcerigi } from '../../kopru/protokol/ganimet.ts';
 import { BECERI_HATALARI, BECERI_KOMUTU, spSinifi, beceriIstegi, type BeceriPaketi, yenidenAtisAraligi } from '../../kopru/protokol/beceri.ts';
 import { beceriAnimFazi, beceriDusmana, beceriFazi } from '../../kopru/protokol/digerSavas.ts';
-import { hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
+import { bildirilenMesafe, hedefCanIstegi, saldiriIstegi, yenidenDogusIstegi } from '../../kopru/protokol/savas.ts';
 import { CanavarYoneticisi, type YerlesimKaydi } from './oyun/yerlesim';
 import { beceriVurusu, canavarVurusu, oyuncuVurusu, vurusAraligi } from './oyun/savas';
 
@@ -75,6 +75,8 @@ const menzilDe = (h: { secimYaricapi: number }) => SALDIRI_MENZILI + Math.max(0,
 const SALDIRI_MENZILI = 5.0; // sunucu melee için 15 birim + silah menziline izin verir (User.cpp isInAttackRange); client temkinli ama içine girmeden vurur
 /** Sürekli saldırıda kovalama eşik payı (m): menzil + KOVALAMA_PAYI aşılınca yürünür, menzil − DURMA_PAYI'nda durulur (titreme önleme, devnotes 26). */
 const KOVALAMA_PAYI = 0.6, DURMA_PAYI = 0.8;
+/** Saldırı paketinin mesafe alanı: menzil tablodan okunur (eşya listesindeki kopyalarda `menzil` alanı olmayabilir). */
+const mesafeBildir = (silah: EsyaTanimi | null) => bildirilenMesafe(silah ? esyaTablo(silah.sunucuNo ?? silah.no)?.menzil : undefined);
 let sonSehirDonus = -Infinity; // Town komutunun son kullanım zamanı (ms)
 let sonKayitIstegi = -Infinity; // Save komutunun son gönderimi (ms)
 const KAYIT_ARASI_MS = 300_000;
@@ -1780,7 +1782,7 @@ async function basla(): Promise<void> {
           oyuncu.saldiriSayaci = vurusAraligi(oyuncu.silah); oyuncu.savastanBeri = 0;
           if (!oyuncu.model?.saldiriKlibiSuruyor()) saldiriAnimiBaslat();
           ses.modelSesi(OYUNCU_SES_MODELI, 'saldir');
-          const id = pvpHedef.kimlik; setTimeout(() => { sunucuOturumu?.gonder(WIZ.SALDIRI, saldiriIstegi(id, (oyuncu.silah?.gecikme ?? 100) + 10, 10)); sunucuOturumu?.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(id)); }, 350);
+          const id = pvpHedef.kimlik; setTimeout(() => { sunucuOturumu?.gonder(WIZ.SALDIRI, saldiriIstegi(id, (oyuncu.silah?.gecikme ?? 100) + 10, mesafeBildir(oyuncu.silah))); sunucuOturumu?.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(id)); }, 350);
         }
         saldiriAnimDongusu();
       }
@@ -1825,7 +1827,7 @@ async function basla(): Promise<void> {
       if (v.hedef.olu || oyuncu.olu) continue;
       if (v.hedefEfekt) void efektler.oynat(v.hedefEfekt, v.hedef.grup, { sure: 0.15, azamiSure: 0.25 }); // vuruş efekti hedefte
       if (v.hedef.agModu) { // sunucu canavarı: isabeti ve hasarı sunucu belirler, biz yalnızca saldırı isteriz
-        if (sunucuOturumu && !v.beceri) { sunucuOturumu.gonder(WIZ.SALDIRI, saldiriIstegi(v.hedef.agKimlik, (oyuncu.silah?.gecikme ?? 100) + 10, 10)); sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(v.hedef.agKimlik)); } // vuruştan hemen sonra hedefin canı istenir: can çubuğu güncellensin
+        if (sunucuOturumu && !v.beceri) { sunucuOturumu.gonder(WIZ.SALDIRI, saldiriIstegi(v.hedef.agKimlik, (oyuncu.silah?.gecikme ?? 100) + 10, mesafeBildir(oyuncu.silah))); sunucuOturumu.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(v.hedef.agKimlik)); } // vuruştan hemen sonra hedefin canı istenir: can çubuğu güncellensin
         continue;
       }
       let hasar: number;

@@ -10,12 +10,15 @@ export const SALDIRI_SONUCU = { ISKA: 0, ISABET: 1, HEDEF_OLDU: 2, HEDEF_OLDU_TA
 
 /**
  * Saldırı isteği (client → sunucu, `WIZ_ATTACK 0x08`): `u8 tür, u8 sonuç (0), i16 hedef, i16 gecikme, i16 mesafe, u8 0`.
- * Sunucu kontrolleri: gecikme ≥ silahın gecikmesi (eşya tablosu `Delay`, ör. 114; elde silah yoksa ≥ 100), mesafe ≤ silahın menzili (`Range`, ör. 10);
+ * Sunucu kontrolleri: gecikme ≥ silahın gecikmesi (eşya tablosu `Delay`, ör. 114; elde silah yoksa ≥ 100), mesafe ≤ silahın menzili (`Range`; kılıç 10, hançer 5: bkz. `bildirilenMesafe`);
  * iki saldırı arası en az 0,9 sn; gerçek uzaklığı sunucu kendi hesaplar. Aksi hâlde istek SESSİZCE yok sayılır.
  */
 export function saldiriIstegi(hedefId: number, gecikme: number, mesafe: number): Uint8Array {
   return new PaketYazici().u8(SALDIRI_TURU).u8(0).i16(hedefId).i16(gecikme).i16(mesafe).u8(0).baytlar();
 }
+
+/** `saldiriIstegi`nde bildirilecek mesafe: sağ eldeki silahın `Range`'ini aşmaz (hançer 5, bazı asalar 8); silah yoksa ya da menzili bilinmiyorsa 10. */
+export const bildirilenMesafe = (silahMenzili?: number): number => Math.min(10, silahMenzili ?? 10);
 
 /** Hedef bilgisi isteği (client → sunucu, `WIZ_TARGET_HP 0x22`): hedef seçilince yollanır; cevap `hedefCan` ile aynı biçimde gelir. */
 export function hedefCanIstegi(hedefId: number, yanki = 1): Uint8Array {

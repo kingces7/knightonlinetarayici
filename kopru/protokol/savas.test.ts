@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { PaketOkuyucu } from './ikili.ts';
 
 import {
-  SALDIRI_SONUCU, yenidenDogusCevabi, yenidenDogusIstegi, agirlikDegisti, canDegisti, deneyimDegisti, esyaDustu, hedefCan, hedefCanIstegi, olum, saldiriIstegi, saldiriSonucu, seviyeDegisti,
+  SALDIRI_SONUCU, bildirilenMesafe, yenidenDogusCevabi, yenidenDogusIstegi, agirlikDegisti, canDegisti, deneyimDegisti, esyaDustu, hedefCan, hedefCanIstegi, olum, saldiriIstegi, saldiriSonucu, seviyeDegisti,
 } from './savas.ts';
 
 const klasor = path.dirname(fileURLToPath(import.meta.url));
@@ -21,6 +21,10 @@ test('saldırı isteği: tür 1, sonuç 0, hedef, gecikme, mesafe, 0 (9 bayt, li
   const g = saldiriIstegi(0x1fae, 3000, 10);
   assert.deepEqual([...g], [1, 0, 0xae, 0x1f, 0xb8, 0x0b, 10, 0, 0]);
   assert.deepEqual([...hedefCanIstegi(0x1fae)], [0xae, 0x1f, 1]);
+});
+
+test('bildirilen mesafe silah menzilini aşmaz (aşarsa sunucu saldırıyı sessizce yok sayar)', () => {
+  assert.deepEqual([bildirilenMesafe(5), bildirilenMesafe(20), bildirilenMesafe(0), bildirilenMesafe()], [5, 10, 0, 10]);
 });
 
 test('Lilith tek vuruşta öldürür: saldırı sonucu 2 (hedef öldü), ölüm, ganimet torbası, deneyim', () => {
