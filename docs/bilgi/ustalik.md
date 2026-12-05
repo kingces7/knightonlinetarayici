@@ -21,6 +21,8 @@ Usta olmanın tek yolu **Mastermind** (K_NPC 29991; Luferson, El Morad, Colony Z
 - **Tek kaynak:** `araclar/sunucu/lua/29991_Mastermind.lua` (`SEVIYE`, `UCRET`, `ISTENEN`). Şart değişirse burası değişir, sonra `npm run ustalik`.
 - Sunucu eşyayı yalnız çantada ve **tek yığında** sayar. Eksik şartta sessiz kalır; nedeni client söyler (`client/src/oyun/ustaKosulu.ts`).
 - Eski ücretsiz yol (usta NPC'lerinin 273 görevi) `araclar/sunucu/mastermind-2026-12-05.sql` ile kapanır.
+- **Yeni NPC eklerken dikkat:** `K_NPC.byGroup = 3` sunucuda "herkese düşman" (`Nation::NONE`) demek; Kunabarl yalnız Moradon barış bölgesi olduğu için vurmuyor. İki ulusa açık NPC için `byGroup 0`, `byActType 1`.
+- Sunucu ölü karakterin (HP 0) NPC tıklamasını sessizce yok sayar; test karakteri hazırlarken HP de yazılmalı.
 
 ### Orijinal görev (kapatılan yol, bilgi)
 
