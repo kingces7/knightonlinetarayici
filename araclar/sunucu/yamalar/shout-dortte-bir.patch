@@ -1,0 +1,20 @@
+--- GameServer/ChatHandler.cpp.orig
++++ GameServer/ChatHandler.cpp
+@@ -442,7 +442,7 @@
+ 		break;
+ 	case ChatType::SHOUT_CHAT:
+ 	{
+-		if (m_sMp < (m_MaxMp / 5))
++		if (m_sMp < (m_MaxMp / 4))
+ 			break;
+ 		
+ 		std::string Message = string_format("%s (%d): %s", GetName().c_str(), GetZoneID(), chatstr.c_str());
+@@ -455,7 +455,7 @@
+ 			&& !GoldLose(SHOUT_COIN_REQUIREMENT))
+ 			break;
+ 
+-		MSpChange(-(m_MaxMp / 5));
++		MSpChange(-(m_MaxMp / 4));
+ 		SendToRegion(&result, nullptr, GetEventRoom());
+ 		chattype = "SHOUT_CHAT";
+ 	}
