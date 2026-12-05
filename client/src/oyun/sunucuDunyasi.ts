@@ -34,6 +34,7 @@ import { pazarPaketi, pazarYenilenecekler, type PazarPaketi } from '../../../kop
 import { degisimPaketi, type DegisimPaketi } from '../../../kopru/protokol/degisim.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
 import { KLAN_LIDER, klanKurmaPaketi, klanPaketi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
+import { klansizPelerin } from '../dunya/pelerinDoku.ts';
 import { bolgePaketi, bolgeUyarisi, duyuruPaketi, etkinlikPaketi, type BolgePaketi, type DuyuruPaketi } from '../../../kopru/protokol/duyuru.ts';
 import { secimMesaji, type SecimMesaji } from '../../../kopru/protokol/diyalog.ts';
 import { dayanimDegisti, esyaTamirCevabi, esyaAdediDegisti, esyaSilmeCevabi, esyaTasimaCevabi, premiumPaketi, type TasimaCevabi } from '../../../kopru/protokol/envanter.ts';
@@ -364,19 +365,25 @@ export class SunucuDunyasi {
   /** Satıcının üstündeki pazar tabelası (null: kaldır). */
   pazarTabelasiAyarla(id: number, tabela: DigerOyuncu['pazarTabela']): void { const o = this.oyuncular.get(id); if (o) o.pazarTabela = tabela; }
 
-  /** Çevredeki oyuncuların klan etiketi: katılma, ayrılma/atılma/dağıtma, görev (lider) değişimi. Kendimizinkini main.ts tutar. */
+  /** Çevredeki oyuncuların klan adı, pelerini ve kolluğu: katılma, ayrılma/atılma/dağıtma, görev (lider) değişimi. Kendimizinkini main.ts tutar. */
   private klanEtiketi(p: KlanPaketi): void {
     if (!('id' in p)) return;
     const o = this.oyuncular.get(p.id); if (!o) return;
-    if (p.tur === 'katildi') o.klan = { ad: p.ad, gorev: p.gorev };
-    else if (p.tur === 'ayrildi' || p.klanNo === 0) o.klan = null;
-    else if (o.klan) o.klan = { ad: o.klan.ad, gorev: p.gorev };
+    const k = this.kayitlar.get(o);
+    if (p.tur === 'katildi') {
+      o.klan = { ad: p.ad, gorev: p.gorev, derece: p.derece };
+      if (k && p.pelerinNo !== undefined) { k.pelerinNo = p.pelerinNo; k.pelerinRengi = p.pelerinRengi ?? 0; }
+    } else if (p.tur === 'ayrildi' || p.klanNo === 0) {
+      o.klan = null;
+      if (k) k.pelerinNo = klansizPelerin(k.pelerinNo);
+    } else { if (o.klan) o.klan = { ...o.klan, gorev: p.gorev }; return; }
+    this.gorunumUygula(o);
   }
 
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    const klan = k.klan ? { ad: k.klan.ad, gorev: k.fame } : null;
+    const klan = k.klan ? { ad: k.klan.ad, gorev: k.fame, derece: k.klan.derece } : null;
     if (var_) { var_.klan = klan; var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.gizli = k.gizli !== 0; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); this.kayitlar.set(var_, k); this.gorunumUygula(var_); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
     this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi; o.gizli = k.gizli !== 0;
@@ -401,7 +408,7 @@ export class SunucuDunyasi {
     o.arbalet = sag?.tip === 71 || sol?.tip === 71;
     const m = o.model; if (!m) return;
     m.giyimUygula(k.irk, { bas: kaynak(e.kask.no), govde: kaynak(e.govde.no), bacak: kaynak(e.bacak.no), el: kaynak(e.eldiven.no), ayak: kaynak(e.ayak.no) });
-    m.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void m.plugTak('sag', sag?.no ?? 0); void m.plugTak('sol', sol?.no ?? 0); void m.pelerinTak(k.irk, k.pelerinNo);
+    m.silahAyarla(sag?.tip ?? (sol && YAY_TURLERI.includes(sol.tip) ? sol.tip : 0), sol?.tip ?? 0, sag?.agirlik ?? 0); void m.plugTak('sag', sag?.no ?? 0); void m.plugTak('sol', sol?.no ?? 0); void m.pelerinTak(k.irk, k.pelerinNo, k.pelerinRengi); void m.kollukTak(k.irk, o.klan?.derece ?? 0);
   }
 
   /** Cat's/Lupine Eyes ile gizli düşmanların görüldüğü yarıçap (m); 0 = kapalı. */

@@ -10,6 +10,7 @@ import { Kar } from './dunya/kar';
 import { duzenlemeYukle } from './duzenleyici/duzenleme';
 import { TakipKamerasi } from './dunya/kamera';
 import { animBilgisiYukle, pelerinBilgisiYukle, silahBilgisiYukle } from './dunya/karakter';
+import { klansizPelerin } from './dunya/pelerinDoku';
 import { Hud } from './arayuz/hud';
 import { OyunArayuzu } from './arayuz/oyunArayuzu';
 import { Canavar, DigerOyuncu, GanimetKutusu, Npc, type NpcTanimi, type YuvaKonumu, Oyuncu, Varlik, acıyaYaklas } from './oyun/varliklar';
@@ -225,10 +226,10 @@ async function basla(): Promise<void> {
     else if (p.tur === 'davet') arayuz?.klanDaveti(p.klanAdi, (kabul) => sunucuOturumu?.gonder(WIZ.KLAN, klanDavetCevabi(kabul, p.davetci, p.klanNo)));
     else if (p.tur === 'hata') { if (p.alt !== KLAN.KATIL || p.kod !== 11 || klanim) klanIletisi(klanHataIletisi(p.alt, p.kod)); } // sunucu "declined"ı reddedene de yollar; davet eden klandadır
     else if (p.tur === 'devredildi') klanYenile();
-    else if (p.tur === 'dagitildi' || (p.tur === 'ayrildi' && benim)) { klanim = null; arayuz?.klanDegisti(); hud.mesaj('Successfully quitted the clan. ', 'sistem'); }
-    else if (p.tur === 'katildi' && benim) { if (klanim?.no !== p.klanNo) hud.mesaj('Successfully joined the clan. ', 'sistem'); klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; arayuz?.klanDegisti(); } // sunucu bu paketi iki kez yollar (bölge + doğrudan)
+    else if (p.tur === 'dagitildi' || (p.tur === 'ayrildi' && benim)) { klanim = null; arayuz?.klanDegisti(); klanGiydir(); hud.mesaj('Successfully quitted the clan. ', 'sistem'); }
+    else if (p.tur === 'katildi' && benim) { if (klanim?.no !== p.klanNo) hud.mesaj('Successfully joined the clan. ', 'sistem'); klanim = { no: p.klanNo, ad: p.ad, derece: p.derece, gorev: p.gorev }; gorunum.pelerinNo = p.pelerinNo ?? -1; gorunum.renk = p.pelerinRengi ?? 0; arayuz?.klanDegisti(); klanGiydir(); } // sunucu bu paketi iki kez yollar (bölge + doğrudan)
     else if (p.tur === 'katildi' && p.klanNo === klanim?.no) klanYenile(); // klanıma biri katıldı (duyurusunu sunucu klan sohbetine yazar)
-    else if (p.tur === 'gorev' && benim) { klanim = p.klanNo === 0 ? null : klanim && { ...klanim, gorev: p.gorev }; arayuz?.klanDegisti(); }
+    else if (p.tur === 'gorev' && benim) { klanim = p.klanNo === 0 ? null : klanim && { ...klanim, gorev: p.gorev }; arayuz?.klanDegisti(); klanGiydir(); }
   };
   /** Sayı isteğinin cevabıyla "yeni mektup geldi" bildirimi aynı pakettir: beklenen cevap bayrakla ayrılır. */
   let mektupSayisiBekleniyor = false, okunanMektup = 0;
@@ -303,6 +304,14 @@ async function basla(): Promise<void> {
   };
   /** Kendi klanım (giriş bilgisi; kurma, katılma, ayrılma ve görev paketleriyle güncellenir). */
   let klanim: { no: number; ad: string; derece: number; gorev: number } | null = null;
+  /** Kendi ırkım, pelerinim ve boya rengi; kolluğun derecesi klanim'den. */
+  const gorunum = { irk: 0, pelerinNo: -1, renk: 0 };
+  /** Klan değişince kendi pelerinim ve kolluğum; klansız kalınca yalnız kral pelerini kalır. */
+  const klanGiydir = () => {
+    const m = oyuncu.model; if (!m || !gorunum.irk) return;
+    if (!klanim) gorunum.pelerinNo = klansizPelerin(gorunum.pelerinNo);
+    void m.pelerinTak(gorunum.irk, gorunum.pelerinNo, gorunum.renk); void m.kollukTak(gorunum.irk, klanim?.derece ?? 0);
+  };
   let sonCanIstegi = 0;
   let sonDonus = { t: 0, aci: NaN }; // sunucuya son bildirilen yön (WIZ_ROTATE)
   let sonIstenenHedef: Canavar | null = null; // sunucudan can bilgisi istenen son hedef
@@ -2127,7 +2136,7 @@ async function basla(): Promise<void> {
       klanim = s.benim.klan ? { no: s.benim.klanNo, ad: s.benim.klan.ad, derece: s.benim.klan.derece, gorev: s.benim.fame } : null; arayuz?.klanDegisti();
       arayuz?.sinifAyarla(oyuncu.sinif); // sınıfa göre skill listesi ve çubuğu
       await oyuncu.modelDegistir(irkModeli(s.benim.irk)).catch((e) => console.warn('Irk modeli yüklenemedi', s.benim.irk, e)); // kadın/barbar/Karus görünümü
-      void oyuncu.model?.pelerinTak(s.benim.irk, s.benim.pelerinNo); // sunucu kral pelerini (ör. 99 = beyaz kral pelerini, admin) gönderdiyse giydirilir
+      Object.assign(gorunum, { irk: s.benim.irk, pelerinNo: s.benim.pelerinNo, renk: s.benim.pelerinRengi }); klanGiydir(); // klan pelerini ve kolluğu; kral pelerini (ör. 99 beyaz, admin)
       // Canlı dünya: yerel (tek oyunculu) canavarlar kaldırılır; canavarlar artık sunucudan gelir.
       yonetici = null;
       for (const c of canavarlar) { sahne.remove(c.grup); c.bellekSalla(); hud.etiketKaldir(c); }
@@ -2186,7 +2195,7 @@ async function basla(): Promise<void> {
         klan: klanSunucudan,
         klanKuruldu: (p) => {
           if (p.kod === 3) { arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); return; } // ad kullanılıyor: yeniden sorulur (orijinal)
-          if (p.kod === 1) { oyuncu.altin = p.altin!; klanim = { no: p.klanNo!, ad: p.ad!, derece: p.derece!, gorev: KLAN_LIDER }; arayuz?.klanDegisti(); }
+          if (p.kod === 1) { oyuncu.altin = p.altin!; klanim = { no: p.klanNo!, ad: p.ad!, derece: p.derece!, gorev: KLAN_LIDER }; arayuz?.klanDegisti(); klanGiydir(); }
           klanIletisi(KLAN_KURMA_ILETI[p.kod] ?? KLAN_KURMA_ILETI[6]);
         },
         parti: (p) => {

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as iskeletKopyala } from 'three/addons/utils/SkeletonUtils.js';
+import { pelerinDokuAdlari } from './pelerinDoku.ts';
 
 const onbellek = new Map<string, Promise<GLTF>>();
 type AnimBilgisi = Record<string, { animasyonlar: Record<string, { hiz: number; vurus: number | null; sure: number }> }>;
@@ -18,13 +19,29 @@ export async function silahBilgisiYukle(): Promise<void> {
   try { silahBilgisi = await (await fetch('/silah/silah.json')).json(); } catch { silahBilgisi = {}; }
 }
 
-/** pelerin.json: ırk → pelerinin takılacağı eklem. araclar: npm run pelerin */
-let pelerinBilgisi: Record<string, { eklem: number }> = {};
+/** pelerin.json / kolluk.json: ırk → pelerinin ve klan kolluğunun takılacağı eklem. araclar: npm run pelerin */
+let pelerinBilgisi: Record<string, { eklem: number }> = {}, kollukBilgisi: Record<string, { eklem: number }> = {};
 export async function pelerinBilgisiYukle(): Promise<void> {
-  try { pelerinBilgisi = await (await fetch('/pelerin/pelerin.json')).json(); } catch { pelerinBilgisi = {}; }
+  const oku = async (yol: string) => { try { return await (await fetch(yol)).json(); } catch { return {}; } };
+  [pelerinBilgisi, kollukBilgisi] = await Promise.all([oku('/pelerin/pelerin.json'), oku('/kolluk/kolluk.json')]);
 }
-/** Çizilebilen pelerin kimlikleri: kral pelerinleri (97 Karus kralı, 98 El Morad kralı, 99 beyaz kral). Klan pelerinleri henüz çizilmez. */
-const KRAL_PELERINLERI = [97, 98, 99];
+
+const pelerinDokulari = new Map<number, Promise<THREE.Texture>>();
+/** Pelerinin kumaşı ile kenar süsünü tek dokuda birleştirir (kimlik başına bir kez). */
+function pelerinDokusu(kimlik: number): Promise<THREE.Texture> {
+  let p = pelerinDokulari.get(kimlik);
+  if (!p) {
+    const [kumas, sus] = pelerinDokuAdlari(kimlik), resim = (ad: string) => new THREE.ImageLoader().loadAsync(`/pelerin/doku/${ad}.png`);
+    p = Promise.all([resim(kumas), sus ? resim(sus) : null]).then(([k, s]) => {
+      const tuval = document.createElement('canvas'); tuval.width = k.width; tuval.height = k.height;
+      const c = tuval.getContext('2d')!; c.drawImage(k, 0, 0); if (s) c.drawImage(s, 0, 0, k.width, k.height);
+      const doku = new THREE.CanvasTexture(tuval); doku.flipY = false; doku.colorSpace = THREE.SRGBColorSpace; // glTF UV düzeni
+      return doku;
+    });
+    pelerinDokulari.set(kimlik, p);
+  }
+  return p;
+}
 
 function yukle(url: string): Promise<GLTF> {
   let p = onbellek.get(url);
@@ -185,21 +202,46 @@ export class KarakterModeli {
     });
   }
 
-  private pelerin: { anahtar: string; nesne: THREE.Object3D; kemik: THREE.Object3D } | null = null;
-  /** Irka uygun pelerin modelini sırttaki eklemine takar (kimlik 97/98/99); başka kimlikte ya da -1 ise kaldırır. */
-  async pelerinTak(irk: number, kimlik: number): Promise<void> {
-    const anahtar = KRAL_PELERINLERI.includes(kimlik) && pelerinBilgisi[String(irk)] ? `${irk}_${kimlik}` : '';
-    if ((this.pelerin?.anahtar ?? '') === anahtar) return;
-    if (this.pelerin) { this.pelerin.kemik.remove(this.pelerin.nesne); this.pelerin = null; }
-    if (!anahtar) return;
-    const kemik = this.kemikBul(pelerinBilgisi[String(irk)].eklem); if (!kemik) return;
+  // ---- Klan ekleri: pelerin (sırt) ve klan kolluğu. Yüklenirken istek değişirse (klan bozuldu, ayrıldı) geç gelen model takılmaz.
+  private ekler = new Map<string, { anahtar: string; nesne: THREE.Object3D; kemik: THREE.Object3D }>();
+  private istenenEk = new Map<string, string>();
+  private async ekTak(yuva: string, anahtar: string, eklem: number | undefined, nesneYukle: () => Promise<THREE.Object3D>): Promise<void> {
+    this.istenenEk.set(yuva, anahtar);
+    const eski = this.ekler.get(yuva);
+    if (eski?.anahtar === anahtar) return;
+    if (eski) { eski.kemik.remove(eski.nesne); this.ekler.delete(yuva); }
+    const kemik = anahtar && eklem !== undefined ? this.kemikBul(eklem) : null;
+    if (!kemik) return;
     try {
-      const g = await yukle(`/pelerin/${anahtar}.glb`);
-      if (this.pelerin) return; // bu arada başka bir istek takmış
-      const nesne = g.scene.clone(true);
+      const nesne = await nesneYukle();
+      if (this.istenenEk.get(yuva) !== anahtar || this.ekler.has(yuva)) return;
       kemik.add(nesne);
-      this.pelerin = { anahtar, nesne, kemik };
-    } catch { /* model yoksa pelerin görünmez */ }
+      this.ekler.set(yuva, { anahtar, nesne, kemik });
+    } catch { /* model ya da doku yoksa görünmez */ }
+  }
+
+  /** Irka uygun pelerini sırtına takar; kimlik < 0 kaldırır. `renk`: klanın boya rengi 0xRRGGBB (0 = boyasız). */
+  pelerinTak(irk: number, kimlik: number, renk = 0): Promise<void> {
+    const bilgi = pelerinBilgisi[String(irk)];
+    return this.ekTak('pelerin', kimlik >= 0 && bilgi ? `${irk}_${kimlik}_${renk}` : '', bilgi?.eklem, async () => {
+      const [g, doku] = await Promise.all([yukle(`/pelerin/${irk}.glb`), pelerinDokusu(kimlik)]);
+      const nesne = g.scene.clone(true);
+      nesne.traverse((o) => {
+        const m = o as THREE.Mesh; if (!m.isMesh) return;
+        const malzeme = (m.material as THREE.MeshStandardMaterial).clone();
+        malzeme.map = doku; malzeme.alphaTest = 0.5; // desenli pelerinlerin alt kenarı kesiktir
+        // shortcut: boya rengi dokuyla çarpılıyor (orijinal boyama kuralının kaynağı elde yok); farklı görünürse burası değişir
+        if (renk) malzeme.color.setHex(renk);
+        m.material = malzeme;
+      });
+      return nesne;
+    });
+  }
+
+  /** Klan kolluğu (orijinal PlayerBase::KnightsInfoSet): klan derecesi 1–5; başka değer kaldırır. */
+  kollukTak(irk: number, derece: number): Promise<void> {
+    const bilgi = kollukBilgisi[String(irk)];
+    return this.ekTak('kolluk', derece >= 1 && derece <= 5 && bilgi ? `${irk}_${derece}` : '', bilgi?.eklem, async () => (await yukle(`/kolluk/${irk}_${derece}.glb`)).scene.clone(true));
   }
 
   /**

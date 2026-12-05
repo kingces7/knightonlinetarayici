@@ -5,7 +5,7 @@
 ## Sonuç
 
 - **Klan kaydı ve klan adı: zaten doğru çalışıyor.** Sunucu, veritabanı ve client'ta kod değişikliği gerekmedi.
-- **Pelerin ve kolluk: ekranda kalacak bir şey yok, çünkü tarayıcı client'ı ikisini de henüz hiç çizmiyor.** Yalnız kral pelerinleri (97/98/99) çiziliyor; onlar klana bağlı değil.
+- **Pelerin ve kolluk:** ilk turda client ikisini de çizmiyordu; ikinci turda eklendi (aşağıda).
 
 ## Zincir (koddan)
 
@@ -30,14 +30,30 @@ Geçici El Morad karakterleri: KoKlanA (lider), KoKlanB (katıldı, sonra çevri
 
 Ayrıca salt okuma taraması: silinmiş bir klana bağlı kalmış karakter ya da ittifak kaydı yok.
 
-Temizlik: üç karakter silindi, test hesaplarında yalnız kendi karakterleri kaldı; millet klanı üye sayısı önceki gibi (31). 5192 kapatıldı.
+Temizlik (ilk tur): üç karakter silindi, test hesaplarında yalnız kendi karakterleri kaldı; millet klanı üye sayısı önceki gibi (31). 5192 kapatıldı.
 
-## Kolluk ve klan pelerini (ayrı iş, kullanıcı kararı)
+## Kolluk ve klan pelerini (ikinci tur: artık çiziliyor)
 
-- Orijinal kolluk: derecesi 1–5 olan klanda kola takılan model, `Item\ClanAddOn_<ırk>_<derece>.n3cplug` (OpenKO `Client/WarFare/PlayerBase.cpp` `KnightsInfoSet`). Klan kalkınca aynı işlev derece 0 ile çağrılıp modeli çıkarıyor.
-- Myko `Item\item.hdr` içinde 30 model var (ırk 1–4, 11, 12 × derece 1–5).
-- Klan pelerini: sunucu pelerin numarasını ve rengini yolluyor, client yalnız okuyor (`karakter.ts` `pelerinTak`).
-- Bunlar oyunda **görünsün** isteniyorsa yeni bir çizim işi gerekir; o işte "klan 0 gelince kaldır" da eklenmeli (şu an `klanEtiketi` yalnız adı siliyor).
+Kendi karakterinde ve diğer oyuncularda; klan bozulunca, ayrılınca ya da atılınca hemen kalkıyor. Kral pelerini klana bağlı olmadığı için kalıyor.
+
+| Parça | Kural | Kaynak |
+|---|---|---|
+| Kolluk | klan derecesi 1–5 → `item/clanaddon_0<ırk>_<derece>.n3cplug`, eklem 10, insan ırklarında ölçek 0,79 | OpenKO `PlayerBase.cpp` `KnightsInfoSet`, model dosyaları |
+| Pelerin numarası | desen×100 + renk: kumaş `cloak_c_<renk>`, kenar süsü `cloak_m_<desen>`; 10–18 ve 40–48 dosyaları bir kaydırılmış | `Data/Cloak.tbl` adları dokularla karşılaştırıldı |
+| Boya rengi | sunucunun R,G,B'si dokuyla çarpılıyor | **varsayım**: orijinal istemcinin boyama kodu elde yok |
+| Pelerin şekli | ırkın `cloak_0RR` modeli, sert ağ (kumaş fiziği yok) | kral pelerinleriyle aynı |
+
+- **Millet klanındaki herkes 1. derece kolluk takıyor** ("Human"/"Karus" klanları sunucuda 1. derece). Her yeni karakter bu klana girdiği için yeni karakterler de kolluklu doğuyor.
+- Yeni kurulan klan 5. derece, pelerinsiz.
+- Üretim: `cd araclar && npm run pelerin` (9 pelerin modeli, 84 doku, 35 kolluk; ~6 MB). **Güncellemeden sonra bir kez çalıştırılmalı.** Eski `donusturulmus/web/pelerin/<ırk>_<kimlik>.glb` dosyaları artık kullanılmıyor.
+
+Canlı deneme (görünmez, KoKlanA + KoKlanB): millet klanında kolluk var → ayrılınca iki ekranda yok → yeni klanda 5. derece → pelerin → ayrılma, atılma, dağıtmada kalkıyor, ötekinin kendi eşyaları duruyor → yeniden girişte yok. Eksik dosya ve sayfa hatası yok. Yedi ırk ayrıca yan yana çizdirildi.
+
+**Pelerin canlıda sunucudan gelmedi:** test klanı terfisiz olduğu için sunucu pelerin satmıyor. Pelerinli "katıldı" paketi tarayıcıya elden verildi; kaldırmalar gerçek sunucu paketleriyle oldu.
+
+Yapılmadı: pelerin satın alma/boyama penceresi ve `WIZ_CAPE` bildirimi (klan pelerin değiştirirse yeniden girene kadar eskisi görünür), derece değişimi bildirimi, 1–3. sıradaki klanların kolluk parıltısı, envanterdeki karakter önizlemesi. İttifaklı üyenin görünüm paketi client'ta hâlâ desteklenmiyor (önceden de öyleydi).
+
+Gözlem (açıklanamadı): ikinci turun ilk denemesinde iki yeni karakterin millet klanından ayrılma isteği sunucuda işlenmedi (kayıtları değişmedi). Sonraki denemelerde tekrarlamadı; o denemede paketler kaydedilmiyordu.
 
 ## Dağıtmanın reddedildiği orijinal durumlar (değiştirilmedi)
 

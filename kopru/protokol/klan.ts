@@ -52,7 +52,7 @@ export interface KlanUyeKaydi { ad: string; gorev: number; seviye: number; sinif
 export type KlanPaketi =
   | { tur: 'liste'; liste: { azami: number; uyeler: KlanUyeKaydi[] } | null }
   | { tur: 'davet'; davetci: number; klanNo: number; klanAdi: string }
-  | { tur: 'katildi'; id: number; klanNo: number; gorev: number; ad: string; derece: number } // bölgedeki herkese gider
+  | { tur: 'katildi'; id: number; klanNo: number; gorev: number; ad: string; derece: number; pelerinNo?: number; pelerinRengi?: number } // bölgedeki herkese gider; pelerin alanları klan kurmada yok
   | { tur: 'ayrildi'; id: number }
   | { tur: 'dagitildi' }                                        // yalnız lidere
   | { tur: 'gorev'; id: number; klanNo: number; gorev: number } // klanNo 0: klandan çıkarıldı
@@ -83,8 +83,9 @@ export function klanPaketi(govde: Uint8Array): KlanPaketi | null {
   if (alt === KLAN.AYRIL) return { tur: 'ayrildi', id: o.u16() };
   if (alt !== KLAN.KATIL) return null;
   // katılma: soket, klan, görev, bayrak, ittifak, 6 bayt pelerin, işaret sürümü, ad, derece, sıra
-  const id = o.u16(), klanNo = o.u16(), gorev = o.u8(); o.u8(); o.u16(); o.ham(6); o.i16();
-  return { tur: 'katildi', id, klanNo, gorev, ad: o.yazi(), derece: o.u8() };
+  const id = o.u16(), klanNo = o.u16(), gorev = o.u8(); o.u8(); o.u16();
+  const pelerin = o.u16(), pelerinRengi = (o.u8() << 16) | (o.u8() << 8) | o.u8(); o.u8(); o.i16();
+  return { tur: 'katildi', id, klanNo, gorev, ad: o.yazi(), derece: o.u8(), pelerinNo: pelerin === 0xffff ? -1 : pelerin, pelerinRengi };
 }
 
 /** `WIZ_AUTHORITY_CHANGE (0x58)`: `u8 1, u16 soket, u8 görev` (liderlik devrinde iki tarafa). */

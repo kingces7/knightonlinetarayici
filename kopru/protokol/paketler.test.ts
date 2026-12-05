@@ -132,6 +132,7 @@ test('oyuncu listesi (0x16): izleyici Lilith, bölgedeki KoTest\'i görür; kay�
   const k = dolu.oyuncular[0];
   assert.deepEqual([k.id, k.ad, k.ulus, k.irk, k.sinif, k.seviye, k.yetki], [iki.kotestSoketNo, 'KoTest', 2, 12, 201, 1, 1]);
   assert.deepEqual([k.klanNo, k.klan?.ad, k.fame], [15001, 'Human', 5]); // yeni karakter otomatik klana katılır
+  assert.deepEqual([k.klan?.derece, k.pelerinNo, k.pelerinRengi], [1, -1, 0]); // millet klanı: 1. derece kolluk, pelerinsiz
   assert.ok(k.x > 400 && k.x < 520 && k.z > 250 && k.z < 320, `konum ${k.x},${k.z}`);
   assert.equal(k.esyalar.govde.no, 201001001); assert.equal(k.esyalar.sagEl.no, 120110001); assert.equal(k.esyalar.omuz.no, 0);
   assert.equal(k.bolge, 21);
@@ -150,7 +151,7 @@ test('KoTest\'in kendi WIZ_MYINFO paketi (klan üyesi): klan bloğu çözülür,
   const m = benimBilgim(bayt(iki.kotestBenimBilgim));
   assert.equal(m.kalan, 0);
   assert.deepEqual([m.ad, m.seviye, m.irk, m.sinif, m.altin, m.yetki], ['KoTest', 1, 12, 201, 50000, 1]);
-  assert.deepEqual([m.klanNo, m.klan?.ad], [15001, 'Human']);
+  assert.deepEqual([m.klanNo, m.klan?.ad, m.klan?.derece, m.pelerinNo, m.pelerinRengi], [15001, 'Human', 1, -1, 0]);
 });
 
 test('görünüm değişimi (0x2D, User.cpp biçimi; gerçek yakalama yok): sağ ele silah, sol eli boşaltma, görünmeyen yuva', () => {

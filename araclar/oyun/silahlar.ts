@@ -13,7 +13,7 @@ import { Okuyucu, pmeshOku } from '../model/n3.ts';
 import { GlbYazici } from '../model/gltf.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 
-export interface PlugBilgisi { eklem: number; konum: [number, number, number]; matris: number[]; mesh: string; doku: string }
+export interface PlugBilgisi { eklem: number; konum: [number, number, number]; matris: number[]; olcek: [number, number, number]; mesh: string; doku: string }
 
 export function plugOku(b: Buffer): PlugBilgisi {
   const r = new Okuyucu(b);
@@ -21,11 +21,12 @@ export function plugOku(b: Buffer): PlugBilgisi {
   const eklem = r.i32();
   const konum = r.v3();
   const matris: number[] = []; for (let i = 0; i < 16; i++) matris.push(r.f32());
+  const olcek = r.v3(); // silahlarda kullanılmaz (orijinal boyu karakterden hesaplar); klan kolluğunda uygulanır
   const s = b.toString('latin1');
   const mesh = /(?:item|intro)[\\/][^\0]*?\.n3pmesh/i.exec(s)?.[0]; // intro: giriş sahnesi canavarının baltası
   const doku = /(?:item|intro)[\\/][^\0]*?\.dxt/i.exec(s)?.[0];
   if (!mesh) throw new Error('plug içinde .n3pmesh yolu yok');
-  return { eklem, konum, matris, mesh, doku: doku ?? '' };
+  return { eklem, konum, matris, olcek, mesh, doku: doku ?? '' };
 }
 
 /** 3×3 yönelim (satır vektör düzeni: satırlar x/y/z eksenleri) → birim dördey [x, y, z, w]. */

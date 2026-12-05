@@ -29,7 +29,7 @@ test('üye listesi (çevrimiçi ve çevrimdışı satır) ve klansız cevap', ()
 test('davet, katılma, ayrılma, görev, devir ve retler', () => {
   assert.deepEqual(klanPaketi(new PaketYazici().u8(17).u8(1).u16(7).u16(3).yazi('Ab').baytlar()), { tur: 'davet', davetci: 7, klanNo: 3, klanAdi: 'Ab' });
   const katil = new PaketYazici().u8(2).u8(1).u16(9).u16(3).u8(5).u8(1).u16(0).u16(0xffff).u8(1).u8(2).u8(3).u8(0).i16(0).yazi('Ab').u8(4).u8(0).baytlar();
-  assert.deepEqual(klanPaketi(katil), { tur: 'katildi', id: 9, klanNo: 3, gorev: 5, ad: 'Ab', derece: 4 });
+  assert.deepEqual(klanPaketi(katil), { tur: 'katildi', id: 9, klanNo: 3, gorev: 5, ad: 'Ab', derece: 4, pelerinNo: -1, pelerinRengi: 0x010203 });
   assert.deepEqual(klanPaketi(new PaketYazici().u8(3).u8(1).u16(9).u16(0).u8(0).baytlar()), { tur: 'ayrildi', id: 9 });
   assert.deepEqual(klanPaketi(new PaketYazici().u8(16).u8(1).u16(9).u16(0).u8(0).baytlar()), { tur: 'gorev', id: 9, klanNo: 0, gorev: 0 });
   assert.deepEqual(klanPaketi(Uint8Array.of(5, 1)), { tur: 'dagitildi' });
