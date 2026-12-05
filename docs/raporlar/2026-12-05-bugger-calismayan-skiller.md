@@ -34,7 +34,13 @@ A + B + C toplamı: yaklaşık **13–16 saat**.
 
 ## B: yalnız tarayıcı oyunu
 
-İlk iki satır koddan okundu, ekranda canlı denenmedi.
+Aşağıdaki tablo envanter anındaki durumdur. Güncel durum (2026-12-05):
+
+- **Sersemletme: yapıldı.** Şans kullanıcı kararıyla dolduruldu: usta %7, temel/çırak %2 (`araclar/sunucu/sersemletme-sansi-2026-12-05.sql`, 42 skill, iki ulus). Charge ile görünmez tarayıcıda uçtan uca doğrulandı (yürüyemiyor, 3 sn sonra yürüyor); Shock Stun ve temel/çırak skill'leri canlı denenmedi.
+- **Gizlenme: yapıldı.** Düşman görünmez ve hedeflenemez; kendin ve ulusun yarı saydam görür; Cat's/Lupine Eyes yarıçaptaki düşmanı gösterir. Lupine'in parti yayılımı canlı denenmedi.
+- **2 fazla satır ve ipucu hasar yüzdesi: yapıldı.**
+- **Kalan:** Anger Explosion göstergesi; Stealth ve göz skill'leri için sağ üstte buff simgesi çıkmıyor.
+- Gözlem (düzeltilmedi): sersemletme ve diğer zayıflatmalarda da "Zehirlendin!" yazıyor, çünkü sunucu bütün düşman debuff'ları için zehir durumu gönderiyor.
 
 | Konu | Sayı | Süre |
 |---|---|---|
