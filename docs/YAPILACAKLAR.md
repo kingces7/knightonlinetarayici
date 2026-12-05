@@ -23,6 +23,10 @@ Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`
   - [x] Enchant açıldı (e25d530 sunucu, 8c28538 istemci + SQL; kuruldu 2026-12-06). Canlı (bugger, bot): 5 başarı türü, ret (ikinci basım/silah/takı), düz yüksek %50'de yanma görüldü. Pencereden fareyle denenmedi.
   - [ ] Reduce ailesi (rapor fb33187). **Kullanıcı kararları 2026-12-06:** bozuk tarifler (hasar düşüren/türü değiştiren) yedekli silinip açılsın; düz 379019000 %50 (yanar), diğerleri %100, ücret 0; önce 1298 DB (JPKO_0.1a.bak, geçici ayrı DB) ile karşılaştırılsın. bugger SQL + istemci, bold izin listesi.
   - [ ] Immune ailesi: **kullanıcı kararı 2026-12-06: kapalı kalsın** (tarif üretilmeyecek).
+- [ ] Örs ve Charon yalnız Moradon'da (bölge 21; Moradon II-V kopyaları 22-25 de Moradon sayıldı), diğer haritalardan kaldırılsın; gerekirse sonra başka merkezlere taşınır (kullanıcı isteği 2026-12-06; fast).
+- [ ] Örsün altında NPC'lerdeki gibi yuvarlak halka (kullanıcı isteği 2026-12-06; fast).
+- [ ] Örs penceresi sağa tutturulsun, envanter gibi kayarak açılsın (kullanıcı isteği 2026-12-06; ross).
+- [ ] Information: "kuşanıldı/çıkarıldı" ve "Tamir modu" iletileri kalksın; uyarı yazıları kırmızı; pencere orijinal (eski usul) koda göre tasarlansın (kullanıcı isteği 2026-12-06; ross).
 - [ ] 3. aşama: şans/ücret dengesi (kullanıcıyla).
 - [ ] **Moradon II-V (bölge 22-25) ve Kecoon Valley (18) açılırsa (fast, 2026-12-06):** şu an oyuncu giremiyor (oraya götüren kapı/görev yok, kayıtlı karakter yok, kopya geçişi `GameServer.ini` `MORADON_ZONE=1` ile kapalı; yalnız GM). Açılmadan önce: 22-25'in kapıları (4013/4014) ve öteki nesne satırları eski Moradon noktalarından yeni haritaya taşınacak, 18'e örs satırı eklenecek.
 
