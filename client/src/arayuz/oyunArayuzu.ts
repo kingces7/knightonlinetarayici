@@ -453,6 +453,7 @@ export class OyunArayuzu {
     if (rakam) { this.cubukKullan(Number(rakam[1]) - 1); return true; }
     if (kod === 'Escape' && this.degisimPenceresi) { this.degisimPenceresi.kapat(); return true; }
     if (kod === 'Escape' && this.pazarAlis) { this.pazarAlis.kapat(); return true; }
+    if (kod === 'Escape' && this.alisTezgahi?.aramaKapat()) return true;
     if (kod === 'Escape' && this.magazaYeni?.acik) { this.magazaYeni.kapat(); return true; }
     if (kod === 'Escape' && this.tamirModu) { this.tamirModuDegistir(false); this.ac('envanter', false); return true; } // tamir modundan çık: imleç normale döner
     if (kod === 'Escape' && this.isinlanma?.acik) { this.isinlanma.kapat(); return true; }

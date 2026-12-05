@@ -100,6 +100,9 @@ export class AlisTezgahi {
     this.ciz();
   }
 
+  /** Esc: açık arama penceresini kapatır (odak yazı kutusunda olmasa da). Tezgah hazırlığı sürer. */
+  aramaKapat(): boolean { if (!this.ara) return false; this.ara.kapat(); return true; }
+
   private aramaAc(yuva: number): void {
     if (this.durum !== 'hazirlik' || !this.p) return;
     this.ara?.kapat(); this.p.gizle('list');
