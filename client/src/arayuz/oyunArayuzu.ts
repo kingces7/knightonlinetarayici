@@ -1374,6 +1374,7 @@ export class OyunArayuzu {
   /** Oyuncunun sınıfı belli olunca (sunucudan ya da yerel): skill listesi ve çubuğu o sınıfa göre yenilenir. Sınıf kodu = ulus × 100 + meslek (105/106 Warrior, 107/108 Rogue, 109/110 Mage, 111/112 Priest). */
   sinifAyarla(sinif: number): void {
     const ulus = Math.floor(sinif / 100), m = sinif % 100, meslek = m <= 4 ? m : m <= 6 ? 1 : m <= 8 ? 2 : m <= 10 ? 3 : 4;
+    document.body.classList.toggle('ulus-el', ulus === 2); // fare imleci: El Morad mavi, Karus kırmızı
     const terfili = m >= 5 && m <= 12;
     // Sayfa kodu = sınıf kodu × 10 (201 → 2010 temel, 205 → 2050 novice temel, 206 → 2060 master temel); ağaçlar +5, +6, +7, +8
     const taban = terfili ? sinif * 10 : ulus * 1000 + meslek * 10;

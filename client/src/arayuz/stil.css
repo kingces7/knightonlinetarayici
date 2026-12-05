@@ -81,9 +81,13 @@ body.tamir-modu:active, body.tamir-modu *:active { cursor: url('/arayuz/doku/cur
 .orijinal-arayuz .mesajlar { display: none !important; }
 .orijinal-arayuz .yardim { display: none; }
 
-/* ---- Oyunun kendi fare imleci (arayuz/doku/cursor*.png; ilk dosya normal, ikincisi tıklanmış, kılıç = saldırılabilir canavarın üstünde) ---- */
-html, html *, body * { cursor: url('/arayuz/doku/cursorel01.png') 2 2, auto !important; }
-body.imlec-basili, body.imlec-basili * { cursor: url('/arayuz/doku/cursorel02.png') 2 2, auto !important; }
+/* ---- Oyunun kendi fare imleci (arayuz/doku/cursor*.png; ilk dosya normal, ikincisi tıklanmış, kılıç = saldırılabilir canavarın üstünde) ----
+   Karus kırmızı (ka), El Morad mavi (el). Orijinal client: ulus El Morad değilse (belli değilken de, ör. giriş ekranı) Karus imleci.
+   Resim değişkende: seçicilerin ağırlığı aynı kalsın, tamir çekici ve kılıç kuralları ezilmesin. */
+:root { --imlec: url('/arayuz/doku/cursorka01.png'); --imlec-tik: url('/arayuz/doku/cursorka02.png'); }
+body.ulus-el { --imlec: url('/arayuz/doku/cursorel01.png'); --imlec-tik: url('/arayuz/doku/cursorel02.png'); }
+html, html *, body * { cursor: var(--imlec) 2 2, auto !important; }
+body.imlec-basili, body.imlec-basili * { cursor: var(--imlec-tik) 2 2, auto !important; }
 body.imlec-saldir, body.imlec-saldir * { cursor: url('/arayuz/doku/cursorattack.png') 3 3, auto !important; }
 
 /* Yığınlanan eşyanın adedi (yuvanın sağ altı) */

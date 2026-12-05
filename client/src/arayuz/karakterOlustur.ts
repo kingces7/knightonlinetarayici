@@ -59,6 +59,7 @@ export class KarakterOlustur {
     let ulus = this.b.araclar.ulus;
     if (ulus !== 1 && ulus !== 2) ulus = await this.ulusSor(); // yeni hesap: ilk karakter ulusu belirler (ırk seçimi → karakter oluşturma)
     if (ulus !== 1 && ulus !== 2) return null; // ulus seçiminde Back
+    document.body.classList.toggle('ulus-el', ulus === 2); // imleç rengi
     this.p = await UiPencere.yukle(ulus === 1 ? 'ka_charactercreate_us' : 'el_charactercreate_us');
     this.irk = ulus === 1 ? 1 : 12;
     this.katmanKur();

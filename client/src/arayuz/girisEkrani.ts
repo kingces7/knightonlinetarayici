@@ -311,6 +311,7 @@ export class GirisEkrani {
   }
 
   private girisGoster(): void {
+    document.body.classList.remove('ulus-el'); // imleç: ulus belli değil (stil.css)
     this.yuklemeyiKapat(); this.secimUi.gizle(); this.sahne.style.display = ''; this.giris!.goster('Group_LogIn'); this.giris!.el.style.display = '';
     void this.sahneyeGec('giris');
   }
@@ -320,7 +321,7 @@ export class GirisEkrani {
     this.secimUi.gizle(); this.giris!.gizle('Group_LogIn');
     this.sahne.style.visibility = 'hidden'; // oluşturma ekranı kendi tam ekran katmanını açar
     try { return await new KarakterOlustur({ kok: this.b.kok, araclar, baslangic: kurallar?.yeniKarakter ?? {}, yuva }).ac(); }
-    finally { this.sahne.style.visibility = ''; this.secimUi.goster(this.secimUlus); }
+    finally { this.sahne.style.visibility = ''; this.secimUi.goster(this.secimUlus); document.body.classList.toggle('ulus-el', this.secimUlus === 'el'); }
   }
 
   /** `/swap` ile bırakılan hedef karakter adı (bir kez okunur ve silinir); yoksa boş. */
@@ -373,6 +374,7 @@ export class GirisEkrani {
         const t = tahtalar(), k = t[sira];
         this.secimUlus = (t.find((x) => x) ?? { sinif: araclar.ulus === 2 ? 201 : 101 }).sinif < 200 ? 'ka' : 'el';
         ui.goster(this.secimUlus); this.sahne.style.display = 'none'; // giriş resmi yerine 3B oda
+        document.body.classList.toggle('ulus-el', this.secimUlus === 'el'); // imleç rengi
         void this.sahneyeGec('secim');
         ui.tahtlar(t.map((x) => (x ? { irk: irkiOf(x), grup: sinifGrubu(x.sinif), kaynaklar: giyim(x) } : null))); ui.tahtaGit(sira);
         ui.bilgi(k?.ad ?? '', k?.seviye ?? '', k ? sinifAdi(k.sinif) : ''); ui.oklariGoster(true);
