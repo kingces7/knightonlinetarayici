@@ -17,6 +17,14 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [x] Drop Editor: eşya grubunun içindeki eşyalar fareyle sürüklenip yer değiştirebilsin (fast, kullanıcı isteği 2026-12-05). "Grubu düzenle" penceresinde ("Grubu kaydet" yazar) ve sayfada açılan grupta ("Değişiklikleri kaydet" yazar); geçmişten geri alınır. Sıra düşme şansını etkilemez (sunucu listeden eşit olasılıkla seçer).
 - [x] Editörlerde hız (bold, 2026-12-05): Drop Editor'de canavar seçimi 0,65–0,94 sn → 0,12–0,17 sn (çok büyük gruplu canavarda 0,43 sn); sebep ~10 ayrı `sqlcmd` süreciydi. Exchange (0,5 sn) ve Map Editor (1,9 sn, 3B harita) açılışında düzeltilecek yavaşlık yok.
 
+## 🧩 Kullanıcı görev listesi (2026-12-05, akşam)
+- [ ] Oyuna girince sohbette sabit "atakum" dışında hiçbir şey yazmasın (ross).
+- [ ] Warrior skill penceresinde "Fervor" yerine "Passion" (ross).
+- [ ] Skill penceresinde boş slotlar kalksın, dolu slotlar uygun biçimde büyüsün (ross).
+- [ ] Bütün doğuş taşlarına portaldaki gibi yeşil halka, hitbox boyutunda (bold).
+- [ ] Portal yeşil halkası hitbox'a uyuyor mu; yanlışsa düzelt (bold).
+- [ ] Skill penceresinde Master sekmesi herkese görünür; usta olmayanda sınıfa özel kilitli usta eşya panosu (ross + bugger verisi).
+
 ## 🟢 Şu an sıradaki
 
 - [x] **Sürüm 7 (şifreli) dokuların çözülmesi** — çözüldü (RC4, parola `KnightOnline.exe` içinde); 588 `.dxt`/`.tct` ve `.gtt` içindeki 960 karo dokusu okunuyor. Ayrıntı ve kanıtlar: [formatlar/model.md](formatlar/model.md).
