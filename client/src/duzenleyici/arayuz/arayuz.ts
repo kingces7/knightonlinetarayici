@@ -36,8 +36,8 @@ const DUVAR_AD: Record<NonNullable<SeciliOge['duvar']>, [string, string]> = {
 function h<K extends keyof HTMLElementTagNameMap>(etiket: K, sinif = '', metin = '', ozellik: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] {
   const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin) e.textContent = metin; Object.assign(e, ozellik); return e;
 }
-/** Erişime kapalı bölgeler listede çıkmaz: ZONE_INFO1098 Status=0 olanlar (Ardream'ler, Ronark Land Base 73) ve 73'ün kapısı olmayan aynı haritalı ikizi 108. */
-const KAPALI_BOLGELER = new Set([72, 73, 77, 108, 115]);
+/** Erişime kapalı bölgeler listede çıkmaz: ZONE_INFO1098 Status=0 olanlar (Ardream'ler, Ronark Land Base 73), 73'ün kapısı olmayan aynı haritalı ikizi 108 ve oyundan kaldırılan Prison 92. */
+const KAPALI_BOLGELER = new Set([72, 73, 77, 92, 108, 115]);
 /** Bir harita klasörünü birden çok bölge kullanır; ad en küçük açık bölge numarasınınkidir. 'moradon'da o "Kecoon Valley" olduğundan elle. */
 const HARITA_ADLARI: Record<string, string> = { moradon: 'Moradon II' };
 /** bolgeler.json → seçicideki haritalar (bölge numarası sırasıyla, adlar orijinal İngilizce). */

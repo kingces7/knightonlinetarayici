@@ -1,0 +1,48 @@
+--- GameServer/GMCommandsHandler.cpp.orig
++++ GameServer/GMCommandsHandler.cpp
+@@ -1815,28 +1815,8 @@
+ 		return true;
+ 	}
+ 
+-	// Char name | item ID | [stack size]
+-	if (vargs.size() < 1)
+-	{
+-		// send description
+-		g_pMain->SendHelpDescription(this, "Using Sample : +Hapis CharacterNick ");
+-		return true;
+-	}
+-
+-	std::string strUserID = vargs.front();
+-	vargs.pop_front();
+-
+-	CUser *pUser = g_pMain->GetUserPtr(strUserID, NameType::TYPE_CHARACTER);
+-	if (pUser == nullptr)
+-	{
+-		g_pMain->SendHelpDescription(this, "Error : User is not online");
+-		return true;
+-	}
+-
+-	pUser->ZoneChange(ZONE_PRISON, 170, 146);
+-	std::string sNoticeMessage;
+-	sNoticeMessage = string_format("%s Currently send to prison", pUser->GetName().c_str()); //02.10.2020 Hapise Gonderince Notice Gecmesi
+-	g_pMain->SendNotice(sNoticeMessage.c_str(), (uint8)Nation::ALL);
++	// KE: Prison kaldirildi (2026-12-05); orada gardiyan yok, giden oyuncu cikamaz
++	g_pMain->SendHelpDescription(this, "Prison kald\xFDr\xFDld\xFD."); // istemci cp1254 okur
+ 	return true;
+ }
+ COMMAND_HANDLER(CUser::HandlePrivateAllCommand) 
+--- GameServer/DBAgent.cpp.orig
++++ GameServer/DBAgent.cpp
+@@ -3689,11 +3689,7 @@
+ 
+ 	if (Yes > 2)
+ 	{
+-		CUser * pSelected = g_pMain->GetUserPtr(ReportedUser, NameType::TYPE_CHARACTER);
+-		if (pSelected 
+-			&& pSelected->isInGame()) // In game or Not we send him to the prison anyhow :)
+-			pSelected->ZoneChange(ZONE_PRISON, 167, 125); // Random for now
+-
++		// KE: Prison kaldirildi (2026-12-05); oylama kimseyi isinlamaz
+ 		g_pMain->m_SheriffArray.erase(ReportedUser);
+ 	}
+ 	else if (No >= 2)
