@@ -35,6 +35,14 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] devnotes 26: vuruş klibi aralığın son 0,4 sn'sinde kesiliyordu ve menzil sınırında koş/dur titremesi vardı (~60/sn). Düzeldi: klip sonuna kadar oynuyor, kovalamaya eşik payı eklendi. Kalkana özgü ayrı bir hata bulunmadı. Headless testte 14/14 geçti; bold oyun içi kabul testinde (varuna, 2026-11-28) geçti: kılıç+kalkan 25 sn'de 15-16 vuruş, hepsi klibin %94-100'üne kadar, titreme yok. GM tek vuruşta öldürdüğü için saldırı paketi engellenerek ölçüldü; GM'siz gerçek vuruşla denenmedi.
 - [x] devnotes 27: R'ye basınca süren vuruş/skill animasyonu anında kesilir, skill kilidi kalkar (orijinal `Action(PSA_BASIC)`). Rapor: [raporlar/2026-11-28-bugger-devnotes-26-27.md](raporlar/2026-11-28-bugger-devnotes-26-27.md).
 
+## 🏃 Hareket ve savaş denetimi (2026-12-05, bold)
+Rapor: [raporlar/2026-12-05-bold-hareket-savas.md](raporlar/2026-12-05-bold-hareket-savas.md).
+- [x] Hançerle R saldırısı hiç işlemiyordu (006820f); yürürken vuruşta yön şartı, dönüş paketi, oturunca hedefin kalması (2bcdfe1).
+- [ ] Saldırı hızı büyüleri (Slow, Rage, Attack Speed Scroll, Madness) vuruş aralığını değiştirmiyor (skill sistemi).
+- [ ] Kullanıcı kararı: saldırı menzili 5 m mi kalsın, orijinaldeki ≈2–3 m mi?
+- [ ] Kullanıcı kararı: canavara çift tık / Ctrl+tık ile saldırı eklensin mi?
+- [ ] Kullanıcı kararı: "Savaş sırasında oturamazsın" (bizim eklememiz, orijinalde yok) kalsın mı?
+
 ## 🚫 Ardream kaldırıldı (2026-11-28, fast; kullanıcı kararı)
 - [x] Ardream (72), Clan War Ardream (77), Mini Ardream (115): ZONE_INFO1098 Status=0 (yedek `ZONE_INFO1098_YEDEK_20261128`, SQL `araclar/sunucu/ardream-kaldir.sql`, geri alma bölümüyle). Client kapı listelerinden çıkarıldı (`ERISIME_KAPALI_BOLGELER`). GameServer 2026-11-28 01:10'da yeniden başlatıldı.
 - [x] Luferson → Moradon dönüş kapısı çalışıyor (bold, 2026-11-28): kapı (447,1617) listesinde Moradon var, GM ve normal Karus karakterle geçiş denendi. Kapı seviye 20 ister (sunucu kuralı).
