@@ -19,7 +19,7 @@ import { duyguAnimNo } from '../../../kopru/protokol/komut.ts';
 import { takasPaketi, type TakasPaketi } from '../../../kopru/protokol/takas.ts';
 import { beceriPaketi, manaDegisti, spSinifi, type BeceriPaketi } from '../../../kopru/protokol/beceri.ts';
 import { bankaCevabi, type BankaCevabi } from '../../../kopru/protokol/banka.ts';
-import { STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
+import { DURUM, STAT_ANAHTARLARI, durumPaketi, statCevabi } from '../../../kopru/protokol/karakter.ts';
 import { magazaCevabi, type MagazaCevabi } from '../../../kopru/protokol/magaza.ts';
 import { ozelHedefCevabi, sohbetPaketi, type SohbetPaketi } from '../../../kopru/protokol/sohbet.ts';
 import { isinlanmaPaketi, warpKonumu, type IsinlanmaPaketi } from '../../../kopru/protokol/isinlanma.ts';
@@ -238,6 +238,7 @@ export class SunucuDunyasi {
       case WIZ.AGIRLIK_DEGISTI: if (this.oyuncu) this.oyuncu.agirlik = agirlikDegisti(p.govde).agirlik; break; // karakter penceresindeki Weight
       case WIZ.DURUM_DEGISTI: { // tür 3 = anormal durum, tür 4 = selam/kışkırtma (orijinal MsgRecv_UserState / StateChange)
         const d = durumPaketi(p.govde); const v = d.id === this.benimSoketNo ? this.oyuncu : this.oyuncular.get(d.id);
+        if (d.tur === 1 && v && v !== this.oyuncu) (v as DigerOyuncu).oturuyor = d.durum === DURUM.OTURUYOR;
         if (d.tur === 3 && v) v.blinkBitis = blinkBitisi(d.durum);
         if (d.tur === 2 && v) v.partiArayisi = d.durum;
         const anim = d.tur === 4 ? duyguAnimNo(d.durum) : 0;
@@ -348,9 +349,10 @@ export class SunucuDunyasi {
   private oyuncuEkle(k: KullaniciBilgisi): void {
     if (k.id === this.benimSoketNo) return; // kendimiz
     const var_ = this.oyuncular.get(k.id);
-    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
+    if (var_) { var_.konum.set(k.x, k.z); var_.agHedef = null; var_.oturuyor = k.canDurumu === DURUM.OTURUYOR;var_.ad = k.ad; var_.seviye = k.seviye; var_.partiArayisi = k.partiArayisi; var_.blinkBitis = blinkBitisi(k.anormalDurum); if (var_.olu) var_.canlan(); return; } // ölüyken yeniden doğduysa ayağa kalkar
     const o = new DigerOyuncu(k.id, k.ad, k.seviye, k.ulus, k.x, k.z);
     this.oyuncular.set(k.id, o); o.blinkBitis = blinkBitisi(k.anormalDurum); o.partiArayisi = k.partiArayisi;
+    o.gm = k.yetki === 0; o.oturuyor = k.canDurumu === DURUM.OTURUYOR; // kayıttaki can durumu: 1 ayakta, 2 oturuyor, 3 ölü
     o.modelYukle(irkModeli(k.irk)).then(() => {
       if (this.oyuncular.get(k.id) !== o) return;
       // Görünen eşyalar: zırh parçaları ve eldeki silah/kalkan (sunucu kullanıcı kaydındaki giyili yuvalar)

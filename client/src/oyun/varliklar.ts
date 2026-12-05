@@ -373,6 +373,8 @@ export class DigerOyuncu extends Varlik {
   /** Sunucudaki soket numarası. */
   readonly kimlik: number;
   ad: string; seviye: number; ulus: number;
+  /** Mini harita için: GM hiç gösterilmez, oturan düşman gizlenir. */
+  gm = false; oturuyor = false;
   /** Sunucunun bildirdiği varış noktası ve hız (m/sn). */
   agHedef: THREE.Vector2 | null = null; agHiz = 0;
   /** Sunucuya göre hareket sürüyor mu (son paket yankı 1/3)? Sürüyorsa bir sonraki paket gelene kadar aynı yönde devam edilir ve koşu animasyonu kesilmez. */

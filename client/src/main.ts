@@ -899,6 +899,7 @@ async function basla(): Promise<void> {
       },
       gorevler: () => [...gorevDurumlari.entries()],
       parti: () => ({ uyeler: partiListesi(), benimId: benimSoketNo }),
+      oyuncular: () => digerOyuncular, // mini harita noktaları
       hedefOyuncu: () => (secilenOyuncu && digerOyuncular.includes(secilenOyuncu) ? secilenOyuncu : null),
       partiSec: (id) => { secilenUye = id; const d = digerOyuncular.find((x) => x.kimlik === id); if (d) { secilenOyuncu = d; oyuncu.hedef = null; } }, // parti penceresinde üyeye tıklayınca o oyuncu seçilir (buff/iyileştirme ona gider)
       partiAyril: (id) => sunucuOturumu?.gonder(WIZ.PARTI, partidenCikarIstegi(id)),

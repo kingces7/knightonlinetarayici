@@ -71,6 +71,8 @@ export interface ArayuzBaglami {
   npcler: () => { ad: string; x: number; y: number }[];
   /** Bu haritadaki ışınlanma kapıları (mini harita işaretleri). */
   kapilar?: () => { x: number; y: number }[];
+  /** Görüş alanındaki diğer oyuncular (mini harita noktaları). */
+  oyuncular?: () => readonly { kimlik: number; konum: { x: number; y: number }; ulus: number; gm: boolean; oturuyor: boolean }[];
   /** Statü puanı harcandığında oyun kuralları (en çok can/mana vb.) güncellensin. */
   statDegisti: () => void;
   /** Sunucu modunda stat harcama/sıfırlama sunucuda yapılır (true = ele alındı). `ad`: str | sta | dex | int | reset. */
@@ -140,6 +142,9 @@ const MINIHARITA_KONUMU = { sol: 45, ust: 105 }; // sol-üst, karakter çubuğun
 const DEPO_UST_PAYI = 40, DEPO_ALT_PAYI = 13;
 /** Haritanın görünür çerçevesinin iç kenarı (kutuya oranla): NPC noktaları bunun dışına taşınca (çerçeve/kenar üstünde) gizlenir. */
 const MINIHARITA_IC_PAYI = 0.12;
+/** Mini haritada düşman oyuncunun gösterildiği haritalar (Zones tablosu 11. sütun, bIndicateEnemyPlayer = 1; her klasörün bütün bölgeleri aynı değerde). */
+const DUSMAN_GOSTERILEN_HARITALAR = new Set(['karus2004', 'elmo2004', 'old_elmo', 'battlezone_e', 'battlezone_e_fl', 'new_runawar', 'freezone_new', 'freezone_a_event2012',
+  'freezone_b_2012event', 'warfreezone_a_event2012', 'in_dungeon04', 'in_dungeon06', 'sky_war_2009', 'dungeon_defense', 'xmas_battle']);
 
 /** Görev çubuğu düğmesi → orijinal pencere (eşleşme pencerenin metinlerinden tahmin edildi). */
 const GOREV_PENCERELERI: Record<string, string> = {
@@ -301,6 +306,8 @@ export class OyunArayuzu {
       // Işınlanma kapıları: mor eşkenar dörtgen (konumlar oyunun kapı listesinden)
       const kapiNoktalari = (this.b.kapilar?.() ?? []).map((k) => { const e = document.createElement('div'); e.title = 'Warp Gate'; e.dataset.kapi = ''; Object.assign(e.style, { position: 'absolute', width: '8px', height: '8px', marginLeft: '-5px', marginTop: '-5px', transform: 'rotate(45deg)', background: '#ff6ae0', border: '1px solid #000', boxShadow: '0 0 4px #ff6ae0', zIndex: '1' }); kutu.appendChild(e); return { x: k.x, y: k.y, e }; });
       kutu.appendChild(nokta);
+      // Diğer oyuncular (orijinal UpdateUI_MiniMap): parti sarı (üstte), aynı ulus mavi, düşman kırmızı; oturan düşman ve GM gizli
+      const oyuncuNoktalari: HTMLElement[] = [], dusmanGorunur = DUSMAN_GOSTERILEN_HARITALAR.has(hb.ad.toLowerCase());
       const adlar = [...new Set(npcler.map((n) => n.ad))];
       for (let i = 0; i < 12; i++) p.metin(`str_NpcName_${i}`, adlar[i] ?? '');
       p.tikla.set('btn_NpcListopen', () => p.goster('Group_NpcList', true));
@@ -315,7 +322,19 @@ export class OyunArayuzu {
         Object.assign(harita.style, { width: `${w * yakin}px`, height: `${h * yakin}px`, left: `${ox}px`, top: `${oy}px` });
         nokta.style.left = `${ox + px * w * yakin}px`; nokta.style.top = `${oy + py * h * yakin}px`;
         const ix = w * MINIHARITA_IC_PAYI, iy = h * MINIHARITA_IC_PAYI;
-        [...npcler.map((n, i) => ({ x: n.x, y: n.y, e: npcNoktalari[i] })), ...kapiNoktalari].forEach(({ x, y, e }) => {
+        const parti = new Set(this.b.parti?.().uyeler.map((u) => u.id));
+        const digerleri = (this.b.oyuncular?.() ?? []).filter((d) => !d.gm && (d.ulus === o.ulus || (dusmanGorunur && !d.oturuyor)));
+        while (oyuncuNoktalari.length < digerleri.length) {
+          const e = document.createElement('div'); e.dataset.oyuncu = ''; Object.assign(e.style, { position: 'absolute', width: '5px', height: '5px', marginLeft: '-3px', marginTop: '-3px', borderRadius: '50%', border: '1px solid #000' });
+          kutu.insertBefore(e, nokta); oyuncuNoktalari.push(e); // kendi noktamızın altında
+        }
+        for (const e of oyuncuNoktalari.slice(digerleri.length)) e.style.display = 'none';
+        const oyuncuIsaretleri = digerleri.map((d, i) => {
+          const e = oyuncuNoktalari[i], uye = d.ulus === o.ulus && parti.has(d.kimlik);
+          e.style.background = d.ulus !== o.ulus ? '#ff4040' : uye ? '#ffff00' : '#0040ff'; e.style.zIndex = uye ? '2' : '1';
+          return { x: d.konum.x, y: d.konum.y, e };
+        });
+        [...npcler.map((n, i) => ({ x: n.x, y: n.y, e: npcNoktalari[i] })), ...kapiNoktalari, ...oyuncuIsaretleri].forEach(({ x, y, e }) => {
           const sx = ox + (x / hb.genislik) * w * yakin, sy = oy + (1 - y / hb.genislik) * h * yakin;
           e.style.left = `${sx}px`; e.style.top = `${sy}px`;
           e.style.display = sx < ix || sx > w - ix || sy < iy || sy > h - iy ? 'none' : ''; // görünür harita alanının dışındakiler gizli
