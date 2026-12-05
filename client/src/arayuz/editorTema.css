@@ -55,6 +55,14 @@ html.ed .dz-sol.dz-cop { box-shadow: 0 0 0 2px #ff6a5a; }
 html.ed .dz-sol.dz-cop-ustunde { box-shadow: 0 0 0 5px #ff6a5a; }
 html.ed .dz-baslik { color: #ffe9a8; border-bottom-color: #756c5a; text-shadow: 1px 1px 0 #000; }
 
+/* Drop Editor zemini (kullanıcı isteği 2026-12-05): re_akara_01 dokusu, dolgusuz çerçeveyle */
+html.ed.ed-zemin body, html.ed.ed-zemin header, html.ed.ed-zemin aside, html.ed.ed-zemin #detay, html.ed.ed-zemin dialog {
+  background: var(--ed-zemin) center / cover, #14120e;
+}
+html.ed.ed-zemin header, html.ed.ed-zemin aside, html.ed.ed-zemin #detay, html.ed.ed-zemin dialog {
+  border-image-source: var(--ed-cerceve-bos); border-image-slice: 37 58;
+}
+
 /* ---- listeler, kutular ---- */
 html.ed .dz-liste, html.ed .dz-onizleme, html.ed .dz-haritalar, html.ed #onizleme { background-color: #000; border: 1px solid #6e6758; border-radius: 0; }
 html.ed .satir { border-radius: 0; }
