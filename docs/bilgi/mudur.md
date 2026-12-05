@@ -13,10 +13,11 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 - **Commit:** yalnız belirli dosyalar; karışık dosyada ekibin `-U3` yaması ile `git apply --cached`. Hunk seçimi awk ile (`/^@@/{n++}`, metin için `index()`). Commit'ten önce sahnelenen ağacı geçici worktree'de derle (`git write-tree` + `commit-tree` + `worktree add`; client/kopru/araclar `node_modules` kopyala; `npx tsc --noEmit -p .`). Her zaman `git -c safe.directory=*`.
 - **Bilgisayar:** 2026-12-04/05'te 5 beklenmedik kapanma (biri mavi ekran 0x101). Ağır tarayıcı testlerini tek tek koştur.
 
-## Devir notu (2026-12-05 06:10)
+## Devir notu (2026-12-05, Mastermind restart sonrası)
 
 - Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
-- Son GameServer restart: ~06:40 (parti-yalniz-ceza yaması dahil). **Restart bekleyen: rdamage 1,0 (DB'de uygulandı; kullanıcı oyundaydı, "şimdi başlat" bekleniyor). Sonra bugger'a "uygulandı" yaz.** **5173 yeniden başlatma bekliyor** (50ea7df: ganimet-duzenle.ts iletisi); kullanıcı editördeyken yapma.
-- Ekipte süren işler: **bugger** B4 rdamage 1,0 SQL'i (kullanıcı kararı: R düşüşü tamamen kalksın; uygulama+restart+oyuncu-disa-aktar müdürde), sonra sınıf başına usta koşulu eşyaları JSON'u; **ross** önce sohbet temizliği, Passion, skill slotları (YAPILACAKLAR akşam listesi), sonra skill penceresinde Master sekmesi + sınıfa özel kilitli usta eşya panosu (kullanıcı isteği; skill bar asset'leri; veri bugger'dan); **fast** arazi köşegeni (önce ölçüm); **bold** doğuş taşlarına yeşil halka + portal halkası hitbox denetimi.
-- Çalışma ağacında commit'lenmeyecekler: `.vscode/settings.json`, `harita-duzenlemeleri/*` (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki `_y.tmp.mjs` (ross'un geçici dosyası).
-- `ganimet-duzenlemeleri/gecmis.jsonl`: kullanıcının Drop Editor geçmişi; uygun anda kullanıcı verisi olarak commit'lenebilir.
+- Son GameServer restart: rdamage 1,0 + Mastermind (NPC 29991, QUEST_HELPER, `calistir/Quests/29991_Mastermind.lua`) yayında. Bekleyen restart yok.
+- **5173 yeniden başlatma bekliyor** (50ea7df: ganimet-duzenle.ts iletisi); kullanıcı editördeyken yapma.
+- Ekip: **fast** Mastermind npc.json dışa aktarımı (bölge 1/2/71); **bugger** Mastermind'i geçici karakterle deniyor; **ross** skill slotları → Mastermind penceresi (main.ts'teki `mastermindAc` boş imzayı doldurur) + Master panosunda NPC adı/alt not; **bold** boşta.
+- Kullanıcıya açık sorular: doğuş taşı halkası hep görünsün mü (şu an tıklayınca).
+- Çalışma ağacında commit'lenmeyecekler: `.vscode/settings.json`, `harita-duzenlemeleri/*` ve `ganimet-duzenlemeleri/gecmis.jsonl` (kullanıcı verisi; uygun anda kullanıcı verisi olarak commit'lenebilir), kökteki `_y.tmp.mjs` (ross'un geçici dosyası).
