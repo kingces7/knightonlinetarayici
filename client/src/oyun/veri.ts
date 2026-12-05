@@ -8,7 +8,7 @@ export interface EsyaTanimi {
   /** Görünüm kaynağı (Item_Org 7. sütun): zırh parçası dosya adı bundan türetilir (giyim/<ırk>/<kaynak>.glb); yoksa 0. */ kaynak?: number;
   /** Sunucudaki TAM eşya numarası (son 3 hane yükseltme/ek kodu); sunucuya giden her istekte bu kullanılır. Yerel eşyalarda yoktur. */ sunucuNo?: number;
   no: number; ad: string; aciklama: string; simge: string;
-  /** Yığınlanabilir mi (eşya tablosu Countable: iksir, ok, kâğıt…)? `adet` = bu yuvadaki sayı. */ sayilabilir?: boolean; adet?: number; tur: 'silah' | 'zirh' | 'kalkan' | 'sarf'; /** Orijinal eşya bilgisi alanları (tum.json; npm run tum-esyalar). */ irk?: number; sinif?: number; menzil?: number; agirlik?: number; dayanim?: number; gerekSeviye?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; sinifDerece?: number; /** eşya türü numarası (silah: 21 kılıç, 31 balta…) */ tip: number; /** eşyanın giyileceği yuva kodu (sunucu ItemSlot: 0 çift el seçmeli, 1 sağ el, 3 iki elli, 5 gövde, 6 bacak, 7 kask, 8 eldiven, 9 bot…) */ yuva: number; /** başlangıç eşyası: ganimet olarak düşmez */ baslangic?: boolean; hasar: number; /** vuruş gecikmesi (100 = 1 sn) */ gecikme: number; savunma: number; fiyat: number;
+  /** NPC mağazasındaki eşya: ipucundaki alış fiyatı bölge vergisiyle gösterilir. */ npcAlis?: boolean; /** Yığınlanabilir mi (eşya tablosu Countable: iksir, ok, kâğıt…)? `adet` = bu yuvadaki sayı. */ sayilabilir?: boolean; adet?: number; tur: 'silah' | 'zirh' | 'kalkan' | 'sarf'; /** Orijinal eşya bilgisi alanları (tum.json; npm run tum-esyalar). */ irk?: number; sinif?: number; menzil?: number; agirlik?: number; dayanim?: number; gerekSeviye?: number; gerekGuc?: number; gerekSta?: number; gerekCev?: number; gerekZeka?: number; gerekBuyu?: number; sinifDerece?: number; /** eşya türü numarası (silah: 21 kılıç, 31 balta…) */ tip: number; /** eşyanın giyileceği yuva kodu (sunucu ItemSlot: 0 çift el seçmeli, 1 sağ el, 3 iki elli, 5 gövde, 6 bacak, 7 kask, 8 eldiven, 9 bot…) */ yuva: number; /** başlangıç eşyası: ganimet olarak düşmez */ baslangic?: boolean; hasar: number; /** vuruş gecikmesi (100 = 1 sn) */ gecikme: number; savunma: number; fiyat: number;
 }
 
 export interface CanavarTuru {
@@ -134,6 +134,9 @@ export function satisFiyati(e: { no: number; sunucuNo?: number; fiyat: number })
   const alis = ekFiyat.get(no) ?? e.fiyat;
   return ekTamFiyat.has(no) ? alis : Math.floor(alis / 6);
 }
+/** Bulunulan bölgenin vergi tarifesi (0x5E; 10 = vergisiz, sunucusuz modda hep 10). */
+export let bolgeVergisi = 10;
+export const bolgeVergisiAyarla = (tarife: number): void => { bolgeVergisi = tarife; };
 /** Drop Editor'de değiştirilen alış fiyatları (ek.json `fiyat`): client tabloları ve mağaza dosyası eskisini bilir. */
 const ekFiyat = new Map<number, number>();
 /** Drop Editor sayfası açıkken değiştirdiği fiyatı ipucunda hemen göstermek için. */

@@ -5,7 +5,7 @@
 // Sunucu canavarında hasar/ölüm henüz sunucuya bağlı değil (saldırı paketleri sonraki adım).
 import * as THREE from 'three';
 import { Canavar, DigerOyuncu, type Oyuncu, YON_OFSET } from './varliklar';
-import { YAY_TURLERI, canavarTuruSid, esyaKaynagi, esyaTablo, irkModeli, premiumDurumu } from './veri';
+import { YAY_TURLERI, bolgeVergisiAyarla, canavarTuruSid, esyaKaynagi, esyaTablo, irkModeli, premiumDurumu } from './veri';
 import type { Hud } from '../arayuz/hud';
 import type { Paket } from '../ag/sunucu';
 import {
@@ -279,7 +279,7 @@ export class SunucuDunyasi {
   }
 
   private bolgeYetenegi(b: BolgePaketi | null): void {
-    if (b?.alt === 1) { const uyari = bolgeUyarisi(b.bolgeTuru); if (uyari) this.kancalar.bolgeUyarisi?.(uyari); return; }
+    if (b?.alt === 1) { bolgeVergisiAyarla(b.vergi); const uyari = bolgeUyarisi(b.bolgeTuru); if (uyari) this.kancalar.bolgeUyarisi?.(uyari); return; }
     if (!b || this.durumlar.has(b.durum) === b.basladi) return; // sunucu hiç başlamamış durum için de "bitti" yollar (girişte, yeniden doğuşta)
     if (b.basladi) this.durumlar.add(b.durum); else this.durumlar.delete(b.durum);
     this.kancalar.durumDegisti?.(b.durum, b.basladi, this.durumlar);

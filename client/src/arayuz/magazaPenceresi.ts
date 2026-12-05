@@ -3,7 +3,8 @@
 // Kullanım: mağaza eşyasına SAĞ tık, ÇİFT tık ya da envantere SÜRÜKLEME = kaç tane alınacağı sorulur; envanter eşyasına SAĞ tık (ya da mağazaya sürükleme) = sat. Tamirci NPC'de "Repair" modu.
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
-import { esyaTamirUcreti, satisFiyati, type EsyaTanimi } from '../oyun/veri';
+import { bolgeVergisi, esyaTamirUcreti, satisFiyati, type EsyaTanimi } from '../oyun/veri';
+import { alinabilirAdet, alisToplami } from '../../../kopru/protokol/magaza.ts';
 import type { YuvaKonumu } from '../oyun/varliklar';
 
 const SIMGE = '142.22% 142.22%';
@@ -136,18 +137,19 @@ export class MagazaPenceresi {
     const e = this.k.envanter()[yuva]; if (!e) return;
     const n = e.adet ?? 1;
     if (!e.sayilabilir || n <= 1) { this.k.sat(yuva); return; }
-    this.soruKutusu(e, 'Please enter the quantity.', n, 'Sell', (adet) => this.k.sat(yuva, adet), Math.max(1, satisFiyati(e)));
+    this.soruKutusu(e, 'Please enter the quantity.', n, 'Sell', (adet) => this.k.sat(yuva, adet), (adet) => adet * Math.max(1, satisFiyati(e)));
   }
   /** Alış: kaç tane alınacağı sorulur (para ve boş yuvaya göre üst sınır). */
   private adetSor(e: EsyaTanimi): void {
     const bosYuva = this.k.envanter().filter((x) => !x).length;
-    const parayla = this.k.ucretsiz?.() ? 9999 : Math.floor(this.k.altin() / Math.max(1, e.fiyat));
+    const no = e.sunucuNo ?? e.no, yiginli = !!e.sayilabilir;
+    const parayla = this.k.ucretsiz?.() ? 9999 : alinabilirAdet(this.k.altin(), e.fiyat, yiginli, bolgeVergisi, no);
     const maks = Math.max(0, e.sayilabilir ? Math.min(parayla, 9999) : Math.min(parayla, bosYuva));
     if (maks < 1) { this.k.mesaj(parayla < 1 ? "You don't have enough Coins." : 'Your inventory is full.'); return; }
-    this.soruKutusu(e, 'Please enter the quantity.', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, e.fiyat);
+    this.soruKutusu(e, 'Please enter the quantity.', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, (n) => alisToplami(e.fiyat, n, yiginli, bolgeVergisi, no));
   }
   /** Adet sorusu: oyunun kendi doku parçalarıyla (koyu zemin, altın çerçeve, oyun düğmeleri, altın çubuğu biçiminde sayı kutusu). Enter onaylar, Esc iptal eder. */
-  private soruKutusu(e: EsyaTanimi, soru: string, maks: number, onayYazisi: string, onay: (n: number) => void, birimFiyat: number): void {
+  private soruKutusu(e: EsyaTanimi, soru: string, maks: number, onayYazisi: string, onay: (n: number) => void, tutar: (n: number) => number): void {
     this.soruKapat(); this.k.ipucuGizle();
     const kutu = document.createElement('div'); this.soru = kutu;
     Object.assign(kutu.style, { position: 'absolute', left: '42px', top: '140px', width: '280px', height: '150px', zIndex: '20', boxSizing: 'border-box', border: '2px solid #8f6128', boxShadow: '0 0 0 1px #000, 0 6px 18px #000c', font: '12px Verdana, "Segoe UI", sans-serif', color: '#fff', textAlign: 'center' });
@@ -165,7 +167,7 @@ export class MagazaPenceresi {
     Object.assign(giris.style, { position: 'absolute', left: '96px', top: '54px', width: '88px', height: '26px', boxSizing: 'border-box', textAlign: 'center', background: 'transparent', color: '#ffff80', border: '0', font: '700 14px Verdana, sans-serif', outline: 'none' });
     const cerceve = document.createElement('div'); Object.assign(cerceve.style, { position: 'absolute', left: '96px', top: '54px', width: '88px', height: '26px' }); sprite(cerceve, 'ui_marketing', UV_KUTU, 88, 26);
     const sayi = () => Math.max(1, Math.min(maks, Math.floor(Number(giris.value.replace(/\D/g, '')) || 1)));
-    const yenile = () => { toplam.textContent = `Total: ${(sayi() * birimFiyat).toLocaleString('en-US')} Coin`; };
+    const yenile = () => { toplam.textContent = `Total: ${tutar(sayi()).toLocaleString('en-US')} Coin`; };
     giris.addEventListener('input', () => { giris.value = giris.value.replace(/\D/g, ''); yenile(); });
     giris.addEventListener('blur', () => { giris.value = String(sayi()); yenile(); });
     const tamam = () => { const n = sayi(); this.soruKapat(); onay(n); };
@@ -248,6 +250,6 @@ export class MagazaPenceresi {
   private simge(el: HTMLElement, e: EsyaTanimi | null, satin: boolean, tamir: number): void {
     el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0';
     el.style.cursor = e ? 'pointer' : 'default';
-    el.onmouseenter = e ? (ev) => this.k.ipucu(e, ev, satin, tamir) : null; el.onmouseleave = () => this.k.ipucuGizle();
+    el.onmouseenter = e ? (ev) => this.k.ipucu(satin ? { ...e, npcAlis: true } : e, ev, satin, tamir) : null; el.onmouseleave = () => this.k.ipucuGizle();
   }
 }

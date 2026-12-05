@@ -203,7 +203,8 @@ Canlı test: tarayıcı (kotest) ↔ ikinci oyuncu (kotest1) genel ve özel mesa
 
 ## NPC mağazası (0x21)
 
-- Satın alma: `u8 1, i32 satış grubu, u16 NPC kimliği, u8 adet, her eşya: i32 eşya, u8 çanta yuvası, u16 adet, u8 sayfa, u8 sayfadaki sıra (0–23)`. Satış: `u8 2, i32 grup, u16 NPC, u8 adet, her eşya: i32 eşya, u8 çanta yuvası, u16 adet` (yığının tamamı; fiyat = alış fiyatı / 6, 0 olabilir).
+- Satın alma: `u8 1, i32 satış grubu, u16 NPC kimliği, u8 adet, her eşya: i32 eşya, u8 çanta yuvası, u16 adet, u8 sayfa, u8 sayfadaki sıra (0–23)`. Satış: `u8 2, i32 grup, u16 NPC, u8 adet, her eşya: i32 eşya, u8 çanta yuvası, u16 adet` (yığının tamamı; fiyat = alış fiyatı / 6, satış yüzdeli premiumda / 4; 0 olabilir).
+- **Bölge vergisi** (yalnız Noah ile **alışta**; satışta ve National Point dükkânında yok): `0x5E` alt 1'deki tarife `t` (10 vergisiz, `t ≤ 20`) → istek satırı başına `tutar ± tutar × |t − 10| / 100` (tamsayı bölme). Moradon/Arena ve Delos tarifesi kuşatma tablosundan (tablo boş → 10), ulus bölgelerinde `10 + KING_SYSTEM.byTerritoryTariff` (şu an 0). Beş eşya vergisiz. Sunucu her istekte ayrıca vergisiz fiyatı karşılayan Noah ister (indirimde de). Client: `vergiliTutar` (kopru/protokol/magaza.ts). Sunucu tutarsızlığı: bölge 18, 28, 29'da ulus vergisi alınır ama `0x5E` hep 10 bildirir (vergi 0 iken fark yok). Canlı doğrulandı (Moradon, tarife 10: ekranda 25.200 = alınan 25.200).
 - Cevap: başarıda `u8 1, u32 toplam Noah, u32 işlem tutarı, u8 grup`; hatada `u8 0, u8 kod` (1 genel, 2 geçersiz, 3 Noah yetmiyor, 4 ağırlık). Ardından `0x54` ağırlık.
 - Sunucu NPC'nin tipini, satış grubunu ve ≤ 11 m menzili doğrular; NPC kimliği sunucunun NPC listesinden (0x1D, tür ≠ 1) gelir. Client yerel NPC'yi sunucudakiyle K_NPC numarası + en yakın konum (≤ 5 m) ile eşler.
 Canlı test (kotest): Arrow alım/satım, Noah ve envanter sunucuyla uyumlu. Betik: `client/scripts/magazaSunucuTesti.mjs`.
@@ -306,13 +307,13 @@ Kaynak: `GameServer/User.cpp` (SendNotice, TopSendNotice, SendUserStatusUpdate),
 | `0x2E` tür 4 (başlıklı: klan duyurusu, süreli etkinlik, GM List) | `u8 4, u8 alt (1 ekle, 2 kaldır), başlık, [metin]` | — | Recent Notices + sohbet; aynı metin yinelenirse yazılmaz |
 | `0x2E` tür 5 (GM adları) | `u8 5, u8 sayı, sayı × ad` | — | gösterilmez |
 | `0xC4` karşılama | `yazı` | işlenmez | girişte bir kez Information sekmesine |
-| `0x5E` alt 1 (bölgeye girince) | `u8 diğer ulusla ticaret, u8 bölge türü, u8 diğer ulusla konuşma, u16 vergi` | yalnız kendi özel alt 3'ünü işler | tür 1 (PvP) ve 3–5 (kuşatma) için uyarı; ticaret/konuşma/vergi kullanılmaz |
+| `0x5E` alt 1 (bölgeye girince) | `u8 diğer ulusla ticaret, u8 bölge türü, u8 diğer ulusla konuşma, u16 vergi` | yalnız kendi özel alt 3'ünü işler | tür 1 (PvP) ve 3–5 (kuşatma) için uyarı; vergi (tarife) NPC mağazasında alış fiyatına uygulanır; ticaret/konuşma kullanılmaz |
 | `0x5E` alt 2 (durum) | `u8 durum (1 sürekli hasar, 2 zehir, 3 hastalık, 4 körlük, 5 gri can), u8 (1 başladı, 0 bitti)` | işlenmez | ileti; zehirde can çubuğu mor (`progress_HP_drop`), hastalıkta yeşil (`progress_HP_slow`). Başlamamış durumun "bitti"si yutulur |
 | `0x5F` alt 7 (zamanlı etkinlik) | `u8 7, i16 etkinlik (-1 yok; 4 BDW, 14 Monster Stone, 24 Chaos, 100 Juraid, 104 Knight Royale), u16 kayıt süresi (sn)` | işlenmez | açık etkinlik varsa ileti (katılma henüz yok) |
 | `0x83` arazi efektleri, `0xE9` XSafe | — | işlenmez | sessizce yutulur |
 
 - Tür 1'de sunucu ek etkinlik satırlarını (Exp/Noah Event) sayıya eksik katar; okuyucu sayıya bakmaz, paket sonuna kadar okur.
-- Kullanılmayanlar: `0x5E` alt 1'deki vergi (mağaza fiyatına eklenir; Moradon'da 10 = vergisiz), körlüğün ekran etkisi (yapılmayacak, kullanıcı kararı), `0x5F`'in diğer alt türleri.
+- Kullanılmayanlar: körlüğün ekran etkisi (yapılmayacak, kullanıcı kararı), `0x5F`'in diğer alt türleri.
 
 ## Dost listesi (`WIZ_FRIEND_PROCESS` 0x49)
 Kaynak: `GameServer/FriendHandler.cpp`, `DatabaseThread.cpp`, `DBAgent.cpp`; kod `kopru/protokol/dost.ts`, client `oyunArayuzu.ts` (Friends sekmesi). Liste **karakter başına** sunucuda (`FRIEND_LIST`, en çok 24). Gerçek sunucuda doğrulandı (2026-12-04).
