@@ -1577,6 +1577,10 @@ export class OyunArayuzu {
       g.addEventListener('pointerdown', (ev) => ev.stopPropagation());
       e.appendChild(g); this.sohbetGiris = g;
     }
+    // Üst ortada sabit yazı (kullanıcı isteği). Mesaj alanı 21 px aşağıda başladığı için hiçbir satırı örtmez; Verdana'da 500 ince kaldığından hafif kontur
+    const sabit = document.createElement('div'); sabit.className = 'sohbet-sabit'; sabit.textContent = 'atakum';
+    Object.assign(sabit.style, { position: 'absolute', left: '0', width: '100%', top: '2px', textAlign: 'center', font: '500 13px/17px Verdana, sans-serif', color: '#ffe135', webkitTextStroke: '0.3px', textShadow: '1px 1px 2px #000', pointerEvents: 'none' });
+    p.el.appendChild(sabit);
     this.sohbetYaz("### KnightEmpire'a hoş geldin! Sohbet için Enter'a bas. ###", SISTEM_SARI);
   }
 
