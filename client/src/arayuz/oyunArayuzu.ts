@@ -1091,7 +1091,7 @@ export class OyunArayuzu {
     this.orsPencere = new YukseltmePenceresi({
       kok: this.b.kok, istek, envanter: () => this.b.oyuncu.envanter, altin: () => this.b.oyuncu.altin,
       ipucu: (e, ev) => this.b.ipucuGoster(e, ev), ipucuGizle: () => this.b.ipucuGizle(), mesaj: (m) => this.b.mesaj(m),
-      sonucYaz: (s) => this.orsIletisi(s), onayla: (soru, cevap) => onayKutusu(document.body, soru, 'Yes', 'No', cevap),
+      sonucYaz: (s) => this.orsIletisi(s), sohbet: (metin, renk) => this.sohbetYaz(metin, renk), onayla: (soru, cevap) => onayKutusu(document.body, soru, 'Yes', 'No', cevap),
       olcek: () => arayuzOlcegi(), altBos: () => this.gorev.boyut[1] * this.gorevOlcegi() + 14,
       sohbetAc: () => { if (this.katli.sohbet) this.katla('sohbet', false); this.sohbetGiris?.focus(); }, kapandi: () => { this.orsPencere = null; },
     });
