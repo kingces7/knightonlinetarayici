@@ -495,11 +495,12 @@ export class Oyuncu extends Varlik {
   /** GM (yönetici, "admin") karakteri: seviye/ırk/sınıf ve el kısıtları yok; her el eşyası (tek/çift elli, sağ/sol) iki el yuvasına da takılabilir. Sunucu da GM için aynısını yapar. */
   get yonetici(): boolean { return this.gm; }
   uygunYuvalarBen(e: EsyaTanimi): number[] { return this.yonetici && e.yuva <= 4 ? [6, 8] : Oyuncu.uygunYuvalar(e); }
-  /** Sağ tıkla giyerken yuva. Yönetici el eşyası: boş olan el (önce sağ). Küpe/yüzük (orijinal UIInventory): sağ boşsa sağ, değilse boş olan sol; ikisi doluysa sağ. */
+  /** Sağ tıkla giyerken yuva. Yönetici el eşyası: boş olan el (önce sağ). Küpe, yüzük ve iki ele uyan silah (orijinal UIInventory): sağ boşsa sağ, değilse boş olan sol (sağda iki elli yokken); ikisi doluysa sağ. */
   ekipmanYuvasiBen(e: EsyaTanimi): number {
     if (this.yonetici && e.yuva <= 4) return !this.ekipman[6] ? 6 : !this.ekipman[8] ? 8 : 6;
     const [sag, sol] = Oyuncu.uygunYuvalar(e);
-    return (e.yuva === 10 || e.yuva === 12) && this.ekipman[sag] && !this.ekipman[sol] ? sol : Oyuncu.ekipmanYuvasi(e);
+    const ciftli = e.yuva === 10 || e.yuva === 12 || (e.yuva === 0 && this.ekipman[sag]?.yuva !== 3);
+    return ciftli && this.ekipman[sag] && !this.ekipman[sol] ? sol : Oyuncu.ekipmanYuvasi(e);
   }
   /**
    * Envanterde sürükle-bırak: `k` (kaynak) yuvasındaki eşyayı `h` (hedef) yuvasına taşır; hedefte eşya varsa yer değiştirirler.
@@ -536,10 +537,7 @@ export class Oyuncu extends Varlik {
   /** Çantadaki i. eşyayı giyer (eski eşya çantaya döner). Giyilemezse null. */
   esyaKusan(i: number): EsyaTanimi | null {
     const e = this.envanter[i]; if (!e) return null;
-    let p = this.ekipmanYuvasiBen(e); if (p < 0) return null;
-    if (e.yuva === 0) { // iki ele de uygun silah: sağ el boşsa ya da sol elde çatışma varsa sağa, sağ el doluysa ve çifte silah mümkünse sola
-      const sag = this.ekipman[6]; p = !sag || this.elCakismasi(e, 8) ? 6 : 8;
-    }
+    const p = this.ekipmanYuvasiBen(e); if (p < 0) return null;
     if (this.elCakismasi(e, p)) return null;
     this.envanter[i] = this.ekipman[p]; this.ekipman[p] = e;
     return e;
