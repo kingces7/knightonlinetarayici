@@ -200,16 +200,16 @@ export class Hud {
   }
 
   private digerEtiketleri = new Map<DigerOyuncu, HTMLDivElement>();
-  /** Sunucudaki diğer oyuncuların ad etiketleri (oyuncu adlarını açıp kapatan O tuşuna uyar). `partidekiler`: partimizdeki üye kimlikleri (adları sarı). */
-  digerEtiketGuncelle(oyuncular: DigerOyuncu[], izdusum: (o: DigerOyuncu) => { x: number; y: number; gorunur: boolean }, partidekiler: Set<number>): void {
+  /** Sunucudaki diğer oyuncuların ad etiketleri (oyuncu adlarını açıp kapatan O tuşuna uyar). `partidekiler`: partimizdeki üye kimlikleri (adları sarı). Oturan düşmanın adı yazılmaz (orijinal bRenderID). */
+  digerEtiketGuncelle(oyuncular: DigerOyuncu[], izdusum: (o: DigerOyuncu) => { x: number; y: number; gorunur: boolean }, partidekiler: Set<number>, benimUlus: number): void {
     for (const o of oyuncular) {
       let el = this.digerEtiketleri.get(o);
       if (!el) { el = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(el); this.digerEtiketleri.set(o, el); }
       const span = el.querySelector('span')!; if (span.textContent !== o.ad) span.textContent = o.ad;
       el.classList.toggle('parti', partidekiler.has(o.kimlik)); this.partiYazisi(el, o);
-      const p = izdusum(o);
-      el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
-      if (this.nickAcik && p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
+      const p = izdusum(o), adGorunur = this.nickAcik && p.gorunur && !(o.oturuyor && o.ulus !== benimUlus);
+      el.style.display = adGorunur ? '' : 'none';
+      if (adGorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
       this.tabelaGuncelle(o, o.pazarTabela, p, () => this.pazarTik?.(o)); // ad gizliyken de tabela görünür
     }
   }
