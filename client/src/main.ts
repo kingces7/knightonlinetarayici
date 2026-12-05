@@ -948,11 +948,13 @@ async function basla(): Promise<void> {
   };
   const DUYURU_TURLERI = new Set([7, 8, 11, 17, 24, 25, 26, 27, 28, 29]); // PUBLIC, WAR_SYSTEM, MONUMENT, ANNOUNCEMENT, CLAN/KROWAZ/DEATH/CHAOS duyuruları, ANNOUNCEMENT_WHITE
   let girisSessizSonu = 0; // oyuna girince sohbet penceresi boş kalır (kullanıcı isteği): bu ana kadar yalnız oyuncuların yazdıkları sohbete düşer
+  // Orijinal client renkleri (GameProcMain.cpp): 2 özel, 3 parti, 4 force, 5 bağırma, 6 klan, 7-8 genel/savaş duyurusu, 12 GM. 15 (ittifak) o kaynakta yok: beyaz.
+  const SOHBET_RENGI: Record<number, string> = { 2: '#80ffff', 3: '#00c0c0', 4: '#00c0c0', 5: '#f86605', 6: '#00ff00', 7: '#ffff00', 8: '#ffff00', 12: '#cd9bff' };
   const sohbetSunucudan = (s: SohbetPaketi) => {
     if (s.tur === SOHBET_TURU.TICARET) { arayuz?.tuccarSohbetiYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); return; } // Bilgi penceresi → Merchant Chat sekmesi
     if (DUYURU_TURLERI.has(s.tur)) arayuz?.duyuruYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); // Recent Notices sekmesine de yazılır (sohbette görünmeye devam eder)
     const ad = { [SOHBET_TURU.GENEL]: 'Normal', [SOHBET_TURU.OZEL]: 'Private', [SOHBET_TURU.PARTI]: 'Party', [SOHBET_TURU.BAGIRMA]: 'Shout', [SOHBET_TURU.KLAN]: 'Clan' }[s.tur as number];
-    const renk = { [SOHBET_TURU.OZEL]: '#8cff8c', [SOHBET_TURU.PARTI]: '#6bb8ff', [SOHBET_TURU.BAGIRMA]: '#ffa545', [SOHBET_TURU.KLAN]: '#ffe066', 12: '#cd9bff' }[s.tur as number] ?? '#ffffff'; // 12: GM sohbeti, orijinal client 0xFFCD9BFF
+    const renk = SOHBET_RENGI[s.tur] ?? '#ffffff';
     if (performance.now() < girisSessizSonu && (!s.gonderen || DUYURU_TURLERI.has(s.tur))) return;
     arayuz?.sohbetYaz(s.gonderen ? `${ad ? `[${ad}] ` : ''}${s.gonderen}: ${s.mesaj}` : s.mesaj, renk); // adı olmayan türler (GM dâhil) orijinaldeki gibi ön eksiz; ham numara yazılmaz
   };
@@ -960,7 +962,7 @@ async function basla(): Promise<void> {
     const b = ozelBekleyen; ozelBekleyen = null; if (!b) return;
     if (!bulundu) { hud.mesaj('Failed to connect for a private chat', 'sistem'); return; }
     sunucuOturumu?.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.OZEL, b.mesaj));
-    arayuz?.sohbetYaz(`[To ${b.ad}] ${b.mesaj}`, '#8cff8c'); arayuz?.ozelHedefAyarla(b.ad);
+    arayuz?.sohbetYaz(`[To ${b.ad}] ${b.mesaj}`, SOHBET_RENGI[SOHBET_TURU.OZEL]); arayuz?.ozelHedefAyarla(b.ad);
   };
   // ---------------- Takas (kurallar: kopru/protokol/takasDurumu.ts; pencere arayüzde). Envanter ve coin yalnız sunucu "tamam" deyince değişir.
   const TAKAS_MESAFESI = 8; // orijinal: hedef boyu + 5 m

@@ -24,11 +24,13 @@ export function duyuruPaketi(govde: Uint8Array): DuyuruPaketi | null {
 /** Sunucu Define.h UserStatus. */
 export const DURUM = { SUREKLI_HASAR: 1, ZEHIR: 2, HASTALIK: 3, KORLUK: 4, GRI_CAN: 5 } as const;
 
-/** Durum başlayınca / bitince oyuncuya yazılan ileti (gri can çubuğunun ne olduğu belirsiz: ileti yok). */
+/**
+ * Durum başlayınca / bitince oyuncuya yazılan ileti (gri can çubuğunun ne olduğu belirsiz: ileti yok).
+ * ZEHIR ve HASTALIK'a ileti yazılmaz, yalnız can çubuğu rengi değişir (kullanıcı kararı): sunucu hız dışındaki
+ * her düşman debuff'ında "zehir", yavaşlatmada 3 (sunucuda USER_STATUS_SPEED) yolladığı için yazı yanıltıyordu.
+ */
 export const DURUM_METNI: Record<number, readonly [string, string]> = {
   [DURUM.SUREKLI_HASAR]: ['Sürekli hasar alıyorsun.', 'Sürekli hasar sona erdi.'],
-  [DURUM.ZEHIR]: ['Zehirlendin!', 'Zehrin etkisi geçti.'],
-  [DURUM.HASTALIK]: ['Hastalandın!', 'Hastalığın geçti.'],
   [DURUM.KORLUK]: ['Kör edildin!', 'Körlüğün geçti.'],
 };
 
