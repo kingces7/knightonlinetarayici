@@ -10,7 +10,7 @@ console.log('B canı (B ekranında)', await b.evaluate(() => [window.ke.oyuncu.c
 for (const no of (process.env.KO_BECERI ?? '205500').split(',').map(Number)) {
   await a.evaluate((ad) => { const d = window.ke.digerOyuncular.find((x) => x.ad === ad); window.ke.secilenAyarla(d); window.ke.oyuncu.mana = 5000; window.ke.oyuncu.isinla(d.konum.x - 1.5, d.konum.y, window.ke.arazi); }, adB); await a.waitForTimeout(1200);
   await a.evaluate((no) => { window.__m.length = 0; window.ke.beceriKullan(no); }, no); await a.waitForTimeout(2500);
-  console.log('kill sayacı A', await a.evaluate(() => document.querySelector('.ke-kill-plaka .sayi')?.textContent));
+  console.log('kill sayacı A', await a.evaluate(() => document.querySelector('.ke-kill-arma')?.dataset.sayi));
   console.log(no, 'A mesaj', JSON.stringify(await a.evaluate(() => window.__m.slice(0, 4))), '| B canı', JSON.stringify(await b.evaluate(() => [window.ke.oyuncu.can, window.ke.oyuncu.enCok])), 'B mesaj', JSON.stringify(await b.evaluate(() => window.__m.slice(-3))));
 }
 await t.close();
