@@ -98,7 +98,7 @@ export interface BeceriKurali {
   tip1?: { isabetTuru: number; isabet: number; vurus: number; ekHasar: number; canavarYuzde: number };
   /** Hasar bilgisi (skill penceresinde gösterilir): okçuluk (Type2), büyü (Type3), alan/özel (Type7). */
   tip2v?: { isabet: number; hasar: number }; tip3?: { turu: number; ilk: number; sureli: number; sure: number; yaricap: number }; tip7?: { hasar: number; yaricap: number; sure: number };
-  tip4?: { turu: number; sure: number; hiz: number; ac: number; acYuzde: number; saldiriHizi: number };
+  tip4?: { turu: number; sure: number; hiz: number; ac: number; acYuzde: number; saldiriHizi: number; yaricap?: number };
 }
 
 export interface OyuncuKurallari {

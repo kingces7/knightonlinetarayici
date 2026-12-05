@@ -4,7 +4,7 @@ import type { EfektYoneticisi } from '../dunya/efekt.ts';
 import { beceriAnimFazi } from '../../../kopru/protokol/digerSavas.ts';
 
 /** Skill'in efekt numaraları (fx.tbl) ve bağlandığı eklemler. */
-export interface EfektNolari { kendi: number | null; hedef: number | null; ucan: number | null; kendi2: number | null; parcaKendi: number; parcaHedef: number }
+export interface EfektNolari { kendi: number | null; hedef: number | null; ucan: number | null; kendi2: number | null; parcaKendi: number; parcaHedef: number; /** iksir/parşömen: karakter hareketi yok (tablo iSelfAnimID1 < 0) */ aksiyonsuz?: boolean; /** aynı anda atılan ok (yelpaze) */ okSayisi?: number }
 export type KemikliModel = { kemikBul(i: number): THREE.Object3D | null };
 export type EfektSahibi = { grup: THREE.Object3D; model: KemikliModel | null };
 /** `sn` saniye sonra çalıştırır; çağıran isterse zamanlayıcıyı tutup iptal eder. */
@@ -65,6 +65,8 @@ export function birakmaEfekti(efektler: EfektYoneticisi, e: EfektNolari, v: Efek
 
 /** Merminin hedefe varma süresi (sn). */
 export const ucusSuresi = (mesafe: number): number => Math.max(0.25, Math.min(0.7, mesafe / 28));
+/** Çoklu ok açıları (radyan): ortadaki hedefe, diğerleri 15°'lik adımlarla iki yana (orijinal MagicSkillMng::FlyingType2). */
+export const okAcilari = (adet: number): number[] => [0, ...Array.from({ length: (adet - 1) >> 1 }, (_, i) => [-(i + 1), i + 1]).flat().map((k) => (k * Math.PI) / 12)];
 
 /** Uçan efektler (kaynaktan hedefe giden küre): kaynak noktası, varış noktası, geçen süre. */
 export class UcanEfektler {
@@ -73,12 +75,16 @@ export class UcanEfektler {
   private efektler: EfektYoneticisi;
   constructor(sahne: THREE.Scene, efektler: EfektYoneticisi) { this.sahne = sahne; this.efektler = efektler; }
   /** Merminin hedefe varma süresini (sn) döndürür, uçan efekt yoksa 0. */
-  oynat(efektNo: number | null, kaynak: THREE.Object3D | null, hedef: THREE.Object3D | null): number {
+  oynat(efektNo: number | null, kaynak: THREE.Object3D | null, hedef: THREE.Object3D | null, adet = 1): number {
     if (!efektNo || !kaynak || !hedef) return 0;
-    const nesne = new THREE.Object3D(), bas = kaynak.position.clone().add(new THREE.Vector3(0, 1.3, 0)), bit = hedef.position.clone().add(new THREE.Vector3(0, 1.0, 0));
-    nesne.position.copy(bas); this.sahne.add(nesne); void this.efektler.oynat(efektNo, nesne, { sure: 0.7 });
+    const bas = kaynak.position.clone().add(new THREE.Vector3(0, 1.3, 0)), bit = hedef.position.clone().add(new THREE.Vector3(0, 1.0, 0));
     const sure = ucusSuresi(bas.distanceTo(bit));
-    this.liste.push({ nesne, bas, bit, t: 0, sure });
+    for (const aci of okAcilari(adet)) {
+      const nesne = new THREE.Object3D(), yanBit = bit.clone().sub(bas).applyAxisAngle(new THREE.Vector3(0, 1, 0), aci).add(bas);
+      // Efektin +Z'si (okun ucu) uçuş yönüne dönsün; shortcut: yalnız yatay dönüş, yüksek farklı hedeflerde eğim gerekirse eklenir.
+      nesne.position.copy(bas); nesne.rotation.y = Math.atan2(yanBit.x - bas.x, yanBit.z - bas.z) + Math.PI; this.sahne.add(nesne); void this.efektler.oynat(efektNo, nesne, { sure: 0.7 });
+      this.liste.push({ nesne, bas, bit: yanBit, t: 0, sure });
+    }
     return sure;
   }
   guncelle(dt: number): void {
@@ -122,11 +128,11 @@ export function fazOynat(faz: 'hazirlik' | 'ucus' | 'etki', g: BeceriGorunumu, o
   } else if (animFazi === 'etki' && g.animNo) zincir(g.animNo);
 }
 
-/** ETKİ anı: kullananın kendi efekti (hazırlıklı skill'de hazırlıkta oynamıştı) ve hedefteki efekt. `vurusAni`: yakın dövüşte animasyonun vuruş karesi (sn). */
+/** ETKİ anı: hedefteki efekt (atanın kendi efekti yalnız hareketsiz iksir/parşömende; orijinal anlık skill'de iSelfFX1 oynatmaz, hazırlıklıda hazırlıkta oynar). `vurusAni`: yakın dövüşte animasyonun vuruş karesi (sn). */
 export function etkiEfektleri(efektler: EfektYoneticisi, e: EfektNolari, v: { tip: number; hazirlik?: number; tip4?: object } | undefined,
   kaynak: THREE.Object3D | null, hedefGrup: THREE.Object3D | null, hedefModel: KemikliModel | null | undefined, vurusAni: () => number, sonra: Sonra = zamanla): void {
   const hazirlikli = !!v && (v.tip === 2 || (v.hazirlik ?? 0) > 0);
-  if (e.kendi && kaynak && !hazirlikli) void efektler.oynat(e.kendi, kaynak, { sure: v?.tip4 ? 1.2 : 0.6 });
+  if (e.kendi && e.aksiyonsuz && kaynak && !hazirlikli) void efektler.oynat(e.kendi, kaynak, { sure: v?.tip4 ? 1.2 : 0.6 });
   const hedef = e.hedef;
   const kivilcim = hedef === 10002 && hedefGrup === kaynak; // tablodaki vuruş kıvılcımı, kendine uygulanan buff/iyileştirmede anlamsız: oynatılmaz
   if (!hedef || !hedefGrup || kivilcim) return;

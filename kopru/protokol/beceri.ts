@@ -68,6 +68,12 @@ export function beceriPaketi(govde: Uint8Array): BeceriPaketi {
   return { komut, no, kullanan, hedef, veri: Array.from({ length: 7 }, () => o.i16()) };
 }
 
+/** WIZ_EFFECT: `u16 oyuncu, u32 skill no` (GameServer/User.cpp ShowEffect). */
+export function beceriEfektiPaketi(govde: Uint8Array): { id: number; no: number } {
+  const o = new PaketOkuyucu(govde);
+  return { id: o.u16(), no: o.u32() };
+}
+
 /**
  * Sunucu süreli etkiyi kaldırdı (süresi doldu ya da temizlendi: Cure, bless of God): yine 0x31 ama yalnız 2 bayt `[5][u8 buff türü]` (MAGIC_TYPE4.BuffType;
  * 100 = sürekli iyileştirme, 200 = sürekli hasar bitti). Normal skill paketiyse null.

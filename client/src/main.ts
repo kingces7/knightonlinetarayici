@@ -438,7 +438,7 @@ async function basla(): Promise<void> {
   };
   const efektNo = (no: number): EfektNolari => {
     const p = parsomenler.get(no);
-    if (p) return { kendi: p.efektKendi, hedef: p.efektHedef, ucan: null, kendi2: null, parcaKendi: p.parcaKendi, parcaHedef: p.parcaHedef };
+    if (p) return { kendi: p.efektKendi, hedef: p.efektHedef, ucan: null, kendi2: null, parcaKendi: p.parcaKendi, parcaHedef: p.parcaHedef, aksiyonsuz: true };
     return { ...arayuz?.beceriEfekt(no) ?? { kendi: null, hedef: null, ucan: null, kendi2: null, parcaKendi: -1, parcaHedef: -1 }, ...(sprintMi(no, kurallar?.beceri[String(no)]) ? { kendi: null } : {}) };
   };
   const hazirlikEfektiniDurdur = (no: number, kok: THREE.Object3D) => { const id = efektNo(no).kendi; if (id) efektler.durdur(id, kok); };
@@ -515,7 +515,7 @@ async function basla(): Promise<void> {
         if (buyuHazirlik !== hazirlik || oyuncu.olu) return; buyuHazirlik = null; // nesne kimliği: bozulup yeniden başlayan atışta eski zamanlayıcı işlemez
         if (!hareketEdiyor) oyuncu.animKilidi = Math.max(0.15, oyuncu.model?.beceriOynat(arbalet ? 29 : 27) ?? 0); // orijinal MsgRecv_Flying: bırakma animasyonu ANI_SHOOT_ARROW_B (uçuşta)
         sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.UCUS, no, benimSoketNo, hedefId, veri()));
-        ucanEfektler.oynat(efektNo(no).ucan, oyuncu.grup, hedefGrup); birakmaEfekti(efektler, efektNo(no), oyuncu);
+        ucanEfektler.oynat(efektNo(no).ucan, oyuncu.grup, hedefGrup, efektNo(no).okSayisi); birakmaEfekti(efektler, efektNo(no), oyuncu);
         const ucus = ucusSuresi(oyuncu.konum.distanceTo(asil.konum));
         setTimeout(() => { beklemeKur(simdiSn()); sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, no, benimSoketNo, hedefId, veri())); }, ucus * 1000 + 50);
       }, 1050);
@@ -561,7 +561,7 @@ async function basla(): Promise<void> {
     if (hedefKonum && p.hedef !== p.kullanan && (dusmana || v.tip === 3)) o.bak(hedefKonum);
     if (faz !== 'hazirlik' && faz !== 'ucus' && faz !== 'etki') return;
     const g = { tip: v.tip, hazirlik: v.hazirlik ?? 0, animNo: animSec(p.no, o.silahTipi), tabloAnim: arayuz?.beceriAnimNo(p.no), vurusAnim: beceriAnimSec(p.no, arayuz?.beceriVurusAnim(p.no), o.silahTipi), kombo: arayuz?.beceriKombo(p.no), parsomen: parsomenler.has(p.no), efekt: efektNo(p.no) };
-    const ucan = () => ucanEfektler.oynat(efektNo(p.no).ucan, o.grup, hedefGrup);
+    const ucan = () => ucanEfektler.oynat(efektNo(p.no).ucan, o.grup, hedefGrup, efektNo(p.no).okSayisi);
     fazOynat(faz, g, o, efektler, ucan);
     if (faz === 'hazirlik') {
       okBirakmaIptal(p.kullanan);
@@ -663,7 +663,7 @@ async function basla(): Promise<void> {
   const alanHedeflemeBasla = (no: number, v: Kural) => {
     if (alanHedefi?.no === no) { alanHedeflemeBitir(); hud.mesaj('Alan seçimi iptal edildi.', 'sistem'); return; }
     alanHedefi = { no, v };
-    const yaricap = Math.max(2, Math.min(v.tip7?.yaricap ?? v.tip3?.yaricap ?? 10, 40));
+    const yaricap = Math.max(2, Math.min(v.tip7?.yaricap || v.tip3?.yaricap || v.tip4?.yaricap || 10, 40));
     alanHalka.scale.set(yaricap, yaricap, 1); alanHalka.visible = true;
     hud.mesaj(`${arayuz?.beceriAdi(no) ?? v.ad}: kullanmak için sol tıkla, vazgeçmek için sağ tıkla ya da Esc.`, 'sistem');
   };
@@ -2144,6 +2144,10 @@ async function basla(): Promise<void> {
         seviyeAtlandi: () => envanterYenile(),
         seviyeEfekti,
         beceri: (p) => beceriSunucudan(p),
+        beceriEfekti: (id, no) => {
+          const v = id === benimSoketNo ? oyuncu : sunucuDunyasi?.oyuncular.get(id), e = efektNo(no);
+          if (v && e.hedef) void efektler.oynat(e.hedef, v.grup, { zeminKokte: true, nokta: e.parcaHedef >= 0 ? v.model?.kemikBul(e.parcaHedef) : null });
+        },
         buffBitti: (tur) => { oyuncu.buflar = oyuncu.buflar.filter((b) => (kurallar?.yavaslatma?.[String(b.no)]?.turu ?? kurallar?.beceri[String(b.no)]?.tip4?.turu) !== tur); },
         skillPuaniReddedildi: (agac, puan) => { const o = oyuncu.skillPuanlari; o[0] += Math.max(0, o[agac] - puan); o[agac] = puan; hud.mesaj('Oraya skill puanı ekleyemezsin.', 'sistem'); },
         sinifDegisti: (s) => { arayuz?.mastermindKapat(); arayuz?.sinifAyarla(s); envanterYenile(); hud.mesaj('Tebrikler! Terfi ettin.', 'odul'); parlama(); },

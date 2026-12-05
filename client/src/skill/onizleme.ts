@@ -11,7 +11,7 @@ import { hedefTuru, sayfaSinifi, secilebilirIrklar, SILAH_TURU, silahSec, varsay
 
 /** beceriler.json kaydı (canavar/eşya skill'lerinde aynı alan adlarıyla). */
 export interface OnizlemeBecerisi {
-  no: number; ad: string; sayfa?: number; anim?: number; vurusAnim?: number; kombo?: number[]; efektKendi?: number | null; parcaKendi?: number; efektKendi2?: number | null;
+  no: number; ad: string; sayfa?: number; anim?: number; vurusAnim?: number; kombo?: number[]; okSayisi?: number; efektKendi?: number | null; parcaKendi?: number; efektKendi2?: number | null;
   efektHedef?: number | null; parcaHedef?: number; efektUcan?: number | null; silah?: string;
 }
 /** Veritabanındaki (ya da editörde değiştirilen) değerler; verilmeyen alan oyuncu.json'dan okunur. */
@@ -242,12 +242,12 @@ export class SkillOnizleme {
       tip: v.tip, hazirlik: v.hazirlik, animNo: beceriAnimSec(beceri.no, beceri.anim, s.silahTuru), tabloAnim: beceri.anim, vurusAnim: beceriAnimSec(beceri.no, beceri.vurusAnim, s.silahTuru), kombo: beceri.kombo, parsomen: false,
       efekt: {
         kendi: sprintMi(beceri.no, v) ? null : beceri.efektKendi ?? null, hedef: beceri.efektHedef ?? null, ucan: beceri.efektUcan ?? null, kendi2: beceri.efektKendi2 ?? null,
-        parcaKendi: beceri.parcaKendi ?? -1, parcaHedef: beceri.parcaHedef ?? -1,
+        parcaKendi: beceri.parcaKendi ?? -1, parcaHedef: beceri.parcaHedef ?? -1, aksiyonsuz: (beceri.anim ?? 0) < 0, okSayisi: beceri.okSayisi,
       },
     };
     const sonra: Sonra = (is, sn) => void this.zamanlar.push(window.setTimeout(is, sn * 1000));
     let ucus = 0;
-    const faz = (f: 'hazirlik' | 'ucus' | 'etki') => fazOynat(f, g, kullanan, this.efektler, () => { ucus = this.ucan.oynat(g.efekt.ucan, kullanan.grup, vurulan.grup); }, sonra);
+    const faz = (f: 'hazirlik' | 'ucus' | 'etki') => fazOynat(f, g, kullanan, this.efektler, () => { ucus = this.ucan.oynat(g.efekt.ucan, kullanan.grup, vurulan.grup, g.efekt.okSayisi); }, sonra);
     const etki = () => {
       this.yazi.textContent = 'Etki';
       faz('etki');

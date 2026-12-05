@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriIstegi, beceriPaketi, bitenBuffTuru, hizCarpaniHesapla, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
+import { beceriEfektiPaketi, beceriIstegi, beceriPaketi, bitenBuffTuru, hizCarpaniHesapla, manaDegisti, partiHedefi, silahEngeli, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
 
 test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
   const KALKAN = 60;
@@ -67,4 +67,8 @@ test('hız çarpanı: en hızlı buff geçer, yavaşlatma varsa hızlanmayı eze
   assert.equal(hizCarpaniHesapla([]), 1);
   assert.equal(hizCarpaniHesapla([0, 150, 200]), 2);
   assert.equal(hizCarpaniHesapla([150, 65, 40, 0]), 0.4);
+});
+
+test('WIZ_EFFECT: oyuncu ve skill numarası', () => {
+  assert.deepEqual(beceriEfektiPaketi(new Uint8Array([0x2a, 0x00, 0x30, 0xa1, 0x01, 0x00])), { id: 42, no: 106800 });
 });

@@ -8,6 +8,7 @@ test('1298 animasyon kararları: Piercing balta vuruşu, Priest hazırlık harek
   try {
     const { satirlar, kayit, duzelt } = beceriKayitlari(od);
     const al = (no: number) => duzelt(kayit(satirlar.find((s) => Number(s[0]) === no)!, null));
+    assert.deepEqual([al(102003).okSayisi, al(107515).okSayisi, al(107555).okSayisi], [undefined, 3, 5]);
     for (const no of [101009, 105009, 206009]) { assert.equal(al(no).anim, 114); assert.equal(al(no).vurusAnim, 114); }
     for (const [no, anim] of [[104002, 16], [212007, 16], [111008, 17], [104006, 18], [204005, 17]]) assert.equal(al(no).anim, anim, String(no));
   } finally { od.kapat(); }

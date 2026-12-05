@@ -42,7 +42,7 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
     if ($t) { $b.tip7 = @{ hasar = [int]$t.shDamage; yaricap = [int]$t.byRadius; sure = [int]$t.shDuration } }
   } elseif ($b.tip -eq 4) {
     $t = @(Sorgu "SELECT * FROM MAGIC_TYPE4 WHERE iNum = $no")[0]
-    $b.tip4 = @{ turu = [int]$t.BuffType; sure = [int]$t.Duration; hiz = [int]$t.Speed; ac = [int]$t.AC; acYuzde = [int]$t.ACPct; saldiriHizi = [int]$t.AttackSpeed }
+    $b.tip4 = @{ turu = [int]$t.BuffType; sure = [int]$t.Duration; hiz = [int]$t.Speed; ac = [int]$t.AC; acYuzde = [int]$t.ACPct; saldiriHizi = [int]$t.AttackSpeed; yaricap = [int]$t.Radius }
   }
   $beceri[[string]$no] = $b
 }

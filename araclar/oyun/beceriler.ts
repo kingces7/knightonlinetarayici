@@ -66,12 +66,14 @@ export function beceriKayitlari(od: OyunDosyalari) {
   const kombolar = new Map<number, number[]>(); // orijinal: iNumCombo kadar animasyon art arda (iAct[0..2]) oynar (MagicSkillMng.cpp AnimationAdd döngüsü)
   const hasarYuzde = new Map<number, number>(); // skill_magic_1 sütun 3: silah hasarının yüzdesi (açıklamadaki "Inflict N% damage")
   for (const s of tbldenOku(od.oku('Data/skill_magic_1.tbl'), 'windows-1252').satirlar) if (Number(s[6]) >= 1 && Number(s[9]) > 0) { tip1.set(Number(s[0]), Number(s[9])); kombolar.set(Number(s[0]), [s[9], s[10], s[11]].slice(0, Math.max(1, Math.min(3, Number(s[6])))).map(Number).filter((x) => x > 0)); hasarYuzde.set(Number(s[0]), Number(s[3])); }
+  const okSayisi = new Map<number, number>(); // skill_magic_2 sütun 5 (iNumArrow): çoklu ok yelpazesi (Multiple shot 3, Arrow shower 5)
+  for (const s of tbldenOku(od.oku('Data/skill_magic_2.tbl'), 'windows-1252').satirlar) if (Number(s[5]) > 1) okSayisi.set(Number(s[0]), Number(s[5]));
   const kayit = (s: Hucre[], simge: string | null) => {
     const no = Number(s[0]), SAYFA = Number(s[16]), simgeNo = Number(s[32]) > 0 ? Number(s[32]) : no;
     const ad = String(s[2] || s[1]).trim();
     // Vuruş animasyonu (iAct) yalnız istemci tablosunda türü 1 olan skill'de oynar (sunucu türü farklı olabilir: 106725 Blade of hate sunucuda 3)
     const vurus = Number(s[26]) === 1 || Number(s[27]) === 1 ? tip1.get(no) : undefined;
-    return { no, ad: ad.charAt(0).toUpperCase() + ad.slice(1), aciklama: String(s[3]).replace(/\|\s*/g, ' ').trim(), seviye: Number(s[15]), msp: Number(s[17]), sayfa: SAYFA, sira: simgeNo % 100, anim: Number(s[21]) === 0 && vurus !== undefined ? vurus : Number(s[4]), vurusAnim: vurus, kombo: (kombolar.get(no)?.length ?? 0) > 1 ? kombolar.get(no) : undefined, efektKendi: Number(s[7]) || null, parcaKendi: Number(s[8]), efektKendi2: Number(s[9]) || undefined, efektHedef: Number(s[12]) || null, parcaHedef: Number(s[13]), efektUcan: Number(s[11]) || null, simge, silah: silahKurali(SAYFA, Number(s[19]), Number(s[26]), Number(s[27])), tuketim: Number(s[20]) || undefined };
+    return { no, ad: ad.charAt(0).toUpperCase() + ad.slice(1), aciklama: String(s[3]).replace(/\|\s*/g, ' ').trim(), seviye: Number(s[15]), msp: Number(s[17]), sayfa: SAYFA, sira: simgeNo % 100, anim: Number(s[21]) === 0 && vurus !== undefined ? vurus : Number(s[4]), vurusAnim: vurus, kombo: (kombolar.get(no)?.length ?? 0) > 1 ? kombolar.get(no) : undefined, efektKendi: Number(s[7]) || null, parcaKendi: Number(s[8]), efektKendi2: Number(s[9]) || undefined, efektHedef: Number(s[12]) || null, parcaHedef: Number(s[13]), efektUcan: Number(s[11]) || null, okSayisi: okSayisi.get(no), simge, silah: silahKurali(SAYFA, Number(s[19]), Number(s[26]), Number(s[27])), tuketim: Number(s[20]) || undefined };
   };
   // Kullanıcı kararı: yakın dövüş skill'lerinde (Stroke, Slash, Crash, Piercing — tüm sınıflar) kendinde parıltı yok; tablodaki 2601 heal_cast yalnızca iyileştirme skill'lerinde kalır.
   const duzelt = (b: Record<string, unknown>) => {

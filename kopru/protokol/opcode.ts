@@ -57,6 +57,8 @@ export const WIZ = {
   KUTU_AC: 0x24,
   ESYA_AL: 0x26,
   ESYA_TASI: 0x1f,
+  /** Sunucu → bölge: oyuncunun üstünde skill efekti (Boldness; CUser::ShowEffect: u16 oyuncu, u32 skill). */
+  EFEKT: 0x6c,
   ESYA_SIL: 0x3f,
   ESYA_ADEDI: 0x3d,
   /** Sunucu → client: eşyanın dayanıklılığı değişti (u8 yuva: 0-13 giyili, 14+ çanta; u16 dayanıklılık). */

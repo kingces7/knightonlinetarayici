@@ -1,7 +1,9 @@
 // Skill görünüşü ortak kuralları (client/src/oyun/beceriGosterim.ts) ve Skill Editor önizleme seçimleri.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beceriAnimSec, fazOynat, komboOynat, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
+// @ts-expect-error araclar'da three yok; client'ın kopyası yüklenir (dogus-tasi.test.ts gibi)
+import * as THREE from '../../client/node_modules/three/build/three.module.js';
+import { beceriAnimSec, etkiEfektleri, fazOynat, komboOynat, okAcilari, UcanEfektler, ucusSuresi } from '../../client/src/oyun/beceriGosterim.ts';
 import { hedefTuru, sayfaSinifi, secilebilirIrklar, silahSec, SILAH_TURU, varsayilanMeslek } from '../../client/src/skill/onizlemeKurali.ts';
 
 test('animasyon: Warrior 1. ağacındaki değişiklikler (skill no + eldeki silah)', () => {
@@ -27,6 +29,26 @@ test('izleyen: arbalette 28/29, hazırlıklı büyüde duruş hazırlık boyunca
   assert.deepEqual(izle(false, 3, 19), ['anim 16', 'kilit 1.9000000000000001']);
 });
 
+test('etki: anlık skill’de atanın kendi efekti oynamaz (yalnız hedef); hareketsiz iksir/parşömende oynar', () => {
+  const izle = (aksiyonsuz: boolean, hazirlik: number) => {
+    const iz: number[] = [], efektler = { oynat: (no: number) => void iz.push(no) } as never, kok = { parent: {} } as never;
+    etkiEfektleri(efektler, { kendi: 2601, hedef: 701, ucan: null, kendi2: null, parcaKendi: 0, parcaHedef: -1, aksiyonsuz }, { tip: 4, hazirlik, tip4: {} }, kok, kok, null, () => 0);
+    return iz;
+  };
+  assert.deepEqual(izle(false, 0), [701]);
+  assert.deepEqual(izle(true, 0), [2601, 701]);
+  assert.deepEqual(izle(false, 15), [701]);
+});
+
+test('uçan efekt: okun ucu (efektin +Z’si, sahnede −Z) her ok için kendi uçuş yönüne bakar', () => {
+  const nesneler: any[] = [], sahne = { add: (n: unknown) => void nesneler.push(n), remove: () => {} } as never;
+  const kaynak = new THREE.Object3D(), hedef = new THREE.Object3D(); hedef.position.set(10, 0, 0);
+  new UcanEfektler(sahne, { oynat: async () => true } as never).oynat(10064, kaynak as never, hedef as never, 3);
+  const uc: any[] = nesneler.map((n) => new THREE.Vector3(0, 0, -1).applyQuaternion(n.quaternion));
+  assert.ok(uc[0].distanceTo(new THREE.Vector3(1, 0, 0)) < 1e-9);
+  for (const u of uc.slice(1)) assert.ok(Math.abs(u.angleTo(uc[0]) - Math.PI / 12) < 1e-6);
+});
+
 test('kombo: vuruşlar art arda zamanlanır, tek vuruşta yalnız animasyon', () => {
   const oynanan: (number | undefined)[] = [], zamanlar: number[] = [];
   const sure = komboOynat(1, [10, 11, 12], (an) => { oynanan.push(an); return 0.5; }, () => 0.4, (is, sn) => { zamanlar.push(sn); is(); });
@@ -34,6 +56,8 @@ test('kombo: vuruşlar art arda zamanlanır, tek vuruşta yalnız animasyon', ()
   assert.deepEqual(zamanlar, [0.5, 0.9]);
   assert.ok(Math.abs(sure - 1.3) < 1e-9);
   assert.equal(komboOynat(7, undefined, () => 0, () => 0, () => assert.fail('zamanlama yok')), 0.8);
+  assert.deepEqual(okAcilari(1), [0]);
+  assert.deepEqual(okAcilari(5).map((a) => Math.round((a * 180) / Math.PI)), [0, -15, 15, -30, 30]);
   assert.equal(ucusSuresi(1), 0.25); assert.equal(ucusSuresi(14), 0.5); assert.equal(ucusSuresi(99), 0.7);
 });
 
