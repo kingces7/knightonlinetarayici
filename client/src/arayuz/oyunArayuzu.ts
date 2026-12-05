@@ -1749,7 +1749,7 @@ export class OyunArayuzu {
     if (ust === 'Clan') return [
       ['Join clan', () => this.klanPenceresi().davet()],
       ['Quit clan', () => this.klanPenceresi().ayril()],
-      ['Ban from clan', () => this.klanPenceresi().at()], // klan penceresinde seçili üye
+      ['Ban from clan', () => this.klanPenceresi().at(this.b.hedefOyuncu?.()?.ad)], // dünyada seçili oyuncu, yoksa klan listesinde seçili üye
     ];
     if (ust === 'Knights' || ust === 'GM') return [['Yakında', () => this.yok()]];
     return [

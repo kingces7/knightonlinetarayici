@@ -1,5 +1,5 @@
 // Klan penceresi (re_el_clan_window): üye listesi ve yönetim düğmeleri. Protokol (WIZ_KNIGHTS_PROCESS) burada değil: veri `veri()` ile gelir, istekler `KlanIstekleri` ile gider.
-// Yetkiler sunucuyla aynı (KnightsManager.cpp): davet lider/yardımcı; atma, yardımcı atama ve devir yalnız lider.
+// Yetkiler sunucuyla aynı (KnightsManager.cpp, klan-atma.patch): davet ve atma lider/yardımcı (yardımcı, lideri ve yardımcıları atamaz); atama ve devir yalnız lider.
 import { cubukParcalari } from './mesajListesi';
 import type { UiPencere } from './orijinal';
 
@@ -95,16 +95,17 @@ export class KlanPenceresi {
     i.davet();
   }
 
-  /** "Ban" düğmesi ve Command > Clan > "Ban from clan": listede seçili üye atılır (yalnız lider). */
-  at(): void { this.uyeIslemi((i, ad) => this.b.onayla(`Do you want to ban ${ad} from clan?`, () => i.at(ad))); }
+  /** "Ban" düğmesi: listede seçili üye. Command > Clan > "Ban from clan": dünyada seçili oyuncu, yoksa listedeki. Lider ve yardımcı. */
+  at(ad?: string): void { this.uyeIslemi((i, kim) => this.b.onayla(`Do you want to ban ${kim} from clan?`, () => i.at(kim)), true, ad); }
 
-  private uyeIslemi(is: (i: KlanIstekleri, ad: string) => void): void {
+  private uyeIslemi(is: (i: KlanIstekleri, ad: string) => void, yardimciDa = false, ad: string | null = this.secili): void {
     const i = this.b.istek();
     if (!i) { this.b.yok(); return; }
-    if (i.bilgi()?.gorev !== KLAN_GOREVI.LIDER) { this.b.mesaj('You do not have the authority. '); return; }
-    if (!this.secili) { this.b.mesaj('Önce klan penceresindeki listeden bir üye seç.'); return; }
-    if (this.secili.toLowerCase() === this.b.benimAd().toLowerCase()) { this.b.mesaj('You cannot choose yourself. '); return; }
-    is(i, this.secili);
+    const g = i.bilgi()?.gorev;
+    if (g !== KLAN_GOREVI.LIDER && !(yardimciDa && g === KLAN_GOREVI.YARDIMCI)) { this.b.mesaj('You do not have the authority. '); return; }
+    if (!ad) { this.b.mesaj('Önce bir oyuncuya tıkla ya da klan listesinden bir üye seç.'); return; }
+    if (ad.toLowerCase() === this.b.benimAd().toLowerCase()) { this.b.mesaj('You cannot choose yourself. '); return; }
+    is(i, ad);
   }
 
   bagla(p: UiPencere): void {
@@ -158,10 +159,10 @@ export class KlanPenceresi {
     p.metin('text_clan_member_count', k && this.liste ? `Total users: ${uyeler.length}/${this.liste.azami}` : '');
     p.metin('text_current_member_count', k && this.liste ? `Current Connections: ${uyeler.filter((u) => u.cevrimici).length} users` : '');
 
-    // Orijinal ChangeUIByDuty: davet lider/yardımcıya, atama/atma/devir yalnız lidere görünür
-    const lider = k?.gorev === KLAN_GOREVI.LIDER;
-    p.goster('btn_clan_admit', lider || k?.gorev === KLAN_GOREVI.YARDIMCI);
-    for (const id of ['btn_clan_appoint', 'btn_clan_remove', 'btn_clan_transfer']) p.goster(id, lider);
+    // davet/atma lider ve yardımcıya, atama/devir yalnız lidere görünür (atmayı orijinal yalnız lidere gösterir; kullanıcı kararı)
+    const lider = k?.gorev === KLAN_GOREVI.LIDER, yetkili = lider || k?.gorev === KLAN_GOREVI.YARDIMCI;
+    for (const id of ['btn_clan_admit', 'btn_clan_remove']) p.goster(id, yetkili);
+    for (const id of ['btn_clan_appoint', 'btn_clan_transfer']) p.goster(id, lider);
 
     for (let i = 0; i < SATIR; i++) {
       const g = p.alan(`grp_member_list_${i}`); if (!g) continue;

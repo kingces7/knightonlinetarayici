@@ -1,0 +1,27 @@
+--- GameServer/KnightsManager.cpp.orig
++++ GameServer/KnightsManager.cpp
+@@ -392,8 +392,23 @@
+ 			bResult = 12;
+ 		else if (STRCASECMP(strUserID.c_str(), pUser->GetName().c_str()) == 0)
+ 			bResult = 9;	
+-		else if (!pUser->isClanLeader())
++		else if (!pUser->isClanLeader() && !pUser->isClanAssistant())
+ 			bResult = 6;
++		else
++		{
++			// KnightEmpire: hedef bu klanin uyesi olmali (KNIGHTS_MEMBER_REMOVE yordami uyelige bakmiyor);
++			// yardimci baskani ve diger yardimcilari atamaz.
++			std::string strAnahtar = strUserID;
++			STRTOUPPER(strAnahtar);
++			if (pKnights->m_arKnightsUser.GetData(strAnahtar) == nullptr)
++				bResult = 5;
++			else if (!pUser->isClanLeader()
++				&& (STRCASECMP(pKnights->m_strChief.c_str(), strUserID.c_str()) == 0
++					|| STRCASECMP(pKnights->m_strViceChief_1.c_str(), strUserID.c_str()) == 0
++					|| STRCASECMP(pKnights->m_strViceChief_2.c_str(), strUserID.c_str()) == 0
++					|| STRCASECMP(pKnights->m_strViceChief_3.c_str(), strUserID.c_str()) == 0))
++				bResult = 6;
++		}
+ 
+ 		if (bResult != 1)
+ 			break;
