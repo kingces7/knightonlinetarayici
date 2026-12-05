@@ -54,6 +54,9 @@ test('WIZ_MYINFO: gerçek paket 1596 bayttır ve tam tüketilir; değerler verit
   assert.equal(m.bosPuan, 255);
   for (const k of ['str', 'sta', 'dex', 'int', 'cha'] as const) assert.equal(m.statlar[k].deger, 255, k);
   assert.equal(m.statlar.str.bonus, 120); // eşya bonusu
+  const lanetli = al(0x0e).slice(), i = lanetli.findIndex((b, j) => b === 255 && lanetli[j + 1] === 120);
+  lanetli[i + 1] = 251;
+  assert.equal(benimBilgim(lanetli).statlar.str.bonus, -5); // lanetli takı: eksi ek
   assert.deepEqual(m.skillPuanlari.slice(5), [83, 83, 83, 21]); // veritabanında strSkill = "SSS" + …
   assert.equal(m.envanter.length, ENVANTER_TOPLAM);
   const dolu = m.envanter.map((e, i) => [i, e.no, e.adet] as const).filter(([, no]) => no !== 0);

@@ -46,7 +46,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   const kok = document.createElement('div'); kok.className = 'esya-bilgi';
   // Orijinal renkler (sınıfı ne olursa olsun): yükseltilmiş eşya (+N) → mor ad + "(Upgrade Item)"; unique eşya (ITEM.ItemType = 4) → sarı ad + "(Unique Item)"; unique önceliklidir.
   const unique = esyaUniqueMi(e), arti = unique ? 0 : (e.sunucuNo ?? e.no) % 10; // unique eşyada son haneler özel koddur, yükseltme değildir
-  const adMetni = arti > 0 && !/\(\+\d+\)/.test(e.ad) ? `${e.ad}(+${arti})` : e.ad;
+  const adMetni = arti > 0 && !e.sunucuAdi && !/\(\+\d+\)/.test(e.ad) ? `${e.ad}(+${arti})` : e.ad;
   const nadir = !unique && esyaNadirMi(e), buyulu = !unique && !nadir && esyaBuyuluMu(e), uretim = !unique && esyaUretimMi(e); // Rare = sarı, Magic = mavi, Craft = yeşil (yükseltilemez)
   const yukseltme = !unique && !nadir && !buyulu && !uretim && /\(\+\d+\)\s*$/.test(adMetni);
   const ad = satir(adMetni, unique || nadir ? ALTIN : buyulu ? MAVI : uretim ? YESIL : yukseltme ? MOR : AKSA, true); // yığın adedi eşyanın üstünde zaten yazar: ipucu başlığında (N) yok

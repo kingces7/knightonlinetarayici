@@ -103,7 +103,9 @@ export function benimBilgim(govde: Uint8Array): BenimBilgim {
   } else { o.u64(); const kral = o.u16(); o.u32(); pelerinNo = kral === 0xffff ? -1 : kral; } // klan yoksa: 8 sıfır + kral pelerini (-1) + 4 sıfır
   o.ham(4); // 2,3,4,5 (kaynakta "unknown")
   const azamiCan = o.i16(), can = o.i16(), azamiMana = o.i16(), mana = o.i16(), azamiAgirlik = o.u32(), agirlik = o.u32();
-  const st = () => ({ deger: o.u8(), bonus: o.u8() });
+  // Sunucu stat ekini tek bayta kırparak yollar (int16 → u8); lanetli takıda eksidir (-5 → 251).
+  // shortcut: -50..205 dışındaki toplam ek, ilk yenilemeye (0x1F `01 02`, int16) kadar yanlış görünür.
+  const st = () => { const deger = o.u8(), ek = o.u8(); return { deger, bonus: ek > 205 ? ek - 256 : ek }; };
   const statlar = { str: st(), sta: st(), dex: st(), int: st(), cha: st() };
   const toplamVurus = o.u16(), toplamSavunma = o.u16();
   const direnc = { ates: o.u8(), buz: o.u8(), simsek: o.u8(), buyu: o.u8(), hastalik: o.u8(), zehir: o.u8() };
