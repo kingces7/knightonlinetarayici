@@ -776,7 +776,7 @@ export class OyunArayuzu {
     this.depoUst().forEach((el, i) => yuvaCiz(el, o.depo[this.depoSayfa * 24 + i] ?? null));
     this.depoAlt().forEach((el, i) => yuvaCiz(el, o.envanter[i] ?? null));
     p.metin('string_page', this.depoSayfa + 1);
-    p.metin('string_item_name', o.altin.toLocaleString('en-US')); p.metin('string_wareitem_name', o.depoAltin.toLocaleString('en-US'));
+    p.para('string_item_name', o.altin.toLocaleString('en-US')); p.para('string_wareitem_name', o.depoAltin.toLocaleString('en-US'));
     p.metin('text_weight', `${o.envanter.filter(Boolean).length} / 28`);
   }
 
@@ -1211,7 +1211,7 @@ export class OyunArayuzu {
     this.cubukYukle();
     for (const alan of this.cubukYuvalari()) {
       const i = this.cubukSira(alan);
-      alan.style.overflow = 'hidden';
+      alan.classList.add('ke-cubuk-yuva'); // taşma kesilmez: 5 haneli adet yuvadan geniş (orijinal de kesmez)
       const bek = document.createElement('div');
       Object.assign(bek.style, { position: 'absolute', inset: '0', display: 'none', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }); // bekleme: yuvarlak (saat yönünde) süpürme, sayı yok
       bek.className = 'cubuk-bekleme'; alan.appendChild(bek);
@@ -2234,7 +2234,7 @@ export class OyunArayuzu {
       const el = this.ekipman(yuva);
       if (el) yuvaCiz(el, o.ekipman[yuva], { tur: 'e', i: yuva }, o.ekipman[yuva] ? () => this.b.esyaCikar(yuva) : undefined);
     }
-    p.metin('text_gold', o.altin.toLocaleString('en-US'));
+    p.para('text_gold', o.altin.toLocaleString('en-US'));
     p.metin('text_weight', `${o.envanter.filter(Boolean).length} / 28`);
   }
 

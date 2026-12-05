@@ -75,7 +75,8 @@ export class MagazaPenceresi {
     p.boyut[1] -= KAYMA; (p as unknown as { sinirOnbellek: unknown }).sinirOnbellek = null;
     // Ağırlık ve Coin satırı (sepet bölümünün alt çubuğunun yerine)
     const stil = { position: 'absolute', top: `${476 - KAYMA}px`, height: '20px', lineHeight: '20px', font: '700 12px Verdana, "Segoe UI", sans-serif', color: '#ffff80', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap' };
-    Object.assign(this.agirlikYazi.style, stil, { left: '18px' }); Object.assign(this.altinYazi.style, stil, { right: '18px', textAlign: 'right' });
+    Object.assign(this.agirlikYazi.style, stil, { left: '18px' }); Object.assign(this.altinYazi.style, stil, { right: '18px', textAlign: 'right', color: '#ebc738' });
+    this.altinYazi.className = 'ui-para'; // envanterdeki Coin yazısıyla aynı
     kap.appendChild(this.agirlikYazi); kap.appendChild(this.altinYazi);
     // Düğmeler: kapatma ve sayfa okları
     for (const el of p.tumDugmeler()) if (/close|cancel/i.test(el.dataset.id ?? '')) p.tikla.set(el.dataset.id!, () => this.kapat());

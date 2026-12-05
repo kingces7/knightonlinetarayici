@@ -221,10 +221,10 @@ export class PazarSistemi {
     for (let i = 0; i < 28; i++) {
       const e = this.cantadaki(i);
       yuvaCiz(this.k, p.alan(`a${i}`), e);
-      p.adet(String(200 + i), e && (e.adet ?? 1) > 1 ? (e.adet ?? 1).toLocaleString('en-US') : '');
+      p.adet(String(200 + i), e && (e.adet ?? 1) > 1 ? String(e.adet) : '');
     }
-    p.metin('text_money', this.k.altin().toLocaleString('en-US'));
-    p.metin('text_sell_money', this.yuvalar.reduce((t, s) => t + (s ? s.fiyat * s.adet : 0), 0).toLocaleString('en-US'));
+    p.para('text_money', this.k.altin().toLocaleString('en-US'));
+    p.para('text_sell_money', this.yuvalar.reduce((t, s) => t + (s ? s.fiyat * s.adet : 0), 0).toLocaleString('en-US'));
     p.metin('text_sell_KnightCash', '0');
     p.dugmePasif('btn_ok', this.durum !== 'hazirlik');
   }
@@ -320,9 +320,9 @@ export class PazarAlisveris {
     for (let i = 0; i < 28; i++) {
       const e = env[i] ?? null;
       yuvaCiz(this.k, p.alan(`a${i}`), e);
-      p.adet(String(200 + i), e && (e.adet ?? 1) > 1 ? (e.adet ?? 1).toLocaleString('en-US') : '');
+      p.adet(String(200 + i), e && (e.adet ?? 1) > 1 ? String(e.adet) : '');
     }
-    p.metin('text_money', this.k.altin().toLocaleString('en-US'));
+    p.para('text_money', this.k.altin().toLocaleString('en-US'));
   }
 }
 

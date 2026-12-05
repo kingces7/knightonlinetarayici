@@ -256,6 +256,8 @@ export class UiPencere {
   metin(id: string, deger: string | number): void {
     for (const el of this.bul(id)) { const s = el.querySelector('span'); if (s && s.textContent !== String(deger)) s.textContent = String(deger); }
   }
+  /** Coin miktarı yazar: orijinal envanter Coin yazısı (stil.css .ui-para). */
+  para(id: string, deger: string): void { this.metin(id, deger); for (const el of this.bul(id)) el.classList.add('ui-para'); }
   /** Eşya adedi yazar: her yerde ikonun SOL altında (kullanıcı kararı). İkonun kendisi (`.ui-t9`, aynı numaralı olabilir) atlanır. */
   adet(id: string, deger: string): void {
     for (const el of this.bul(id)) {

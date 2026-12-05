@@ -136,14 +136,14 @@ export class TakasPenceresi {
 
   /** Yuva altındaki adet yazısı (pencere dosyasında yuvayla aynı numaralı yazı düğümü). */
   private adetYaz(kimlik: number, adet: number): void {
-    this.p!.adet(String(kimlik), adet > 1 ? adet.toLocaleString('en-US') : '');
+    this.p!.adet(String(kimlik), adet > 1 ? String(adet) : '');
   }
 
   private ciz(): void {
     const p = this.p; if (!p) return;
     p.metin('text_id_my', this.benimAd); p.metin('text_id_other', this.karsiAd);
-    p.metin('string_money_my', this.coin.toLocaleString('en-US')); p.metin('string_money_other', this.karsiCoin.toLocaleString('en-US'));
-    p.metin('string_money_inv', Math.max(0, this.k.altin() - this.coin).toLocaleString('en-US'));
+    p.para('string_money_my', this.coin.toLocaleString('en-US')); p.para('string_money_other', this.karsiCoin.toLocaleString('en-US'));
+    p.para('string_money_inv', Math.max(0, this.k.altin() - this.coin).toLocaleString('en-US'));
     for (let i = 0; i < YUVA_SAYISI; i++) {
       this.yuvaCiz(this.benimYuva[i], this.benim[i]?.e ?? null); this.adetYaz(i, this.benim[i]?.adet ?? 0);
       this.yuvaCiz(this.karsiYuva[i], this.karsi[i]?.e ?? null); this.adetYaz(100 + i, this.karsi[i]?.adet ?? 0);
