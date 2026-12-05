@@ -44,7 +44,7 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 | `web/oyun/` (`ganimet*.json`, `diyalog.json`, `iksir.json`, `kamera.json`, `oyuncu.json`) | 2,4 MB | `npm run ganimet` (içinde ps1), `diyalog` (önce `tbl-coz`), `iksirler`, `kamera`, `sunucu/oyuncu-disa-aktar.ps1` | DB `K_MONSTER_ITEM`, `MAKE_ITEM_GROUP*`; `Quest_Helper_us`, `SkillMagicTable_us` | ganimet/oyuncu/iksirler **evet** |
 | `web/beceri/`, `web/efekt/`, `web/ses/` | 5,8 / 2,1 / 15 MB | `npm run beceriler`, `efekt`, `efekt-deneme`, `ses` | `SkillMagicTable_us`, `fx.tbl` + `fx` paketi, `sound.tbl` + `Snd` | hayır |
 | `web/fonts/mgbasic.woff2`, `web/favicon.ico` | 23 / 4 KB | `npm run yazitipi` (Korece çizimler ve geniş `ı` atılır; eski `mgbasic.ttf` klasörde kaldıysa silinebilir), `simge` | `KnightEmpire/fonts`; USKO 1298 `Launcher.exe` simgesi | hayır |
-| `web/arayuz/` (983 dosya) | 79 MB | `npm run arayuz`, `node arayuz/giris-orijinal.ts`, `giris-orijinal-uif.ts` | `UI` paketi (`.uif`) + `LilithACS/*.lilith` (şifreli) | hayır |
+| `web/arayuz/` (983 dosya) | 79 MB | `npm run arayuz` | `UI` paketi (`.uif`) + `LilithACS/*.lilith` (şifreli) | hayır |
 | `web/botlar/durum.json` | 40 KB | **çalışma anında** `botlar/telemetri.ts` yazar | | |
 | `botlar/harita-*.json` (27), `botlar/hesaplar.json` | 76 MB (kayıt dahil) | `npm run harita-botlar` / `node botlar/hesap-uret.ts` | web/harita `sunucu.json`+`arazi.json` / rastgele şifre | hesap **evet** |
 | `gm-hesaplar.json` | küçük | `node botlar/gm-hesap-uret.ts` | | **evet** |
@@ -57,7 +57,7 @@ Kaynak oyun dosyaları `E:\Knight Online Browser Project\KnightEmpire\` (6012 do
 4. Her harita için `npm run harita -- <ad>` (ad listesi: `donusturulmus/web/harita/` klasörleri ya da `Zones.csv`); sonra `npm run gokyuzu`; sonra her harita için `canavar-disa-aktar.ps1` + `npc-disa-aktar.ps1`.
 5. Modeller: `karakter -- <no…>` (ör. `11610 100 200 300 500 700 800`), `irk`, `giyim`, `node model/giris.ts`, `node model/intro.ts` (`irk`, `giris.ts`, `intro.ts` için USKO 1298 client gerekir), `pelerin`, `silahlar`.
 6. Veri: `esyalar`, `tum-esyalar` (**magaza'dan önce**), `esya-ek`, `itembox`, `magaza-disa-aktar.ps1` → `magaza`, `ganimet`, `beceriler`, `efekt`, `iksirler`, `kamera`, `oyuncu-disa-aktar.ps1`, `diyalog`, `ses`, `yazitipi`, `simge`.
-7. `arayuz`, `node arayuz/giris-orijinal.ts`, `giris-orijinal-uif.ts`.
+7. `arayuz`. (`giris-orijinal*.ts` çalıştırılmaz: yalnız oyundan kaldırılan sabit giriş arka planlarını üretir; 2026-12-05.)
 8. `harita-botlar`; botlar için `node botlar/hesap-uret.ts` (+ `karakter-olustur.ts`, sunucu açıkken).
 Not: README'deki `npm run web-hazirla` ESKİ ve eksik (yalnız 1 harita, 7 model, eşya, font); tam liste yukarıdadır.
 

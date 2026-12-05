@@ -96,7 +96,7 @@ export class GirisEkrani {
     } catch (e) { console.warn('Giriş ekranı yüklenemedi', e); return false; }
     // pointerEvents: kök (#arayuz) `pointer-events: none` olduğu için katman ve çocukları bunu devralırdı: karakter seçim sahnesinin ok/Start/Create düğmeleri tıklanamıyordu (yalnız Enter çalışıyordu)
     Object.assign(this.katman.style, { position: 'fixed', inset: '0', background: '#000', zIndex: '9000', overflow: 'hidden', pointerEvents: 'auto' });
-    Object.assign(this.sahne.style, { position: 'absolute', left: '0', top: '0', width: `${SAHNE_GENISLIK}px`, height: `${SAHNE_YUKSEKLIK}px`, transformOrigin: '0 0', background: 'url(/arayuz/doku/giris_orijinal_arka.png) center / cover' }); // 3B sahne dönüştürülmemişse görünen sabit resim
+    Object.assign(this.sahne.style, { position: 'absolute', left: '0', top: '0', width: `${SAHNE_GENISLIK}px`, height: `${SAHNE_YUKSEKLIK}px`, transformOrigin: '0 0', background: '#000' }); // arkada yalnız kükreyen canavar (GirisCanavari); yüklenene kadar siyah
     this.katman.appendChild(this.sahne);
     this.girisKur(this.giris);
     this.secimKur();
@@ -124,7 +124,7 @@ export class GirisEkrani {
     return true;
   }
 
-  /** Ekrana göre sahne ve müzik. Canavar sahnesi dönüştürülmemişse iki ekranda da eski görsel + Intro_Sound kalır. */
+  /** Ekrana göre sahne ve müzik. Canavar sahnesi dönüştürülmemişse iki ekranda da siyah zemin + Intro_Sound kalır. */
   private async sahneyeGec(ekran: 'giris' | 'secim'): Promise<void> {
     this.ekran = ekran;
     if (ekran === 'secim' && !this.canavar) { // giriş sahnesi hiç yüklenmedi (otomatik giriş): yalnız müzik için indirilmez

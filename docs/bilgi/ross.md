@@ -60,7 +60,7 @@ Paket `.uif` başlık baytları (4–8): `xx00 0200` / `0300 0200` / `0200 0300`
 | `symbol_us/` | 22 dosya | Hepsi Myko `symbol_us`'ta da var |
 | `Intro/`, `ChrSelect/`, `Data/`, `Item/`, `Object/` … | — | Benim alanım değil (intro 3B sahnesi bugger'da) |
 
-USKO'dan kullanılanlar: giriş çubuğu `co_login_us`'un resmi (`ui_login_us.dxt`; Myko paketinde yok, `araclar/arayuz/cli.ts` USKO `UI_US`'tan alır) ve 3B giriş sahnesi yoksa gösterilen sabit arka plan (`giris-orijinal.ts` + `giris-orijinal-uif.ts` → `giris_orijinal_arka.png`). Giriş ekranı düzeni artık `co_login_us` (altta yatay çubuk; sunucu listesi sol üstte; liste açılınca seçim yok, tık = yeşil, Connect/Enter/çift tık girer).
+USKO'dan kullanılanlar: giriş çubuğu `co_login_us`'un resmi (`ui_login_us.dxt`; Myko paketinde yok, `araclar/arayuz/cli.ts` USKO `UI_US`'tan alır). Giriş ekranının arkasında yalnız 3B canavar sahnesi vardır; sabit arka plan resmi kaldırıldı (kullanıcı isteği 2026-12-05). Yükleme ekranı klasik 1098 penceresi `co_loading_us` (tek resim, 1024×768'e göre ortada). Giriş ekranı düzeni artık `co_login_us` (altta yatay çubuk; sunucu listesi sol üstte; liste açılınca seçim yok, tık = yeşil, Connect/Enter/çift tık girer).
 
 **Henüz kullanılmayan önemli USKO dokuları:** `item_loadbar*/failbar*` (eşya yükseltme ilerleme animasyonu, 10'ar kare), `ui_challenge_*` (challenge listesi), `king_explain_*` (kral seçimi açıklaması), `rental system_*`, `Service_Logos_us` / `ui_curtail_us` / `Ui_EndMessage_us` (çıkış/perde).
 
