@@ -32,7 +32,8 @@ export function ganimetUcNoktasi(kok: string): Plugin {
     configureServer(sunucu) {
       yerelJsonUcu(sunucu, '/__ganimet', async (yol, p) => {
         const m = await modul();
-        if (yol === '/liste') return m.canavarListesi();
+        // Eşya kataloğu (~1 sn) liste gönderildikten sonra hazırlanır: ilk canavar seçimi beklemesin. Hata olursa seçim sırasında görünür.
+        if (yol === '/liste') { setImmediate(() => { try { m.esyaKatalogu(); } catch { /* seçimde yeniden denenir */ } }); return m.canavarListesi(); }
         if (yol === '/canavar') return m.canavarOku(Number(p.get('sid')));
         if (yol === '/esya-ara') { const arti = p.get('arti'); return m.esyaAra((p.get('q') ?? '').slice(0, 60), arti ? Number(arti) : null, p.get('hepsi') === '1'); }
         if (yol === '/fiyatlar') return m.fiyatlar((p.get('nolar') ?? '').split(',').slice(0, 500).map(Number));

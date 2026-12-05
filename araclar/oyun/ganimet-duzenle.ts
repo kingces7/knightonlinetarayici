@@ -99,14 +99,16 @@ export function esyaAra(aranan: string, arti: number | null, hepsi: boolean, aza
 }
 
 // ---- Gruplar ----
-function grupTablosu(): Map<number, number[]> {
+/** satirlar: MAKE_ITEM_GROUP'un bütün sütunları; rastgeleler: MAKE_ITEM_GROUP_RANDOM'dan (GroupNo, ItemID). */
+function grupHaritasi(satirlar: string[][], rastgeleler: string[][]): Map<number, number[]> {
   const g = new Map<number, number[]>();
-  for (const r of sqlSorgu('SELECT * FROM MAKE_ITEM_GROUP')) g.set(Number(r[1]), r.slice(2).map(Number).filter(Boolean));
+  for (const r of satirlar) g.set(Number(r[1]), r.slice(2).map(Number).filter(Boolean));
   const rastgele = new Map<number, number[]>(); // sunucu kuralı: bu tabloda satırı olan grup oradan seçilir
-  for (const [grup, no] of sqlSorgu('SELECT GroupNo, ItemID FROM MAKE_ITEM_GROUP_RANDOM WHERE ItemID <> 0')) rastgele.set(Number(grup), [...(rastgele.get(Number(grup)) ?? []), Number(no)]);
+  for (const [grup, no] of rastgeleler) rastgele.set(Number(grup), [...(rastgele.get(Number(grup)) ?? []), Number(no)]);
   for (const [grup, liste] of rastgele) g.set(grup, liste);
   return g;
 }
+const grupTablosu = () => grupHaritasi(sqlSorgu('SELECT * FROM MAKE_ITEM_GROUP'), sqlSorgu('SELECT GroupNo, ItemID FROM MAKE_ITEM_GROUP_RANDOM WHERE ItemID <> 0'));
 /** Dosya yoksa boş; bozuksa hata (adların üstüne yazılmasın). */
 function grupAdlari(): Record<string, string> {
   try { return JSON.parse(fs.readFileSync(ayar.grupAdlari, 'utf8')) as Record<string, string>; } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {}; throw e; }
@@ -217,38 +219,63 @@ function canavarTemel(sid: unknown): { sid: number; ad: string; seviye: number; 
 
 const SUTUNLAR = Array.from({ length: YUVA }, (_, i) => { const k = String(i + 1).padStart(2, '0'); return [`iItem${k}`, `sPersent${k}`]; }).flat();
 
+const YUVA_SECIMI = SUTUNLAR.map((s) => `ISNULL(${s}, 0)`).join(', ');
+const yuvaSatiri = (s: string[]): Yuva[] => Array.from({ length: YUVA }, (_, i) => ({ no: Number(s[i * 2]), oran: Number(s[i * 2 + 1]) }));
+
 function dususOku(sIndex: number): { yuvalar: Yuva[] | null; satir: number; satirlar: Yuva[][] } {
-  const r = sqlSorgu(`SELECT ${SUTUNLAR.map((s) => `ISNULL(${s}, 0)`).join(', ')} FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}`);
-  const satirlar = r.map((s) => Array.from({ length: YUVA }, (_, i) => ({ no: Number(s[i * 2]), oran: Number(s[i * 2 + 1]) })));
+  const r = sqlSorgu(`SELECT ${YUVA_SECIMI} FROM K_MONSTER_ITEM WHERE sIndex = ${sIndex}`);
+  const satirlar = r.map(yuvaSatiri);
   return { yuvalar: satirlar[0] ?? null, satir: r.length, satirlar };
 }
 
 const ZAR_SUTUNLARI = ['sEsik', 'sOran', ...Array.from({ length: ZAR_ODUL }, (_, i) => `iEsya${i + 1}`)];
 
+/** s: sSid ve ardından sSira, ZAR_SUTUNLARI. */
+const zarSatiri = (s: string[]): Zar => ({ sira: Number(s[1]), esik: Number(s[2]), oran: Number(s[3]), esyalar: s.slice(4).map(Number) });
+
 /** sid verilmezse bütün zar satırları (canavar numarası -> sira düzeninde zar listesi). */
 function zarlar(sid?: number): Map<number, Zar[]> {
   const r = sqlSorgu(`IF OBJECT_ID('ZAR_DUSUSU') IS NOT NULL SELECT sSid, sSira, ${ZAR_SUTUNLARI.join(', ')} FROM ZAR_DUSUSU${sid === undefined ? '' : ` WHERE sSid = ${sid}`} ORDER BY sSid, sSira`);
   const m = new Map<number, Zar[]>();
-  for (const s of r) m.set(Number(s[0]), [...(m.get(Number(s[0])) ?? []), { sira: Number(s[1]), esik: Number(s[2]), oran: Number(s[3]), esyalar: s.slice(4).map(Number) }]);
+  for (const s of r) m.set(Number(s[0]), [...(m.get(Number(s[0])) ?? []), zarSatiri(s)]);
   return m;
 }
 const zarOku = (sid: number): Zar[] => zarlar(sid).get(sid) ?? [];
 
+/** Her sqlcmd süreci onlarca ms sürer (ayrı sorgularla bir seçim yarım saniyeyi geçiyordu): hepsi tek süreçte okunur; ilk sütun satırın türü. */
 export function canavarOku(sid: unknown) {
-  const c = canavarTemel(sid);
-  const { yuvalar, satir } = dususOku(c.sIndex), zarListesi = zarOku(c.sid);
-  const paylasan = sqlSorgu(`SELECT DISTINCT sSid, ISNULL(strName, '') FROM K_MONSTER WHERE sItem = ${c.sIndex} AND sSid <> ${c.sid}`).map((r) => ({ sid: Number(r[0]), ad: r[1].trim() }));
-  const k = esyaKatalogu(), grup = grupTablosu(), esyalar: Record<number, Esya> = {}, grupIcerik: Record<number, number[]> = {};
+  const s = tam(sid, 1, 32767, 'Canavar numarası');
+  const satirlar = sqlSorgu(`DECLARE @i int; DECLARE @n TABLE (v int);
+    SELECT TOP 1 @i = sItem FROM K_MONSTER WHERE sSid = ${s};
+    INSERT @n SELECT v FROM K_MONSTER_ITEM CROSS APPLY (VALUES ${Array.from({ length: YUVA }, (_, i) => `(${SUTUNLAR[i * 2]})`).join(',')}) x(v) WHERE sIndex = @i AND v > 0;
+    IF OBJECT_ID('ZAR_DUSUSU') IS NOT NULL BEGIN
+      INSERT @n SELECT v FROM ZAR_DUSUSU CROSS APPLY (VALUES ${ZAR_SUTUNLARI.slice(2).map((a) => `(${a})`).join(',')}) x(v) WHERE sSid = ${s} AND v > 0;
+      SELECT 'Z', sSid, sSira, ${ZAR_SUTUNLARI.join(', ')} FROM ZAR_DUSUSU WHERE sSid = ${s} ORDER BY sSira;
+    END
+    SELECT TOP 1 'M', ISNULL(strName, ''), sLevel, sItem, sPid FROM K_MONSTER WHERE sSid = ${s};
+    SELECT 'D', ${YUVA_SECIMI} FROM K_MONSTER_ITEM WHERE sIndex = @i;
+    SELECT DISTINCT 'P', sSid, ISNULL(strName, '') FROM K_MONSTER WHERE sItem = @i AND sSid <> ${s};
+    SELECT 'G', * FROM MAKE_ITEM_GROUP WHERE iItemGroupNum IN (SELECT v FROM @n);
+    SELECT 'R', GroupNo, ItemID FROM MAKE_ITEM_GROUP_RANDOM WHERE ItemID <> 0 AND GroupNo IN (SELECT v FROM @n);
+    SELECT 'F', ${FIYAT_SECIMI} AND Num IN (SELECT v FROM @n WHERE v >= ${GRUP_SINIRI});
+    SELECT TOP 1 'B', ZoneID FROM K_NPCPOS1098 WHERE NpcID = ${s} AND ActType < 100 AND NumNPC > 0 GROUP BY ZoneID ORDER BY SUM(NumNPC) DESC, ZoneID`);
+  const turu = (t: string) => satirlar.filter((r) => r[0] === t).map((r) => r.slice(1));
+  const temel = turu('M')[0];
+  if (!temel) throw hata(404, `${s} numaralı canavar yok`);
+  const c = { sid: s, ad: temel[0].trim(), seviye: Number(temel[1]), sIndex: Number(temel[2]), model: Number(temel[3]) };
+  const dususler = turu('D').map(yuvaSatiri), yuvalar = dususler[0] ?? null, satir = dususler.length, zarListesi = turu('Z').map(zarSatiri);
+  const paylasan = turu('P').map((r) => ({ sid: Number(r[0]), ad: r[1].trim() }));
+  const k = esyaKatalogu(), grup = grupHaritasi(turu('G'), turu('R')), esyalar: Record<number, Esya> = {}, grupIcerik: Record<number, number[]> = {};
   const nolar = [...(yuvalar ?? []).map((y) => y.no), ...zarListesi.flatMap((z) => z.esyalar)].filter(Boolean);
   for (const no of nolar) if (no < GRUP_SINIRI) grupIcerik[no] = grup.get(no) ?? [];
   for (const no of [...nolar, ...Object.values(grupIcerik).flat()]) { const e = k.get(no); if (e) esyalar[no] = e; }
   const tum = tumJson(); // +N eşya client listesinde yoksa oyunda düz adla görünür
   const gorunumEksik = [...new Set(nolar.filter((no) => no >= GRUP_SINIRI && no % 1000 !== 0 && !tum.has(no)))];
   // Önizlemenin arka planı: canavarın en çok doğduğu bölge (0 = sahada yok)
-  const bolge = Number(sqlSorgu(`SELECT TOP 1 ZoneID FROM K_NPCPOS1098 WHERE NpcID = ${c.sid} AND ActType < 100 AND NumNPC > 0 GROUP BY ZoneID ORDER BY SUM(NumNPC) DESC, ZoneID`)[0]?.[0] ?? 0);
+  const bolge = Number(turu('B')[0]?.[0] ?? 0);
   const adlar = grupAdlari(), grupAd = Object.fromEntries(Object.keys(grupIcerik).filter((g) => adlar[g]).map((g) => [g, adlar[g]]));
   // Fiyat yalnız doğrudan düşen eşyalar için; grup içeriği (binlerce olabilir) sayfada grup açılınca istenir.
-  return { ...c, yuvalar, satir, zarlar: zarListesi, paylasan, esyalar, gruplar: grupIcerik, grupAdlari: grupAd, gorunumEksik, bolge, fiyatlar: fiyatlar(nolar.filter((no) => no >= GRUP_SINIRI)) };
+  return { ...c, yuvalar, satir, zarlar: zarListesi, paylasan, esyalar, gruplar: grupIcerik, grupAdlari: grupAd, gorunumEksik, bolge, fiyatlar: fiyatHaritasi(turu('F')) };
 }
 
 // ---- Eşya fiyatları ----
@@ -258,13 +285,16 @@ export function satisHesapla(alis: number, sellPrice: number, npcTuru: number, n
   return sellPrice === 1 ? { alis, satis: alis, kural: 'tam' } : { alis, satis: Math.floor(alis / 6), kural: '' };
 }
 
+const FIYAT_SECIMI = 'Num, ISNULL(BuyPrice, 0), ISNULL(SellPrice, 0), ISNULL(SellNpcType, 0), ISNULL(SellNpcPrice, 0) FROM ITEM WHERE ISNULL(Countable, 0) <> 2';
+const fiyatHaritasi = (satirlar: string[][]): Record<number, Fiyat> => Object.fromEntries(satirlar.map((r) => r.map(Number)).map(([no, alis, bayrak, tur, npc]) => [no, satisHesapla(alis, bayrak, tur, npc)]));
+
 /** Verilen eşyaların fiyatı; tabloda olmayan ve özel kayıt (Coin, EXP: Countable 2) olan numaralar sonuçta yer almaz. */
 export function fiyatlar(nolar: number[]): Record<number, Fiyat> {
   const liste = [...new Set(nolar)].map((n) => tam(n, 1, 2_147_483_647, 'Eşya numarası'));
   const satirlar: string[][] = [];
   // 1000'lik parçalar: sorgu sqlcmd'ye komut satırında gider, çok eşyalı canavarda (grup içerikleri) sınırı aşıyordu
-  for (let i = 0; i < liste.length; i += 1000) satirlar.push(...sqlSorgu(`SELECT Num, ISNULL(BuyPrice, 0), ISNULL(SellPrice, 0), ISNULL(SellNpcType, 0), ISNULL(SellNpcPrice, 0) FROM ITEM WHERE Num IN (${liste.slice(i, i + 1000).join(',')}) AND ISNULL(Countable, 0) <> 2`));
-  return Object.fromEntries(satirlar.map((r) => r.map(Number)).map(([no, alis, bayrak, tur, npc]) => [no, satisHesapla(alis, bayrak, tur, npc)]));
+  for (let i = 0; i < liste.length; i += 1000) satirlar.push(...sqlSorgu(`SELECT ${FIYAT_SECIMI} AND Num IN (${liste.slice(i, i + 1000).join(',')})`));
+  return fiyatHaritasi(satirlar);
 }
 
 /** ITEM_EDITOR_YEDEK: fiyatı değiştirilen her eşyanın İLK hâli (yalnız değişen sütun). npm run esya-ek bu listeden oyun ekranı fiyatlarını da yazar. */
