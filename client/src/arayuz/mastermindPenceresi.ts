@@ -5,6 +5,7 @@ import { UiPencere, karusMu, type Kutu, type PencereVeri, type Sade } from './or
 import { kosulAl, ustaAnahtari, ustaSayisi } from '../oyun/ustaKosulu';
 import { esyaTablo, tumEsyalariYukle, type EsyaTanimi } from '../oyun/veri';
 import { MESLEK_YAZISI } from './ustalikPanosu';
+import { sprite } from './magazaPenceresi';
 
 type Canta = Parameters<typeof ustaSayisi>[0];
 export interface MastermindKancalari { uyandir: () => void; kapat: () => void; ipucu: (el: HTMLElement, e: EsyaTanimi) => void }
@@ -43,18 +44,49 @@ const yazi = (id: string, k: Kutu, boy: number, renk: number, kalin = false, tek
 const dugme = (id: string, k: Kutu, d: keyof typeof DOKULAR, durumlar: Kutu[], ...ek: Sade[]): Sade => ({ t: 1, id, k, c: [...durumlar.map((p, r) => resim(d, k, p, r)), ...ek] });
 
 /** Envanterin çift bronz çerçevesi, dokuz parça: köşeler olduğu gibi, kenarlar uzatılır; alt taraf üstün aynası. */
-function cerceve(ust: number): Sade[] {
+function cerceve(ust: number, en: number = EN, boy: number = BOY): Sade[] {
   const { kay: [dx, dy], sag } = ulus(); // sag: Karus ızgarası sağ kenar dilimine taşıyor
   const K = 16, p = (k: Kutu, [a, b, c, d]: Kutu, ters = false) => resim('by_mykoinv.dxt', k, [a + dx, b + dy, c + dx, d + dy], undefined, ters);
   return [
-    p([K, ust + K, EN - K, BOY - K], [28, 30, 156, 55]),
-    p([K, ust, EN - K, ust + K], [24, 8, 160, 24]), p([K, BOY - K, EN - K, BOY], [24, 8, 160, 24], true),
-    p([0, ust + K, K, BOY - K], [8, 24, 24, 224]), p([EN - K, ust + K, EN, BOY - K], [160 + sag, 24, 176 + sag, 224]),
-    p([0, ust, K, ust + K], [8, 8, 24, 24]), p([EN - K, ust, EN, ust + K], [160 + sag, 8, 176 + sag, 24]),
-    p([0, BOY - K, K, BOY], [8, 8, 24, 24], true), p([EN - K, BOY - K, EN, BOY], [160 + sag, 8, 176 + sag, 24], true),
+    p([K, ust + K, en - K, boy - K], [28, 30, 156, 55]),
+    p([K, ust, en - K, ust + K], [24, 8, 160, 24]), p([K, boy - K, en - K, boy], [24, 8, 160, 24], true),
+    p([0, ust + K, K, boy - K], [8, 24, 24, 224]), p([en - K, ust + K, en, boy - K], [160 + sag, 24, 176 + sag, 224]),
+    p([0, ust, K, ust + K], [8, 8, 24, 24]), p([en - K, ust, en, ust + K], [160 + sag, 8, 176 + sag, 24]),
+    p([0, boy - K, K, boy], [8, 8, 24, 24], true), p([en - K, boy - K, en, boy], [160 + sag, 8, 176 + sag, 24], true),
   ];
 }
 const cizgi = (y: number): Sade => { const [dx, dy] = ulus().kay; return resim('by_mykoinv.dxt', [18, y, EN - 18, y + 3], [24 + dx, 15 + dy, 160 + dx, 18 + dy]); };
+
+/** Aynı süslü çerçeve ve kapatma topuzu (btn_close), istenen boyda: orijinal karşılığı olmayan pencereler için. Çerçevenin üstü y=38'de. */
+export function cerceveVerisi(en: number, boy: number): PencereVeri {
+  const u = ulus(), kay = en - EN, [x0, y0, x1, y1] = u.kapatKutu;
+  return {
+    ad: 'cerceve', dokular: DOKULAR, kok: {
+      t: 0, k: [0, 0, en, boy], c: [
+        ...cerceve(38, en, boy), resim('by_mykoinv.dxt', [en - 54, 0, en, 39], u.topuz),
+        dugme('btn_close', [x0 + kay, y0, x1 + kay, y1], 'by_myko.dxt', [...u.kapat]),
+      ],
+    },
+  };
+}
+
+/** Ulusun pencere yazı renkleri (CSS) ve taş düğme yazısının rengi. */
+export function ulusRenkleri(): { baslik: string; ipucu: string; dugme: string } {
+  const u = ulus(), css = (c: number) => `#${(c & 0xffffff).toString(16).padStart(6, '0')}`;
+  return { baslik: css(u.baslik), ipucu: css(u.ipucu), dugme: css(u.renk) };
+}
+
+/** Ulusun taş düğmesi (skill sekmesi düğmesi; Wake Up ile aynı resimler). `pasif`: soluk görünür; tıklama yine gelir (neden olmadığını çağıran söyler). */
+export function tasDugme(metin: string, en: number, boy: number, tikla: () => void, pasif = false): HTMLDivElement {
+  const u = ulus(), [normal, basili, uzerinde, soluk] = u.durumlar, b = document.createElement('div');
+  const goster = ([x0, y0, x1, y1]: Kutu) => sprite(b, u.d.replace('.dxt', ''), [x0 / 512, y0 / 512, x1 / 512, y1 / 512], en, boy);
+  Object.assign(b.style, { width: `${en}px`, height: `${boy}px`, lineHeight: `${boy}px`, flex: 'none', textAlign: 'center', fontWeight: '700', color: ulusRenkleri().dugme, cursor: pasif ? 'default' : 'pointer' });
+  b.textContent = metin; goster(pasif ? soluk : normal); b.addEventListener('click', tikla);
+  if (pasif) { b.style.opacity = '.6'; return b; }
+  b.addEventListener('pointerenter', () => goster(uzerinde)); b.addEventListener('pointerleave', () => goster(normal));
+  b.addEventListener('pointerdown', () => goster(basili)); b.addEventListener('pointerup', () => goster(uzerinde));
+  return b;
+}
 
 /** Yuva merkezleri: ilk 2×yan eşya iki sütuna (sol, sağ, sol…), kalanı altta. Dönen: [x merkezi, üst]. */
 export function yuvaYerleri(adet: number): [number, number][] {

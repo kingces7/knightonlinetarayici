@@ -80,6 +80,14 @@ body.ke-karus .ke-yuva { background-image: url(/arayuz/doku/ui_ka_skill01.png); 
 .ke-usta-adet { color: #ffe9a8; font-weight: 700; white-space: nowrap; }
 .ke-usta-bos { text-align: center; color: #b9ab84; padding-top: 40px; }
 .ke-usta-not { color: #b9ab84; font-size: 11px; }
+.ke-usta-liste { scrollbar-width: thin; scrollbar-color: #8a6a2a transparent; }
+body.ke-karus .ke-usta { background: #0d0d0d; border-color: #8a8a8a; color: #ebebeb; }
+body.ke-karus .ke-usta-baslik, body.ke-karus .ke-usta-adet { color: #fff; }
+body.ke-karus .ke-usta-yazi { color: #c0c0c0; }
+body.ke-karus .ke-usta-liste { border-color: #8a8a8a; scrollbar-color: #8a8a8a transparent; }
+body.ke-karus .ke-usta-satir { border-bottom-color: #2a2a2a; }
+body.ke-karus .ke-usta-simge { border-color: #8a8a8a; }
+body.ke-karus .ke-usta-bos, body.ke-karus .ke-usta-not { color: #9a9a9a; }
 
 /* ---- Mastermind NPC penceresi (mastermindPenceresi.ts): sol taraftaki kap ---- */
 .ke-mm { position: absolute; width: 0; height: 0; }
