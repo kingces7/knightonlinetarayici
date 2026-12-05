@@ -1,21 +1,18 @@
 // NPC alış-satış penceresi: oyunun kendi "Transaction" penceresi (LilithACS\re_el_Transaction.lilith → re_el_transaction.json).
 // Üstte mağaza (6×4, sayfalı, fiyat yuvaların altında), altta envanter (7×4) + ağırlık + Coin. Pencerenin ortadaki alış/satış sepeti bu sürümde olmadığı için gizlenir ve alttaki bölüm yukarı çekilir.
 // Kullanım: mağaza eşyasına SAĞ tık, ÇİFT tık ya da envantere SÜRÜKLEME = kaç tane alınacağı sorulur; envanter eşyasına SAĞ tık (ya da mağazaya sürükleme) = sat. Tamirci NPC'de "Repair" modu.
-import { UiPencere, sprite } from './orijinal';
+import { UiPencere } from './orijinal';
+import { adetKutusu } from './adetKutusu';
 import { tasDugme } from './mastermindPenceresi';
 import { yuvaSurukle } from './yuvaSurukle';
-import { bolgeVergisi, esyaTamirUcreti, satisFiyati, type EsyaTanimi } from '../oyun/veri';
-import { alinabilirAdet, alisToplami } from '../../../kopru/protokol/magaza.ts';
+import { bolgeVergisi, esyaTamirUcreti, type EsyaTanimi } from '../oyun/veri';
+import { alinabilirAdet } from '../../../kopru/protokol/magaza.ts';
 import type { YuvaKonumu } from '../oyun/varliklar';
 
 const SIMGE = '142.22% 142.22%';
 const SURUKLE = 'application/x-ke-islem';
 /** Gizlenen sepet bölümünün yüksekliği (pencere tasarımı px): alttaki kısım bu kadar yukarı çekilir. */
 const KAYMA = 160; // envanter eskisinden biraz daha aşağıda: mağaza ızgarasının altında nefes payı kalır
-
-export { sprite };
-export const UV_DUGME: [number, number, number, number] = [0.71484375, 0.005859375, 0.85546875, 0.052734375]; // oyunun düğme dokusu
-export const UV_KUTU: [number, number, number, number] = [0.5078125, 0.861328125, 0.8203125, 0.90625]; // altın çubuğu (sayı kutusu)
 
 export interface MagazaKancalari {
   envanter: () => (EsyaTanimi | null)[]; altin: () => number;
@@ -43,7 +40,7 @@ export class MagazaPenceresi {
   private tamirModu = false; private imza = '';
   private tamirDugme = document.createElement('div');
   private sekmeDugme = document.createElement('div'); private sekme = 0; private normalSayfalar: EsyaTanimi[][] = [];
-  private soru: HTMLElement | null = null;
+  private soruKapat: () => void = () => {};
 
   static async olustur(k: MagazaKancalari, ust: HTMLElement): Promise<MagazaPenceresi> {
     const p = await UiPencere.yukle('re_el_transaction'); return new MagazaPenceresi(p, k, ust);
@@ -70,7 +67,7 @@ export class MagazaPenceresi {
     // Alttaki bölümü (envanter ve alt çerçeve) boşalan yere çek
     const kap = this.canta[0].parentElement!;
     for (const c of Array.from(kap.children) as HTMLElement[]) if (c.style.display !== 'none' && y(c) >= 300) c.style.top = `${y(c) - KAYMA}px`;
-    p.boyut[1] -= KAYMA; (p as unknown as { sinirOnbellek: unknown }).sinirOnbellek = null;
+    p.boyut[1] -= KAYMA; p.el.style.height = `${p.boyut[1]}px`; (p as unknown as { sinirOnbellek: unknown }).sinirOnbellek = null;
     // Ağırlık ve Coin satırı (sepet bölümünün alt çubuğunun yerine)
     const stil = { position: 'absolute', top: `${476 - KAYMA}px`, height: '20px', lineHeight: '20px', font: '700 12px Verdana, "Segoe UI", sans-serif', color: '#ffff80', textShadow: '0 1px 2px #000', whiteSpace: 'nowrap' };
     Object.assign(this.agirlikYazi.style, stil, { left: '18px' }); Object.assign(this.altinYazi.style, stil, { right: '18px', textAlign: 'right', color: '#ebc738' });
@@ -135,49 +132,21 @@ export class MagazaPenceresi {
     const e = this.k.envanter()[yuva]; if (!e) return;
     const n = e.adet ?? 1;
     if (!e.sayilabilir || n <= 1) { this.k.sat(yuva); return; }
-    this.soruKutusu(e, 'Please enter the quantity.', n, 'Sell', (adet) => this.k.sat(yuva, adet), (adet) => adet * satisFiyati(e));
+    this.soruKutusu(n, (adet) => this.k.sat(yuva, adet));
   }
   /** Alış: kaç tane alınacağı sorulur (para ve boş yuvaya göre üst sınır). */
   private adetSor(e: EsyaTanimi): void {
     const bosYuva = this.k.envanter().filter((x) => !x).length;
-    const no = e.sunucuNo ?? e.no, yiginli = !!e.sayilabilir;
-    const parayla = this.k.ucretsiz?.() ? 9999 : alinabilirAdet(this.k.altin(), e.fiyat, yiginli, bolgeVergisi, no);
+    const no = e.sunucuNo ?? e.no;
+    const parayla = this.k.ucretsiz?.() ? 9999 : alinabilirAdet(this.k.altin(), e.fiyat, !!e.sayilabilir, bolgeVergisi, no);
     const maks = Math.max(0, e.sayilabilir ? Math.min(parayla, 9999) : Math.min(parayla, bosYuva));
     if (maks < 1) { this.k.mesaj(parayla < 1 ? "You don't have enough Coins." : 'Your inventory is full.'); return; }
-    this.soruKutusu(e, 'Please enter the quantity.', maks, 'Buy', (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); }, (n) => alisToplami(e.fiyat, n, yiginli, bolgeVergisi, no));
+    this.soruKutusu(maks, (n) => { if (e.sayilabilir) this.k.satinAl({ ...e, adet: n }); else for (let i = 0; i < n; i++) this.k.satinAl(e); });
   }
-  /** Adet sorusu: oyunun kendi doku parçalarıyla (koyu zemin, altın çerçeve, oyun düğmeleri, altın çubuğu biçiminde sayı kutusu). Enter onaylar, Esc iptal eder. */
-  private soruKutusu(e: EsyaTanimi, soru: string, maks: number, onayYazisi: string, onay: (n: number) => void, tutar: (n: number) => number): void {
+  private soruKutusu(maks: number, onay: (n: number) => void): void {
     this.soruKapat(); this.k.ipucuGizle();
-    const kutu = document.createElement('div'); this.soru = kutu;
-    Object.assign(kutu.style, { position: 'absolute', left: '42px', top: '140px', width: '280px', height: '150px', zIndex: '20', boxSizing: 'border-box', border: '2px solid #8f6128', boxShadow: '0 0 0 1px #000, 0 6px 18px #000c', font: '12px Verdana, "Segoe UI", sans-serif', color: '#fff', textAlign: 'center' });
-    kutu.style.backgroundColor = 'rgba(22, 17, 12, .96)'; // envanter penceresinin koyu kahverengi zemin rengi (çizgisiz, arkadaki simgeler görünmesin)
-    const yazi = (t: string, stil: Partial<CSSStyleDeclaration>) => { const x = document.createElement('div'); x.textContent = t; Object.assign(x.style, { position: 'absolute', left: '0', right: '0', ...stil }); return x; };
-    const ad = yazi(e.ad, { top: '10px', fontWeight: '700', color: '#ffe9a8', fontSize: '13px', textShadow: '0 1px 2px #000' });
-    const alt = yazi(soru, { top: '30px', color: '#ffffff' });
-    const toplam = yazi('', { top: '88px', color: '#ffff80', fontWeight: '700' });
-    const dugme = (t: string, sol: number, ust: number, gen: number, f: () => void) => {
-      const b = document.createElement('div'); b.textContent = t;
-      Object.assign(b.style, { position: 'absolute', left: `${sol}px`, top: `${ust}px`, width: `${gen}px`, height: '24px', lineHeight: '24px', fontWeight: '700', color: 'rgb(255,255,128)', textShadow: '0 1px 2px #000', cursor: 'pointer', userSelect: 'none' });
-      sprite(b, 'ui_marketing', UV_DUGME, gen, 24); b.addEventListener('click', f); kutu.appendChild(b); return b;
-    };
-    const giris = document.createElement('input'); giris.type = 'text'; giris.value = '1'; giris.inputMode = 'numeric';
-    Object.assign(giris.style, { position: 'absolute', left: '96px', top: '54px', width: '88px', height: '26px', boxSizing: 'border-box', textAlign: 'center', background: 'transparent', color: '#ffff80', border: '0', font: '700 14px Verdana, sans-serif', outline: 'none' });
-    const cerceve = document.createElement('div'); Object.assign(cerceve.style, { position: 'absolute', left: '96px', top: '54px', width: '88px', height: '26px' }); sprite(cerceve, 'ui_marketing', UV_KUTU, 88, 26);
-    const sayi = () => Math.max(1, Math.min(maks, Math.floor(Number(giris.value.replace(/\D/g, '')) || 1)));
-    const yenile = () => { toplam.textContent = `Total: ${tutar(sayi()).toLocaleString('en-US')} Coin`; };
-    giris.addEventListener('input', () => { giris.value = giris.value.replace(/\D/g, ''); yenile(); });
-    giris.addEventListener('blur', () => { giris.value = String(sayi()); yenile(); });
-    const tamam = () => { const n = sayi(); this.soruKapat(); onay(n); };
-    giris.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') tamam(); else if (ev.key === 'Escape') this.soruKapat(); });
-    kutu.append(ad, alt, cerceve, giris, toplam);
-    dugme('-', 60, 54, 30, () => { giris.value = String(Math.max(1, sayi() - 1)); yenile(); });
-    dugme('+', 190, 54, 30, () => { giris.value = String(Math.min(maks, sayi() + 1)); yenile(); });
-    dugme('Max', 226, 54, 44, () => { giris.value = String(maks); yenile(); });
-    dugme(onayYazisi, 52, 114, 80, tamam); dugme('Cancel', 148, 114, 80, () => this.soruKapat());
-    this.p.el.appendChild(kutu); yenile(); giris.focus(); giris.select();
+    this.soruKapat = adetKutusu(this.p.el, { soru: 'Please enter the quantity.', maks, onay });
   }
-  private soruKapat(): void { this.soru?.remove(); this.soru = null; }
 
   private sayfaDegistir(d: number): void { const n = this.sayfalar.length || 1; this.sayfa = (this.sayfa + d + n) % n; this.imza = ''; this.ciz(); }
   private tamirModuDegistir(ac: boolean): void {

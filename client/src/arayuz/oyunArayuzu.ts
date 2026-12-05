@@ -719,7 +719,7 @@ export class OyunArayuzu {
     const noahSor = (yatir: boolean) => {
       const toplam = yatir ? o.altin : o.depoAltin; if (toplam <= 0) { this.b.mesaj(yatir ? 'You don\'t have enough Coins.' : 'Bankada Coin yok.'); return; }
       adetKutusu(p.el, {
-        ad: 'Coin', soru: 'Please enter the amount.', maks: toplam, onayYazisi: yatir ? 'Deposit' : 'Withdraw', birimFiyat: 0,
+        soru: 'Please enter the amount.', maks: toplam,
         onay: (miktar) => {
           if (this.b.bankaIslem?.({ tur: yatir ? 'altin-yatir' : 'altin-cek', miktar })) return;
           if (yatir) { o.depoAltin += miktar; o.altin -= miktar; } else { o.altin += miktar; o.depoAltin -= miktar; }
@@ -769,7 +769,7 @@ export class OyunArayuzu {
       const e = dolu(k)!, toplam = e.adet ?? 1;
       if (!e.sayilabilir || toplam <= 1) { aktar(k, hedef, toplam); return; }
       this.b.ipucuGizle();
-      adetKutusu(p.el, { ad: e.ad, soru: 'Please enter the quantity.', maks: toplam, onayYazisi: k.yer === 'canta' ? 'Deposit' : 'Withdraw', birimFiyat: 0, onay: (n) => aktar(k, hedef, n) });
+      adetKutusu(p.el, { soru: 'Please enter the quantity.', maks: toplam, onay: (n) => aktar(k, hedef, n) });
     };
     /** Eşyayı kaynak yuvadan hedef yuvaya taşır (hedef yoksa otomatik: bankada aynı yığın → bulunulan sayfanın boş yuvası → en yakın boş yuva). */
     const tasi = (k: Yuva, h: Yuva | null) => {

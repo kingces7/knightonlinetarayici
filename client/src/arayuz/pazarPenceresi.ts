@@ -1,7 +1,7 @@
 // Satıcı pazarı kurma: orijinal `re_tradeinventory` (üstte 12 satış yuvası, altta çanta, pazar mesajı, Confirm/Cancel) ve fiyat penceresi `re_tradeprice`.
 // Sunucu (MerchantHandler.cpp, WIZ_MERCHANT): önce MERCHANT_OPEN; her ekleme/çıkarma tek tek onaylatılır; MERCHANT_INSERT pazarı açar.
 // DİKKAT: eşyasız MERCHANT_INSERT yollanırsa sunucu oyuncuyu oyundan ATAR. Envanter burada yalnız GÖRÜNÜMDE eksilir.
-import { UiPencere } from './orijinal';
+import { UiPencere, girdiYerlestir } from './orijinal';
 import { adetKutusu } from './adetKutusu';
 import { yuvaSurukle } from './yuvaSurukle';
 import type { EsyaTanimi } from '../oyun/veri';
@@ -169,7 +169,7 @@ export class PazarSistemi {
     if (yuva < 0) { this.k.mesaj(`Pazara en çok ${PAZAR_YUVASI} eşya konabilir.`); return; }
     const fiyatla = (adet: number) => this.fiyatSor((fiyat) => this.k.onayla(`[Price: ${fiyat.toLocaleString('en-US')} ] Have you entered the right price? Please double check the price!`, () => this.gonder(canta, yuva, e, adet, fiyat)));
     const eldeki = e.adet ?? 1;
-    if (e.sayilabilir && eldeki > 1) { this.soruKapat(); this.soruKapat = adetKutusu(this.p!.el, { ad: e.ad, soru: 'Please enter the quantity.', maks: eldeki, onayYazisi: 'OK', birimFiyat: 0, onay: fiyatla }); }
+    if (e.sayilabilir && eldeki > 1) { this.soruKapat(); this.soruKapat = adetKutusu(this.p!.el, { soru: 'Please enter the quantity.', maks: eldeki, onay: fiyatla }); }
     else fiyatla(1);
   }
 
@@ -285,7 +285,7 @@ export class PazarAlisveris {
     };
     if (tanim.sayilabilir && m.adet > 1) {
       this.soruKapat();
-      this.soruKapat = adetKutusu(this.p!.el, { ad: tanim.ad, soru: 'Please enter the quantity.', maks: Math.min(m.adet, Math.max(1, Math.floor(this.k.altin() / m.fiyat))), onayYazisi: 'Buy', birimFiyat: m.fiyat, onay: sor });
+      this.soruKapat = adetKutusu(this.p!.el, { soru: 'Please enter the quantity.', maks: Math.min(m.adet, Math.max(1, Math.floor(this.k.altin() / m.fiyat))), onay: sor });
     } else sor(m.adet);
   }
 
@@ -352,15 +352,4 @@ export function fiyatUste(p: UiPencere, yuva: string, id: string, metin: string)
   fiyatYaz(p, id, metin);
   const a = p.alan(yuva), f = p.alan(id);
   if (a && f) Object.assign(f.style, { top: a.style.top, height: '12px', alignItems: 'flex-start' });
-}
-
-/** Pencere dosyasındaki yazma alanının üstüne gerçek bir girdi koyar (alanın kendi zemin resmi kalır); yazarken oyun tuşları çalışmaz. */
-export function girdiYerlestir(alan: HTMLElement, g: HTMLInputElement, esc: () => void, enter: () => void): void {
-  for (const s of alan.querySelectorAll('span')) s.textContent = '';
-  alan.style.pointerEvents = 'auto'; alan.appendChild(g);
-  g.type = 'text';
-  Object.assign(g.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '2px 5px', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '12px Verdana, Arial, sans-serif', userSelect: 'text' });
-  g.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') esc(); else if (e.key === 'Enter') enter(); };
-  g.onkeyup = (e) => e.stopPropagation();
-  g.onpointerdown = (e) => e.stopPropagation();
 }

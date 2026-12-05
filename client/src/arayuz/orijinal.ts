@@ -53,6 +53,17 @@ export function sprite(el: HTMLElement, doku: string, uv: [number, number, numbe
   Object.assign(el.style, { backgroundImage: `url(/arayuz/doku/${doku}.png)`, backgroundRepeat: 'no-repeat', backgroundSize: `${(512 * w) / rw}px ${(512 * h) / rh}px`, backgroundPosition: `${-(uv[0] * 512 * w) / rw}px ${-(uv[1] * 512 * h) / rh}px` });
 }
 
+/** Pencere dosyasındaki yazma alanının üstüne gerçek bir girdi koyar (alanın kendi zemin resmi kalır); yazarken oyun tuşları çalışmaz. */
+export function girdiYerlestir(alan: HTMLElement, g: HTMLInputElement, esc: () => void, enter: () => void): void {
+  for (const s of alan.querySelectorAll('span')) s.textContent = '';
+  alan.style.pointerEvents = 'auto'; alan.appendChild(g);
+  g.type = 'text';
+  Object.assign(g.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', boxSizing: 'border-box', padding: '2px 5px', background: 'transparent', border: '0', outline: '0', color: '#fff', font: '12px Verdana, Arial, sans-serif', userSelect: 'text' });
+  g.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') esc(); else if (e.key === 'Enter') enter(); };
+  g.onkeyup = (e) => e.stopPropagation();
+  g.onpointerdown = (e) => e.stopPropagation();
+}
+
 export class UiPencere {
   readonly el = document.createElement('div');
   readonly ad: string;

@@ -1,10 +1,10 @@
 // Alıcı pazarı (Buying Merchant): istek listesi `re_buystoreindex`, eşya arama `re_buystorefind`, başkasının tezgahına satış `re_buystoreinven`.
 // Sunucu (MerchantHandler.cpp, BuyingMerchant*) reddettiği kurma/satış isteğine HİÇ cevap vermez: cevap gelmeden hiçbir şey değiştirilmez, bekleyişte süre sınırı vardır.
-import { UiPencere } from './orijinal';
+import { UiPencere, girdiYerlestir } from './orijinal';
 import { adetKutusu } from './adetKutusu';
 import { cubukParcalari } from './mesajListesi';
 import { yuvaSurukle } from './yuvaSurukle';
-import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatUste, girdiYerlestir, pazarAcHatasi, sagaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
+import { FIYAT_SINIRI, PAZAR_YUVASI, fiyatUste, pazarAcHatasi, sagaYerlestir, yuvaCiz, yuvaFiyati, type PazarKancalari } from './pazarPenceresi';
 import { alisEsyalari, type EsyaTanimi } from '../oyun/veri';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 
@@ -301,7 +301,7 @@ export class AlisSatis {
       this.bekleyen = yuva; i.alisSat(canta, yuva, adet);
       this.sure = window.setTimeout(() => { this.bekleyen = null; this.k.mesaj('Failed trading. (Dayanıklılığı eksik, mühürlü, bağlı ya da süreli eşya satılamaz.)'); }, SONUC_BEKLEME);
     });
-    if (enCok > 1) { this.soruKapat(); this.soruKapat = adetKutusu(this.p!.el, { ad: e.ad, soru: 'Please enter the quantity.', maks: enCok, onayYazisi: 'Sell', birimFiyat: s.fiyat, onay: sor }); }
+    if (enCok > 1) { this.soruKapat(); this.soruKapat = adetKutusu(this.p!.el, { soru: 'Please enter the quantity.', maks: enCok, onay: sor }); }
     else sor(1);
   }
 

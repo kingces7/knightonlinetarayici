@@ -82,18 +82,18 @@ export class TakasPenceresi {
     const e = this.k.envanter()[i], kalan = this.kalan(i); if (!e || kalan <= 0 || this.bekleyen) return;
     const birlesir = e.sayilabilir && this.benim.some((t) => (t.e.sunucuNo ?? t.e.no) === (e.sunucuNo ?? e.no));
     if (!birlesir && this.benim.length >= YUVA_SAYISI) { this.k.mesaj(`Takasa en çok ${YUVA_SAYISI} eşya konabilir.`); return; }
-    if (e.sayilabilir && kalan > 1) this.sor(e.ad, 'Please enter the quantity.', kalan, (n) => this.gonder(i, n)); else this.gonder(i, 1);
+    if (e.sayilabilir && kalan > 1) this.sor('Please enter the quantity.', kalan, (n) => this.gonder(i, n)); else this.gonder(i, 1);
   }
 
   private coinSor(): void {
     if (this.onayladim || this.bekleyen) return;
     const maks = this.k.altin() - this.coin; if (maks <= 0) { this.k.mesaj('You don\'t have enough Coins.'); return; }
-    this.sor('Coin', 'Please enter the amount.', maks, (n) => this.gonder('coin', n));
+    this.sor('Please enter the amount.', maks, (n) => this.gonder('coin', n));
   }
 
-  private sor(ad: string, soru: string, maks: number, onay: (n: number) => void): void {
+  private sor(soru: string, maks: number, onay: (n: number) => void): void {
     this.soruKapat();
-    if (this.p) this.soruKapat = adetKutusu(this.p.el, { ad, soru, maks, onayYazisi: 'OK', birimFiyat: 0, onay });
+    if (this.p) this.soruKapat = adetKutusu(this.p.el, { soru, maks, onay });
   }
 
   private gonder(yuva: number | 'coin', adet: number): void {
