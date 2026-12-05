@@ -132,7 +132,7 @@ export interface ArayuzBaglami {
 /**
  * Mini harita (M) ekrandaki SABİT yeri: sol üst; görünen resmin sol ve üst kenarı bu değerlerde (ekran pikseli). Konum ces'ten gelince yalnız bu değerler değişir.
  */
-const CUBUK_BUYUTME = 1.3; // skill çubuğu diğer pencerelere göre (kullanıcı isteği: "10 birimse 13 birim")
+const CUBUK_BUYUTME = 1.2; // skill çubuğu diğer pencerelere göre (kullanıcı isteği: "10 birimse 13", sonra 1 birim küçültüldü)
 const MINIHARITA_KONUMU = { sol: 45, ust: 105 }; // sol-üst, karakter çubuğunun (HP/MP) hemen altı (ces'in fotoğrafı)
 /** Depo resminin üstündeki (kapatma düğmesi hizası) ve altındaki saydam paylar: koyu zemin bunların arasında kalır. */
 const DEPO_UST_PAYI = 40, DEPO_ALT_PAYI = 13;
@@ -505,7 +505,7 @@ export class OyunArayuzu {
     };
     yerles(this.sohbet, this.sohbetSerbest, false); yerles(this.bilgi, this.bilgiSerbest, true);
     // Sohbet ve bilgi pencereleri kullanıcının bıraktığı yerde kalır: birbirine ya da görev çubuğuna değseler de köşelerine geri atılmazlar (yalnızca ekran içinde tutulurlar).
-    // Skill çubuğu 1,3 kat büyük (kullanıcı isteği); dikeyken HP penceresi ile sohbetin, yatayken sohbet ile bilgi penceresinin arasına sığmıyorsa sığdığı kadar (en az eski boyu)
+    // Skill çubuğu CUBUK_BUYUTME kat büyük (kullanıcı isteği); dikeyken HP penceresi ile sohbetin, yatayken sohbet ile bilgi penceresinin arasına sığmıyorsa sığdığı kadar (en az eski boyu)
     const [cl, ct, cr, cb] = this.cubuk.sinir(), [, hust, , halt] = this.hpbar.sinir(), [sl, sust, sr, salt] = this.sohbet.sinir(), [bl, , br] = this.bilgi.sinir();
     // fps yazısı HP penceresinin altına taşar; sinir() yalnız resimleri saydığı için ayrıca ölçülür
     const hpAlt = Math.max((parseFloat(this.hpbar.el.style.top) || 0) + Math.max(hust, halt) * hol, this.hpbar.bul('text_fps')[0]?.getBoundingClientRect().bottom ?? 0), sohbetUst = ust - (salt - sust) * hol;
