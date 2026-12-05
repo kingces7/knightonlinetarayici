@@ -430,6 +430,8 @@ export class DigerOyuncu extends Varlik {
     this.model?.guncelle(dt);
     this.blinkUygula(); // giriş koruması (sunucu ABNORMAL_BLINKING)
     if (this.olu) return; // ölü: ölüm animasyonu son karede kalır (eskiden hemen ayağa kalkıyordu)
+    const otur = this.oturuyor && !this.hareketEdiyor(); // sunucudaki oturma durumu; yürüyen oyuncu oturtulmaz
+    if (this.model && this.model.oturuyor !== otur && this.animKilidi <= 0) this.model.oturPozu(otur);
     if (this.duyguda && (this.agHedef || this.animKilidi <= 0)) { if (this.agHedef) this.animKilidi = 0; this.duyguda = false; } // selam bittiyse bayrak sonraki kilitleri etkilemesin
     const kilit = this.animKilidi > 0; if (kilit) this.animKilidi -= dt;
     const hareketAnimi = this.agHiz > 3.5 ? 'kos' : 'yuru';
