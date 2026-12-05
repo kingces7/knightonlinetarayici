@@ -3,11 +3,12 @@
 html.ed, html.ed * { cursor: url('/arayuz/doku/cursorka01.png') 2 2, auto !important; } /* Karus (kırmızı) imleç */
 html.ed:active, html.ed:active * { cursor: url('/arayuz/doku/cursorka02.png') 2 2, auto !important; }
 html.ed body, html.ed .dz { font-family: Verdana, 'Segoe UI', Tahoma, sans-serif; font-size: 12px; }
-html.ed body { color: #e8e0cc; }
-html.ed .dz { color: #f3debe; }
+html.ed body { color: #e8e0cc; text-shadow: 1px 1px 1px #000c; } /* gölge: gri zeminde okunurluk */
+html.ed .dz { color: #f3debe; text-shadow: 1px 1px 1px #000c; }
 html.ed input, html.ed select, html.ed button, html.ed textarea { font-family: inherit; }
 html.ed h1, html.ed h2, html.ed h3, html.ed th { color: #ffe9a8; text-shadow: 1px 1px 0 #000; }
-html.ed .kucuk, html.ed small { color: #b9ab84; font-size: 11px; }
+html.ed .kucuk, html.ed small { color: #e4ded0; font-size: 11px; }
+html.ed :is(.dz-durum, .dz-sayac, .dz-tur, .dz-bos, .dz-hiz, .dz-duvar-sayi, .dz-onizleme-bos, .dz-onizleme-ad, .dz-satir-ayrinti) { color: #e4ded0; }
 html.ed td, html.ed th { border-bottom-color: #3a352a; }
 
 /* ---- taş düğme: oyunun OK / Cancel resmi (normal, üzerinde, basılı) ---- */
@@ -55,11 +56,11 @@ html.ed .dz-sol.dz-cop { box-shadow: 0 0 0 2px #ff6a5a; }
 html.ed .dz-sol.dz-cop-ustunde { box-shadow: 0 0 0 5px #ff6a5a; }
 html.ed .dz-baslik { color: #ffe9a8; border-bottom-color: #756c5a; text-shadow: 1px 1px 0 #000; }
 
-/* Drop Editor zemini (kullanıcı isteği 2026-12-05): re_akara_01 dokusu, dolgusuz çerçeveyle */
-html.ed.ed-zemin body, html.ed.ed-zemin header, html.ed.ed-zemin aside, html.ed.ed-zemin #detay, html.ed.ed-zemin dialog {
-  background: var(--ed-zemin) center / cover, #14120e;
+/* editör zemini (kullanıcı isteği 2026-12-05): re_akara_01 dokusu duman grisine çekilmiş, dolgusuz çerçeveyle */
+html.ed.ed-zemin body, html.ed.ed-zemin :is(header, aside, #detay, dialog, .dz-cubuk, .dz-panel, .dz-yardim-kutu, .dz-bilgi) {
+  background: var(--ed-zemin) center / cover, #5f6369;
 }
-html.ed.ed-zemin header, html.ed.ed-zemin aside, html.ed.ed-zemin #detay, html.ed.ed-zemin dialog {
+html.ed.ed-zemin :is(header, aside, #detay, dialog, .dz-cubuk, .dz-panel, .dz-yardim-kutu, .dz-bilgi) {
   border-image-source: var(--ed-cerceve-bos); border-image-slice: 37 58;
 }
 
@@ -67,7 +68,7 @@ html.ed.ed-zemin header, html.ed.ed-zemin aside, html.ed.ed-zemin #detay, html.e
 html.ed .dz-liste, html.ed .dz-onizleme, html.ed .dz-haritalar, html.ed #onizleme { background-color: #000; border: 1px solid #6e6758; border-radius: 0; }
 html.ed .satir { border-radius: 0; }
 html.ed .satir:hover, html.ed .dz-satir:hover { background: #3b3935; }
-html.ed .satir.secili, html.ed .dz-satir.secili { background: #6f6b66; color: #fff; } /* kül grisi (kullanıcı isteği 2026-12-05) */
+html.ed .satir.secili, html.ed .dz-satir.secili { background: #6f6b66; color: #fff; box-shadow: inset 0 0 0 1px #e8e0cc; } /* kül grisi (kullanıcı isteği 2026-12-05); çizgi: gri zeminde seçili belli olsun */
 html.ed .satir.secili small, html.ed .dz-satir.secili .dz-satir-ayrinti { color: #f0ece4; }
 html.ed .dz-satir { border-bottom-color: #262218; }
 html.ed img.kucuk-resim { background: #000; border: 1px solid #4a4436; border-radius: 0; }

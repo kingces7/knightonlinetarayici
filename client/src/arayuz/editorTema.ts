@@ -20,18 +20,26 @@ function cerceve(m: HTMLImageElement, ad = 'cerceve', dolgu = true): void {
   ust(); yan();
   g.save(); g.translate(0, boy); g.scale(1, -1); ust(); g.restore();
   g.save(); g.translate(en, 0); g.scale(-1, 1); yan(); g.restore();
+  if (!dolgu) { // boş çerçevede süsün kendi siyah zemini de saydam olur: zemin altın çizgilere kadar uzanır
+    const d = g.getImageData(0, 0, en, boy);
+    for (let i = 0; i < d.data.length; i += 4) if (Math.max(d.data[i], d.data[i + 1], d.data[i + 2]) <= 20) d.data[i + 3] = 0;
+    g.putImageData(d, 0, 0);
+  }
   degisken(ad, c);
 }
 
 document.documentElement.classList.add('ed');
-// Drop ve Skill Editor zemini: oyunun koyu pencere dokusu; panellerde kenar süsü kalır, siyah dolgu kalkar.
-if (/drop-editor|skill-editor/.test(location.pathname)) {
-  void Promise.all([yukle('ui_marketing'), yukle('re_akara_01')]).then(([m, z]) => {
-    cerceve(m, 'cerceve-bos', false);
-    kes('zemin', z, 70, 180, 780, 470);
-    document.documentElement.classList.add('ed-zemin');
-  }).catch((e) => console.warn('Editör zemini yüklenemedi', e));
-}
+// Bütün editörlerin zemini: oyunun pencere dokusunun kopyası renksizleştirilip pastel duman grisine çekilir (dosya değişmez);
+// panellerde kenar süsü kalır, siyah dolgu kalkar. Ton DUMAN'dan ayarlanır (son sayı: gri örtünün gücü).
+const DUMAN = 'rgba(104, 108, 115, .8)';
+void Promise.all([yukle('ui_marketing'), yukle('re_akara_01')]).then(([m, z]) => {
+  cerceve(m, 'cerceve-bos', false);
+  const [c, g] = tuval(780, 470);
+  g.filter = 'grayscale(1) brightness(2.5)'; g.drawImage(z, 70, 180, 780, 470, 0, 0, 780, 470);
+  g.filter = 'none'; g.fillStyle = DUMAN; g.fillRect(0, 0, 780, 470);
+  degisken('zemin', c);
+  document.documentElement.classList.add('ed-zemin');
+}).catch((e) => console.warn('Editör zemini yüklenemedi', e));
 void Promise.all([yukle('ui_marketing'), yukle('ui_whisper')]).then(([m, w]) => {
   cerceve(m);
   kes('dugme', m, 366, 3, 72, 23); kes('dugme-basili', m, 366, 29, 72, 23); kes('dugme-uzeri', m, 366, 54, 72, 23);
