@@ -78,6 +78,20 @@ try {
   assert.equal(Math.round((await s.locator('#liste img.kucuk-resim').first().boundingBox()).width), 64);
   await s.waitForTimeout(2500);
   await goruntu('ganimet-werewolf.png');
+  // sayfalama: sayfada 20 canavar; sayfa değişince yalnız o sayfanınki çizilir; arama 1. sayfaya döner
+  const satirNo = () => s.locator('#liste .satir small').allInnerTexts().then((l) => l.filter((t) => t.startsWith('#')).map((t) => Number(/\d+/.exec(t)[0])));
+  const acikSayfa = () => s.locator('#sayfalar button.secili').innerText();
+  const sayfa1 = await satirNo();
+  assert.equal(sayfa1.length, 20); assert.equal(await acikSayfa(), '1');
+  await s.locator('#sayfalar button', { hasText: /^2$/ }).click();
+  const sayfa2 = await satirNo();
+  assert.equal(await acikSayfa(), '2'); assert.equal(sayfa2.length, 20); assert.ok(sayfa2[0] > sayfa1[19], 'ikinci sayfa birinciden sonra başlamıyor');
+  await s.waitForFunction(() => document.querySelector('#liste img.kucuk-resim')?.src.startsWith('data:image/png'), null, { timeout: 60000 });
+  await goruntu('ganimet-sayfa2.png');
+  await s.fill('#ara', 'a'); assert.equal(await acikSayfa(), '1', 'arama 1. sayfaya dönmüyor');
+  await s.locator('#sayfalar button').last().click(); // son sayfa: en çok 20 satır
+  assert.ok((await satirNo()).length >= 1 && (await satirNo()).length <= 20);
+  await s.fill('#ara', ''); assert.deepEqual(await satirNo(), sayfa1);
   await sec(550);
   // aile: aynı modeli paylaşanlar altta; yalnız görünen kartlara çizilir; karta tıklayınca o canavar açılır
   await modelBekle(550);

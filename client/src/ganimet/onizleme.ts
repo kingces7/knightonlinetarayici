@@ -2,7 +2,7 @@
 // ve listedeki küçük resimler (her model bir kez çizilir, sonuç bellekte kalır; ross'un harita düzenleyicideki yöntemi).
 // Oyunun model yükleyicisi kullanılır. Arka planlar: donusturulmus/web/ganimet/bolge/<bölge>.jpg (client/scripts/ganimetArkaplan.mjs).
 import * as THREE from 'three';
-import { animBilgisiYukle, KarakterModeli } from '../dunya/karakter';
+import { animBilgisiYukle, KarakterModeli, modelBirak } from '../dunya/karakter';
 
 const BOY = 220, GORUS = 30;
 const animBilgisi = animBilgisiYukle(); // model animasyon hızları (oyundaki gibi)
@@ -121,7 +121,7 @@ export class CanavarOnizleme {
 }
 
 // ---- Liste küçük resimleri ----
-const resimler = new Map<number, Promise<string>>(); // model no → data URL ('' = çizilemedi)
+const resimler = new Map<number, Promise<string>>(); // model no → data URL ('' = çizilemedi); yalnız açık sayfanınkiler
 let resimci: (ReturnType<typeof sahneKur> & { cizici: THREE.WebGLRenderer }) | null = null;
 let kuyruk: Promise<unknown> = Promise.resolve();
 
@@ -146,9 +146,14 @@ async function resimCiz(no: number): Promise<string> {
 export function kucukResim(no: number): Promise<string> {
   let p = resimler.get(no);
   if (!p) {
-    p = kuyruk.then(() => resimCiz(no));
+    p = kuyruk.then(() => (resimler.get(no) === p ? resimCiz(no) : '')); // sırası gelmeden sayfa değiştiyse çizilmez
     kuyruk = p;
     resimler.set(no, p);
   }
   return p;
+}
+
+/** Yalnız bu modellerin (listenin açık sayfası) resmi ve dosyası bellekte kalır. */
+export function resimleriSinirla(modeller: ReadonlySet<number>): void {
+  for (const no of resimler.keys()) if (!modeller.has(no)) { resimler.delete(no); modelBirak(`/karakter/${no}.glb`); }
 }

@@ -31,6 +31,8 @@ function yukle(url: string): Promise<GLTF> {
   if (!p) { p = new GLTFLoader().loadAsync(url); onbellek.set(url, p); }
   return p;
 }
+/** Önbellekteki model dosyasını bırakır (Drop Editor: açık sayfada olmayan modeller bellekte birikmesin). Yaratılmış kopyalar etkilenmez. */
+export function modelBirak(url: string): void { onbellek.delete(url); }
 
 export class KarakterModeli {
   readonly kok: THREE.Object3D;

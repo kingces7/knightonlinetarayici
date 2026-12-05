@@ -1,6 +1,6 @@
 // Ganimet düzenleyici sayfası (/drop-editor.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
 import { ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
-import { CanavarOnizleme, kucukResim } from './onizleme';
+import { CanavarOnizleme, kucukResim, resimleriSinirla } from './onizleme';
 import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, type Esya } from './ortak';
 import { esyaFiyatiAyarla, esyaSatisAyarla } from '../oyun/veri';
 
@@ -72,14 +72,32 @@ const resimGozcu = new IntersectionObserver((girdiler) => {
   }
 }, { root: bul('liste'), rootMargin: '100px' });
 
+const SAYFA_BOYU = 20; // liste sayfalıdır: yalnız açık sayfanın resimleri çizilir ve bellekte durur
+let sayfa = 1;
+
+/** Alttaki sayfa düğmeleri: ilk, son ve açık sayfanın ikişer komşusu; atlanan yerde "…". */
+function sayfaDugmeleriCiz(adet: number): void {
+  const nolar = Array.from({ length: adet }, (_, i) => i + 1).filter((n) => n === 1 || n === adet || Math.abs(n - sayfa) <= 2);
+  bul('sayfalar').replaceChildren(...(adet < 2 ? [] : nolar.flatMap((n, i) => [
+    ...(i && n - nolar[i - 1] > 1 ? [el('small', {}, '…')] : []),
+    el('button', { className: n === sayfa ? 'secili' : '', onclick: () => sayfayaGit(n) }, String(n)),
+  ])));
+}
+function sayfayaGit(n: number): void { sayfa = n; listeCiz(); bul('liste').scrollTop = 0; }
+
 function listeCiz(): void {
   const q = bul<HTMLInputElement>('ara').value.trim().toLowerCase(), yalniz = bul<HTMLInputElement>('sahada').checked;
   const arananlar = canavarlar.filter((c) => !q || c.ad.toLowerCase().includes(q) || String(c.sid).startsWith(q));
   const uygun = yalniz ? arananlar.filter(slotta) : arananlar, gizli = arananlar.length - uygun.length;
-  bul('sayac').textContent = `${uygun.length} canavar${uygun.length > 300 ? ' (ilk 300 gösteriliyor)' : ''}${gizli ? ` · az doğan ${gizli} tanesi gizli` : ''}`;
+  const sayfaAdedi = Math.max(1, Math.ceil(uygun.length / SAYFA_BOYU));
+  sayfa = Math.min(sayfa, sayfaAdedi);
+  const gorunen = uygun.slice((sayfa - 1) * SAYFA_BOYU, sayfa * SAYFA_BOYU);
+  bul('sayac').textContent = `${uygun.length} canavar${gizli ? ` · az doğan ${gizli} tanesi gizli` : ''}`;
+  sayfaDugmeleriCiz(sayfaAdedi);
   const kaydirma = bul('liste').scrollTop;
   resimGozcu.disconnect();
-  bul('liste').replaceChildren(...uygun.slice(0, 300).map((c) => {
+  resimleriSinirla(new Set(gorunen.flatMap((c) => (c.model ? [c.model] : []))));
+  bul('liste').replaceChildren(...gorunen.map((c) => {
     const img = el('img', { className: 'kucuk-resim', alt: '' });
     if (c.model) { img.dataset.model = String(c.model); resimGozcu.observe(img); }
     return el('div', { className: `satir canavar${detay?.sid === c.sid ? ' secili' : ''}`, onclick: () => void sec(c.sid) }, img,
@@ -628,7 +646,7 @@ async function gecmisPenceresi(): Promise<void> {
 }
 
 void ipucuVerisiYukle();
-bul('ara').oninput = listeCiz;
-bul('sahada').onchange = listeCiz;
+bul('ara').oninput = () => sayfayaGit(1);
+bul('sahada').onchange = () => sayfayaGit(1);
 bul('gecmisDugme').onclick = () => void gecmisPenceresi();
 istek<Canavar[]>('liste').then((l) => { canavarlar = l; listeCiz(); }).catch((e) => { bul('liste').textContent = `Liste alınamadı: ${(e as Error).message}`; });
