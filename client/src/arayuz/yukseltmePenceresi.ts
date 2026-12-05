@@ -1,8 +1,8 @@
-// Örs: önce orijinal re_UpgradeSelect (CUIUpgradeSelect), seçime göre re_ItemUpgrade (CUIItemUpgrade) ya da re_RingUpgrade (CUIRingUpgrade).
-// Eşya: eşya soldaki yuvaya, parşömen (ve istenirse Trina) ortadaki 3×3 ızgaraya sürüklenir ya da sağ tıkla konur; onaydan sonra 31 karelik örs
-// animasyonu oynar (zamanlama KnightOnline.exe'den: 0,1 sn tik, 0,5 sn giriş ve çıkış), sonuç animasyonun sonunda yazılır.
-// Takı: üç AYNI takı üç yuvaya, takı parşömeni (ve istenirse Accessory Trina) soldaki iki yuvaya. Orijinalde bu pencerede animasyon yoktur
-// (re_ dosyasında UpgradeGage olmadığı için exe oynatmıyor): onayda "... Upgrade in progress." yazılır, cevap gelince sonuç hemen görünür.
+// Örs: 1098 görünümü (kullanıcı kararı) = resmî 1298 istemcisinin klasik pencereleri: seçim (upgradeselect), eşya (ItemUpgrade), takı (ringUpgrade).
+// Eşya: eşya soldaki yuvaya, parşömen (ve istenirse Trina) ortadaki 3×3 ızgaraya sürüklenir ya da sağ tıkla konur.
+// Takı: üç AYNI takı üç yuvaya, takı parşömeni (ve istenirse Accessory Trina) soldaki iki yuvaya; onayda "... Upgrade in progress." yazılır.
+// Onaydan sonra kapaklar yuvaları örter; cevap gelince sonuç yazılır, kapakların üstünde ışık oynar (beyaz: yükseldi, kırmızı: yandı), kapaklar açılır.
+// Zamanlama KnightOnline.exe'den: aynı öğeleri kullanan evcil yükseltme penceresi (klasik eşya penceresinin kendi kodu Myko exe'sinde yok).
 // Kurallar ve paketler oyun mantığında (oyun/yukseltme.ts, OrsIslemleri).
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
@@ -12,7 +12,9 @@ import { ORS_ONAY_SORUSU, type OrsIslemleri, type OrsSonucu } from '../oyun/yuks
 import type { EsyaTanimi } from '../oyun/veri';
 
 const UYMUYOR = 'The items required for upgrade does not match. '; // Texts_us 6704
-const TIK_MS = 100, GIRIS_TIK = 5, SON_KARE = 30, CIKIS_TIK = 5;
+// Myko'daki co_ eşlerinde ayrıca "Preview" düğmesi (btn_review) var; kodu aşağıda hazır
+const SECIM = 'usko_co_upgradeselect_us', ESYA = 'usko_co_itemupgrade_us', TAKI = 'usko_co_ringupgrade_us';
+const ISIK_KARE = 19, ISIK_MS = 100, KAPAK_ADIM = 10, KAPAK_MS = 50;
 /** Takı yuvasına girebilen eşya yuvası kodları: 10 küpe, 11 kolye, 12 yüzük, 14 kemer. */
 const TAKI_YUVALARI = [10, 11, 12, 14];
 const no = (e: EsyaTanimi): number => e.sunucuNo ?? e.no;
@@ -48,29 +50,27 @@ export class YukseltmePenceresi {
   /** Sonuç yuvasında görünen: önizleme ya da yükselen eşya. */
   private sonucEsya: EsyaTanimi | null = null;
   private soru: Promise<() => void> | null = null;
-  private anim: ReturnType<typeof setInterval> | null = null;
-  /** Takı: cevap bekleniyor (animasyonu yok). */
-  private bekliyor = false;
-  private tik = 0;
-  private cevap: OrsSonucu | null = null;
-  private yazildi = false;
+  /** 'bekle': istek gitti, kapaklar kapalı; 'isik': sonuç ışığı; 'kapak': kapaklar açılıyor. */
+  private asama: 'yok' | 'bekle' | 'isik' | 'kapak' = 'yok';
+  private zaman: ReturnType<typeof setInterval> | null = null;
   private imza = '';
 
   constructor(private k: OrsKancalari) {
-    this.yukle('re_upgradeselect', (p) => this.secimKur(p));
+    this.yukle(SECIM, (p) => this.secimKur(p));
   }
 
   /** Sunucunun cevabı. false: bu pencere bir istek beklemiyordu (iletiyi çağıran yazsın). */
   sonuc(s: OrsSonucu): boolean {
-    if (this.bekliyor) {
-      this.bekliyor = false; this.k.sonucYaz(s);
-      if (s.kod === 0 || s.kod === 1) { this.sonucEsya = s.yeni; this.bosalt(); }
-      this.imza = ''; this.ciz();
-      return true;
-    }
-    if (!this.anim || this.cevap) return false;
-    this.cevap = s;
-    if (s.kod !== 0 && s.kod !== 1) { this.k.sonucYaz(s); this.yazildi = true; this.animBitir(); this.ciz(); } // ret: animasyon hemen kesilir, eşyalar yerinde kalır
+    if (this.asama !== 'bekle') return false;
+    this.k.sonucYaz(s);
+    if (s.kod !== 0 && s.kod !== 1) { this.animBitir(); this.ciz(); return true; } // ret: ışık yok, kapaklar hemen kalkar, eşyalar yerinde kalır
+    this.asama = 'isik';
+    const tur = s.kod === 1 ? 's' : 'f';
+    this.say(ISIK_KARE, ISIK_MS, (i) => this.gorunum(0, tur, i), () => {
+      // ışık bitti: sonuç kapakların altına çizilir, sonra kapaklar açılır
+      this.asama = 'kapak'; this.sonucEsya = s.yeni; this.bosalt(); this.imza = ''; this.ciz();
+      this.say(KAPAK_ADIM, KAPAK_MS, (i) => this.gorunum((i + 1) / KAPAK_ADIM), () => this.animBitir());
+    });
     return true;
   }
 
@@ -78,7 +78,6 @@ export class YukseltmePenceresi {
     if (this.kapali) return;
     this.kapali = true;
     void this.soru?.then((kapat) => kapat()); this.soru = null;
-    if (this.cevap && !this.yazildi) this.k.sonucYaz(this.cevap); // animasyon bitmeden kapatıldı: sonuç yine de yazılır
     this.animBitir(); this.k.ipucuGizle(); this.p?.el.remove(); this.p = null;
     this.k.kapandi();
   }
@@ -105,15 +104,20 @@ export class YukseltmePenceresi {
     if (this.taki !== null) return;
     this.taki = taki; this.esyalar = taki ? [null, null, null] : [null];
     this.p?.el.remove(); this.p = null;
-    this.yukle(taki ? 're_ringupgrade' : 're_itemupgrade', (p) => this.kur(p));
+    this.yukle(taki ? TAKI : ESYA, (p) => this.kur(p));
   }
 
   private kur(p: UiPencere): void {
-    for (const e of p.bul('group_fx')) e.style.pointerEvents = 'none';
-    p.gizle('img_result_Effect');
+    // kapaklar yuvalardaki simgelerin, ışık da kapakların üstünde (orijinal çizim sırası)
+    for (const id of ['img_cover_01', 'img_cover_02']) for (const e of p.bul(id)) e.style.zIndex = '5';
+    for (let i = 0; i < ISIK_KARE; i++) for (const e of [...p.bul(`img_s_load_${i}`), ...p.bul(`img_f_load_${i}`)]) {
+      e.style.zIndex = '6';
+      // gizli öğenin resmi gösterilene dek indirilmez; baştan indirilmezse ilk yükseltmede ışık görünmeyebilir
+      const url = /url\("(.+)"\)/.exec(e.style.backgroundImage)?.[1]; if (url) new Image().src = url;
+    }
     p.tikla.set('btn_close', () => this.kapat()); p.tikla.set('btn_cancel', () => this.kapat());
-    p.tikla.set('btn_review', () => this.onizle()); p.tikla.set('btn_ok', () => this.onayBas()); p.tikla.set('Chat', () => this.k.sohbetAc());
-    this.goster(p); this.animGorunumu(-1, false);
+    p.tikla.set('btn_review', () => this.onizle()); p.tikla.set('btn_ok', () => this.onayBas()); p.tikla.set('btn_conversation', () => this.k.sohbetAc());
+    this.goster(p); this.gorunum(null);
     const yuvalar = this.yuvalar();
     for (const [el, y] of yuvalar) el.oncontextmenu = (ev) => { ev.preventDefault(); ev.stopPropagation(); this.sagTik(y); };
     yuvaSurukle<{ y: Yuva; el: HTMLElement }>(p.el, {
@@ -136,7 +140,7 @@ export class YukseltmePenceresi {
   }
 
   private esyaAlanlari(): string[] { return this.taki ? ['a_upgrade_0', 'a_upgrade_1', 'a_upgrade_2'] : ['a_upgrade']; }
-  private mesgul(): boolean { return this.anim !== null || this.bekliyor; }
+  private mesgul(): boolean { return this.asama !== 'yok'; }
   private trinaMi(canta: number): boolean { return this.taki ? this.k.istek.takiTrinasiMi(canta) : this.k.istek.trinaMi(canta); }
   private malzemeMi(canta: number): boolean { return this.trinaMi(canta) || (this.taki ? this.k.istek.takiParsomeniMi(canta) : this.k.istek.parsomenMi(canta)); }
   private secilenler(): number[] { return this.esyalar.filter((x) => x !== null); }
@@ -213,7 +217,7 @@ export class YukseltmePenceresi {
       this.soru = null;
       // kutu açıkken yuvalar değiştiyse eski soruya göre yükseltilmez
       if (!evet || this.kapali || this.mesgul() || secim() !== onceki) return;
-      this.sonucEsya = null; this.ciz(); // çanta animasyon boyunca bu görünümde kalır (sonucu önceden göstermesin)
+      this.sonucEsya = null; this.ciz(); // çanta ışık bitene kadar bu görünümde kalır
       this.dene();
     });
   }
@@ -222,42 +226,36 @@ export class YukseltmePenceresi {
     const e = this.secilenler(), m = this.malzemeYuvalari(), ilk = this.k.envanter()[e[0]];
     const neden = this.taki ? this.k.istek.takiDene(e, m) : this.k.istek.yukseltmeDene(e[0], m);
     if (neden !== null) { this.k.mesaj(neden); return; }
-    this.k.ipucuGizle(); this.tik = 0; this.cevap = null; this.yazildi = false;
-    if (this.taki) { this.bekliyor = true; if (ilk) this.k.bilgi(`${esyaAdi(ilk).adMetni} Upgrade in progress.`, '#ffff80'); return; } // Texts_us 6706
-    this.animGorunumu(-1, true);
-    this.anim = setInterval(() => this.adim(), TIK_MS);
+    this.k.ipucuGizle(); this.asama = 'bekle'; this.gorunum(0);
+    if (this.taki && ilk) this.k.bilgi(`${esyaAdi(ilk).adMetni} Upgrade in progress.`, '#ffff80'); // Texts_us 6706
   }
 
-  private adim(): void {
-    const kare = ++this.tik - GIRIS_TIK;
-    if (kare <= 0) return;
-    if (kare <= SON_KARE) { this.animGorunumu(kare, true); return; }
-    if (!this.cevap) { this.tik--; return; } // cevap gecikti: son karede bekler
-    if (kare === SON_KARE + 1) {
-      this.animGorunumu(-1, true);
-      for (const id of ['a_upgrade', ...Array.from({ length: 9 }, (_, i) => `a_m_${i}`)]) yuvaCiz(this.k, this.p?.alan(id), null);
-      this.k.sonucYaz(this.cevap); this.yazildi = true;
-      return;
-    }
-    if (kare < SON_KARE + 1 + CIKIS_TIK) return;
-    this.sonucEsya = this.cevap.yeni; this.bosalt();
-    this.animBitir(); this.ciz();
+  /** `n` kare, `ms` arayla: adim(0) hemen, … adim(n−1); bir aralık sonra bitti(). */
+  private say(n: number, ms: number, adim: (i: number) => void, bitti: () => void): void {
+    if (this.zaman) clearInterval(this.zaman);
+    let i = 0; adim(0);
+    this.zaman = setInterval(() => { if (++i < n) { adim(i); return; } clearInterval(this.zaman!); this.zaman = null; bitti(); }, ms);
   }
 
   private animBitir(): void {
-    if (this.anim) clearInterval(this.anim);
-    this.anim = null; this.imza = ''; this.animGorunumu(-1, false);
+    if (this.zaman) clearInterval(this.zaman);
+    this.zaman = null; this.asama = 'yok'; this.imza = ''; this.gorunum(null);
   }
 
-  /** `kare`: gösterilen animasyon karesi (−1: hiçbiri); `ortu`: gri örtü. Takı penceresinde bu öğeler yoktur. */
-  private animGorunumu(kare: number, ortu: boolean): void {
-    this.p?.goster('img_cover', ortu);
-    for (let i = 0; i <= SON_KARE; i++) this.p?.goster(`group_img_load_${i}`, i === kare);
+  /** `kapak`: 0 kapalı … 1 açık, null gizli (üst kapak yukarı, alt kapak aşağı kayarak açılır); `tur`/`kare`: gösterilen ışık karesi (−1: yok). */
+  private gorunum(kapak: number | null, tur: 's' | 'f' = 's', kare = -1): void {
+    for (const t of ['s', 'f']) for (let i = 0; i < ISIK_KARE; i++) this.p?.goster(`img_${t}_load_${i}`, t === tur && i === kare);
+    const k = (kapak ?? 0) * 100;
+    for (const [id, yon, kirp] of [['img_cover_01', -1, `inset(${k}% 0 0 0)`], ['img_cover_02', 1, `inset(0 0 ${k}% 0)`]] as const) {
+      this.p?.goster(id, kapak !== null);
+      const el = this.p?.alan(id); if (!el) continue;
+      el.style.translate = `0 ${yon * k}%`; el.style.clipPath = kirp;
+    }
   }
 
-  /** Her karede de çağrılır (yalnız değişince çizer); animasyon sürerken dokunmaz. */
+  /** Her karede de çağrılır (yalnız değişince çizer); cevap beklerken ve ışık sürerken dokunmaz. */
   ciz(): void {
-    const p = this.p; if (!p || this.taki === null || this.anim) return;
+    const p = this.p; if (!p || this.taki === null || this.asama === 'bekle' || this.asama === 'isik') return;
     const env = this.k.envanter();
     this.esyalar = this.esyalar.map((x) => (x !== null && env[x] ? x : null));
     this.malzemeler = this.malzemeler.filter((m) => env[m.canta]);
