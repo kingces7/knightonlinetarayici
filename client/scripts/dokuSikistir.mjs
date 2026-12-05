@@ -1,0 +1,110 @@
+// Giriş / karakter seçme modellerinin dokularını küçültür: dosya içinde aynı resim bir kez kalır, saydam olmayan PNG'ler WebP olur (kalite 0.92).
+// Kullanım (client/ klasöründen): npm run doku-sikistir   — araclar'da model/intro.ts, model/giris.ts ya da girisSahnesiCevir.ts çalıştırılınca yeniden çalıştır.
+// Başka klasör: node scripts/dokuSikistir.mjs <donusturulmus/web altında klasör>…   Kodlamayı kurulu Edge yapar (yeni program gerekmez).
+// Yinelenen çalıştırma zararsızdır (WebP olmuş resim yeniden kodlanmaz). KTX2 seçilmedi: çözücüsü ayrıca indirilir (~0,5 MB), kazancı ekran kartı belleğindedir.
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const KALITE = 0.92;
+const ozetle = (b) => crypto.createHash('sha1').update(b).digest('hex');
+const dolgu = (n) => (4 - (n % 4)) % 4;
+
+export function glbOku(b) {
+  assert.equal(b.readUInt32LE(0), 0x46546c67, 'glb değil');
+  const jn = b.readUInt32LE(12);
+  return { json: JSON.parse(b.toString('utf8', 20, 20 + jn)), bin: b.subarray(28 + jn, 28 + jn + b.readUInt32LE(20 + jn)) };
+}
+
+export function glbYaz(json, bin) {
+  const j = Buffer.from(JSON.stringify(json));
+  const jh = Buffer.concat([j, Buffer.alloc(dolgu(j.length), 0x20)]);
+  const bas = Buffer.alloc(12), jb = Buffer.alloc(8), bb = Buffer.alloc(8);
+  bas.writeUInt32LE(0x46546c67, 0); bas.writeUInt32LE(2, 4); bas.writeUInt32LE(28 + jh.length + bin.length, 8);
+  jb.writeUInt32LE(jh.length, 0); jb.writeUInt32LE(0x4e4f534a, 4);
+  bb.writeUInt32LE(bin.length, 0); bb.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([bas, jb, jh, bb, bin]);
+}
+
+/** `kodla(png)`: küçülen WebP baytlarını ya da null (saydam / küçülmüyor) döndürür. Resim dışındaki veri aynen kalır. */
+export async function sikistir(glb, kodla) {
+  const { json, bin } = glbOku(glb);
+  if (!json.images?.length) return glb;
+  assert(!json.accessors.some((a) => a.sparse), 'seyrek erişimci desteklenmiyor');
+  const veri = json.bufferViews.map((v) => bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength));
+  const asil = json.accessors.map((a) => ozetle(veri[a.bufferView]));
+
+  const gorulen = new Map(), resimler = [];
+  const yeniNo = json.images.map((im) => { const h = ozetle(veri[im.bufferView]); if (!gorulen.has(h)) gorulen.set(h, resimler.push({ ...im }) - 1); return gorulen.get(h); });
+  for (const im of resimler) {
+    if (im.mimeType !== 'image/png') continue;
+    const w = await kodla(veri[im.bufferView]);
+    if (w) { veri[im.bufferView] = w; im.mimeType = 'image/webp'; }
+  }
+  for (const t of json.textures) {
+    const r = yeniNo[t.extensions?.EXT_texture_webp?.source ?? t.source];
+    delete t.source; delete t.extensions;
+    if (resimler[r].mimeType === 'image/webp') t.extensions = { EXT_texture_webp: { source: r } }; else t.source = r;
+  }
+  json.images = resimler;
+  if (resimler.some((r) => r.mimeType === 'image/webp')) for (const k of ['extensionsUsed', 'extensionsRequired']) json[k] = [...new Set([...(json[k] ?? []), 'EXT_texture_webp'])];
+
+  // artık kullanılmayan görünümler (yinelenen resimler) atılır
+  const kalan = [...new Set([...json.accessors, ...json.images].map((x) => x.bufferView))].sort((a, b) => a - b);
+  const sira = new Map(kalan.map((v, i) => [v, i]));
+  const parcalar = []; let boy = 0;
+  json.bufferViews = kalan.map((v) => {
+    const g = { ...json.bufferViews[v], byteOffset: boy, byteLength: veri[v].length };
+    parcalar.push(veri[v], Buffer.alloc(dolgu(veri[v].length))); boy += veri[v].length + dolgu(veri[v].length);
+    return g;
+  });
+  for (const x of [...json.accessors, ...json.images]) x.bufferView = sira.get(x.bufferView);
+  json.buffers = [{ byteLength: boy }];
+  const cikti = glbYaz(json, Buffer.concat(parcalar));
+
+  const son = glbOku(cikti); // kendi denetimi: geometri/animasyon baytları değişmedi
+  son.json.accessors.forEach((a, i) => { const v = son.json.bufferViews[a.bufferView]; assert.equal(ozetle(son.bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)), asil[i], `erişimci ${i} bozuldu`); });
+  return cikti;
+}
+
+async function calistir() {
+  const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../donusturulmus/web');
+  const klasorler = process.argv.slice(2).length ? process.argv.slice(2) : ['giris'];
+  const dosyalar = klasorler.flatMap((k) => fs.readdirSync(path.join(web, k), { recursive: true }).filter((f) => f.endsWith('.glb')).map((f) => path.join(web, k, f)));
+  assert(dosyalar.length, 'glb bulunamadı');
+  const { chromium } = await import('playwright-core');
+  const tarayici = await chromium.launch({ channel: 'msedge' });
+  try {
+    const sayfa = await tarayici.newPage(), bellek = new Map();
+    const kodla = async (png) => {
+      const h = ozetle(png);
+      if (!bellek.has(h)) {
+        const b64 = await sayfa.evaluate(async ([p, kalite]) => {
+          const bm = await createImageBitmap(await (await fetch(`data:image/png;base64,${p}`)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+          const x = new OffscreenCanvas(bm.width, bm.height).getContext('2d'); x.drawImage(bm, 0, 0);
+          const d = x.getImageData(0, 0, bm.width, bm.height).data;
+          for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) return null; // saydam doku PNG kalır (tuval saydam piksellerin rengini bozar)
+          const w = await x.canvas.convertToBlob({ type: 'image/webp', quality: kalite });
+          if (w.type !== 'image/webp') throw new Error('tarayıcı WebP kodlayamıyor');
+          return new Promise((r) => { const o = new FileReader(); o.onload = () => r(o.result.split(',')[1]); o.readAsDataURL(w); });
+        }, [png.toString('base64'), KALITE]);
+        const w = b64 ? Buffer.from(b64, 'base64') : null;
+        bellek.set(h, w && w.length < png.length ? w : null);
+      }
+      return bellek.get(h);
+    };
+    let once = 0, sonra = 0;
+    for (const f of dosyalar) {
+      const eski = fs.readFileSync(f), yeni = await sikistir(eski, kodla);
+      const yaz = yeni.length < eski.length;
+      if (yaz) { fs.writeFileSync(`${f}.tmp`, yeni); fs.renameSync(`${f}.tmp`, f); }
+      once += eski.length; sonra += yaz ? yeni.length : eski.length;
+      console.log(`${path.relative(web, f)}: ${(eski.length / 1024) | 0} -> ${((yaz ? yeni.length : eski.length) / 1024) | 0} KB`);
+    }
+    console.log(`TOPLAM ${dosyalar.length} dosya: ${(once / 1048576).toFixed(2)} -> ${(sonra / 1048576).toFixed(2)} MB`);
+  } finally { await tarayici.close(); }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await calistir();

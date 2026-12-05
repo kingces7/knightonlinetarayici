@@ -787,7 +787,7 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **4. Harita geçişindeki sabit 3,9 sn beklemeyi kısaltmak (bugger).** 3,9 sn 23 Kasım'da 0,5 sn'ye inmişti; şimdi sabit bekleme yok, sayfa bağlantı kapanınca yenileniyor (0,5 sn yalnız üst sınır). Moradon→Luferson onaydan oyunda hazıra 3,4–3,9 → 2,4–2,9 sn (2026-12-05).
 - [x] **5. Parti üyelerinin can değeri (WIZ_PARTY_HP 0xE8) işlenmesi (bugger + ross).** Parti penceresinde her üyenin can çubuğu üstünde "can/azami" yazıyor (dosyadaki `str_hp`; okunsun diye beyaz). Gerçek sunucuda doğrulandı (2026-12-05).
 - [ ] **6. Yayla R temel saldırısı (orijinal ok atma yolu) (bugger).**
-- [ ] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
+- [x] **7. Giriş sahnesi ve dokuların sıkıştırılması (9,3 MB; KTX2/WebP) (bold).**
 - [ ] **8. Skill combo, orijinal `MagicSkillMng` kuralıyla (bugger).**
 - [ ] **9. Alıcı pazarı (Buying Merchant) + `BuyingMerchantBuy` taşma denetimi (bugger + ross).**
 - [ ] **10. Luferson (karus2004) sunucu–client duvar uyuşmazlığı: `.opd` çarpışma yöntemi (fast).**

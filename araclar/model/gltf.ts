@@ -1,6 +1,7 @@
 // Küçük glTF 2.0 (.glb) yazıcı. Dış kütüphane gerektirmez.
 // Koordinat dönüşümü: Knight Online sol elli (D3D), glTF sağ elli → z eksenini ters çeviririz
 // (konum/normal z → -z, dörtey (x,y,z,w) → (-x,-y,z,w), üçgen sırası ters).
+import { createHash } from 'node:crypto';
 
 type Json = Record<string, unknown>;
 
@@ -14,6 +15,7 @@ export interface GltfMesh {
 export class GlbYazici {
   private parcalar: Buffer[] = [];
   private boy = 0;
+  private resimler = new Map<string, number>(); // aynı resim bir kez yazılır (giriş canavarında göz dokusu 9 kez giriyordu)
   readonly json: Json & {
     asset: Json; scenes: Json[]; scene: number; nodes: Json[]; meshes: Json[]; materials: Json[];
     textures: Json[]; images: Json[]; samplers: Json[]; accessors: Json[]; bufferViews: Json[]; buffers: Json[];
@@ -58,8 +60,10 @@ export class GlbYazici {
     const m: Json = { name: ad, pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 }, alphaMode: alfa, doubleSided: ciftYuz };
     if (alfa === 'MASK') m.alphaCutoff = 0.5;
     if (png) {
-      this.json.images.push({ bufferView: this.gorunum(png), mimeType: 'image/png', name: ad });
-      this.json.textures.push({ sampler: 0, source: this.json.images.length - 1 });
+      const ozet = createHash('sha1').update(png).digest('hex');
+      let resim = this.resimler.get(ozet);
+      if (resim === undefined) { resim = this.json.images.push({ bufferView: this.gorunum(png), mimeType: 'image/png', name: ad }) - 1; this.resimler.set(ozet, resim); }
+      this.json.textures.push({ sampler: 0, source: resim });
       (m.pbrMetallicRoughness as Json).baseColorTexture = { index: this.json.textures.length - 1 };
     }
     this.json.materials.push(m);
