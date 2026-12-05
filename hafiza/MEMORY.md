@@ -9,3 +9,4 @@
 - [Kullanıcı hesapları](project_kullanici_hesaplari.md) — admin ve admin2 gerçek hesaplar; karakterlerine dokunma, şifreler yerel git dışı dosyada
 - [Zar gizli](feedback_zar_gizli.md) — drop zarı sonucu oyunda hiçbir yerde gösterilmez; bütün drop mekaniği için kalıcı
 - [Sandbox, 5'li gruplar](project_sandbox_bes_li_gruplar.md) — görev yok; haritada toplamı <5 canavar yok; Juraid/BDW çıkarıldı
+- [Saldırı hızı iksiri yok](project_saldiri_hizi_iksiri_yok.md) — saldırıyı hızlandıran iksir/parşömen oyunda olmayacak (2026-12-05)
