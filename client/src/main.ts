@@ -992,9 +992,9 @@ async function basla(): Promise<void> {
     if (s.tur === SOHBET_TURU.TICARET) { arayuz?.tuccarSohbetiYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); return; } // Bilgi penceresi → Merchant Chat sekmesi
     if (DUYURU_TURLERI.has(s.tur)) arayuz?.duyuruYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); // Recent Notices sekmesine de yazılır (sohbette görünmeye devam eder)
     const ad = { [SOHBET_TURU.GENEL]: 'Normal', [SOHBET_TURU.OZEL]: 'Private', [SOHBET_TURU.PARTI]: 'Party', [SOHBET_TURU.BAGIRMA]: 'Shout', [SOHBET_TURU.KLAN]: 'Clan' }[s.tur as number];
-    const renk = { [SOHBET_TURU.OZEL]: '#8cff8c', [SOHBET_TURU.PARTI]: '#6bb8ff', [SOHBET_TURU.BAGIRMA]: '#ffa545', [SOHBET_TURU.KLAN]: '#ffe066' }[s.tur as number] ?? '#ffffff';
+    const renk = { [SOHBET_TURU.OZEL]: '#8cff8c', [SOHBET_TURU.PARTI]: '#6bb8ff', [SOHBET_TURU.BAGIRMA]: '#ffa545', [SOHBET_TURU.KLAN]: '#ffe066', 12: '#cd9bff' }[s.tur as number] ?? '#ffffff'; // 12: GM sohbeti, orijinal client 0xFFCD9BFF
     if (performance.now() < girisSessizSonu && (!s.gonderen || DUYURU_TURLERI.has(s.tur))) return;
-    arayuz?.sohbetYaz(s.gonderen ? `[${ad ?? s.tur}] ${s.gonderen}: ${s.mesaj}` : s.mesaj, renk);
+    arayuz?.sohbetYaz(s.gonderen ? `${ad ? `[${ad}] ` : ''}${s.gonderen}: ${s.mesaj}` : s.mesaj, renk); // adı olmayan türler (GM dâhil) orijinaldeki gibi ön eksiz; ham numara yazılmaz
   };
   const ozelHedefSunucudan = (bulundu: boolean) => {
     const b = ozelBekleyen; ozelBekleyen = null; if (!b) return;
