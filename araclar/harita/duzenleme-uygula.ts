@@ -24,6 +24,7 @@ import { canavarTabani, npcTabani, tabanEsit } from '../../client/src/duzenleyic
 import { carpismaDurumu, carpismaHazirla, carpismaYaz, isaretYaz, uygulananlariCikar, type CarpismaPlani } from './carpisma-uygula.ts';
 import { carpismaKaynagi, carpismaUret, glbUyumsuzlugu, sunucuSmdAdi } from './carpisma-uret.ts';
 import { izgaraDisiAyni, izgaraGuncellenebilir, karoGuncelle, karoYaz, yedekleYaz } from './karo-guncelle.ts';
+import { npcUyarilari } from './npc-saldiri.ts';
 import { smdOku } from './smd.ts';
 
 const VT = process.env.KE_VERITABANI ?? 'LILITH_MYKO';
@@ -215,6 +216,7 @@ for (const i of isler) {
   if (nedenler.length) sorun++;
   console.log(`  #${i.no} ${i.ozet}: ${nedenler.length ? `✗ ${nedenler.join('; ')}` : i.beklenen === 'tek-satir' ? '✓ 1 satır eşleşti' : `✓ şablon satır ID ${sonuc}`}`);
 }
+for (const u of npcUyarilari(npcler, Z, (s) => sqlCal(`SET NOCOUNT ON; ${s}`).map((x) => x.split('|')))) console.log(`  uyarı: ${u}`);
 
 // ---------------------------------------------------------------- 2) SQL üretimi
 const tarih = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ''); // yyyymmddHHmmss (UTC): aynı gün ikinci uygulama kendi yedeğini alır

@@ -1,5 +1,5 @@
 // Map Editor "Oyuna uygula" uç noktası (yalnız Vite GELİŞTİRME sunucusunda; güvenlik kuralları: vite.yerel.ts).
-//   GET  /__uygula/<harita>  -> { npc, canavar, duvar, oyundakiler, mesgul }  (kayıtlı düzenlemede bekleyenler ve şu an oyunda olan karakterler)
+//   GET  /__uygula/<harita>  -> { npc, canavar, duvar, uyarilar, oyundakiler, mesgul }  (kayıtlı düzenlemede bekleyenler, oyunculara saldıracak NPC uyarıları, oyundaki karakterler)
 //   POST /__uygula/<harita>  -> { tamam, ozet, kayit }  araclar/harita/duzenleme-uygula.ts (--sina, sonra --uygula); veritabanı ya da sunucu ızgarası değiştiyse GameServer yeniden başlatılır
 // Aynı anda tek uygulama. Veritabanı işi, yedek ve "ya hep ya hiç" kuralı araçtadır; burada yalnız sırayla çalıştırılır.
 import { execFile } from 'node:child_process';
@@ -27,17 +27,22 @@ export function uygulaUcNoktasi(kok: string): Plugin {
     const klasor = path.join(kok, 'donusturulmus', 'web', 'harita', harita);
     if (!/^[a-z0-9_]+$/.test(harita) || !fs.existsSync(path.join(klasor, 'arazi.json'))) throw hata('Bilinmeyen harita', 400);
     const dosya = path.join(kok, 'harita-duzenlemeleri', `${harita}.json`);
-    if (!fs.existsSync(dosya)) return { npc: 0, canavar: 0, duvar: false };
+    if (!fs.existsSync(dosya)) return { npc: 0, canavar: 0, duvar: false, uyarilar: [] as string[] };
     const oku = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, ''));
     const d = duzenlemeDenetle(oku(dosya), harita, haritaGenisligi(oku(path.join(klasor, 'arazi.json'))));
     const c = await modul<typeof import('../araclar/harita/carpisma-uygula.ts')>('araclar', 'harita', 'carpisma-uygula.ts');
-    return { npc: d.npc.length, canavar: d.canavar.length, duvar: c.carpismaDurumu(d, path.join(klasor, 'carpisma.bin')) === 'gerekli' };
+    let uyarilar: string[] = [];
+    if (d.npc.length) {
+      // bölge, araçtaki gibi: dosyadaki "bolge", yoksa editörün verisinin dışa aktarıldığı bölge
+      const bolge = d.bolge ?? Number(/bolge (\d+)$/.exec(oku(path.join(klasor, 'npc.json')).kaynak ?? '')?.[1]);
+      const s = await modul<typeof import('../araclar/harita/npc-saldiri.ts')>('araclar', 'harita', 'npc-saldiri.ts');
+      uyarilar = s.npcUyarilari(d.npc, bolge, await sorgu());
+    }
+    return { npc: d.npc.length, canavar: d.canavar.length, duvar: c.carpismaDurumu(d, path.join(klasor, 'carpisma.bin')) === 'gerekli', uyarilar };
   }
 
-  async function oyundakiler(): Promise<string[]> {
-    const { sqlSorgu } = await modul<typeof import('../araclar/tarama/sql.ts')>('araclar', 'tarama', 'sql.ts');
-    return sqlSorgu('SELECT strCharID FROM CURRENTUSER').map((s) => s[0].trim());
-  }
+  const sorgu = async () => (await modul<typeof import('../araclar/tarama/sql.ts')>('araclar', 'tarama', 'sql.ts')).sqlSorgu;
+  const oyundakiler = async (): Promise<string[]> => (await sorgu())('SELECT strCharID FROM CURRENTUSER').map((s) => s[0].trim());
 
   async function yenidenBaslat(): Promise<{ tamam: boolean; cikti: string }> {
     const ps = (betik: string) => calistir('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(kok, 'kopru', betik)], kok);

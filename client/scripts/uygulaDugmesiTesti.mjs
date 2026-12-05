@@ -11,7 +11,7 @@ const KLASOR = process.argv[2] ?? os.tmpdir();
 // gerçek uç yalnız okunur: biçim ve ad denetimi
 const gercek = await (await fetch(`${ADRES}/__uygula/14th_oldmoradon`)).json();
 console.log('gerçek durum:', JSON.stringify(gercek));
-assert.deepEqual(Object.keys(gercek).sort(), ['canavar', 'duvar', 'mesgul', 'npc', 'oyundakiler']);
+assert.deepEqual(Object.keys(gercek).sort(), ['canavar', 'duvar', 'mesgul', 'npc', 'oyundakiler', 'uyarilar']);
 for (const ad of ['yok_boyle_harita', 'Moradon;x']) assert.equal((await fetch(`${ADRES}/__uygula/${ad}`)).status, 400, 'geçersiz harita adı');
 assert.equal((await fetch(`${ADRES}/__uygula/14th_oldmoradon`, { method: 'POST', body: '{}' })).status, 415, 'JSON olmayan istek');
 assert.equal((await fetch(`${ADRES}/__uygula/14th_oldmoradon`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://baska.site' }, body: '{}' })).status, 403, 'yabancı kaynak');
@@ -24,7 +24,7 @@ try {
   s.on('pageerror', (e) => hatalar.push(e.message));
   let postSayisi = 0, onay = '';
   await s.route('**/__uygula/**', async (r) => {
-    if (r.request().method() === 'GET') return r.fulfill({ json: { npc: 5, canavar: 12, duvar: true, mesgul: false, oyundakiler: ['DenemeOyuncu'] } });
+    if (r.request().method() === 'GET') return r.fulfill({ json: { npc: 5, canavar: 12, duvar: true, mesgul: false, oyundakiler: ['DenemeOyuncu'], uyarilar: ['"Deneme" (1,2) bu bölgede Karus oyuncularına saldırır.'] } });
     postSayisi++;
     await new Promise((c) => setTimeout(c, 1500));
     // uydurma kayıt: gerçek bir uygulamayla karışmasın
@@ -47,6 +47,7 @@ try {
   await s.waitForTimeout(800);
   assert.match(onay, /Oyun sunucusu yeniden başlayacak, oyundakiler düşer\.\nŞu an oyunda: DenemeOyuncu/);
   assert.match(onay, /5 NPC işlemi, 12 canavar işlemi, duvarlar/);
+  assert.match(onay, /DİKKAT:\n"Deneme" \(1,2\) bu bölgede Karus oyuncularına saldırır\.\n\nDevam edilsin mi\?/);
   assert.equal(postSayisi, 0);
 
   kabul = true;

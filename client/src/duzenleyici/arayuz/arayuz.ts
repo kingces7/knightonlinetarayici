@@ -375,12 +375,14 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     uygulaniyor = true;
     let basladi = false;
     try {
-      const d = await uygulaIste<{ npc: number; canavar: number; duvar: boolean; oyundakiler: string[]; mesgul: boolean }>();
+      const d = await uygulaIste<{ npc: number; canavar: number; duvar: boolean; uyarilar?: string[]; oyundakiler: string[]; mesgul: boolean }>();
       if (d.mesgul) return bildir('Şu an bir uygulama sürüyor; bitmesini bekle.');
       if (!d.npc && !d.canavar && !d.duvar) return bildir('Oyuna uygulanacak bekleyen değişiklik yok.');
       const ne = [d.npc && `${d.npc} NPC işlemi`, d.canavar && `${d.canavar} canavar işlemi`, d.duvar && 'duvarlar'].filter(Boolean).join(', ');
       const kim = d.oyundakiler.length ? `Şu an oyunda: ${d.oyundakiler.join(', ')}` : 'Şu an oyunda kimse yok.';
-      if (!confirm(`Oyuna uygulanacak: ${ne}.\n\nOyun sunucusu yeniden başlayacak, oyundakiler düşer.\n${kim}\n\nDevam edilsin mi?`)) return;
+      const u = d.uyarilar ?? [];
+      const dikkat = u.length ? `\n\nDİKKAT:\n${u.slice(0, 8).join('\n')}${u.length > 8 ? `\n… ve ${u.length - 8} uyarı daha` : ''}` : '';
+      if (!confirm(`Oyuna uygulanacak: ${ne}.\n\nOyun sunucusu yeniden başlayacak, oyundakiler düşer.\n${kim}${dikkat}\n\nDevam edilsin mi?`)) return;
       basladi = true;
       pencere('Uygulanıyor… 1-2 dakika sürebilir; sayfayı kapatma.', '');
       const s = await uygulaIste<{ tamam: boolean; ozet: string; kayit: string }>({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
