@@ -22,7 +22,7 @@ Sayılar `KnightEmpire/` client klasöründen (2026-11-14).
 | 4 | `.uif` / `.lilith` | 1 / 187 | Arayüz pencere tanımları; `.lilith` = şifreli UIF (RC4, 31/32 baytlık bloklar) | ✅ 185/187 | [uif.md](uif.md) |
 | 5 | `.n3pmesh`, `.n3shape` | ~11.700 | Statik modeller → glTF | ✅ | [model.md](model.md) |
 | 6 | `.n3joint`, `.n3cskins`, `.n3cpart`, `.n3anim` (+ `.n3chr` ✅ okunuyor, `.n3cplug` ⬜) | ~8.000 | Karakterler, iskelet, animasyon → glTF | ✅ | [model.md](model.md) |
-| 7 | `.gtd` ✅ · `.tct` ✅ (renk haritası, haritaya yerleşimi ölçülerek bulundu), `.tlt`, `.glo`, `.gmd`, `.gev`, `.gfo`, `.ens`, `.flag`, `.brd` ⬜ | ~600 | Harita/arazi verisi | 🟡 | [model.md](model.md) |
+| 7 | `.gtd` ✅ · `.tct` ✅ (renk haritası, haritaya yerleşimi ölçülerek bulundu) · `.tlt` ✅ (gölge/ışık, yalnız okuma: [tlt.md](tlt.md)), `.glo`, `.gmd`, `.gev`, `.gfo`, `.ens`, `.flag`, `.brd` ⬜ | ~600 | Harita/arazi verisi | 🟡 | [model.md](model.md) |
 | 8 | `.opd` ✅ · `.opdext`, `.opdsub`, `.evt`, `.evtsub` ⬜ | ~200 | Haritadaki nesne ve olay listeleri | 🟡 | [model.md](model.md) |
 | 9 | `.n3scene`, `.n3scenex`, `.n3camera`, `.n3light`, `.n3sky`, `.n3fxplug`, `.fx` | ~440 | Sahne, kamera, ışık, gökyüzü, efektler | ⬜ | |
 | 10 | `.mob` | 36 | Harita başına yüklenecek NPC/yaratık **numara listesi** (`21.mob`: 141 adet int32; konum içermez — konumlar veritabanında `K_NPCPOS1098`) | 🟡 | |

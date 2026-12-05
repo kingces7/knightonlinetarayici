@@ -13,7 +13,8 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 - [x] Drop Editor canavar listesi 20'li sayfalarda; yalnız görünen sayfanın canavar resimleri çizilir (fast, 2026-12-05). Sayfadan çıkınca resim ve model dosyası bellekten bırakılır, sıradaki eski çizimler iptal edilir; arama ve "yalnız 5 ve üzeri" 1. sayfaya döner. Eski "ilk 300" sınırı kalktı. İlk 100 canavarı gezince: bellekte 107 resim / 72 MB → 20 resim / 36 MB. Bilinen bedel: önceki sayfaya dönünce resimleri yeniden çizilir.
 - [x] Oyun içi fare imleci: Karus kırmızı, Human mavi (ross).
 - [x] Yükleme ekranında oyunun yükleme afişleri rastgele döner (ross).
-- [ ] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross).
+- [x] Editörlerin (Drop, Map, Exchange) bütün arayüzü oyunun UI asset'lerinden; imleç orcları temsil eden kırmızı (ross, 52a84d7).
+- [ ] Editörlerde hız: Drop Editor'de canavar seçince ~1 sn bekleme; bütün editörlere optimizasyon (bold, kullanıcı isteği 2026-12-05).
 
 ## 🟢 Şu an sıradaki
 
@@ -36,7 +37,7 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] **Yol bulma** (fast): `botlar/harita/yolBul.ts`. Bugger'ın bulduğu 3 hata düzeltildi (4 m birim, x*N+z sırası, A* g değeri). Dünya metre API'si `dunyaYolBul`. Duvar = eğimi 60°'den dik üçgen. 16 test geçiyor.
 - [x] **Telemetri** (bold): ortak `Olay` biçimi `araclar/performans/botlar-telemetri.ts`. Olaylar `donusturulmus/botlar/kayit/olaylar-*.jsonl`, anlık durum `anlik-*.jsonl`. Öğrenme eğrisi: `node client/scripts/boldBotAstama1.mjs --rapor`. Performans: `node araclar/performans/botlar-perf.ts`. Denetim: [raporlar/2026-11-28-bold-bot-denetim.md](raporlar/2026-11-28-bold-bot-denetim.md).
 - [x] **Canlı izleme paneli** (ross): `/botlar.html`, veri `/botlar/durum.json`. Bot yokken "Şu an bağlı bot yok"; veri 60 sn'den eskiyse uyarı verir. Örnek veri yalnız `?ornek=1` ile ve "ÖRNEK VERİ" şeridiyle gösterilir.
-- [x] devnotes 21 (Amon flash açıklaması, ross): doğrulandı; ham etiket yok. **Açık:** Hepa hatıra silahlarında `<selfname>` oyuncu adıyla değişmiyor.
+- [x] devnotes 21 (Amon flash açıklaması, ross): doğrulandı; ham etiket yok. Hepa hatıra silahlarında `<selfname>` artık oyuncu adı (ross, 3989f4d).
 - [ ] **50 botun birlikte canlı çalıştırılması** ve 50 bot altında performans ölçümü (kullanıcıyla birlikte).
 - [ ] Doğrulanmadı: canlıda ölüp yeniden doğma; fast'in 60° duvar eşiği oyunda; `dunya.ts`'in fast'in `dunyaYolBul`'una geçişi (isteğe bağlı).
 - [ ] Kalıcı öğrenme eğrileri (1/6/24 sa) panele bağlı değil; `clientFps` null.
@@ -124,11 +125,11 @@ Rapor: [raporlar/2026-12-05-bold-hareket-savas.md](raporlar/2026-12-05-bold-hare
 - [x] Tamir modu (ross, 2026-11-21, devnotes 16): tamirci NPC diyaloğunda "I want to repair" → mağaza yerine envanter açılır, fare imleci oyunun çekici olur (`cursorrepair01/02.png`, `stil.css` body.tamir-modu); envanter/ekipman eşyasına SAĞ tıkla tamir (main.ts `tamirEt`, ücret orijinal sunucu formülü: ipucunda `tamirUcreti`), Esc ya da envanter X'i ile mod biter. Mesajlar: "This item cannot be repaired." (dayanıksız), "This item does not need repairs." (dolu). Doğrulama çevrimdışı (client/scripts/rossTamirTesti.mjs): mod, imleç, sağ tık → tamirEt, Esc. **Sunucuyla gerçek tamir DENENMEDİ:** kotest hesabında karakter yok (2026-11-19'da silinmişti) ve eşyasız yeni karakter tamir edilecek dayanıklı eşya içermez.
 - [ ] Moradon merdivenleri (kullanıcı bildirdi, 2026-11-20): ross taradı (client/scripts/rossRampaTara.mjs): haritada 355 rampa ayağından yukarı yürüme denendi, 288'i çıkıldı. Çarpışma verisi (carpisma.bin, 18 Kasım) ve yürüme kodu son günlerde DEĞİŞMEMİŞ; kodda gerileme bulunamadı. Çıkılamayan 67 noktanın 13'ünde ayak seviyesinden başlayan duvar engelliyor (ör. 263,305; 307,280; 310,436; 80,244; 46,175; büyük olasılıkla bina girişi/çıkmaz). Asıl sorunlu merdivenin koordinatı (HUD sol üstteki x, z) bilinmiyor: öğrenilince o noktaya özel bakılacak.
 - [x] Hasar bilgisi mesajları yalnızca bilgi penceresinde; ganimet penceresi eski arayüzde. — **denetim (ross, 2026-11-22):** ganimet penceresi orijinal re_droppeditem; hasar satırları orijinalde de yalnız sohbet/bilgi penceresinde (yüzen sayı yok).
-- [x] Hedef çerçevesi orijinal `re_target_framebar` ile (isim, can çubuğu/yazısı, seviye farkı rengi). Kalan: `frame_N` hedef türüne göre çerçeve seçimi. — **denetim (ross, 2026-11-22):** renk eşikleri artık orijinal kaynaktan (GetIDColorByLevelDifference).
+- [x] Hedef çerçevesi orijinal `re_target_framebar` ile (isim, can çubuğu/yazısı, seviye farkı rengi). `frame_N` hedef türüne göre süslü çerçeve: kullanıcı kararı (2026-12-05) sade kalsın (Myko görünümü); kural ross raporunda. — **denetim (ross, 2026-11-22):** renk eşikleri artık orijinal kaynaktan (GetIDColorByLevelDifference).
 - [ ] `animAdi` artık özgün animasyon adlarına bakıyor; 155 animasyonlu modellerde saldırı animasyonları `attack_sword0_A` gibi adlarla duruyor (`saldir0/1` olarak eşlenmedi).
 
 **Orijinal arayüz — eksikler**
-- [x] Ganimet penceresi orijinal `re_droppeditem` ile (12 yuva, ilk yuva Noah). Kalan: Noah simgesi (şimdi sarı kare), "hepsini al" kısayolu.
+- [x] Ganimet penceresi orijinal `re_droppeditem` ile (12 yuva, ilk yuva Noah). Noah simgesi yapıldı; "hepsini al" eklenmeyecek (kullanıcı kararı, 2026-12-05).
 - [x] Otur (C) ve yürü/koş (T): tuşlar ve görev çubuğundaki düğmeler çalışıyor (ayrı bir düğme yapılmayacak).
 - [x] Görev çubuğunun çoğu düğmesi işlevsiz (Map, Control, Invite, Option, Exit); ortadaki 4 simge (`re_el_hotkey` hızlı çubuk) bağlı değil. — **denetim (ross, 2026-11-22):** Map (mini harita), Inventory, Character, Skill, Party (davet), Invite (parti penceresi), Command, Exit çalışıyor (rossEskiMaddeDenetimi.mjs, eski_btn_*.png); ortadaki 4 simge otur/kalk, yürü/koş ve kamera; Option/Control düğmeleri bu görev çubuğu sürümünde gizli.
 - [x] Skill penceresi: yalnızca "Basic Skill" sekmesi ve El Morad Savaşçı temel skilleri listeleniyor; skill **kullanılamıyor** (MP harcama, hasar, etki yok). Sınıf sekmeleri ve skill puanı harcama yok; üstteki "P" (premium) düğmeleri gizlenemedi. — **denetim (ross, 2026-11-22):** sınıf skilleri sayfalı listeleniyor ve kullanılıyor (MP, süre, bekleme; eski_skill.png), P kutuları kaldırıldı. Kalan sınıf sekmeleri/skill puanı: SIRALI #27.
@@ -467,6 +468,7 @@ Ayrıntılı durum: [formatlar/README.md](formatlar/README.md)
 - [x] Arazi dokusu: orijinal client kaynağından (N3Terrain.cpp m_fTileDirU/V, N3TerrainPatch.cpp Render) alındı: 8 yön için köşe UV tablosu (eskiden 5 yön yanlıştı) ve iki katman D3DTOP_ADD (doku1+doku2). Yamaç gölgesi azaltıldı (orijinalde arazi normali sabit). **Görsel doğrulama yetersiz:** yol kenarları net, ama yamaçlarda koyu şeritler duruyor; `git revert` ile eski hale dönülebilir. Eski sürüm: `E:/tmp/arazi.ts.bak`.
 - [ ] .tlt / .glo (lightmap?) dosyaları ve karo "tam_karo" biti client'ta kullanılmıyor (orijinalde lightmap katmanı ve renk haritası×Terrain_Base.bmp var). Fast'in Görev B belgesine göre yapılacak.
   - 2026-12-04: `.tlt` gölge katmanı yalnız 14th_oldmoradon'da deneme olarak eklendi (`araclar/harita/golge.ts`); kullanıcı beğenirse diğer haritalar. `tam_karo=0` karesi oynanan haritalarda yok. `.glo` ışıkları ve uzakta renk haritası açık.
+  - 2026-12-05 (bold): `.tlt` bütün haritalarda açıldı (41 harita, renkli ışık dahil; `?golge=0` kapatır). Format: docs/formatlar/tlt.md.
 - [x] Town komutu yalnız Moradon'da çalışır (başka bölgede sunucu bölgesiyle uyuşmuyordu: admin karakter "boyuta" takıldı). Admin karakter (kingces) Moradon town'a (305,342, bölge 21) alındı.
 - [x] Mağazası olan her NPC'ye konuşma menüsü (trade/repair/exchange/walk away); Skeleton orijinal değerler; Luferson'a 5 orijinal canavar eklendi (sunucu yeniden başlatınca).
 

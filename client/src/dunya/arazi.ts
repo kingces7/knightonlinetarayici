@@ -11,8 +11,8 @@ export interface AraziBilgisi {
   renk?: { dosya: string; boyut: number } | null;
   /** Kış görünümü (araclar/harita/kis.ts): susler.glb ve kar yağışı. */
   kis?: boolean;
-  /** Hazır zemin gölgeleri (.tlt; araclar/harita/golge.ts): golge.bin = uint16 dizin[(k/4)²] + atlas alfa baytları (32 px doku = 16×16 m). */
-  golge?: { dosya: string; kolon: number; satir: number };
+  /** Hazır zemin gölge/ışık dokuları (.tlt; araclar/harita/golge.ts): golge.bin = uint16 dizin[(k/4)²] + uint16 RGBA4444 atlas (32 px doku = 16×16 m). */
+  golge?: { dosya: string; kolon: number; satir: number; bicim?: string };
 }
 
 export class Arazi {
@@ -71,13 +71,13 @@ export class Arazi {
 
     // Gölge katmanı (?golge=0 kapatır)
     let golgeDizin: THREE.DataTexture | null = null, golgeAtlas: THREE.DataTexture | null = null;
-    const g = new URLSearchParams(location.search).get('golge') === '0' ? undefined : bilgi.golge;
+    const g = new URLSearchParams(location.search).get('golge') === '0' || bilgi.golge?.bicim !== 'rgba4' ? undefined : bilgi.golge; // eski biçimli dönüştürme: gölgesiz (npm run harita yeniler)
     if (g) {
       const h = k / 4, veri = await (await fetch(`${klasor}/${g.dosya}`)).arrayBuffer(), dizin = new Uint16Array(veri, 0, h * h), v = new Uint8Array(h * h * 4);
       dizin.forEach((no, i) => { v[i * 4] = no & 255; v[i * 4 + 1] = no >> 8; });
       golgeDizin = new THREE.DataTexture(v, h, h, THREE.RGBAFormat, THREE.UnsignedByteType);
       golgeDizin.magFilter = golgeDizin.minFilter = THREE.NearestFilter; golgeDizin.needsUpdate = true;
-      golgeAtlas = new THREE.DataTexture(new Uint8Array(veri, h * h * 2), g.kolon * 32, g.satir * 32, THREE.RedFormat, THREE.UnsignedByteType);
+      golgeAtlas = new THREE.DataTexture(new Uint16Array(veri, h * h * 2), g.kolon * 32, g.satir * 32, THREE.RGBAFormat, THREE.UnsignedShort4444Type);
       golgeAtlas.magFilter = golgeAtlas.minFilter = THREE.LinearFilter; golgeAtlas.needsUpdate = true;
     }
 
@@ -197,7 +197,7 @@ export class Arazi {
           c = min(c, vec3(0.62)) + asiri * 0.45;
           float isik = 0.84 + 0.24 * max(dot(normalize(vNormal), gunesYonu), 0.0); // orijinal arazi köşe normali sabit (0,1,0): yamaç gölgesi yalnız hafif (4 m ızgarada büyük gölge üçgenleri oluşmasın)
           vec3 r = c * isik;
-          // Hazır gölge dokuları (.tlt): siyah, alfa karışımı; doku 16×16 m, 1 px kenar payı. Orijinal yalnız yakında çizer (burada 64-96 m arası söner).
+          // Hazır gölge/ışık dokuları (.tlt): alfa karışımı (çoğu siyah, bazıları renkli ışık); doku 16×16 m, 1 px kenar payı. Orijinal yalnız yakında çizer (burada 64-96 m arası söner).
           if (golge.z > 0.5) {
             vec4 gd = texelFetch(golgeDizin, karo / 4, 0) * 255.0;
             float no = floor(gd.r + gd.g * 256.0 + 0.5) - 1.0;
@@ -206,8 +206,9 @@ export class Arazi {
               vec2 yuva = vec2(no - satirNo * golge.x, satirNo);
               vec2 hucre = fract(ko / 4.0);
               vec2 uvG = (yuva + vec2(0.03125 + 0.9375 * hucre.x, 0.96875 - 0.9375 * hucre.y)) / golge.xy;
-              float a = textureLod(golgeAtlas, uvG, 0.0).r * (1.0 - smoothstep(64.0, 96.0, vDerinlik));
-              r *= pow(1.0 - a, 2.2); // orijinal gama uzayında karıştırır; burada değerler doğrusal
+              vec4 gt = textureLod(golgeAtlas, uvG, 0.0);
+              float a = gt.a * (1.0 - smoothstep(64.0, 96.0, vDerinlik));
+              r = pow(mix(pow(r, vec3(1.0 / 2.2)), gt.rgb, a), vec3(2.2)); // orijinal gama uzayında karıştırır; burada değerler doğrusal
             }
           }
           float sis = smoothstep(sisYakin, sisUzak, vDerinlik);
