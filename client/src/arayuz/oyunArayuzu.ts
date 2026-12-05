@@ -34,6 +34,8 @@ import { grafikAyari, grafikDuzeyi } from '../oyun/grafik';
 import { DegisimPenceresi, type DegisimIstekleri } from './degisimPenceresi';
 import type { DegisimKaydi } from '../../../kopru/protokol/degisim.ts';
 import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
+import { AlisSatis, AlisTezgahi } from './alisPazari';
+import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, SEKME_SECILI_RENK, SEKME_KREM } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
@@ -278,7 +280,7 @@ export class OyunArayuzu {
     this.genel.davranis.set('re_mailsystem', (p) => this.mektupPenceresi().bagla(p));
     this.genel.davranis.set('re_el_store_select', (p) => {
       p.tikla.set('btn_sell', () => { this.genel.kapat('re_el_store_select'); this.pazar().baslat(); });
-      p.tikla.set('btn_buy', () => this.yok()); // alıcı pazarı yapılmadı
+      p.tikla.set('btn_buy', () => { this.genel.kapat('re_el_store_select'); this.alisTezgahiAl().baslat(); });
     });
     this.genel.acildi.set('re_mailsystem', () => this.mektupPenceresi().acildi());
     this.genel.davranis.set('re_mailsystem_read', (p) => this.mektupPenceresi().okumaBagla(p));
@@ -462,7 +464,7 @@ export class OyunArayuzu {
       this.ac(son, false); return true;
     }
     if (kod === 'Escape' && this.takas) return true; // takasta Esc çıkış menüsünü açmasın; iptal yalnız penceredeki X ile
-    if (kod === 'Escape' && this.pazarNesnesi?.mesgul && !this.pazarNesnesi.acik) return true; // pazar hazırlığında da aynı
+    if (kod === 'Escape' && this.pazarMesgul() && !this.pazarNesnesi?.acik && !this.alisTezgahi?.acik) return true; // pazar hazırlığında da aynı
     return false;
   }
 
@@ -1009,8 +1011,10 @@ export class OyunArayuzu {
   /** Envanter güncellendikten SONRA çağrılmalı. */
   degisimSonucu(sonuc: number, no: number): void { this.degisimPenceresi?.sonuc(sonuc, no); }
 
-  // ---------------------------------------------------------------- satıcı pazarı (pazarPenceresi.ts); main.ts aşağıdaki yöntemleri paket geldikçe çağırır
+  // ---------------------------------------------------------------- satıcı (pazarPenceresi.ts) ve alıcı (alisPazari.ts) pazarı; main.ts aşağıdaki yöntemleri paket geldikçe çağırır
   private pazarNesnesi: PazarSistemi | null = null;
+  private alisTezgahi: AlisTezgahi | null = null;
+  private alisTezgahiAl(): AlisTezgahi { return (this.alisTezgahi ??= new AlisTezgahi(this.pazarKancalari())); }
   private pazar(): PazarSistemi { return (this.pazarNesnesi ??= new PazarSistemi(this.pazarKancalari())); }
   private pazarKancalari(): PazarKancalari {
     return {
@@ -1022,7 +1026,11 @@ export class OyunArayuzu {
     };
   }
   /** Command > Merchant: "Merchant Menu"; pazar açıkken doğrudan kapatma sorusu. */
-  private pazarMenusu(): void { if (this.pazarNesnesi?.acik) this.pazarNesnesi.baslat(); else void this.genel.ac('re_el_store_select'); }
+  private pazarMenusu(): void {
+    if (this.pazarNesnesi?.acik) this.pazarNesnesi.baslat();
+    else if (this.alisTezgahi?.acik) this.alisTezgahi.baslat();
+    else if (!this.pazarMesgul()) void this.genel.ac('re_el_store_select'); // biri hazırlanırken ikincisi açılamaz
+  }
   /** MERCHANT_OPEN cevabı (1 = tamam, 30 = seviye yetmiyor, eksi = diğer retler). */
   pazarAcSonucu(kod: number): void { this.pazarNesnesi?.acSonucu(kod); }
   pazarKoySonucu(basarili: boolean): void { this.pazarNesnesi?.koySonucu(basarili); }
@@ -1031,27 +1039,39 @@ export class OyunArayuzu {
     this.pazarNesnesi?.kuruldu();
     if (this.pazarNesnesi?.acik) this.b.oyuncu.pazarTabela = { alis: false, premium: false, esyalar: this.pazarNesnesi.tabela };
   }
-  pazarKapandi(): void { this.pazarNesnesi?.kapandi(); this.b.oyuncu.pazarTabela = null; }
-  // başkasının pazarı (tabelaya / satıcıya tıklanınca main.ts MERCHANT_ITEM_LIST yollar)
-  private pazarAlis: PazarAlisveris | null = null;
-  /** MERCHANT_ITEM_LIST cevabı: satıcının 12 yuvası. */
-  pazarListesi(yuvalar: (PazarMali | null)[]): void {
+  /** Satış ya da alış tezgahım kapandı. */
+  pazarKapandi(): void { this.pazarNesnesi?.kapandi(); this.alisTezgahi?.kapandi(); this.b.oyuncu.pazarTabela = null; }
+  // alış tezgahım
+  alisAcSonucu(kod: number): void { this.alisTezgahi?.acSonucu(kod); }
+  alisKuruldu(): void {
+    this.alisTezgahi?.kuruldu();
+    if (this.alisTezgahi?.acik) this.b.oyuncu.pazarTabela = { alis: true, premium: false, esyalar: this.alisTezgahi.tabela };
+  }
+  alisAldim(yuva: number, satan: string): void { this.alisTezgahi?.alindi(yuva, satan); }
+  // başkasının pazarı (tabelaya / satıcıya tıklanınca main.ts liste ister): satış pazarından alırım, alış tezgahına satarım
+  private pazarAlis: PazarAlisveris | AlisSatis | null = null;
+  private bakisAc(kur: (k: PazarKancalari, bitti: () => void) => PazarAlisveris | AlisSatis): void {
     if (this.pazarMesgul()) return;
     this.pazarAlis?.kapat(false);
     const k = this.pazarKancalari(); k.hazirlaniyor();
     this.npcPencereAcilis = performance.now();
-    this.pazarAlis = new PazarAlisveris(k, yuvalar, () => { this.pazarAlis = null; });
+    this.pazarAlis = kur(k, () => { this.pazarAlis = null; });
   }
+  /** MERCHANT_ITEM_LIST cevabı: satıcının 12 yuvası. */
+  pazarListesi(yuvalar: (PazarMali | null)[]): void { this.bakisAc((k, bitti) => new PazarAlisveris(k, yuvalar, bitti)); }
+  /** BUY_LIST cevabı: tezgahın istediği 12 yuva. */
+  alisListesi(yuvalar: (AlisIstegi | null)[]): void { this.bakisAc((k, bitti) => new AlisSatis(k, yuvalar, bitti)); }
+  alisSattim(yuva: number, kalan: number): void { if (this.pazarAlis instanceof AlisSatis) this.pazarAlis.sattim(yuva, kalan); }
   /** Satıcıya o an başkası bakıyor (MERCHANT_ITEM_LIST, -7). */
   pazarDolu(bakanAd: string): void { this.b.mesaj(`This user is trading with : ${bakanAd}`); }
   /** MERCHANT_ITEM_BUY cevabı; envanter güncellendikten SONRA çağrılmalı. */
-  pazarAlSonucu(basarili: boolean, pazarYuvasi: number, kalanAdet: number): void { this.pazarAlis?.alSonucu(basarili, pazarYuvasi, kalanAdet); }
+  pazarAlSonucu(basarili: boolean, pazarYuvasi: number, kalanAdet: number): void { if (this.pazarAlis instanceof PazarAlisveris) this.pazarAlis.alSonucu(basarili, pazarYuvasi, kalanAdet); }
   /** Baktığım pazar kapandı. Sunucu bakan kaydını kendisi silmez (silinmezse eşya işlemleri reddedilir): yine "bıraktım" gider. */
   pazarBakisKapandi(): void { this.pazarAlis?.kapat(); }
   /** Kendi pazarımdan satış oldu (MERCHANT_ITEM_PURCHASED). */
   pazarSatildi(no: number, alici: string): void { const t = new Date(); this.b.mesaj(`Item Sold : ${t.getHours()}h : ${t.getMinutes()}m Buyer: ${alici} Item: ${esyaBulSunucu(no).ad}`); }
   /** Satış penceresi hazırlanıyor ya da pazar açık: main.ts yürümeyi ve saldırıyı kapatmalı. */
-  pazarMesgul(): boolean { return !!this.pazarNesnesi?.mesgul; }
+  pazarMesgul(): boolean { return !!this.pazarNesnesi?.mesgul || !!this.alisTezgahi?.mesgul; }
   private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
   /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */
   partiPanosuGoster(liste: PanoListesi): void {

@@ -53,6 +53,8 @@ function main(): number {
   const kucuk = liste('esyalar.json'), tum = liste('tum.json');
   if (!tum.size) throw new Error('tum.json yok: önce npm run tum-esyalar');
   const bul = (n: number) => kucuk.get(n) ?? tum.get(n);
+  // Alıcı pazarında istenebilecek eşyalar (sunucu BuyingMerchantInsert kuralları); tum.json numaralarının bir bölümü sunucu tablosunda yoktur
+  const alis = sqlSorgu('SELECT Num FROM ITEM WHERE ISNULL(Countable, 0) <> 2 AND ISNULL(Race, 0) <> 20 AND Num NOT BETWEEN 900000001 AND 999999999 ORDER BY Num').map((r) => Number(r[0])).filter((n) => tum.has(n));
   const tamir: Record<string, [number, number]> = {};
   for (const [n, alis, dayanim] of sqlSorgu('SELECT Num, CAST(BuyPrice AS bigint), CAST(Duration AS int) FROM ITEM WHERE Num IS NOT NULL ORDER BY Num').map((r) => r.map(Number))) {
     const r = bul(n) ?? bul(n - (n % 1000)); if (!r) continue;
@@ -62,7 +64,7 @@ function main(): number {
   // Drop Editor'de alış fiyatı değiştirilen eşyalar (ITEM_EDITOR_YEDEK): client tabloları eski fiyatı bilir, gerçek fiyat buradan okunur.
   const fiyat: Record<string, number> = {};
   for (const r of sqlSorgu("IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL SELECT i.Num, CAST(i.BuyPrice AS bigint) FROM ITEM i JOIN ITEM_EDITOR_YEDEK y ON y.Num = i.Num")) fiyat[r[0]] = Number(r[1]);
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukselt, ek, deger, tamFiyat, satisNpc, tamir, fiyat }));
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukselt, ek, deger, tamFiyat, satisNpc, tamir, fiyat, alis }));
   console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer, ${Object.keys(tamir).length} eşyada tamir değeri -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }

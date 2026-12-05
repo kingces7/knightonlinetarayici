@@ -140,6 +140,7 @@ const ekFiyat = new Map<number, number>();
 export const esyaFiyatiAyarla = (no: number, alis: number): void => { ekFiyat.set(no, alis); };
 /** Aynısı sabit satış fiyatı için; null = otomatik (alıştan hesaplanır). */
 export const esyaSatisAyarla = (no: number, sabit: number | null): void => { if (sabit) ekSatisNpc.set(no, sabit); else ekSatisNpc.delete(no); };
+const ekAlis = new Set<number>(); // alıcı pazarında istenebilen taban eşyalar
 const ekDeger = new Map<number, number[]>(); // +N eşyanın gerçek [savunma, saldırı, dayanıklılık, güç, sağlık, çeviklik, zekâ, karizma, seviye]
 /** İstemcinin yanlış bildiği eşyaların sunucudaki gerçek [alış fiyatı, azami dayanıklılık] değeri (tamir ücreti bununla hesaplanır). */
 const ekTamir = new Map<number, [number, number]>();
@@ -160,13 +161,14 @@ export const esyaAdiIngilizce = (ad: string): string => ad.replace(/\[?(\d+) G.N
 export async function esyaEkYukle(): Promise<void> {
   if (ekAlanlar.length) return;
   try {
-    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]>; fiyat?: Record<string, number> };
+    const j = await (await fetch('/esya/ek.json')).json() as { alanlar: string[]; unique: number[]; buyulu?: number[]; nadir?: number[]; uretim?: number[]; yukselt?: Record<string, number[]>; ek: Record<string, number[]>; deger?: Record<string, number[]>; tamFiyat?: number[]; satisNpc?: Record<string, number>; tamir?: Record<string, [number, number]>; fiyat?: Record<string, number>; alis?: number[] };
     for (const [n, f] of Object.entries(j.fiyat ?? {})) ekFiyat.set(Number(n), f);
     for (const [n, t] of Object.entries(j.tamir ?? {})) ekTamir.set(Number(n), t);
     for (const n of j.tamFiyat ?? []) ekTamFiyat.add(n);
     for (const [n, f] of Object.entries(j.satisNpc ?? {})) ekSatisNpc.set(Number(n), f);
     for (const [n, d] of Object.entries(j.deger ?? {})) ekDeger.set(Number(n), d);
     for (const n of j.unique) ekUnique.add(n);
+    for (const n of j.alis ?? []) ekAlis.add(n);
     for (const n of j.buyulu ?? []) ekBuyulu.add(n);
     for (const n of j.nadir ?? []) ekNadir.add(n);
     for (const n of j.uretim ?? []) ekUretim.add(n);
@@ -196,6 +198,13 @@ export function gmDukkaniSayfalari(sekme: string): EsyaTanimi[][] {
   }
   if (sayfa.length) sayfalar.push(sayfa);
   return sayfalar;
+}
+/** Alıcı pazarında istenebilecek eşyalar: `arti` 0 = taban eşyalar, 1-9 = onların +N hâlleri. */
+export function alisEsyalari(arti: number): EsyaTanimi[] {
+  return (arti ? ekYukselt.get(arti) ?? [] : [...ekAlis]).flatMap((no) => {
+    const b = arti ? no - (no % 1000) : no, t = tumEsya.get(b);
+    return t?.ad && ekAlis.has(b) ? [{ ...t, ad: arti ? `${t.ad} (+${arti})` : t.ad, sunucuNo: no }] : [];
+  });
 }
 export const esyaBul = (no: number): EsyaTanimi | undefined => esyalar.find((e) => e.no === no) ?? tumEsya.get(no);
 /** Sunucu eşya numarası (son 3 hane yükseltme/ek kodu) → tanım; tabloda yoksa eşya yuvada kalsın diye yer tutucu döner (yuva asla kaybolmaz). */

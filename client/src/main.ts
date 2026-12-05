@@ -38,7 +38,7 @@ import { SunucuDunyasi } from './oyun/sunucuDunyasi';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
-import { pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
+import { alisAcIstegi, alisKapatIstegi, alisKurIstegi, alisListeIstegi, alisSatIstegi, pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
 import { degisimListesiIstegi, degisimUygulaIstegi, GEZGIN_SSID } from '../../kopru/protokol/degisim.ts';
 import { KLAN, KLAN_KURMA_ILETI, KLAN_LIDER, klanAtIstegi, klanAyrilIstegi, klanDavetCevabi, klanDavetIstegi, klanDevretIstegi, klanHataIletisi, klanKurIstegi, klanListesiIstegi, klanYardimciIstegi, type KlanPaketi } from '../../kopru/protokol/klan.ts';
 import { adYasakli } from '../../kopru/protokol/olustur.ts';
@@ -232,8 +232,7 @@ async function basla(): Promise<void> {
   const pazarda = () => !!arayuz?.pazarMesgul();
   /** Eşya listesine baktığım satıcı (-1: yok). */
   let bakilanPazar = -1;
-  // shortcut: alış pazarının (durum 1) tabelası gösterilmez; alış pazarı yapılınca açılır.
-  const tabela = (esyalar: number[], premium: boolean) => ({ alis: false, premium, esyalar: esyalar.filter(Boolean) });
+  const tabela = (esyalar: number[], premium: boolean, alis = false) => ({ alis, premium, esyalar: esyalar.filter(Boolean) });
   const pazarSunucudan = (p: PazarPaketi) => {
     switch (p.tur) {
       case 'ac': arayuz?.pazarAcSonucu(p.kod); return;
@@ -249,8 +248,8 @@ async function basla(): Promise<void> {
         if (p.kimlik === bakilanPazar) { bakilanPazar = -1; arayuz?.pazarBakisKapandi(); }
         return;
       case 'tabela':
-        if (p.kimlik !== benimSoketNo) sunucuDunyasi?.pazarTabelasiAyarla(p.kimlik, p.durum === 0 ? tabela(p.esyalar, p.premium) : null);
-        else if (pazarda()) oyuncu.pazarTabela = tabela(p.esyalar, p.premium); // satıştan sonra kendi tabelam
+        if (p.kimlik !== benimSoketNo) sunucuDunyasi?.pazarTabelasiAyarla(p.kimlik, tabela(p.esyalar, p.premium, p.durum === 1));
+        else if (pazarda()) oyuncu.pazarTabela = tabela(p.esyalar, p.premium, p.durum === 1); // satıştan sonra kendi tabelam
         return;
       case 'liste':
         if (!p.yuvalar) { hud.mesaj('Bu pazar listelenemedi.', 'sistem'); pazarGonder(pazarBirakIstegi()); return; }
@@ -258,6 +257,12 @@ async function basla(): Promise<void> {
       case 'dolu': arayuz?.pazarDolu(p.bakan); return;
       case 'al': arayuz?.pazarAlSonucu(p.basarili, p.yuva, p.kalan); return;
       case 'satildi': arayuz?.pazarSatildi(p.no, p.alici); return;
+      case 'alisAc': arayuz?.alisAcSonucu(p.kod); return;
+      case 'alisKuruldu': arayuz?.alisKuruldu(); return;
+      case 'alisListe': arayuz?.alisListesi(p.yuvalar); bakilanPazar = p.kimlik; return; // sıra: 'liste' ile aynı
+      case 'alisSattim': arayuz?.alisSattim(p.yuva, p.kalan); return;
+      case 'alisAldim': arayuz?.alisAldim(p.yuva, p.satici); return;
+      case 'alisBakilanKapandi': bakilanPazar = -1; arayuz?.pazarBakisKapandi(); return;
     }
   };
   const PAZAR_BAKMA_MESAFESI = 18; // sunucu: MAX_NPC_RANGE; uzaktan istenirse hiç cevap gelmez
@@ -268,7 +273,7 @@ async function basla(): Promise<void> {
     if (oyuncu.konum.distanceTo(o.konum) > PAZAR_BAKMA_MESAFESI) { hud.mesaj('Satıcıya yaklaşmalısın.', 'sistem'); return; }
     arayuz?.pazarBakisKapandi(); // başka bir satıcının listesi açıksa kapanır ("bıraktım" gider; yoksa o satıcı meşgul kalır)
     if (arayuz?.npcPencereAcik()) return;
-    sonPazarBak = performance.now(); pazarGonder(pazarMalIstegi(o.kimlik));
+    sonPazarBak = performance.now(); pazarGonder(o.pazarTabela?.alis ? alisListeIstegi(o.kimlik) : pazarMalIstegi(o.kimlik));
   };
   hud.pazarTik = pazarBak;
   const mektupSunucudan = (p: MektupPaketi) => {
@@ -815,6 +820,10 @@ async function basla(): Promise<void> {
         kapat: () => pazarGonder(pazarKapatIstegi()),
         al: (yuva, no, adet, canta) => pazarGonder(pazarAlIstegi(yuva, no, adet, canta)),
         birak: () => { bakilanPazar = -1; pazarGonder(pazarBirakIstegi()); },
+        alisAc: () => pazarGonder(alisAcIstegi()),
+        alisKur: (istekler) => pazarGonder(alisKurIstegi(istekler)),
+        alisKapat: () => pazarGonder(alisKapatIstegi()),
+        alisSat: (canta, yuva, adet) => pazarGonder(alisSatIstegi(canta, yuva, adet)),
       },
       mektup: {
         liste: (eski) => mektupGonder(mektupListesiIstegi(eski)),

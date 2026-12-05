@@ -6,9 +6,9 @@ import { adetKutusu } from './adetKutusu';
 import { yuvaSurukle } from './yuvaSurukle';
 import type { EsyaTanimi } from '../oyun/veri';
 
-const PAZAR_YUVASI = 12;
+export const PAZAR_YUVASI = 12;
 const MESAJ_SINIRI = 40; // MAX_MERCH_MESSAGE; uzunu sunucu sessizce yok sayar
-const FIYAT_SINIRI = 2_100_000_000;
+export const FIYAT_SINIRI = 2_100_000_000;
 const SIMGE = '142.22% 142.22%';
 
 /** Client → sunucu; cevaplar PazarSistemi'nin acSonucu / koySonucu / cikarSonucu / kuruldu / kapandi yöntemlerine gelir. */
@@ -25,8 +25,14 @@ export interface PazarIstekleri {
   kapat(): void;
   /** MERCHANT_ITEM_BUY (başkasının pazarı): `cantaYuvasi` 0–27. Cevap: pazarAlSonucu. */
   al(pazarYuvasi: number, no: number, adet: number, cantaYuvasi: number): void;
-  /** MERCHANT_TRADE_CANCEL: başkasının pazarına bakmayı bıraktım. */
+  /** MERCHANT_TRADE_CANCEL: başkasının pazarına bakmayı bıraktım (alış tezgahı için de). */
   birak(): void;
+  // alıcı pazarı (alisPazari.ts)
+  alisAc(): void;
+  /** `fiyat` tanesi (Coin). */
+  alisKur(istekler: { no: number; adet: number; fiyat: number }[]): void;
+  alisKapat(): void;
+  alisSat(cantaYuvasi: number, pazarYuvasi: number, adet: number): void;
 }
 
 /** MERCHANT_ITEM_LIST satırı. `kc`: Knight Cash ile satılıyor (client alamaz). */
@@ -48,7 +54,7 @@ export interface PazarKancalari {
 }
 
 /** Yuva altına sığan fiyat yazısı: 10 milyon ve üstü kısaltılır ("999.9M"); tam toplam pencerede ayrıca yazar. */
-const yuvaFiyati = (n: number): string => (n < 10_000_000 ? n.toLocaleString('en-US') : `${(Math.floor(n / 100_000) / 10).toLocaleString('en-US')}M`);
+export const yuvaFiyati = (n: number): string => (n < 10_000_000 ? n.toLocaleString('en-US') : `${(Math.floor(n / 100_000) / 10).toLocaleString('en-US')}M`);
 
 interface Satilan { canta: number; e: EsyaTanimi; adet: number; fiyat: number }
 type Yuva = { k: 'canta' | 'pazar'; i: number };
@@ -82,7 +88,7 @@ export class PazarSistemi {
     if (this.durum !== 'soruldu') return;
     if (kod !== 1) {
       this.durum = 'kapali';
-      this.k.mesaj(kod === 30 ? 'Pazar açmak için seviyen yetersiz.' : kod === -2 ? 'Ölüyken pazar açılamaz.' : kod === -3 ? 'Takas sırasında pazar açılamaz.' : 'Pazar açılamadı.');
+      this.k.mesaj(pazarAcHatasi(kod));
       return;
     }
     this.sifirla(); this.durum = 'hazirlik'; this.mesajGirdi.value = ''; this.k.hazirlaniyor();
@@ -149,11 +155,7 @@ export class PazarSistemi {
       const g = this.mesajGirdi; g.maxLength = MESAJ_SINIRI; g.spellcheck = false; g.autocomplete = 'off';
       girdiYerlestir(alan, g, () => g.blur(), () => this.onayBas());
     }
-    p.surukle(); this.k.kok.appendChild(p.el);
-    const [sl, st, sr, sb] = p.sinir();
-    p.olcekAyarla(Math.max(0.4, Math.min(this.k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - this.k.altBos() - 14) / (sb - st))));
-    const [, t2, r2] = p.sinir();
-    p.el.style.left = `${innerWidth - r2 * p.olcek - 2}px`; p.el.style.top = `${10 - t2 * p.olcek}px`;
+    p.surukle(); this.k.kok.appendChild(p.el); sagaYerlestir(p, this.k);
     this.ciz();
   }
 
@@ -260,11 +262,7 @@ export class PazarAlisveris {
       kaynakEleman: (y) => (y.k === 'pazar' && this.mallar[y.i] ? mal[y.i]! : null),
       birak: (y, h) => { if (y.k === 'pazar' && h?.k === 'canta') this.satinAl(y.i, h.i); },
     });
-    p.surukle(); this.k.kok.appendChild(p.el);
-    const [sl, st, sr, sb] = p.sinir();
-    p.olcekAyarla(Math.max(0.4, Math.min(this.k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - this.k.altBos() - 14) / (sb - st))));
-    const [, t2, r2] = p.sinir();
-    p.el.style.left = `${innerWidth - r2 * p.olcek - 2}px`; p.el.style.top = `${10 - t2 * p.olcek}px`;
+    p.surukle(); this.k.kok.appendChild(p.el); sagaYerlestir(p, this.k);
     this.ciz();
   }
 
@@ -326,20 +324,32 @@ export class PazarAlisveris {
   }
 }
 
-function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {
+/** MERCHANT_OPEN / BUY_OPEN hata kodu (satış ve alış pazarında aynı). */
+export const pazarAcHatasi = (kod: number): string => (kod === 30 ? 'Pazar açmak için seviyen yetersiz.' : kod === -2 ? 'Ölüyken pazar açılamaz.' : kod === -3 ? 'Takas sırasında pazar açılamaz.' : 'Pazar açılamadı.');
+
+/** Pazar pencerelerinin yeri: sağ üst; görev çubuğunun üstüne sığacak ölçekte. */
+export function sagaYerlestir(p: UiPencere, k: PazarKancalari): void {
+  const [sl, st, sr, sb] = p.sinir();
+  p.olcekAyarla(Math.max(0.4, Math.min(k.olcek(), (innerWidth - 16) / (sr - sl), (innerHeight - k.altBos() - 14) / (sb - st))));
+  const [, t2, r2] = p.sinir();
+  p.el.style.left = `${innerWidth - r2 * p.olcek - 2}px`; p.el.style.top = `${10 - t2 * p.olcek}px`;
+}
+
+export function yuvaCiz(k: PazarKancalari, el: HTMLElement | undefined, e: EsyaTanimi | null, satin = false): void {
   if (!el) return;
   el.style.backgroundImage = e?.simge ? `url(${e.simge})` : ''; el.style.backgroundSize = SIMGE; el.style.backgroundPosition = '0 0'; el.style.cursor = e ? 'pointer' : 'default';
   el.onmouseenter = e ? (ev) => k.ipucu(e, ev, satin) : null; el.onmouseleave = () => k.ipucuGizle();
 }
 
 /** Yuva altındaki fiyat yazısı (pencere dosyasında yuvanın altında kaldığı için öne alınır). */
-function fiyatYaz(p: UiPencere, id: string, metin: string): void {
+export function fiyatYaz(p: UiPencere, id: string, metin: string): void {
   p.metin(id, metin);
-  const el = p.alan(id); if (el) Object.assign(el.style, { zIndex: '2', fontSize: '8px', textShadow: '0 0 2px #000, 0 0 2px #000' });
+  // 1.500.000 gibi fiyatlar yuvadan biraz geniş: kesilirse yanlış okunuyor
+  const el = p.alan(id); if (el) Object.assign(el.style, { zIndex: '2', fontSize: '8px', textShadow: '0 0 2px #000, 0 0 2px #000', overflow: 'visible', whiteSpace: 'nowrap', justifyContent: 'center', letterSpacing: '-0.4px' });
 }
 
 /** Pencere dosyasındaki yazma alanının üstüne gerçek bir girdi koyar (alanın kendi zemin resmi kalır); yazarken oyun tuşları çalışmaz. */
-function girdiYerlestir(alan: HTMLElement, g: HTMLInputElement, esc: () => void, enter: () => void): void {
+export function girdiYerlestir(alan: HTMLElement, g: HTMLInputElement, esc: () => void, enter: () => void): void {
   for (const s of alan.querySelectorAll('span')) s.textContent = '';
   alan.style.pointerEvents = 'auto'; alan.appendChild(g);
   g.type = 'text';
