@@ -59,6 +59,11 @@ try {
     await s.locator('#pencere .sonuclar .satir').first().waitFor({ timeout: 30000 });
   };
 
+  // hesaplanan satışı 0 olan eşya (Kecoon Fighter, Arrow) yalnız bakınca taslak sayılmaz
+  await sec(152); await s.locator('#detay input.satis').first().waitFor({ timeout: 30000 });
+  assert.equal(await s.locator('#detay input.gecersiz').count(), 0);
+  assert.ok(await s.locator('#kaydetDugme').isDisabled(), 'dokunulmamış fiyat taslak sayıldı');
+
   // 3B önizleme: model yüklenir; canavar değiştikçe ekran kartı belleği birikmez
   const modelBekle = async (sid) => { const { model } = await al(`canavar?sid=${sid}`); await s.locator(`#onizleme[data-model="${model}"]`).waitFor({ timeout: 60000 }); await s.waitForTimeout(700); };
   const bellek = () => s.evaluate(() => window.keOnizleme.bellek());

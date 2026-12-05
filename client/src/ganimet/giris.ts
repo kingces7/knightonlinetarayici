@@ -182,7 +182,8 @@ function fiyatHucresi(no: number, yalnizAlis = false): HTMLElement {
       const dugme = el('button', { className: `ana ${alan}Kaydet` }, `${ad} fiyatını kaydet`);
       const alt = el('div', {}, el('div', { className: 'uyari' }, uyari), dugme);
       const durum = () => {
-        const yazi = girdi.value.trim(), gecerli = fiyatGecerli(yazi, alan);
+        // Dokunulmamış değer taslak değildir: ucuz eşyada hesaplanan satış 0'dır (Arrow), 0 ise elle yazılamaz.
+        const yazi = girdi.value.trim(), gecerli = yazi === String(f[alan]) || fiyatGecerli(yazi, alan);
         girdi.classList.toggle('gecersiz', !gecerli);
         alt.hidden = gecerli && Number(yazi) === f[alan]; dugme.disabled = !gecerli;
         if (alt.hidden) fiyatTaslak[alan].delete(no); else fiyatTaslak[alan].set(no, yazi);
