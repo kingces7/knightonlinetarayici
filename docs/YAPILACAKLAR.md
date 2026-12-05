@@ -11,11 +11,11 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🚨 1. ÖNCELİK
 
-- [ ] **Luferson: bazı NPC'lere tıklayınca birkaç saniye sonra karakter ölüyor; dirilince gezerken yine ölüyor** (kullanıcı bildirdi 2026-12-05, eskiden beri var). Lider bugger (canlı yeniden üretim + kök neden), fast (NPC grup/ulus taraması), bold (client tıklama yolu). İlk şüphe: Luferson'da byGroup 3 (Nation NONE = herkese düşman) dost NPC'ler: Serendil 501, Safety Zone Gate1 551, Hera 13001 (act 7), Charon 22301, Lilith 23400, GM Market 29990.
+- [ ] **Luferson: bazı NPC'lere tıklayınca birkaç saniye sonra karakter ölüyor; dirilince gezerken yine ölüyor** (kullanıcı bildirdi 2026-12-05, eskiden beri var). Lider bugger (canlı yeniden üretim + kök neden), fast (NPC grup/ulus taraması), bold (client tıklama yolu). İlk şüphe: Luferson'da byGroup 3 (Nation NONE = herkese düşman) dost NPC'ler: Serendil 501, Safety Zone Gate1 551, Hera 13001 (act 7), Charon 22301, Lilith 23400, GM Market 29990. **Neden bulundu (fast + bold):** Hera 13001 byGroup 3 + act 7 + hasar 1000, Luferson ve El Morad'da 3'er yerde; GM'lere saldırmadığı için testte görünmemişti. **Düzeltildi** (DB, `araclar/sunucu/hera-saldirmasin-2026-12-05.sql`, 6d22222). Kalan: GameServer restart + GM olmayan karakterle canlı doğrulama (bugger); "Oyuna uygula" saldırgan NPC uyarısı (fast); client NPC saldırısını ve ölümde vuranın adını göstersin (bold).
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
-- [ ] Map Editor'de canavar seviyeleri görünsün (kullanıcı isteği 2026-12-05, ross).
+- [x] Map Editor'de canavar seviyeleri görünsün (kullanıcı isteği 2026-12-05, ross; 22b3f6c).
 - [ ] Çalışmayan skill envanteri (bugger, `docs/raporlar/2026-12-05-bugger-calismayan-skiller.md`): A veri 15 (~1,5 sa), B client 30 (~9–11 sa), C sunucu 23+4 (~2–3 sa), D görev kilidi 18. Kullanıcıya sunulacak; Priest taraması eksik.
 
 - [x] **Map Editor düzenlemeleri oyuna yansımıyor (kullanıcı bildirdi 2026-12-05, fast):** neden: NPC/canavar kayıtlarını sunucuya yazan araç hiç çalıştırılmamıştı. Editöre "Oyuna uygula" düğmesi eklendi (`client/vite.uygula.ts`; ayrıntı `docs/duzenleyici.md`). Kullanıcının bekleyenleri uygulandı ve test hesabıyla oyunda görüldü: Moradon 1098 5 NPC + 12 canavar işlemi (yedek `K_NPCPOS1098_YEDEK_20261205153318`), Luferson 7 canavar işlemi (`..._20261205153550`).
