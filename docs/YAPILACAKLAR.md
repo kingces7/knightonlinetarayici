@@ -15,6 +15,10 @@ Son güncelleme: 2026-11-14 · Biten işler `[x]` ile işaretlenir. Görmek içi
 
 ## 🎨 Editör ve arayüz istekleri (kullanıcı, 2026-12-05)
 
+- [ ] Warrior sınıfının bütün skill'leri için tam test: kabul, etki, animasyon/efekt, mana/bekleme, silah şartı; skill başına görüntü, kullanıcı animasyon kararı verecek (kullanıcı isteği 2026-12-05; bugger).
+- [ ] Sersemletme/zayıflatma debuff'ında da "Zehirlendin!" yazıyor (sunucu bütün düşman type4 debuff'larında zehir durumu yolluyor; bugger gözlemi).
+- [ ] Luferson kale girişi sütunlarındaki siyah kareli mavi "portal ateşi" kaldırılacak; bütün haritalarda aynı türden yanlış yer taraması (kullanıcı isteği 2026-12-05; fast).
+
 - [ ] Town kuralı: doğuş taşına kayıt yoksa town, bulunduğu haritanın kendi ulusu için olan şehir merkezi town noktasına götürür (kullanıcı kararı 2026-12-05; bold).
 - [ ] Oyunda hâlâ görünmeyen silahlar tespit edilip görünür yapılacak (kullanıcı isteği 2026-12-05; fast).
 - [ ] Bütün takılar (yüzük, küpe, kolye, kemer) çalışsın ve karakterde görünsün (kullanıcı kararı 2026-12-05; statlar bold, karakter penceresi ross). Elde edilebilirlik bu işin konusu değil.
