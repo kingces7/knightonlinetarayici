@@ -65,7 +65,8 @@
   - sunucu penceresine `/reloadmagics`.
 - Yeniler: `MAGIC` ve `MAGIC_TYPE1–6, 8, 9`. **`MAGIC_TYPE7` temizlenmeden yüklenir: onun değişikliği için yeniden başlatma gerekir.**
 - Yenileme sürerken skill'ler kısa süre reddedilir.
-- Bu komutlar kaynaktan okundu, **canlı denenmedi** (client sohbetinden `+` komutu dahil).
+- **`+reloadmagics` canlı denendi** (2026-12-05, odin): Sprint 101002 `ReCastTime` 60 → 300 yazıldı; komuttan önce sunucu eski bekleme ile kabul etti, komuttan sonra 13 sn'de ikinci atışı reddetti, geri alıp yeniden okutunca eski hâline döndü. Komut **onay iletisi yollamaz**. Deneme sohbet paketiyle yapıldı (client'ın sohbet kutusundan yazılmadı). `/reloadmagics` ve `+reload_table MAGIC` denenmedi.
+- Deneme ipucu: **GM karakterden mana düşmez** (`CUser::MSpChange`); mana değişikliğini GM ile doğrulayamazsın. Bekleme GM'e de uygulanır.
 
 ## 5. Client: kaydedince ne yenilenmeli
 1. `powershell -ExecutionPolicy Bypass -File araclar\sunucu\oyuncu-disa-aktar.ps1` → `donusturulmus/web/oyun/oyuncu.json`, sonra sayfayı yenile.
@@ -75,7 +76,54 @@
 3. `npm run beceriler` yalnız `.tbl` değişirse gerekir.
 4. `icelightrate` client'a gitmez.
 
+## 6. Hasar ve iyileştirme (oyuncu skill'i)
+
+Editlenebilir olanlar:
+
+| Tür | Sütun | Anlamı |
+|---|---|---|
+| 1 yakın | `TYPE1.Hit` | silah vuruşunun **yüzdesi** (`Unit.cpp` ~315) |
+| 1 yakın | `TYPE1.AddDamage` | üstüne **düz** hasar; oyuncuya karşı 1/3 (savaş bölgesinde 1/2) (`MI` ~2732) |
+| 1 yakın | `TYPE1.AddDmgPercToUser` / `ToNpc` | sonuca yüzde çarpan; **0 = değiştirme** |
+| 1 alan | `TYPE1.Range` | alan yarıçapı |
+| 2 ok | `TYPE2.AddDamage` | **yüzde** (düz değil). `HitType` 1: savunmayı yok sayan vuruş |
+| 2 ok | `TYPE2.AddDmgPercToUser` / `ToNpc` | yüzde çarpan; 0 = değiştirme |
+| 3 büyü | `TYPE3.FirstDamage` | anlık: **eksi = hasar, artı = iyileştirme** (`DirectType` 1) |
+| 3 büyü | `TYPE3.TimeDamage` + `Duration` | süreli **toplam** miktar; 2 saniyede bir, `Duration`/2 parça. `Duration` 0 = süreli yok |
+| 3 büyü | `TYPE3.Radius` | alan yarıçapı |
+| 3 büyü | `TYPE3.AddDmgPercToUser` / `ToNpc` | yalnız anlık kısma yüzde çarpan |
+| 7 | `TYPE7.shDamage` | düz can kaybı (yenileme için restart gerekir) |
+
+- **Okunmuyor:** `TYPE1.ComboType` / `ComboCount` / `ComboDamage` / `Delay`.
+- **Eksi `FirstDamage`/`TimeDamage` son hasar değildir** (`MagicNum` < 400000, `MI` ~3250, ~5463 `GetMagicDamage`): büyücüde CHA ve büyü gücüyle büyür, hedefin direnciyle azalır, oyuncuya karşı 1/3. Büyücü dışında silah vuruşuyla birlikte hesaplanır. `MagicNum` ≥ 400000'de sayı olduğu gibi uygulanır.
+- Artı değer (iyileştirme) düz uygulanır.
+- `DirectType` (`FirstDamage`'ın anlamı): 1 can · 2 mana · 3 hedef manasına bölme · 4/13 eşya dayanıklılığı · 5, 9 can yüzdesi · 8 can emme · 11 engel tanımayan can · 16, 17 özel can/mana · 18 öfke skill'i (Kurian) · 19 Chaos Dungeon · 20, 21 coin'li can/mana. **Editör yalnız 1 ve 2'de sayı düzenletsin**, diğerlerini salt okunur göstersin. `DirectType` ve `Attribute` düzenlenmesin.
+- **`MAGIC_TYPE1`'de 56 numara iki satır** (farklar yalnız `Hit` 56'sında, `Range` 6'sında). Sunucu **ilk gelen** satırı kullanır (`std::map` insert; tablo heap, sıra garanti değil ama sabit). Yazarken `WHERE iNum = n` ile ikisini birden yaz.
+
+### Buff'larda etkili sütun (`TYPE4`, `MagicProcess.cpp` `GrantType4Buff`)
+`Duration` (sn) ve `Radius` dışında yalnız `BuffType`'ın okuduğu sütun etkilidir:
+1 MaxHP/MaxHPPct/MaxMP/MaxMPPct · 2, 14 AC/ACPct · 4, 13, 19 Attack · 5 AttackSpeed · 6, 22, 40, 47 Speed · 7 Str/Sta/Dex/Intel/Cha · 8, 24 dirençler · 9 HitRate/AvoidRate · 10 MagicAttack · 11 ExpPct/SpecialAmount · 12, 15, 16 ExpPct · 28 ACPct/Speed · 41 AC.
+Diğer türlerde (kör etme, sessizlik, görünmezlik…) sayı düzenletme.
+
+## 7. Canavar skill'leri
+- Kaynak: `K_MONSTER.iMagic1..3` (547 canavarda `iMagic1`) ve `K_NPC.iMagic1..3` (209 NPC) → `MAGIC`. Çoğu 300xxx; birkaç boss skill'i (502019–502031) kodda sabit. `MAGIC.Skill` sınıf taşımaz. **Bir skill'i çok canavar paylaşır** (Bach 300113: 60 canavar): değişiklik hepsini etkiler.
+- Kullanılan türler yalnız 3, 3+4, 3+9, 4, 5, 9 (tür 1/2 yok).
+- Etkili: `TYPE3.FirstDamage`, `TimeDamage`, `Duration`, `Radius`; `TYPE4` (yukarıdaki kural); `icelightrate` (oyuncuya yavaşlatma/sersemletme).
+- Hasar **canavarın `sDamage`'ından değil** `TYPE3`'ten gelir. 400000 altında: CHA yok, direnç azaltır, oyuncuya 1/3, **ıskalayabilir**. 400000 üstünde düz sayı.
+- Etkisiz (sunucu canavarda denetlemez): `Msp`, `ReCastTime`, `Range`, sınıf/seviye şartı. `CastTime` yalnız hazırlıklı atan canavarda beklemeyi belirler.
+- Ne sıklıkla attığı tabloda değil: `K_MONSTER.byMagicAttack` / `byDirectAttack`'a göre kodda sabit (`Npc.cpp` ~2550–3050). İkisi de 0 olan 50 canavarda `iMagic` var ama atmaz.
+
+## 8. İksir / parşömen skill'leri
+- Kaynak: `ITEM.Effect1/Effect2` → `MAGIC` (587 skill, 612 eşya). Yığılanlar (`Countable` 1): tür 3 (iksir, 119), tür 4 (buff parşömeni, 112), tür 6 (dönüşüm). Yığılmayan eşyalardakiler takılı eşya etkileridir.
+- İksir miktarı: `TYPE3.FirstDamage` (anlık, düz) ve `TimeDamage`+`Duration` (süreli). `DirectType` 1 can, 2 mana. `AddDmgPercToUser` 0 değilse anlık miktarı da çarpar.
+- Parşömen: `TYPE4.Duration` ve `BuffType`'ın sütunu.
+- **Sunucunun sabit aralığı:** can/mana iksiri (`MagicNum` > 400000, tür 3, kendine, `ItemGroup` 9, `FirstDamage` > 0) **2,4 sn ortak** bekleme (`User.h` ~35, `MI` ~1678). Kodda sabit, tablodan değişmez.
+- **Bekleme tuzağı:** sunucu `ReCastTime` × 90 ms uygular ama client iksir beklemesini ve hazırlığını `.tbl`'den alır (`araclar/oyun/iksirler.ts`; `tabloBekleme`). Bu kod değişmeden iksirde `ReCastTime`/`CastTime` **düzenlenmesin**.
+- Miktar değişince `iksir.json` yenilenmeli: `araclar` klasöründe `npm run iksirler` (PowerShell).
+
 ## Doğrulanmayanlar
+- 6–8. bölümler yalnız kaynaktan ve sayımdan; oyunda denenmedi.
+- Takılı eşya etkilerinin (yığılmayan) hangi sütunları okuduğu tek tek incelenmedi.
 - NULL `icelightrate`'in kodda 0 okunduğu varsayımı (canlı sonuçla uyumlu).
 - Yay eşyasındaki menzil sayısının birimi.
 - Type 3 hasar formülünde ayrıca bir ıska zarı olup olmadığı.
