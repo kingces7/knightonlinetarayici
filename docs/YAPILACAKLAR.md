@@ -29,10 +29,10 @@ Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`
   - [x] Reduce: bütün Reduce parşömenleri %100 (kullanıcı kararı 2026-12-06; 1a8e99a, sunucu yeniden başladı).
 - [x] (dbf8cb8) Skill Editor: listenin üstündeki Temel/Novice/Master düğmeleri kalksın; sınıf düğmelerinin altında, oyundaki skill ağacı sekmeleriyle aynı adlar ve sırayla olsun (kullanıcı isteği 2026-12-06; ross).
 - [x] Örsteki beyaz ışık örsün tam ortasında dönsün (kullanıcı isteği 2026-12-06; ross). → Yapıldı: ışık görünmez örs NPC'sinin noktasındaydı (~1 m kayık), artık modelin ortasında; kırmızı da. Gerçek yükseltmede görülmedi.
-- [ ] Örste OK'e basınca çıkan pencere orijinal tasarımda ve orijinal konumunda olsun (kullanıcı isteği 2026-12-06; ross).
-- [ ] Eşyaya + basarken çıkan uyarılar sohbet kutusuna düşmesin (kullanıcı isteği 2026-12-06; ross).
-- [ ] Örs açıkken örse yeniden sağ tıklayınca örs açma penceresi açılsın (kullanıcı isteği 2026-12-06; ross).
-- [ ] Bütün UI yazıları orijinal font, kalınlık ve boyutta olsun; hepsi tek tek karşılaştırılıp düzeltilsin (kullanıcı isteği 2026-12-06; ross, önce analiz raporu).
+- [ ] Örste OK'e basınca çıkan pencere orijinal tasarımda ve orijinal konumunda olsun (kullanıcı isteği 2026-12-06; ross). Kullanıcı: kastedilen "The item might be destroyed…" Yes/No kutusu; orijinali farklı. Bekleyen: orijinal oyundan ekran görüntüsü / Myko UI dosyasında örs onay penceresi.
+- [x] Eşyaya + basarken çıkan uyarılar sohbet kutusuna düşmesin (kullanıcı isteği 2026-12-06; ross). → Yapıldı (a71d83f): kendi sonucun ve kendi duyurun Information'da; başkasının yükseltme duyurusu sohbette kalır (orijinal).
+- [x] Örs açıkken örse yeniden sağ tıklayınca örs açma penceresi açılsın (kullanıcı isteği 2026-12-06; ross). → Yapıldı (a71d83f); gerçek sağ tıkla denenmedi.
+- [ ] Bütün UI yazıları orijinal font, kalınlık ve boyutta olsun; hepsi tek tek karşılaştırılıp düzeltilsin (kullanıcı isteği 2026-12-06; ross, önce analiz raporu). → Rapor: [raporlar/2026-12-06-ross-yazi-tipleri.md](raporlar/2026-12-06-ross-yazi-tipleri.md). Yazı tipi ve kalınlık uyumlu, boyut %14 küçük (1,15 yerine orijinal 1,333). Yapıldı: tek ölçek değişkeni, sohbet/Information 13,33 px. **Bekleyen:** çarpan kararı (kesilme) + orijinal oyundan Character/Skill/Inventory ekran görüntüsü.
 - [x] Trade ve party isteği: geri sayım kalksın; orijinal tasarım, ekranın ortasında, biraz daha büyük (kullanıcı isteği 2026-12-06; ross). → Yapıldı (ross): orijinal usko_el_messagebox tasarımı, ortada, 1,3 kat; sunucuda zaman aşımı yok. Açık: davetçi çıkarsa davetliye iptal gitmiyor, cevapsız davetli yeni davet alamayabilir (sunucu yaması önerisi, bugger).
 - [x] Parti liderinin adının başında orijinal "P" simgesi (kullanıcı isteği 2026-12-06; ross).
 - [x] Numpad Enter de sohbet kutusunu açsın (kullanıcı isteği 2026-12-06; ross).
