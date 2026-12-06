@@ -271,7 +271,8 @@ export class Canavar extends Varlik {
   }
   /** Sunucu canavarı: yeniden doğdu (aynı kimlikle yeniden göründü). */
   agCanlan(x: number, z: number): void {
-    this.konum.set(x, z); this.can = this.enCok; this.durum = 'gez'; this.oluSuresi = 0; this.agHedef = null; this.animKilidi = 0;
+    this.konum.set(x, z); this.yuksek = null; // yükseklik eski ölüm yerinden yumuşamasın: yeni yerde anında doğru zeminde belirir
+    this.can = this.enCok; this.durum = 'gez'; this.oluSuresi = 0; this.agHedef = null; this.animKilidi = 0;
     this.grup.visible = true; this.model?.oynat('bekle', true, 0); // geçişsiz: ölü yatış pozundan "kalkma" görünmesin, canavar doğrudan ayakta belirsin
   }
 

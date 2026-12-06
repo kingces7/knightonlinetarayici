@@ -317,7 +317,7 @@ export class SunucuDunyasi {
   private ekle(n: NpcBilgisi): void {
     if (n.tur !== 1) { this.dostNpclar.set(n.id, n); return; } // dost NPC: görüntüsü yerelde, kimliği burada
     const var_ = this.canavarlar.get(n.id);
-    if (var_) { if (var_.olu) var_.agCanlan(n.x, n.z); else { var_.konum.set(n.x, n.z); var_.agHedef = null; } return; } // zaten var: yeniden doğdu ya da yeni konum
+    if (var_) { if (var_.olu) var_.agCanlan(n.x, n.z); else { var_.konum.set(n.x, n.z); var_.yuksek = null; var_.agHedef = null; } return; } // zaten var: yeniden doğdu ya da yeni konum
     const tur = canavarTuruSid(n.protoNo, 1);
     if (!tur) { this.bilinmeyenTurler.add(n.protoNo); return; }
     const c = new Canavar(tur, n.x, n.z);
@@ -338,7 +338,8 @@ export class SunucuDunyasi {
   private npcBolgesi(idler: number[]): void {
     const liste = new Set(idler);
     for (const [id, c] of [...this.canavarlar]) if (!liste.has(id) && !c.olu) this.kaldir(id);
-    const eksik = idler.filter((id) => !this.canavarlar.has(id) && !this.dostNpclar.has(id));
+    // Sunucu bölge listesine ve ayrıntı isteğine ölü canavarı koymaz: listedeki ama bizde ölü olan canavar yeniden doğmuştur (doğuş paketi bölge dışındayken kaçtı); ayrıntı istenir, agCanlan ile görünür.
+    const eksik = idler.filter((id) => (!this.canavarlar.has(id) || this.canavarlar.get(id)!.olu) && !this.dostNpclar.has(id));
     if (eksik.length) this.kancalar.gonder?.(WIZ.NPC_LISTESI, kimlikIstegi(eksik));
   }
   /** Aynısı oyuncular için (0x15 → 0x16). */
@@ -360,7 +361,7 @@ export class SunucuDunyasi {
   private hareket(id: number, x: number, z: number, hiz: number): void {
     const c = this.canavarlar.get(id); if (!c) return;
     const hedef = new THREE.Vector2(x, z);
-    if (c.konum.distanceTo(hedef) > ISINLAMA_ESIGI) { c.konum.copy(hedef); c.agHedef = null; return; }
+    if (c.konum.distanceTo(hedef) > ISINLAMA_ESIGI) { c.konum.copy(hedef); c.yuksek = null; c.agHedef = null; return; }
     // Hız 0 = "varış noktası şurası": sunucu çoğu hareketten hemen sonra aynı noktaya bir de hız-0 paketi yollar (Npc.cpp: "Move to target... then stop").
     // Orijinal client bunda durmaz: yalnızca hedefi günceller ve önceki hızla yürümeye devam eder (PlayerNPC::MoveTo/Tick). Durursak canavar donup sonra yürür.
     if (hiz > 0) c.agHiz = hiz; else if (c.agHiz <= 0) c.agHiz = Math.max(0.5, c.konum.distanceTo(hedef)); // hiç hızı yoksa kalan yolu 1 sn'de alır (orijinal)
