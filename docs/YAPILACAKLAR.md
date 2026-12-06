@@ -31,7 +31,7 @@ Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`
 - [ ] Trade ve party isteği: geri sayım kalksın; orijinal tasarım, ekranın ortasında, biraz daha büyük (kullanıcı isteği 2026-12-06; ross).
 - [ ] Parti liderinin adının başında orijinal "P" simgesi (kullanıcı isteği 2026-12-06; ross).
 - [ ] Numpad Enter de sohbet kutusunu açsın (kullanıcı isteği 2026-12-06; ross).
-- [ ] Canavar doğuşu net olsun: yer altından çıkma, yukarıdan düşme, koşarak gelme olmasın (kullanıcı isteği 2026-12-06; fast, bugger'la).
+- [x] Canavar doğuşu net olsun: yer altından çıkma, yukarıdan düşme, koşarak gelme olmasın (kullanıcı isteği 2026-12-06; fast, bugger'la). → Yapıldı (fast): yükseklik eski ölüm yerinden yumuşuyordu (düşme/yerden çıkma); bölgeye dönünce kaçan doğuş artık görünüyor. "Koşarak gelme"nin bir kısmı orijinal davranış olabilir: kovalamayı bırakan canavar yerine koşarak döner. Gerçek sunucuda canlı izlenmedi.
 - [x] Bütün canavarların coin düşüşü +%20 (kullanıcı isteği 2026-12-06; fast). Kalıcı ayar, test bonusu değil: sunucunun coin etkinliği çarpanı (Npc.cpp, taban para + drop gruplarındaki coin, üst sınır 65535). `calistir/GameServer.ini` → `[BONUS] MONEY=20` (yedek `GameServer.ini.coin20-oncesi`) + canlıda odin ile `+money_add 20`. Girişte sunucunun "coin etkinliği" duyurusu çıkar. Geri alma: MONEY=0 / `+money_add 0`.
 - [ ] Seeking party: çift tıklayınca Register adımı olmadan doğrudan arama kaydı açılsın; oyuncular birbirini listede görsün (kullanıcı isteği 2026-12-06; bugger, gerekirse ross).
 - [ ] Ölümden sonra ve oyuna girişteki koruma (yanıp sönme) 5 saniyede bitsin (kullanıcı isteği 2026-12-06; bugger).
