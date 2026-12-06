@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as iskeletKopyala } from 'three/addons/utils/SkeletonUtils.js';
 import { boyala, pelerinDokuAdlari } from './pelerinDoku.ts';
+import { silahModelNo } from '../oyun/veri.ts';
 
 const onbellek = new Map<string, Promise<GLTF>>();
 type AnimBilgisi = Record<string, { animasyonlar: Record<string, { hiz: number; vurus: number | null; sure: number }> }>;
@@ -169,13 +170,14 @@ export class KarakterModeli {
     const eski = this.plugler.get(yuva);
     if (eski?.no === no) return;
     if (eski) { eski.kemik.remove(eski.nesne); this.plugler.delete(yuva); }
-    const bilgi = no ? silahBilgisi[String(no)] : undefined;
+    const model = silahModelNo(no); // Item Editor kopyası kaynağının modelini kullanır
+    const bilgi = no ? silahBilgisi[String(model)] : undefined;
     if (!bilgi) return;
     // Orijinal (PlayerBase::PlugSet): bağlanacak eklem eşyanın dosyasındaki değil, ELİN yuvasına göre looks tablosundan gelir: sağ el ucu (RH), sol el ucu (LH), kalkan = sol kol (LH2).
     const eklem = yuva === 'sag' ? KarakterModeli.EKLEM_SAG : bilgi.kalkan ? KarakterModeli.EKLEM_KALKAN : KarakterModeli.EKLEM_SOL;
     const kemik = this.kemikBul(eklem); if (!kemik) return;
     try {
-      const g = await yukle(`/silah/${bilgi.glb ?? no}.glb`);
+      const g = await yukle(`/silah/${bilgi.glb ?? model}.glb`);
       if (this.istenenPlug.get(yuva) !== no || this.plugler.get(yuva)) return; // yüklenirken eşya değişti/çıkarıldı ya da başka bir istek taktı
       const nesne = g.scene.clone(true);
       kemik.add(nesne);
