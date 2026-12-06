@@ -440,6 +440,7 @@ async function basla(): Promise<void> {
   /** Bekleme çubuğu sunucunun kabul anında bitsin: saat çözünürlüğü ve ağ oynaması için pay (sn). */
   const BEKLEME_PAYI = 0.05;
   const KOMBO_ADIMI = 1.2; // ProcessCombo: m_fComboTime > m_fAttackDelta × 1,2 (hız buff'ı yok: m_fAttackDelta = 1)
+  const buyucuMu = () => [3, 9, 10].includes(oyuncu.sinif % 100); // mage kolu (sunucu JobGroupCheck: 3 çırak, 9 büyücü, 10 usta)
   const beceriKilitle = (sn: number, no: number) => { beceriKilidi = Math.max(beceriKilidi, simdiSn() + sn); beceriKilidiNo = no; };
   let komboZamanlari: ReturnType<typeof setTimeout>[] = [];
   const komboyuKes = () => { komboZamanlari.forEach(clearTimeout); komboZamanlari = []; };
@@ -514,6 +515,8 @@ async function basla(): Promise<void> {
     beklemeKur(simdiSn() + (v.tip === 2 && asil ? 1.05 + tahminiUcus + 0.05 : sure > 0 ? sure + (v.tip === 1 ? 0.35 : efektNo(no).ucan ? tahminiUcus : 0) : 0));
     const yakin = v.tip === 1 || !!arayuz?.beceriVurusAnim(no); // istemci tablosunda yakın dövüş (sunucu türü 3 olsa da: Blade of hate 106725)
     if (sure > 0 || (v.tip === 2 && asil)) yurumeyiDurdur(); // hazırlıklı skill ve okçuluk; anlık skill'ler (Sprint, vuruşlar) yürümeyi kesmez
+    // Mage düşman büyüsü (hedefli 7, alan 10) atınca sürekli saldırı (R) kapanır: yoksa hazırlık bitince kovalama kendiliğinden sürer ve karakter hedefe yanaşır (kullanıcı kararı; diğer sınıflarda orijinaldeki gibi sürer).
+    if (v.tip === 3 && (v.moral === 7 || v.moral === 10) && buyucuMu()) { oyuncu.saldiriyor = false; pvpSaldiriyor = false; }
     if (asil) { if (hedef) oyuncu.savastanBeri = 0; if (!hareketEdiyor) oyuncu.bak(asil.konum); }
     const adimSayisi = arayuz?.beceriKombo(no)?.length ?? 1;
     const arbalet = [oyuncu.ekipman[8]?.tip, oyuncu.ekipman[6]?.tip].includes(71); // arbalet: orijinal ANI_SHOOT_QUARREL_A/B (28/29), yay 26/27
@@ -525,7 +528,7 @@ async function basla(): Promise<void> {
       hazirlikEfekti(efektler, efektNo(no), oyuncu, 1.05);
       beceriKilitle(1.05 + 0.1, no); // SuccessCast: m_fDelay = 0,1 (yay)
       setTimeout(() => {
-        if (buyuHazirlik !== hazirlik || oyuncu.olu) return; buyuHazirlik = null; // nesne kimliği: bozulup yeniden başlayan atışta eski zamanlayıcı işlemez
+        if (buyuHazirlik !== hazirlik) return; buyuHazirlik = null; if (oyuncu.olu) return; // nesne kimliği: bozulup yeniden başlayan atışta eski zamanlayıcı işlemez; ölse de hazırlık kaydı silinir (yoksa sonraki skill'leri engellerdi)
         if (!hareketEdiyor) oyuncu.animKilidi = Math.max(0.15, oyuncu.model?.beceriOynat(arbalet ? 29 : 27) ?? 0); // orijinal MsgRecv_Flying: bırakma animasyonu ANI_SHOOT_ARROW_B (uçuşta)
         sunucuOturumu?.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.UCUS, no, benimSoketNo, hedefId, veri()));
         ucanEfektler.oynat(efektNo(no).ucan, oyuncu.grup, hedefGrup, efektNo(no).okSayisi); birakmaEfekti(efektler, efektNo(no), oyuncu);
@@ -535,7 +538,7 @@ async function basla(): Promise<void> {
     } else if (sure > 0) { // süreli büyü
       const hazirlik = buyuHazirlik = { no, hedefId };
       gonder(BECERI_KOMUTU.HAZIRLAMA);
-      beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : 0.3), no); // hazırlık + (kombo adımları | m_fDelay 0,3)
+      beceriKilitle(sure + (v.tip === 1 ? adimSayisi * KOMBO_ADIMI : buyucuMu() ? 0 : 0.3), no); // hazırlık + (kombo adımları | m_fDelay 0,3; mage'de büyü animasyonu bitince sıradaki skill hemen basılabilir: kullanıcı kararı, sunucu kabul ediyor)
       if (!hareketEdiyor) { if (parsomenler.has(no)) oyuncu.model?.numaraOynat(animNo ?? 0); else oyuncu.model?.beceriOynat(animNo); oyuncu.animKilidi = sure; } // hazırlık hareketi son karede bekler (orijinal m_fCastFreezeTime), hazırlık bitince kesilir (SuccessCast → iSelfAnimID2)
       hazirlikEfekti(efektler, efektNo(no), oyuncu, sure);
       setTimeout(() => {
@@ -709,7 +712,7 @@ async function basla(): Promise<void> {
     if ((oyuncu.beceriBekleme.get(no) ?? 0) > simdiSn() || buyuHazirlik?.no === no) return;
     const hizBuyusu = v.tip4?.turu === 6 && v.tip4.hiz > 100; // Sprint, Swift, Light feet, hız parşömeni
     // Orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir. Hız skill'leri saldırırken de basılır (kullanıcı kararı).
-    if (!hizBuyusu && beceriKilidi > simdiSn() && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return;
+    if (!hizBuyusu && (beceriKilidi > simdiSn() || (buyuHazirlik && buyuHazirlik.no !== no)) && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // hazırlık sürerken kilit süresine bakmadan reddeder: mage'de kilit hazırlık bitişiyle aynı an bitiyor, zamanlayıcıdan önce basılan skill ilk atışı iptal ederdi
     if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
     const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'beceri'); return; } // sunucuda genel silah denetimi yok
     if (v.seviye > 70) { hud.mesaj('This skill is not available.', 'beceri'); return; } // oyunda skill'ler 70'e kadar
