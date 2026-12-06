@@ -10,9 +10,13 @@
     img.beceri-simge { width: 44px; height: 44px; flex: none; }
     span.beceri-simge { display: inline-block; width: 44px; height: 44px; flex: none; border: 1px dashed #46515f; }
     .ust img.beceri-simge, .ust span.beceri-simge { width: 64px; height: 64px; }
-    .govde { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 12px; }
-    .govde > .alanlar { flex: 1 1 420px; min-width: 0; }
-    .govde > .panel { flex: 1 1 360px; min-width: 360px; max-width: 520px; }
+    /* ortada seçili skill'in alanları, sağda: sınıf düğmeleri, skill ağacı düğmeleri, hemen altında önizleme */
+    #detay { display: flex; gap: 16px; align-items: flex-start; scrollbar-gutter: stable; } /* çubuk belirince sağdaki düğmeler kaymasın */
+    #ayrinti { flex: 1; min-width: 0; }
+    #onSutun { flex: none; width: clamp(360px, 32vw, 560px); position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
+    #sinifSecimi .dugmeler { margin: 0 0 4px; gap: 4px; }
+    .alanlar { margin-top: 12px; }
+    @media (max-width: 1150px) { #detay { flex-direction: column; align-items: stretch; } #onSutun { order: -1; position: static; width: 100%; max-width: 440px; } }
     tr.etkisiz { opacity: .55; }
     tr.bolum th { text-align: left; padding-top: 14px; }
     #detay input.kisa { width: 90px; }
@@ -38,7 +42,10 @@
       <div id="liste">Yükleniyor…</div>
       <nav id="sayfalar" aria-label="Sayfalar"></nav>
     </aside>
-    <section id="detay"><p class="kucuk">Soldan bir skill seçin.</p></section>
+    <section id="detay">
+      <div id="ayrinti"><p class="kucuk">Soldan bir skill seçin.</p></div>
+      <div id="onSutun"><div id="sinifSecimi" role="group" aria-label="Sınıf ve skill ağacı"></div></div>
+    </section>
   </main>
   <dialog id="pencere"></dialog>
   <script type="module" src="/src/skill/giris.ts"></script>

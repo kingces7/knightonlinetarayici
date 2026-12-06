@@ -15,11 +15,12 @@ const SINIFLAR = ['Warrior', 'Rogue', 'Mage', 'Priest'];
 const KADEMELER = ['Temel', 'Novice', 'Master'];
 /** Skill penceresindeki sekme adları (co_skill_us): sayfanın son hanesi 5/6/7. */
 const AGACLAR = [['Attack', 'Defense', 'Passion'], ['Archery', 'Assassin', 'Explore'], ['Flame', 'Glacier', 'Lightning'], ['Heal', 'Aura', 'Holy Spirit']];
-const GRUPLAR = [['karus', 'Karus'], ['elmorad', 'El Morad'], ['canavar', 'Canavar'], ['esya', 'Eşya (iksir/parşömen)']] as const;
+const GRUPLAR = [['karus', 'Karus'], ['elmorad', 'El Morad'], ['canavar', 'Canavar'], ['esya', 'Eşya']] as const;
 const istek = istekci('/__skill');
 let skiller: Skill[] = [];
 let beceriler: Beceri[] = [];
-const filtre = { grup: 'karus' as (typeof GRUPLAR)[number][0], sinif: 1, kademe: 0, agac: 0 };
+// açılışta Master: Temel kademede yalnız "Basic" ağacı var, sınıfa tıklayınca ağaçlar görünmezdi
+const filtre = { grup: 'karus' as (typeof GRUPLAR)[number][0], sinif: 1, kademe: 2, agac: 0 };
 let sayfa = 1;
 let secili: Skill | null = null;
 let taslak: Degerler = {}; // yalnız değiştirilen alanlar
@@ -47,16 +48,20 @@ const oyuncuGrubu = () => filtre.grup === 'karus' || filtre.grup === 'elmorad';
 const kademedekiler = () => skiller.filter(({ b }) => b && (b.sayfa < 2000) === (filtre.grup === 'karus') && sinifAilesi(b.sayfa) === filtre.sinif && kademe(b.sayfa) === filtre.kademe);
 
 function suzgecCiz(): void {
-  const satirlar = [el('div', { className: 'dugmeler' }, ...GRUPLAR.map(([g, ad]) => filtreDugmesi(ad, filtre.grup === g, () => { filtre.grup = g; })))];
+  // solda ulus/grup ve kademe; sağda (önizlemenin üstünde) sınıf, altında o sınıfın ağaçları
+  const sira = (...dugmeler: HTMLElement[]) => el('div', { className: 'dugmeler' }, ...dugmeler);
+  const solda = [sira(...GRUPLAR.map(([g, ad]) => filtreDugmesi(ad, filtre.grup === g, () => { filtre.grup = g; })))];
+  const sagda: HTMLElement[] = [];
   if (oyuncuGrubu()) {
     const agaclar = [...new Set(kademedekiler().map((x) => x.b!.sayfa % 10))].sort((a, b) => a - b);
     if (!agaclar.includes(filtre.agac)) filtre.agac = agaclar[0] ?? 0;
-    satirlar.push(
-      el('div', { className: 'dugmeler' }, ...SINIFLAR.map((ad, i) => filtreDugmesi(ad, filtre.sinif === i + 1, () => { filtre.sinif = i + 1; }))),
-      el('div', { className: 'dugmeler' }, ...KADEMELER.map((ad, i) => filtreDugmesi(ad, filtre.kademe === i, () => { filtre.kademe = i; }))),
-      el('div', { className: 'dugmeler' }, ...agaclar.map((a) => filtreDugmesi(agacAdi(filtre.sinif, a), filtre.agac === a, () => { filtre.agac = a; }))));
+    solda.push(sira(...KADEMELER.map((ad, i) => filtreDugmesi(ad, filtre.kademe === i, () => { filtre.kademe = i; }))));
+    sagda.push(
+      sira(...SINIFLAR.map((ad, i) => filtreDugmesi(ad, filtre.sinif === i + 1, () => { filtre.sinif = i + 1; }))),
+      sira(...agaclar.map((a) => filtreDugmesi(agacAdi(filtre.sinif, a), filtre.agac === a, () => { filtre.agac = a; }))));
   }
-  bul('suzgec').replaceChildren(...satirlar);
+  bul('suzgec').replaceChildren(...solda);
+  bul('sinifSecimi').replaceChildren(...sagda);
 }
 
 /** Arama ya da "boş şans" açıksa bütün skill'lerde bakılır; yoksa seçili süzgeçte. */
@@ -177,7 +182,8 @@ function detayCiz(): void {
   }) : [];
   const etkisizler = s?.etkisiz.map(([ad, neden]) => el('tr', { className: 'etkisiz' }, el('td', {}, ad), el('td', {}, `oyunda etkisi yok: ${neden}`))) ?? [];
   const aciklama = x.b?.aciklama ?? (s?.onizleme?.aciklama as string | undefined);
-  bul('detay').replaceChildren(...[
+  if (!onizleme.kap.isConnected) bul('onSutun').append(onizleme.kap);
+  bul('ayrinti').replaceChildren(...[
     el('div', { className: 'ust' }, simge(x, false), el('div', {},
       el('h2', {}, x.ad, ' ', el('small', {}, `#${x.no}`)),
       el('div', {}, x.b ? `${yer(x.b)} · ${gereken(x.b)}` : s?.grup === 'canavar' ? 'Canavar skill’i' : 'Eşya (iksir/parşömen) skill’i'),
@@ -186,12 +192,10 @@ function detayCiz(): void {
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
     s?.grup === 'canavar' && s.kullananAdedi! > 1 ? el('div', { className: 'kutu' }, `Bu skill’i ${s.kullananAdedi} farklı adda canavar/NPC kullanıyor: değişiklik hepsini etkiler.`) : null,
     x.b && x.b.seviye > BECERI_EN_YUKSEK ? el('div', { className: 'kutu' }, `Bu skill oyunda kapalı: skill’ler en çok ${BECERI_EN_YUKSEK}’e kadar açılır.`) : null,
-    el('div', { className: 'govde' },
-      el('div', { className: 'panel' }, onizleme.kap),
-      el('div', { className: 'alanlar' },
-        s ? el('table', {}, ...satirlar, ...etkisizler) : el('div', { className: 'kutu' }, 'Bu skill sunucunun veritabanında yok: ayarlanamaz.'),
-        satirlar.length ? kopyaBolumu() : null,
-        satirlar.length ? el('div', { className: 'dugmeler' }, kaydetDugmesi, vazgec) : null)),
+    el('div', { className: 'alanlar' },
+      s ? el('table', {}, ...satirlar, ...etkisizler) : el('div', { className: 'kutu' }, 'Bu skill sunucunun veritabanında yok: ayarlanamaz.'),
+      satirlar.length ? kopyaBolumu() : null,
+      satirlar.length ? el('div', { className: 'dugmeler' }, kaydetDugmesi, vazgec) : null),
   ].filter((c) => c !== null) as Node[]);
   durum();
   onizlemeGoster();
