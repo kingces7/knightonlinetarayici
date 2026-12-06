@@ -1,16 +1,15 @@
-// Item Editor (/item-editor.html), 2. adım: SALT OKUNUR. Liste (aynı ad tek satır) → pencere: numara ailesi / + seviyesi / çeşit, oyun ipucu, ITEM sütunları.
+// Item Editor (/item-editor.html). Liste (aynı ad tek satır) → pencere: numara ailesi / + seviyesi / çeşit, oyun ipucu, ITEM sütunları (düzenleme: yazma.ts).
 // Veri: /__esya (client/vite.esya.ts, araclar/oyun/esya-duzenle.ts).
 import { TUR_YAZISI, esyaBilgisiOlustur } from '../arayuz/esyaBilgisi';
-import { bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, pencereAc, sayfaDugmeleriCiz } from '../ganimet/ortak';
+import { bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, pencereAc, sayfaDugmeleriCiz } from '../ganimet/ortak';
 import { esyaBulSunucu } from '../oyun/veri';
+import { ayrintiPaneli, gecilebilir, istek, kapatirkenSor, yazmaKur } from './yazma';
 
 // Uç noktanın cevapları (araclar/oyun/esya-duzenle.ts; o dosya Node'a bağlı olduğundan buradan alınamaz)
 interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean }
 interface Numara { no: number; arti: number; ad: string; tur: number; ozet: string; simge: string; elde: boolean }
 interface Aile { kok: number; etiket: string; numaralar: Numara[] }
-interface Ayrinti { no: number; bolumler: { ad: string; alanlar: [string, string][] }[]; fiyat: { alis: number; satis: number; kural: '' | 'tam' | 'npc' } | null; elde: boolean }
 
-const istek = istekci('/__esya');
 const SAYFA_BOYU = 100;
 /** Süzgeçteki tür adları (ITEM.Kind): oyunun tür yazıları; listede olmayan türler "Diğer". */
 const TURLER: Record<number, string> = { ...TUR_YAZISI, 120: 'Arrow', 181: 'Priest Mace' };
@@ -71,7 +70,6 @@ function turleriKur(): void {
 }
 
 // ---- Eşya penceresi ----
-const acikBolumler = new Set(['Genel', 'Fiyat']);
 let istekSirasi = 0;
 
 /** Numaranın ad satırını açar ve o numarayı seçer. sessiz: bulunamazsa uyarı kutusu yerine sayaç satırına yazar. */
@@ -91,23 +89,25 @@ function pencereCiz(ad: string, aileler: Aile[], ilk: number): void {
   let secili: Numara = aile.numaralar.find((n) => n.no === ilk) ?? aile.numaralar[0];
   const aileSatiri = el('div', { className: 'dugmeler aileler' }), artiSatiri = el('div', { className: 'dugmeler artilar' });
   const cesitler = el('div', { className: 'cesitler' }), ipucu = el('div', { className: 'ipucu durgun' }), sag = el('div', { className: 'pencere-sag' });
-  let ayrintiSirasi = 0;
+  const goster = ayrintiPaneli(sag);
+  /** Sağdaki alanlarda kaydedilmemiş değişiklik varsa sormadan başka numaraya geçilmez. */
+  const gec = (sec: () => void) => { if (gecilebilir()) { sec(); ciz(); } };
 
-  const dugme = (yazi: string, basili: boolean, bas: () => void) => {
-    const d = el('button', { type: 'button', className: basili ? 'secili' : '', onclick: bas }, yazi);
+  const dugme = (yazi: string, basili: boolean, sec: () => void) => {
+    const d = el('button', { type: 'button', className: basili ? 'secili' : '', onclick: () => gec(sec) }, yazi);
     d.setAttribute('aria-pressed', String(basili));
     return d;
   };
   const ciz = () => {
     aileSatiri.replaceChildren(...aileler.map((a) => dugme(`${a.etiket || 'Normal'} · ${a.kok}`, a === aile, () => {
-      aile = a; secili = a.numaralar.find((n) => n.arti === secili.arti) ?? a.numaralar[0]; ciz();
+      aile = a; secili = a.numaralar.find((n) => n.arti === secili.arti) ?? a.numaralar[0];
     })));
     artiSatiri.replaceChildren(...[...new Set(aile.numaralar.map((n) => n.arti))].sort((a, b) => a - b).map((arti) => dugme(`+${arti}`, arti === secili.arti, () => {
-      secili = aile.numaralar.find((n) => n.arti === arti)!; ciz();
+      secili = aile.numaralar.find((n) => n.arti === arti)!;
     })));
     const kaydirma = cesitler.scrollTop;
     cesitler.replaceChildren(...aile.numaralar.filter((n) => n.arti === secili.arti).map((n) => {
-      const s = satir(() => { secili = n; ciz(); },
+      const s = satir(() => gec(() => { secili = n; }),
         el('div', {}, el('div', {}, String(n.no), ' ', n.elde ? el('span', { className: 'elde' }, '● oyunda var') : null), el('small', {}, n.ozet || n.ad)),
         kopyalaDugmesi(n.no));
       s.classList.toggle('secili', n === secili); s.dataset.no = String(n.no);
@@ -115,31 +115,11 @@ function pencereCiz(ad: string, aileler: Aile[], ilk: number): void {
     }));
     cesitler.scrollTop = kaydirma;
     ipucu.replaceChildren(esyaBilgisiOlustur(esyaBulSunucu(secili.no), null, false));
-    void ayrintiCiz(secili);
-  };
-
-  const ayrintiCiz = async (n: Numara) => {
-    const sira = ++ayrintiSirasi;
-    sag.replaceChildren(el('p', { className: 'kucuk' }, 'Yükleniyor…'));
-    try {
-      const a = await istek<Ayrinti>(`esya?no=${n.no}`);
-      if (sira !== ayrintiSirasi) return;
-      const kural = { '': '', tam: ' (tam fiyata satılır)', npc: ' (NPC sabit fiyat öder)' }[a.fiyat?.kural ?? ''];
-      sag.replaceChildren(
-        el('div', { className: 'dugmeler' }, el('strong', {}, `${n.ad} · ${n.no}`), kopyalaDugmesi(n.no), a.elde ? el('span', { className: 'elde' }, '● oyunda var') : el('small', {}, 'oyunda elde edilemiyor')),
-        ...(a.fiyat ? [el('p', { className: 'fiyat-satiri' }, `Alış: ${sayi(a.fiyat.alis)} · Satış: ${sayi(a.fiyat.satis)}${kural}`)] : []),
-        ...a.bolumler.filter((b) => b.alanlar.length).map((b) => {
-          const d = el('details', { className: 'katlanir', open: acikBolumler.has(b.ad) }, el('summary', {}, el('h3', {}, b.ad)),
-            el('table', {}, ...b.alanlar.map(([sutun, deger]) => el('tr', {}, el('td', {}, sutun), el('td', {}, deger)))));
-          d.ontoggle = () => { if (d.open) acikBolumler.add(b.ad); else acikBolumler.delete(b.ad); };
-          return d;
-        }));
-    } catch (e) {
-      if (sira === ayrintiSirasi) sag.replaceChildren(el('p', { className: 'uyari' }, (e as Error).message));
-    }
+    void goster(secili.no, secili.ad);
   };
 
   pencereAc(ad, aileSatiri, el('div', { className: 'pencere-govde' }, el('div', { className: 'pencere-sol' }, artiSatiri, cesitler, ipucu), sag));
+  kapatirkenSor();
   ciz();
 }
 
@@ -161,6 +141,7 @@ eldeDugmesi.onclick = () => {
   suz();
 };
 
+yazmaKur({ esyaAc: (no) => void ac(no), idDugmesi: kopyalaDugmesi });
 void (async () => {
   try {
     satirlar = await istek<Satir[]>('liste');

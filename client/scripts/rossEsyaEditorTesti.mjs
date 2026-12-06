@@ -102,9 +102,9 @@ try {
   await cesit.first().click();
   await s.locator('#pencere .pencere-sag strong', { hasText: await cesit.first().getAttribute('data-no') }).waitFor();
   assert.equal(await s.locator('#pencere .pencere-sag details', { hasText: 'Bonus' }).first().evaluate((d) => d.open), true, 'açık bölüm unutuldu');
-  assert.equal(await s.locator('#pencere button', { hasText: /Kaydet|Uygula/ }).count(), 0, 'salt okunur adımda kaydetme düğmesi olmamalı');
-  assert.equal(await s.locator('#pencere input, #pencere textarea').count(), 0);
-  gecti('bölümler salt okunur; Genel ve Fiyat açık, açılan bölüm hatırlanır');
+  assert.ok(await s.locator('#esyaKaydet').isDisabled(), 'değişiklik yokken Kaydet kapalı olmalı');
+  assert.equal(await s.locator('#pencere input[data-sutun="Num"]').count(), 0, 'Num değiştirilemez');
+  gecti('bölümler; Genel ve Fiyat açık, açılan bölüm hatırlanır; Kaydet kapalı, Num salt okunur');
 
   await s.locator('#pencere .pencere-sag .dugmeler button.kopyala').click();
   assert.equal(await s.evaluate(() => window.__pano.at(-1)), await cesit.first().getAttribute('data-no'));

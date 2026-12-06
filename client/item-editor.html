@@ -15,12 +15,15 @@
     <select id="tur" aria-label="Eşya türü"></select>
     <button id="elde" type="button" aria-pressed="false">Oyunda elde edilebilir</button>
     <span id="sayac" class="kucuk" role="status"></span>
+    <button id="bekleyenDugme" type="button" title="Kaydedilmiş ama oyuna uygulanmamış değişiklikler; Uygula burada">Bekleyenler</button>
+    <button id="gecmisDugme" type="button">Geçmiş</button>
   </header>
   <main>
     <section id="detay"><div id="liste">Yükleniyor…</div></section>
   </main>
   <nav id="sayfalar" aria-label="Sayfalar"></nav>
   <dialog id="pencere"></dialog>
+  <dialog id="alt"></dialog>
   <script type="module" src="/src/esyaDuzenleyici/giris.ts"></script>
 </body>
 </html>

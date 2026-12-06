@@ -19,4 +19,17 @@ dialog { width: min(1100px, 96vw); }
 .pencere-sag table { width: 100%; }
 .pencere-sag td:first-child { width: 45%; color: #b8c0cc; }
 .pencere-sag td { overflow-wrap: anywhere; padding: 2px 8px; }
+/* düzenleme: kaydet çubuğu üstte kalır; bekleyen sütun sarı, henüz kaydedilmemiş mavi */
+header { flex-wrap: wrap; }
+.pencere-sag input:not([type='checkbox']) { width: 100%; }
+.pencere-sag .islem { position: sticky; top: 0; z-index: 1; background: #4a4e54; padding: 4px 0; }
+.islem .dugmeler { margin-top: 0; }
+.pencere-sag tr.bekliyor td:first-child { color: #ffe135; }
+.pencere-sag tr.bekliyor input { border-color: #ffd34d; box-shadow: 0 0 5px #ffd34d88; }
+.pencere-sag tr.degisti input { border-color: #7fd0ff; background: #10222f; }
+.kayit { padding: 6px 0; border-bottom: 1px solid #2c343f; }
+.kayit .dugmeler { margin-top: 0; }
+#alt { width: min(560px, 94vw); }
+#alt:has(pre) { width: min(900px, 94vw); }
+#alt pre { max-height: 55vh; overflow: auto; white-space: pre-wrap; font-size: 11px; }
 @media (max-width: 760px) { .pencere-govde { flex-direction: column; height: auto; } .pencere-sol { width: 100%; } }
