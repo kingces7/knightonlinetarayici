@@ -51,7 +51,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; fon
 .etiketler { position: absolute; inset: 0; overflow: hidden; }
 @font-face { font-family: 'MGBasic'; src: url('/fonts/mgbasic.woff2') format('woff2'); } /* araclar: npm run yazitipi */
 .etiket { font-family: 'MGBasic', 'Segoe UI', sans-serif; font-weight: 700; position: absolute; left: 0; top: 0; text-align: center; font-size: 12px; color: #ff8080; /* orijinal GameProcMain.cpp:2788: canavar (ulus 0) adı XRGB(255,128,128) */ text-shadow: 0 1px 2px #000, 0 0 2px #000; white-space: nowrap; }
-.etiket.npc { color: #9fe3ff; font-weight: 400; }
+.etiket.npc { font-weight: 400; } /* rengi .etiket'ten: orijinal GameProcMain.cpp:2788 NPC adı, oyuncuyla aynı ulus değilse (ya da tarafsızsa, byGroup 0/3) XRGB(255,128,128) */
+.etiket.npc.dost { color: rgb(192, 192, 255); } /* aynı ulustan NPC: XRGB(192,192,255) */
 .etiket.oyuncu { color: #5aa9ff; font-size: 15px; font-weight: 600; }
 .etiket.oyuncu.dost { color: rgb(128, 128, 255); } /* orijinal GameProcMain.cpp:2510: başka oyuncunun adı, aynı ulus / düşman */
 .etiket.oyuncu.dusman { color: rgb(255, 96, 96); }

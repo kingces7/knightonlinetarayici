@@ -23,7 +23,7 @@ try {
   const kutu = (q) => s.locator(q).first().boundingBox();
   const yazilar = (q) => s.locator(q).allInnerTexts();
   const dugme = (kap, ad) => s.locator(`${kap} button`, { hasText: new RegExp(`^${ad}$`) });
-  const SINIF = '#sinifSecimi .dugmeler:nth-child(1)', AGAC = '#sinifSecimi .dugmeler:nth-child(2)';
+  const SINIF = '#sinifSecimi .dugmeler:nth-child(1)', KADEME = '#sinifSecimi .dugmeler:nth-child(2)', AGAC = '#sinifSecimi .dugmeler:nth-child(3)';
 
   await s.goto(`${ADRES}/skill-editor.html`);
   await s.locator('#liste .satir').first().waitFor();
@@ -34,22 +34,24 @@ try {
   const [canavar, esya] = [await gruplar.nth(2).boundingBox(), await gruplar.nth(3).boundingBox()];
   assert.ok(Math.abs(canavar.y - esya.y) < 1 && esya.x >= canavar.x + canavar.width && esya.x - (canavar.x + canavar.width) < 12, `Eşya, Canavar'ın hemen sağında değil: ${JSON.stringify([canavar, esya])}`);
   gecti('sekmeler: Karus, El Morad, Canavar, Eşya aynı satırda');
-  assert.deepEqual(await yazilar('#suzgec .dugmeler:nth-child(2) button'), ['Temel', 'Novice', 'Master']);
+  assert.deepEqual(await yazilar(`${KADEME} button`), ['Temel', 'Novice', 'Master']);
   assert.deepEqual(await yazilar(`${SINIF} button`), ['Warrior', 'Rogue', 'Mage', 'Priest']);
-  assert.equal(await s.locator('#suzgec .dugmeler').count(), 2, 'solda yalnız grup ve kademe');
+  assert.equal(await s.locator('#suzgec .dugmeler').count(), 1, 'solda yalnız grup satırı');
   const ilkSinif = await kutu(SINIF);
   assert.ok(ilkSinif.x > 750 && ilkSinif.y < 80, `sınıf düğmeleri sağ üstte değil: ${JSON.stringify(ilkSinif)}`);
-  gecti('seçim yokken de sınıf düğmeleri sağ üstte; kademe solda (açılışta Master)');
+  const kademeK = await kutu(KADEME);
+  assert.ok(Math.abs(kademeK.x - ilkSinif.x) < 1 && kademeK.y >= ilkSinif.y + ilkSinif.height && kademeK.y - (ilkSinif.y + ilkSinif.height) < 20, `kademe satırı sınıf düğmelerinin hemen altında değil: ${JSON.stringify([ilkSinif, kademeK])}`);
+  gecti('sınıf düğmeleri sağ üstte, kademe (Temel/Novice/Master) hemen altında; solda yalnız grup (açılışta Master)');
 
   // her sınıf × ağaç: listede yalnız o ağacın skill'leri
   const AGACLAR = [['Attack', 'Defense', 'Passion'], ['Archery', 'Assassin', 'Explore'], ['Flame', 'Glacier', 'Lightning'], ['Heal', 'Aura', 'Holy Spirit']];
   for (const [i, sinif] of ['Warrior', 'Rogue', 'Mage', 'Priest'].entries()) {
     await dugme(SINIF, sinif).click();
     const agaclar = await yazilar(`${AGAC} button`);
-    for (const a of ['Basic', ...AGACLAR[i], 'Master']) assert.ok(agaclar.includes(a), `${sinif}: ${a} yok (${agaclar})`);
+    for (const a of ['Basic Skill', ...AGACLAR[i], 'Master']) assert.ok(agaclar.includes(a), `${sinif}: ${a} yok (${agaclar})`);
     for (const agac of agaclar) {
       await dugme(AGAC, agac).click();
-      const kod = agac === 'Basic' ? 0 : agac === 'Master' ? 8 : agac === 'Diğer' ? 9 : AGACLAR[i].indexOf(agac) + 5;
+      const kod = agac === 'Basic Skill' ? 0 : agac === 'Master' ? 8 : agac === 'Diğer' ? 9 : AGACLAR[i].indexOf(agac) + 5;
       const beklenen = beceriler.filter((b) => b.sayfa < 2000 && sinifAilesi(b.sayfa) === i + 1 && kademe(b.sayfa) === 2 && b.sayfa % 10 === kod).length;
       assert.equal(await s.textContent('#sayac'), `${beklenen} skill`, `${sinif} ${agac}`);
       for (const satir of await yazilar('#liste .satir')) assert.ok(satir.includes(`${sinif} · Master · ${agac} · `), `${sinif} ${agac} listesinde başka skill: ${satir}`);
@@ -63,11 +65,11 @@ try {
   await s.waitForFunction(() => !!document.querySelector('#detay #skillOnizleme canvas') && !!document.querySelector('#skillOnizleme').dataset.skill);
   await s.waitForTimeout(700);
   const [sinifK, agacK, onizK, alanK] = [await kutu(SINIF), await kutu(AGAC), await kutu('#skillOnizleme'), await kutu('#ayrinti')];
-  assert.ok(agacK.y >= sinifK.y + sinifK.height, 'ağaç satırı sınıf satırının altında değil');
+  assert.ok(agacK.y >= kademeK.y + kademeK.height && kademeK.y >= sinifK.y + sinifK.height, 'satır sırası sınıf → kademe → ağaç değil');
   assert.ok(onizK.y >= agacK.y + agacK.height && onizK.y - (agacK.y + agacK.height) < 20, 'önizleme ağaç düğmelerinin hemen altında değil');
   assert.ok(onizK.x >= alanK.x + alanK.width && onizK.x + onizK.width <= 1500 && onizK.x + onizK.width > 1430, `önizleme sağ kenarda değil: ${JSON.stringify(onizK)}`);
   assert.deepEqual(sinifK, ilkSinif, 'skill seçince sınıf düğmeleri yer değiştirdi');
-  gecti(`sağ sütun: sınıf → ağaç → önizleme (${Math.round(onizK.width)}x${Math.round(onizK.height)}); alanlar ${Math.round(alanK.width)} px`);
+  gecti(`sağ sütun: sınıf → kademe → ağaç → önizleme (${Math.round(onizK.width)}x${Math.round(onizK.height)}); alanlar ${Math.round(alanK.width)} px`);
   await goruntu('skill-duzen.png');
 
   const oncekiSkill = await s.textContent('#detay h2 small');

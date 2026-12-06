@@ -196,8 +196,8 @@ export class Hud {
   }
 
   /** Canavarların üstündeki ad ve can çubukları (ekrana izdüşüm). */
-  /** NPC isim etiketleri (can çubuğu yok). */
-  npcEtiketGuncelle(npcler: Npc[], izdusum: (n: Npc) => { x: number; y: number; gorunur: boolean }): void {
+  /** NPC isim etiketleri (can çubuğu yok). Ad rengi orijinal MsgRecv_NPCIn gibi ulusa göre: oyuncuyla aynı ulus açık mavi, başkası/tarafsız (`.etiket.npc`) kırmızımsı. */
+  npcEtiketGuncelle(npcler: Npc[], izdusum: (n: Npc) => { x: number; y: number; gorunur: boolean }, benimUlus: number): void {
     for (const n of npcler) {
       let el = this.npcEtiketHaritasi.get(n);
       if (!el) {
@@ -205,6 +205,7 @@ export class Hud {
         el.querySelector('span')!.textContent = n.ad;
         this.etiketler.appendChild(el); this.npcEtiketHaritasi.set(n, el);
       }
+      el.classList.toggle('dost', n.tanim.grup === benimUlus);
       const p = izdusum(n);
       el.style.display = p.gorunur ? '' : 'none';
       if (p.gorunur) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;

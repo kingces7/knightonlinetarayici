@@ -41,7 +41,7 @@ import { DegisimPenceresi, type DegisimIstekleri } from './degisimPenceresi';
 import type { DegisimKaydi } from '../../../kopru/protokol/degisim.ts';
 import { PazarAlisveris, PazarSistemi, type PazarIstekleri, type PazarKancalari, type PazarMali } from './pazarPenceresi';
 import { ustalikPanosu } from './ustalikPanosu';
-import { MASTERMIND_EN, MastermindPenceresi } from './mastermindPenceresi';
+import { MASTERMIND_BOY, MASTERMIND_EN, MastermindPenceresi } from './mastermindPenceresi';
 import { AlisSatis, AlisTezgahi } from './alisPazari';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, sekmeRenkleri } from './baskinStat';
@@ -908,20 +908,21 @@ export class OyunArayuzu {
   }
   diyalogKapat(): void { this.diyalog?.sessizKapat(); this.isinlanma?.kapat(); }
 
-  /** Mastermind NPC penceresi (usta olma): ekranın solunda, envanter sağda; ikisi aynı boyda ve hizada (mastermindPenceresi.ts). */
+  /** Mastermind NPC penceresi (usta olma): ekranın ortasında, envanter sağında; ikisi aynı boyda ve üst kenarları hizada (mastermindPenceresi.ts). */
   private mastermind: MastermindPenceresi | null = null;
   mastermindAc(npcAdi: string, uyandir: () => void): void {
     this.mastermindKapat(); this.npcPencereAcilis = performance.now(); this.tamirModuKapat();
     if (this.acik.has('durum')) this.ac('durum', false);
     this.ac('envanter', true);
-    const env = this.pencereler.envanter, [sol, ust] = env.sinir(), envUst = parseFloat(env.el.style.top) || 0;
-    // sol kenarda dikey skill çubuğu varsa hemen sağında açılır (mini haritadaki gibi); çubuk pencerenin içinden görünmesin
-    const c = this.cubuk, [cl, , cr] = c.sinir(), co = c.olcek || 1, k = c.el.getBoundingClientRect();
-    const mmSol = this.cubukDikey && k.left + cl * co < MASTERMIND_EN * env.olcek ? k.left + cr * co + 4 : 0;
-    this.mastermind = new MastermindPenceresi(this.b.kok, env.olcek, mmSol, envUst + ust * env.olcek, npcAdi, this.b.oyuncu.sinif, { uyandir, kapat: () => this.mastermindKapat(), ipucu: (el, e) => this.yuvaIpucu(el, e) });
+    const env = this.pencereler.envanter, [sol, ust] = env.sinir();
+    const mmSol = Math.max(0, (innerWidth - MASTERMIND_EN * env.olcek) / 2), mmUst = Math.max(0, (innerHeight - MASTERMIND_BOY * env.olcek) / 2); // ekranın tam ortası
+    this.mastermind = new MastermindPenceresi(this.b.kok, env.olcek, mmSol, mmUst, npcAdi, this.b.oyuncu.sinif, { uyandir, kapat: () => this.mastermindKapat(), ipucu: (el, e) => this.yuvaIpucu(el, e) });
     this.mastermind.el.style.zIndex = String(++this.z);
-    // kullanıcı envanteri sola sürüklemişse üst üste binmesin: sağ kenara al
-    if ((parseFloat(env.el.style.left) || 0) + sol * env.olcek < this.mastermind.sag) env.el.style.left = `${env.ekranIcinde(innerWidth, envUst)[0]}px`;
+    // envanter yanında kalır: üst kenarı Mastermind'la hizalanır; kullanıcı onu ortaya doğru sürüklemişse üst üste binmesin diye sağ kenara alınır
+    const envUst = mmUst - ust * env.olcek;
+    let envSol = parseFloat(env.el.style.left) || 0;
+    if (envSol + sol * env.olcek < this.mastermind.sag) envSol = env.ekranIcinde(innerWidth, envUst)[0];
+    const [nx, ny] = env.ekranIcinde(envSol, envUst); env.el.style.left = `${nx}px`; env.el.style.top = `${ny}px`;
   }
   mastermindKapat(): void {
     if (!this.mastermind) return;
@@ -1201,6 +1202,21 @@ export class OyunArayuzu {
   private gorevSayfasiKur(p: UiPencere): void {
     // `quest_rewards` (seçili görev ayrıntısı, "Reward of Winner") orijinal Quest sekmesinde görünmez; kök de daraltılır ki boş alan haritaya tıklamayı yutmasın
     this.gorevPenceresi = p; this.gorevTamGenislik = p.el.style.width; this.gorevAyrintiGoster(p, false);
+    // Type ve Zone sütunları kalktı (kullanıcı isteği; başlıkların ikisi de dosyada "Type"). Boşalan 180 px'e görev adı sütunu genişler, Status ve Time o kadar sağa kayar;
+    // sığmayan ad "…" ile kısalır (tamamı satırın üzerine gelince çıkar).
+    p.gizleDesen(/^txt_quest_(type|zone)$/);
+    const KAYMA = 180, kaydir = (e: HTMLElement, alan: 'left' | 'width') => { e.style[alan] = `${parseFloat(e.style[alan]) + KAYMA}px`; };
+    for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) {
+      const t = y.textContent?.trim();
+      if (t === 'Type') y.style.display = 'none'; else if (t === 'Status' || t === 'Time') kaydir(y, 'left');
+    }
+    for (const g of p.el.querySelectorAll<HTMLElement>('[data-id^="group_quest_"]')) {
+      g.style.width = `${276 + KAYMA}px`; // satır genişliği dosyada 276 ya da (Type/Zone'u da kapsayan satırlarda) 465
+      for (const e of g.querySelectorAll<HTMLElement>('[data-id="txt_quest_status"], [data-id="txt_quest_time"]')) kaydir(e, 'left');
+      for (const e of g.querySelectorAll<HTMLElement>('[data-id^="btn_selectquest"], [data-id^="btn_selectquest"] *')) kaydir(e, 'width');
+      const ad = g.querySelector<HTMLElement>('[data-id="txt_quest_title"]'), durum = g.querySelector<HTMLElement>('[data-id="txt_quest_status"]');
+      if (ad && durum) Object.assign(ad.style, { width: `${parseFloat(durum.style.left) - parseFloat(ad.style.left)}px`, display: 'block', whiteSpace: 'nowrap', textOverflow: 'ellipsis', lineHeight: '18px' }); // satırdan satıra değişen ad genişliği: durum sütununa kadar
+    }
     p.el.addEventListener('wheel', (ev) => { ev.preventDefault(); this.gorevSayfa = Math.max(0, this.gorevSayfa + (ev.deltaY > 0 ? 1 : -1)); void this.gorevSayfasiDoldur(p); }, { passive: false });
     for (let i = 0; i < OyunArayuzu.GOREV_SATIRI; i++) p.tikla.set(`btn_selectquest${String(i).padStart(2, '0')}`, () => { this.gorevSecili = i; void this.gorevSayfasiDoldur(p); });
     p.tikla.set('btn_right', () => { this.gorevSayfa++; void this.gorevSayfasiDoldur(p); });
@@ -1217,6 +1233,7 @@ export class OyunArayuzu {
       const yaz = (id: string, t: string) => { const e = g.querySelector<HTMLElement>(`[data-id="${id}"] span`); if (e) e.textContent = t; };
       yaz('txt_quest_title', s ? adi(s[0]) : ''); yaz('txt_quest_status', s ? OyunArayuzu.GOREV_DURUMU[s[1]] ?? String(s[1]) : ''); yaz('txt_quest_time', ''); yaz('txt_quest_type', ''); yaz('txt_quest_zone', '');
       g.style.outline = s && i === this.gorevSecili ? '1px solid #f0d48a' : '';
+      p.bul(`btn_selectquest${String(i).padStart(2, '0')}`)[0]?.setAttribute('title', s ? adi(s[0]) : ''); // "…" ile kısalan adın tamamı
     }
     p.metin('text_page', this.gorevSayfa + 1);
     const secili = this.gorevSecili >= 0 ? liste[this.gorevSayfa * N + this.gorevSecili] : undefined;
@@ -2188,7 +2205,7 @@ export class OyunArayuzu {
   /**
    * Karakter penceresi, referans oyunun düzenine getirilir (kullanıcının gönderdiği ekran görüntüsü): isim, Level/Job, Nation/Race,
    * Hit Point, Mana Point, Experience Points, National Point, Attack/Defense, Manner, bonus puan, STR/HP, DEX/MP, INT, Resistance.
-   * Anti Defence bölümü, Weight, Stat Point yazısı, Reset Stat ve Perks yoktur; direnç bloğu yukarı kayar.
+   * Anti Defence bölümü, Weight, Stat Point yazısı ve Perks yoktur; Reset Stat düğmesi dosyadaki yerinde (bonus puan satırının sağında) durur; direnç bloğu yukarı kayar.
    */
   private durumDuzeniReferans(p: UiPencere): void {
     const dugumler = [...p.el.children].filter((e): e is HTMLElement => e instanceof HTMLElement && e.classList.contains('ui-dugum'));
@@ -2196,7 +2213,7 @@ export class OyunArayuzu {
     const ANTI_BAS = 366, DIRENC_BAS = 449, KAYMA = DIRENC_BAS - ANTI_BAS;
     for (const e of dugumler) {
       const t = ust(e);
-      if (e.dataset.id && /^(btn_perks|btn_reset_stat)$/.test(e.dataset.id)) { e.style.display = 'none'; continue; }
+      if (e.dataset.id === 'btn_perks') { e.style.display = 'none'; continue; } // Reset Stat kalır (kullanıcı isteği 2026-12-06)
       if (t >= ANTI_BAS && t < DIRENC_BAS - 1) e.style.display = 'none'; // Anti Defence bölümü
       else if (t >= DIRENC_BAS - 1) e.style.top = `${t - KAYMA}px`; // direnç bloğu yukarı
     }

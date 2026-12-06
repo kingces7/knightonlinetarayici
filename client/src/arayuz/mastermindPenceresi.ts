@@ -1,4 +1,4 @@
-// Mastermind NPC penceresi (usta olma; kullanıcı kararı): ekranın solunda, envanter boyunda. Çerçeve, kapatma topuzu ve yuvalar
+// Mastermind NPC penceresi (usta olma; kullanıcı kararı): ekranın ortasında (2026-12-06), envanter boyunda. Çerçeve, kapatma topuzu ve yuvalar
 // envanterin kendi dokusundan. Eşyalar iki yanda (2|2, kalanı altta ortada; 5'ten fazlaysa 3|3) + "Wake Up".
 // Yuva yalnız görseldir: eşya çantadan taşınmaz, sunucu Wake Up'ta alır.
 import { UiPencere, karusMu, sprite, type Kutu, type PencereVeri, type Sade } from './orijinal';
@@ -10,8 +10,8 @@ type Canta = Parameters<typeof ustaSayisi>[0];
 export interface MastermindKancalari { uyandir: () => void; kapat: () => void; ipucu: (el: HTMLElement, e: EsyaTanimi) => void }
 
 /** Envanter penceresinin görünen eni ve boyu (re_el_inventory, kapatma topuzu dahil). */
-export const MASTERMIND_EN = 364;
-const EN = MASTERMIND_EN, BOY = 572;
+export const MASTERMIND_EN = 364, MASTERMIND_BOY = 572;
+const EN = MASTERMIND_EN, BOY = MASTERMIND_BOY;
 
 // ---- doku parçaları: dokudaki piksel dikdörtgeni → penceredeki kutu
 const DOKULAR = { 'by_mykoinv.dxt': { w: 1366, h: 768 }, 'by_myko.dxt': { w: 1366, h: 768 }, 'ui_el_skill02.dxt': { w: 512, h: 512 }, 'ui_ka_skill02.dxt': { w: 512, h: 512 } };

@@ -42,7 +42,7 @@ try {
   const dugme = (kap, ad) => s.locator(kap + ' button', { hasText: ad }).first();
 
   // süzgeç: Karus Mage Master Glacier
-  await dugme('#sinifSecimi', 'Mage').click(); await dugme('#suzgec', 'Master').click(); await dugme('#sinifSecimi', 'Glacier').click();
+  await dugme('#sinifSecimi', 'Mage').click(); await dugme('#sinifSecimi', 'Master').first().click(); await dugme('#sinifSecimi', 'Glacier').click();
   assert.ok(await satirSayisi() > 0 && await satirSayisi() <= 20, 'sayfada en çok 20');
   await s.locator('#liste .satir').first().click();
   // listedeki skill simgeleri gerçekten yüklensin (görüntü de ondan sonra alınır)

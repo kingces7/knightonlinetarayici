@@ -2099,7 +2099,7 @@ async function basla(): Promise<void> {
     arayuz?.guncelle(dt);
     kamera.kamera.updateMatrixWorld(); // etiketler bu karenin kamera konumuna göre hesaplanır (gecikme/kayma olmasın)
     hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
-    hud.npcEtiketGuncelle(npcler, izdusum);
+    hud.npcEtiketGuncelle(npcler, izdusum, oyuncu.ulus);
     oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken kendimizin ve parti üyelerinin adı sarı (kullanıcı kararı)
     hud.digerEtiketGuncelle(digerOyuncular, izdusum, new Set(oyuncu.partide ? partiListesi().map((u) => u.id) : []), oyuncu.ulus);
     hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide, oyuncu, klanim);

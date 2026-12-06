@@ -29,7 +29,7 @@ let kopyaIsaretli = true;
 let mesaj = '';
 
 const ulus = (sayfaKodu: number) => (sayfaKodu < 2000 ? 'Karus' : 'El Morad');
-const agacAdi = (sinif: number, agac: number) => (agac === 0 ? 'Basic' : agac === 8 ? 'Master' : agac === 9 ? 'Diğer' : AGACLAR[sinif - 1]?.[agac - 5] ?? `Ağaç ${agac}`);
+const agacAdi = (sinif: number, agac: number) => (agac === 0 ? 'Basic Skill' : agac === 8 ? 'Master' : agac === 9 ? 'Diğer' : AGACLAR[sinif - 1]?.[agac - 5] ?? `Ağaç ${agac}`);
 const yer = (b: Beceri) => `${ulus(b.sayfa)} · ${SINIFLAR[sinifAilesi(b.sayfa) - 1]} · ${KADEMELER[kademe(b.sayfa)]} · ${agacAdi(sinifAilesi(b.sayfa), b.sayfa % 10)}`;
 const gereken = (b: Beceri) => (b.sayfa % 10 >= 5 && b.sayfa % 10 <= 8 ? `puan ${b.seviye}` : `sv ${b.seviye}`);
 const kisaYer = (x: Skill) => (x.b ? `${yer(x.b)} · ${gereken(x.b)}` : x.s?.grup === 'canavar' ? `Canavar: ${x.s.kullanan?.slice(0, 3).join(', ') ?? ''}` : `Eşya: ${x.s?.kullanan?.slice(0, 2).join(', ') ?? ''}`);
@@ -48,16 +48,16 @@ const oyuncuGrubu = () => filtre.grup === 'karus' || filtre.grup === 'elmorad';
 const kademedekiler = () => skiller.filter(({ b }) => b && (b.sayfa < 2000) === (filtre.grup === 'karus') && sinifAilesi(b.sayfa) === filtre.sinif && kademe(b.sayfa) === filtre.kademe);
 
 function suzgecCiz(): void {
-  // solda ulus/grup ve kademe; sağda (önizlemenin üstünde) sınıf, altında o sınıfın ağaçları
+  // solda yalnız ulus/grup; sağda (önizlemenin üstünde) sınıf, altında kademe, onun altında o sınıfın ağaçları (oyundaki skill penceresinin sekmeleri)
   const sira = (...dugmeler: HTMLElement[]) => el('div', { className: 'dugmeler' }, ...dugmeler);
   const solda = [sira(...GRUPLAR.map(([g, ad]) => filtreDugmesi(ad, filtre.grup === g, () => { filtre.grup = g; })))];
   const sagda: HTMLElement[] = [];
   if (oyuncuGrubu()) {
     const agaclar = [...new Set(kademedekiler().map((x) => x.b!.sayfa % 10))].sort((a, b) => a - b);
     if (!agaclar.includes(filtre.agac)) filtre.agac = agaclar[0] ?? 0;
-    solda.push(sira(...KADEMELER.map((ad, i) => filtreDugmesi(ad, filtre.kademe === i, () => { filtre.kademe = i; }))));
     sagda.push(
       sira(...SINIFLAR.map((ad, i) => filtreDugmesi(ad, filtre.sinif === i + 1, () => { filtre.sinif = i + 1; }))),
+      sira(...KADEMELER.map((ad, i) => filtreDugmesi(ad, filtre.kademe === i, () => { filtre.kademe = i; }))),
       sira(...agaclar.map((a) => filtreDugmesi(agacAdi(filtre.sinif, a), filtre.agac === a, () => { filtre.agac = a; }))));
   }
   bul('suzgec').replaceChildren(...solda);
