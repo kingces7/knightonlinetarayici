@@ -26,7 +26,7 @@ export function partiDavetCevabi(kabul: boolean): Uint8Array {
 
 /** Davet reddi/hata kodları (`PartyHandler.cpp` başındaki açıklamadan; sunucu `i16` eksi değer yollar). */
 export const PARTI_HATALARI: Record<number, string> = {
-  [-1]: 'Parti dolu.',
+  [-1]: 'The invitation to the party has been declined.', // orijinal client -1'i IDS_PARTY_INSERT_ERR_REJECTED (Texts_us 3406) sayar; sunucu dolu partide de -1 yolladığı için ikisi ayrılamaz
   [-2]: 'You cannot form a party because of the level difference.',
   [-3]: 'You cannot form a party with a user from the other nation.',
   [-4]: 'A clan party cannot invite users from a different clan.',

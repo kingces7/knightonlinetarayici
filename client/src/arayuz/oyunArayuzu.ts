@@ -178,6 +178,8 @@ const gorevAyrintilari = (): Promise<Record<string, GorevAyrinti>> => (gorevAyri
 /** Ganimet penceresinde kullanılan yuva kimlikleri (re_droppeditem): sol sütun 0-2, sağ sütun 4-6. */
 const GANIMET_KARELERI = ['0', '1', '2', '4', '5', '6'];
 type Ad = 'durum' | 'beceri' | 'envanter' | 'depo';
+/** Sohbet ve Information yazısı: orijinal Option.ini [FontState] ChatFontSize=10, MsgFontSize=10 nokta = 10 × 96/72 px (docs/raporlar/2026-12-06-ross-yazi-tipleri.md). */
+const MESAJ_YAZI_PX = 40 / 3;
 
 /** Eşyanın tamir ücreti (sunucu formülü); tamir gerekmiyorsa 0. */
 
@@ -877,6 +879,8 @@ export class OyunArayuzu {
     if (ileti) this.b.mesaj(ileti);
   }
   private npcPencereAcilis = 0;
+  /** Örs penceresi (seçim, eşya ya da takı) açık mı? Açıkken örse yeniden sağ tık seçim penceresini yeniden açar (main.ts). */
+  orsAcik(): boolean { return !!this.orsPencere; }
   /** Mağaza ya da banka (NPC penceresi) açık mı? */
   npcPencereAcik(): boolean { return !!this.mastermind || !!this.degisimPenceresi || !!this.orsPencere || !!this.pazarAlis || !!this.magazaYeni?.acik || this.acik.has('depo') || !!this.diyalog?.acik || !!this.isinlanma?.acik; }
   private diyalog: DiyalogPenceresi | null = null;
@@ -1105,18 +1109,17 @@ export class OyunArayuzu {
     });
   }
   orsSonucu(s: OrsSonucu): void { if (!this.orsPencere?.sonuc(s)) this.orsIletisi(s); }
-  /** Başarı/yanma (orijinal renkler: mavimsi/pembe) orijinaldeki gibi Information penceresine; kullanıcı isteğiyle sohbette de görünür. Retler sistem iletisi. */
+  /** Başarı/yanma (orijinal renkler: mavimsi/pembe) orijinaldeki gibi yalnız Information penceresine; sohbete yazılmaz (kullanıcı kararı, 2026-12-06). Retler sistem iletisi (o da Information'a gider). */
   private orsIletisi(s: OrsSonucu): void {
     if (s.kod !== 0 && s.kod !== 1) { this.b.mesaj(s.metin); return; }
-    const renk = s.kod === 1 ? '#8080ff' : '#ff00ff';
-    this.orsBilgisi(s.metin, renk); this.sohbetYaz(s.metin, renk);
+    this.orsBilgisi(s.metin, s.kod === 1 ? '#8080ff' : '#ff00ff');
   }
   /** Orijinal örs iletisi (MsgOutput): Information sekmesine verilen renkle. */
   private orsBilgisi(metin: string, renk: string): void { this.bilgiListe?.ekle('bilgi', metin, renk); }
-  /** Herkese giden yükseltme duyurusu (WIZ_LOGOSSHOUT): orijinal gibi sohbete; başarı eşyanın ad renginde, yanma kırmızı (Texts_us 30532/30533). */
+  /** Herkese giden yükseltme duyurusu (WIZ_LOGOSSHOUT): başkasınınki orijinal gibi sohbete; başarı eşyanın ad renginde, yanma kırmızı (Texts_us 30532/30533). Kendi yükseltmemizin duyurusu sohbete düşmez, Information'a yazılır (sunucu bize de yollar). */
   orsDuyurusu(oyuncuAdi: string, esyaNo: number, basarili: boolean): void {
-    const e = esyaAdi(esyaBulSunucu(esyaNo));
-    this.sohbetYaz(`${oyuncuAdi} has ${basarili ? 'succeeded' : 'failed'} to upgrade ${e.adMetni}.`, basarili ? e.renk : '#ff0000');
+    const e = esyaAdi(esyaBulSunucu(esyaNo)), renk = basarili ? e.renk : '#ff0000', metin = `${oyuncuAdi} has ${basarili ? 'succeeded' : 'failed'} to upgrade ${e.adMetni}.`;
+    if (oyuncuAdi === this.b.oyuncu.ad) this.orsBilgisi(metin, renk); else this.sohbetYaz(metin, renk);
   }
 
   // ---------------------------------------------------------------- satıcı (pazarPenceresi.ts) ve alıcı (alisPazari.ts) pazarı; main.ts aşağıdaki yöntemleri paket geldikçe çağırır
@@ -1732,7 +1735,7 @@ export class OyunArayuzu {
     p.tikla.set('btn_off', () => this.katla('sohbet', true)); // katlama düğmesi: pencere küçük sekmeye iner (orijinal el_chat_small)
     p.gizleDesen(/^(btn_check_|text_notice_title)/);
     const sohbetAlani = p.alan('text0');
-    if (sohbetAlani) { this.sohbetListe = new MesajListesi(sohbetAlani, p.alan('scroll'), { yaziPx: 14, satirPx: 18 }); this.sohbetListe.kanalAc('sohbet'); }
+    if (sohbetAlani) { this.sohbetListe = new MesajListesi(sohbetAlani, p.alan('scroll'), { yaziPx: MESAJ_YAZI_PX, satirPx: 18 }); this.sohbetListe.kanalAc('sohbet'); }
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi span')) if (el.textContent === 'Knights') el.textContent = 'Clan'; // oyundaki sekme adı
     const e = p.alan('edit0');
     if (e) {
@@ -1810,7 +1813,7 @@ export class OyunArayuzu {
     p.tikla.set('btn_off', () => this.katla('bilgi', true)); // katlama düğmesi: pencere küçük "Information" sekmesine iner
     const alan = p.alan('text_message');
     if (alan) {
-      const l = this.bilgiListe = new MesajListesi(alan, p.alan('scroll'), { yaziPx: 12, satirPx: 15 });
+      const l = this.bilgiListe = new MesajListesi(alan, p.alan('scroll'), { yaziPx: MESAJ_YAZI_PX, satirPx: 15 });
       for (const k of ['bilgi', 'tuccar', 'duyuru']) l.kanalAc(k);
       this.bilgiSekmeleriKur(p, l);
     }

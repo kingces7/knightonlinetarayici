@@ -991,6 +991,7 @@ async function basla(): Promise<void> {
   // Orijinal client renkleri (GameProcMain.cpp): 2 özel, 3 parti, 4 force, 5 bağırma, 6 klan, 7-8 genel/savaş duyurusu, 12 GM. 15 (ittifak) o kaynakta yok: beyaz.
   const SOHBET_RENGI: Record<number, string> = { 2: '#80ffff', 3: '#00c0c0', 4: '#00c0c0', 5: '#f86605', 6: '#00ff00', 7: '#ffff00', 8: '#ffff00', 12: '#cd9bff' };
   const sohbetSunucudan = (s: SohbetPaketi) => {
+    if (/^Item Upgrade (Succesfully|Failed) :/.test(s.mesaj)) { hud.mesaj(s.mesaj, 'sistem'); return; } // GM'e giden yükseltme oranı satırı (sunucu ItemUpgradeSystem.cpp, PUBLIC sohbet): sohbete değil Information'a (kullanıcı kararı, 2026-12-06)
     if (s.tur === SOHBET_TURU.TICARET) { arayuz?.tuccarSohbetiYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); return; } // Bilgi penceresi → Merchant Chat sekmesi
     if (DUYURU_TURLERI.has(s.tur)) arayuz?.duyuruYaz(s.gonderen ? `${s.gonderen}: ${s.mesaj}` : s.mesaj); // Recent Notices sekmesine de yazılır (sohbette görünmeye devam eder)
     const ad = { [SOHBET_TURU.GENEL]: 'Normal', [SOHBET_TURU.OZEL]: 'Private', [SOHBET_TURU.PARTI]: 'Party', [SOHBET_TURU.BAGIRMA]: 'Shout', [SOHBET_TURU.KLAN]: 'Clan' }[s.tur as number];
@@ -1653,7 +1654,7 @@ async function basla(): Promise<void> {
     const npcVurus = isin.intersectObjects(npcler.map((x) => x.secimKutusu))[0];
     const orsu = tiklananOrs(npcVurus?.distance);
     if (orsu) { // sunucu menzili 10 m; cevap WIZ_ITEM_UPGRADE ile pencereyi açar
-      if (arayuz?.npcPencereAcik()) return;
+      if (arayuz?.npcPencereAcik() && !arayuz.orsAcik()) return; // örs penceresi açıkken örse yeniden sağ tık: sunucu yine pencereyi açar, seçim penceresi yeniden gelir (shortcut: yükseltme sürerken de açılır; sonuç yine Information'a yazılır)
       orsSec(orsu);
       if (Math.hypot(oyuncu.konum.x - orsu.x, oyuncu.konum.y - orsu.z) > KAPI_MENZILI) { hud.mesaj('You are too far away from the NPC.', 'sistem'); return; }
       oyuncu.yuruHedef = null; sunucuOturumu?.gonder(WIZ.NESNE_OLAYI, nesneOlayiIstegi(orsu.protoNo, orsu.id)); return;
