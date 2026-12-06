@@ -89,7 +89,7 @@ test('element, dispel, enchant ve Reduce parşömenleri: listede (Reverse değil
   assert.deepEqual(gecen(4), []);
 });
 
-test('takı: [takı×3, parşömen, Trina?], alt 3, yalnız +0, yanma cevabında logos baytı yok', () => {
+test('takı: [takı×3, parşömen, Trina?], alt 3, unique yalnız +0, yanma cevabında logos baytı yok', () => {
   const canta = [310110000, 310110000, 310110000, 379159000, 354000000, 310120000, 379221000];
   const s = (takilar: number[], m: number[]) => takiSiralari((y) => canta[y] ?? 0, takilar, m)?.map((x) => x.yuva) ?? null;
   assert.deepEqual(s([2, 0, 1], [4, 3]), [2, 0, 1, 3, 4]);
@@ -113,6 +113,22 @@ test('takı: [takı×3, parşömen, Trina?], alt 3, yalnız +0, yanma cevabında
   assert.equal(k(310110001, 379159000), null); // +1 ve üstü kapalı
   assert.equal(k(310120000, 379159000), null); // takı sınıfı değil
   assert.equal(k(275002000, 379021000), null); // rebirth eşyası
+});
+
+test('stat takısı: birleştirme +6..+9, bonus yalnız +10 (parşömen sırada tanınır)', () => {
+  const canta = [310110020, 310110020, 310110020, 379163000];
+  assert.deepEqual(takiSiralari((y) => canta[y] ?? 0, [0, 1, 2], [3])?.map((x) => x.no), canta);
+  const k = orsKurali({
+    ayar: [[379159000, 5, 6, 5, 0], [379159000, 5, 9, 9, 0], [379159000, 5, 10, 1, 0], [379163000, 5, 10, 10, 0]],
+    grup: [['5,5,0', '159000:1', '310110005'], ['5,6,0', '159000:1', '310110006'], ['5,9,0', '159000:1 163000:681', '310110009'], ['5,10,8', '159000:1 163000:651', '310110040']],
+  });
+  assert.deepEqual(k(310110006, 379159000), { yeni: 310110007, ucret: 5 });
+  assert.deepEqual(k(310110009, 379159000), { yeni: 310110010, ucret: 9 });
+  assert.equal(k(310110006, 379159000, 354000000), null); // Trina yalnız +0'da (stat takısına ayar satırı yok)
+  assert.equal(k(310110005, 379159000), null); // +5 birleşmez
+  assert.equal(k(310110040, 379159000), null); // +10 birleşmez
+  assert.deepEqual(k(310110040, 379163000), { yeni: 310110691, ucret: 10 });
+  assert.equal(k(310110009, 379163000), null); // bonus yalnız +10
 });
 
 test('cevabın çantaya uygulanması: başarı, yanma, ret', () => {

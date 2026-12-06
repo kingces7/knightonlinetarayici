@@ -57,11 +57,13 @@ foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTim
 $yavaslatma = @{}
 foreach ($s in (Sorgu 'SELECT t.iNum, t.BuffType, t.Speed FROM MAGIC_TYPE4 t JOIN MAGIC m ON m.MagicNum = t.iNum WHERE ((t.BuffType IN (22,28,40,52) AND t.Speed BETWEEN 1 AND 99) OR t.BuffType = 47) AND (m.Type1 = 4 OR m.Type2 = 4)')) { $yavaslatma[[string]$s.iNum] = @{ turu = [int]$s.BuffType; hiz = [int]$s.Speed } }
 # Ors (yukseltme) kurallari -> ors.json (okuyan: kopru/protokol/yukseltme.ts orsKurali). Parsomenler ORS_PARSOMENLERI ile ayni
-# (4 yukseltme, 4 element, 18 dispel, 20 enchant, 4 Reduce) + taki parsomeni 379159000; sunucu gibi (esya, parsomen) basina ilk NEW_UPGRADE satiri; ayni hedeflere sahip esyalar tek grupta, numaralari fark olarak.
-$parsomen = @(379221000, 379205000, 379016000, 379021000, 379020000, 379025000, 379214000, 379229000, 379034000, 379035000, 379159000) + @((379138..379141) + (379215..379220) + (379230..379235) | ForEach-Object { $_ * 1000 })
+# (4 yukseltme, 4 element, 18 dispel, 20 enchant, 4 Reduce) + 6 taki parsomeni (379159000 birlestirme, 379160000-164000 bonus); sunucu gibi (esya, parsomen) basina ilk NEW_UPGRADE satiri; ayni hedeflere sahip esyalar tek grupta, numaralari fark olarak.
+$parsomen = @(379221000, 379205000, 379016000, 379021000, 379020000, 379025000, 379214000, 379229000, 379034000, 379035000) + @((379138..379141) + (379215..379220) + (379230..379235) | ForEach-Object { $_ * 1000 })
+$taki = @(379159000, 379160000, 379161000, 379162000, 379163000, 379164000)
 # enchant: sunucu gibi yalniz zirh (Kind 210-240) ve kalkan (60); stat bonusu olan esyaya basilmaz
 $enchant = @(379017000, 379022000, 379206000) + @((379026..379033) + (379208..379211) + (379222..379226) | ForEach-Object { $_ * 1000 })
 $parsomen += $enchant + @(379019000, 379024000, 379213000, 379228000) # son dordu Reduce
+$parsomen += $taki
 $trina = @(0, 700002000, 352900000, 353000000, 354000000) # 0 = Trina'siz satir; 354000000 = Accessory Trina
 $ayar = New-Object System.Collections.ArrayList
 foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemReqCoins FROM ITEM_UPGRADE_SETTINGS')) {
@@ -69,8 +71,9 @@ foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemR
   if ($parsomen -contains $t) { $p, $t = $t, $p }
   if ($parsomen -contains $p -and $trina -contains $t) { [void]$ayar.Add(@($p, [int]$s.ItemType, [int]$s.ItemGrade, [int]$s.ItemReqCoins, $t)) }
 }
+# sunucu gibi: normal pencerede taki (Kind 91-94) yok, yalniz taki parsomenleriyle
 $q = $c.CreateCommand(); $q.CommandTimeout = 300
-$q.CommandText = "SELECT i.Num, i.ItemType, i.byGrade, i.ItemClass, x.s, y.Num FROM (SELECT nOriginNumber o, nNewNumber n, nReqItem s, ROW_NUMBER() OVER (PARTITION BY nOriginNumber, nReqItem ORDER BY nIndex) r FROM NEW_UPGRADE WHERE nReqItem IN ($($parsomen -join ','))) x JOIN ITEM i ON i.Num = x.o JOIN ITEM y ON y.Num = x.n WHERE x.r = 1 AND i.ItemType IN (SELECT ItemType FROM ITEM_UPGRADE_SETTINGS) AND (x.s NOT IN ($($enchant -join ',')) OR (i.StrB = 0 AND i.StaB = 0 AND i.DexB = 0 AND i.IntelB = 0 AND i.ChaB = 0 AND i.MaxHpB = 0 AND i.MaxMpB = 0 AND i.Kind IN (60, 210, 220, 230, 240))) ORDER BY i.Num, x.s"
+$q.CommandText = "SELECT i.Num, i.ItemType, i.byGrade, i.ItemClass, x.s, y.Num FROM (SELECT nOriginNumber o, nNewNumber n, nReqItem s, ROW_NUMBER() OVER (PARTITION BY nOriginNumber, nReqItem ORDER BY nIndex) r FROM NEW_UPGRADE WHERE nReqItem IN ($($parsomen -join ','))) x JOIN ITEM i ON i.Num = x.o JOIN ITEM y ON y.Num = x.n WHERE x.r = 1 AND i.ItemType IN (SELECT ItemType FROM ITEM_UPGRADE_SETTINGS) AND (x.s NOT IN ($($enchant -join ',')) OR (i.StrB = 0 AND i.StaB = 0 AND i.DexB = 0 AND i.IntelB = 0 AND i.ChaB = 0 AND i.MaxHpB = 0 AND i.MaxMpB = 0 AND i.Kind IN (60, 210, 220, 230, 240))) AND (x.s IN ($($taki -join ',')) OR i.Kind NOT BETWEEN 91 AND 94) ORDER BY i.Num, x.s"
 $grup = @{}; $no = 0; $ozellik = ''; $farklar = New-Object System.Collections.Generic.List[string]
 function GrubaEkle { if ($no) { $a = "$ozellik|$($farklar -join ' ')"; if (-not $grup.ContainsKey($a)) { $grup[$a] = New-Object System.Collections.Generic.List[int] }; $grup[$a].Add($no) } }
 $r = $q.ExecuteReader()
