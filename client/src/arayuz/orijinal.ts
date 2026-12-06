@@ -165,9 +165,12 @@ export class UiPencere {
   }
 
   static async yukle(ad: string, klasor = '/arayuz'): Promise<UiPencere> {
+    return new UiPencere({ ...(await UiPencere.veri(ad, klasor)), ad }); // kod pencereyi istediği adla (re_el_*) tanır
+  }
+  /** Pencerenin ham ağacı (ulusa göre): kurmadan önce parça eklemek için. */
+  static async veri(ad: string, klasor = '/arayuz'): Promise<PencereVeri> {
     const dosya = karusMu() && ULUSLU.test(ad) ? ad.replace('el_', 'ka_') : ad;
-    const veri = (await (await fetch(`${klasor}/${dosya}.json`)).json()) as PencereVeri;
-    return new UiPencere({ ...veri, ad }); // kod pencereyi istediği adla (re_el_*) tanır
+    return (await (await fetch(`${klasor}/${dosya}.json`)).json()) as PencereVeri;
   }
   /** Kodda kurulan pencere: oyunun doku parçalarından bizim yerleşimimiz (ör. Mastermind). */
   static kur(veri: PencereVeri): UiPencere { return new UiPencere(veri); }

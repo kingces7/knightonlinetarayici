@@ -145,10 +145,11 @@ export class SerbestPencere {
       if (sol) this.kok.style.left = `${b.l - (dw - b.dw) * this.ol}px`;
       if (ust) this.kok.style.top = `${b.t - (dh - b.dh) * this.ol}px`;
     };
-    mk({ left: '0', top: '0', width: `${T}px`, height: `${T}px` }, 'nwse-resize', buyut(true, true));
-    mk({ right: '0', top: '0', width: `${T}px`, height: `${T}px` }, 'nesw-resize', buyut(false, true));
-    mk({ left: '0', bottom: this.ayar.topSol ? '22px' : '0', width: `${T}px`, height: `${T}px` }, 'nesw-resize', buyut(true, false));
-    mk({ right: '0', bottom: this.ayar.topSol ? '0' : '22px', width: `${T}px`, height: `${T}px` }, 'nwse-resize', buyut(false, false)); // sağ alt köşede top var: tutamaç biraz yukarıda
+    const D = -T / 2; // tutamaç köşeden yarım dışarıda: köşelerdeki kaydırma oklarının ortasını kapatmasın
+    mk({ left: `${D}px`, top: `${D}px`, width: `${T}px`, height: `${T}px` }, 'nwse-resize', buyut(true, true));
+    mk({ right: `${D}px`, top: `${D}px`, width: `${T}px`, height: `${T}px` }, 'nesw-resize', buyut(false, true));
+    mk({ left: `${D}px`, bottom: `${(this.ayar.topSol ? 22 : 0) + D}px`, width: `${T}px`, height: `${T}px` }, 'nesw-resize', buyut(true, false));
+    mk({ right: `${D}px`, bottom: `${(this.ayar.topSol ? 0 : 22) + D}px`, width: `${T}px`, height: `${T}px` }, 'nwse-resize', buyut(false, false)); // sağ alt köşede top var: tutamaç biraz yukarıda
     // Taşıma: sekme yazısının (Chat / Information) üstünden tutulur
     const ts = this.ayar.tasi;
     mk({ ...(ts.sol !== undefined ? { left: `${ts.sol}px` } : { right: `${ts.sag ?? 0}px` }), bottom: '0', width: `${ts.genislik}px`, height: `${ts.yukseklik}px` }, 'move', (dx, dy, b) => {

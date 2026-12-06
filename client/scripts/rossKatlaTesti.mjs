@@ -26,7 +26,7 @@ await s.keyboard.press('Enter'); await s.waitForTimeout(400);
 rapor.shoutMesaj = await s.evaluate(() => [...document.querySelectorAll('.ui-gunluk')].map((k) => k.innerText.slice(-120)));
 // katlama: sohbet
 c = await alt('sohbet', 'btn_off'); await s.mouse.click(c[0], c[1]); await s.mouse.move(700, 300); await s.waitForTimeout(250);
-c = await alt('bilgi', 'btn_minimizeui'); await s.mouse.click(c[0], c[1]); await s.mouse.move(700, 300); await s.waitForTimeout(250);
+c = await alt('bilgi', 'btn_off'); await s.mouse.click(c[0], c[1]); await s.mouse.move(700, 300); await s.waitForTimeout(250);
 await s.screenshot({ path: `${klasor}/k2_katli.png` });
 rapor.katli = await s.evaluate(() => { const a = window.ke.arayuz(); return { sohbet: a.sohbet.el.style.display, sohbetK: a.sohbetKucuk.el.getBoundingClientRect().toJSON(), bilgiK: a.bilgiKucuk.el.getBoundingClientRect().toJSON() }; });
 // aç

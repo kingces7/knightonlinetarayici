@@ -13,6 +13,7 @@ import { SerbestPencere } from './serbestPencere';
 import { MesajListesi, cubukParcalari } from './mesajListesi';
 import { SOHBET_ON_EKLERI, shoutManaBedeli } from './sohbetKurallari';
 import { uyariRengi } from './uyariRengi';
+import { bilgiPenceresiYukle } from './bilgiPenceresi';
 import { ustCerceveEkle } from './pencereCercevesi';
 import { YamaNotlari, yamaSeridi } from './yamaNotlari';
 import { UiPencere, arayuzOlcegi, karusMu, ulusDokusu, ulusKaydet } from './orijinal';
@@ -165,8 +166,6 @@ const GOREV_PENCERELERI: Record<string, string> = {
   btn_menu: 're_minimenu', btn_question: 'usko_co_help_us', btn_rank: 're_el_dailyoverallrank', btn_trade: 're_el_personaltrade', btn_powerup: 're_powerupstore',
 };
 /** Sohbette sistem iletilerinin rengi (oyundaki ### ... ### satırları sarı). */
-/** Bilgi penceresi arka planı sohbet penceresiyle aynı saydamlıkta. */
-const ARKA_PLAN_SAYDAMLIK = 0.55;
 /** Oyundaki skill'lerin en yüksek seviyesi (temel sayfada seviye, ağaçlarda ağaç puanı): 70. */
 export const BECERI_EN_YUKSEK = 70;
 const ESYA_SIMGE = '142.22% 142.22%';
@@ -266,7 +265,7 @@ export class OyunArayuzu {
     const [hp, gorev, durum, beceri, env, sohbet, bilgi, cubuk, depo, hedefCubugu, ganimetPencere, bec, sohbetKucuk, bilgiKucuk] = await Promise.all([
       UiPencere.yukle('re_el_hpbar'), UiPencere.yukle('re_el_taskbar_main'), UiPencere.yukle('re_el_page_state'),
       UiPencere.yukle('re_el_skill'), UiPencere.yukle('re_el_inventory'),
-      UiPencere.yukle('el_chat_us'), UiPencere.yukle('re_el_information_box'), UiPencere.yukle('re_el_hotkey'), UiPencere.yukle('re_el_warehouse'), UiPencere.yukle('re_target_framebar'), UiPencere.yukle('re_droppeditem'),
+      UiPencere.yukle('el_chat_us'), bilgiPenceresiYukle(), UiPencere.yukle('re_el_hotkey'), UiPencere.yukle('re_el_warehouse'), UiPencere.yukle('re_target_framebar'), UiPencere.yukle('re_droppeditem'),
       fetch('/beceri/beceriler.json').then((r) => r.json() as Promise<Beceri[]>).catch(() => [] as Beceri[]),
       UiPencere.yukle('el_chat_small_us'), UiPencere.yukle('el_msgoutput_small_us'),
     ]);
@@ -406,7 +405,7 @@ export class OyunArayuzu {
     });
     const topAyari = { doku: 'co_show_icon', w: 512, h: 512, uv: [0.678, 0.178, 0.711, 0.213] as [number, number, number, number] };
     this.sohbetSerbest = new SerbestPencere(this.sohbet, { anahtar: 'ke_pencere_sohbet', xBolme: 300, yBolme: 60, enCokDw: 700, enCokDh: 400, top: topAyari, topSol: true, seritY: 122, tasi: { sol: 20, genislik: 62, yukseklik: 24 } }, () => this.gorevYerlestir());
-    this.bilgiSerbest = new SerbestPencere(this.bilgi, { anahtar: 'ke_pencere_bilgi', xBolme: 150, yBolme: 60, enCokDw: 600, enCokDh: 400, top: topAyari, seritY: 116, seritSag: true, topBosluk: 18, tasi: { sag: 20, genislik: 85, yukseklik: 22 } }, () => this.gorevYerlestir());
+    this.bilgiSerbest = new SerbestPencere(this.bilgi, { anahtar: 'ke_pencere_bilgi', xBolme: 150, yBolme: 60, enCokDw: 600, enCokDh: 400, top: topAyari, seritY: 123, seritSag: true, tasi: { sag: this.bilgi.boyut[0] - 84, genislik: 84, yukseklik: 22 } }, () => this.gorevYerlestir());
     this.pencereYerlestir(true); this.gorevYerlestir();
     // Skill çubuğunun resim dosyasındaki saydam sol boşluk piksel taramasıyla atılır; sonra yeniden yerleştirilir (çubuk ekranın sol kenarına tam yapışır).
     void this.cubuk.sinirKesinles().then((tamam) => { if (tamam) this.gorevYerlestir(); });
@@ -1786,10 +1785,7 @@ export class OyunArayuzu {
 
   private bilgiKur(): void {
     const p = this.bilgi;
-    p.gizleDesen(/^(btn_msgwnd_lock|btn_option)/);
-    p.tikla.set('btn_minimizeui', () => this.katla('bilgi', true)); // katlama düğmesi: pencere küçük "Information" sekmesine iner
-    for (const e of p.bul('img_sizechange')) e.style.pointerEvents = 'none'; // köşe tutamağı: büyütme SerbestPencere'de
-    for (const id of ['img_background', 'img_background2']) for (const e of p.bul(id)) e.style.opacity = String(ARKA_PLAN_SAYDAMLIK);
+    p.tikla.set('btn_off', () => this.katla('bilgi', true)); // katlama düğmesi: pencere küçük "Information" sekmesine iner
     const alan = p.alan('text_message');
     if (alan) {
       const l = this.bilgiListe = new MesajListesi(alan, p.alan('scroll'), { yaziPx: 12, satirPx: 15 });
@@ -1800,7 +1796,7 @@ export class OyunArayuzu {
   }
 
   /**
-   * Bilgi penceresinin alt sekmeleri (orijinal UIF düğmeleri): Merchant Chat (tüccar sohbeti), Recent Notices (son duyurular) ve Information (hasar/ganimet/sistem; varsayılan).
+   * Bilgi penceresinin alt sekmeleri: Information (hasar/ganimet/sistem; varsayılan) ve bizim eklediğimiz Merchant Chat (tüccar sohbeti) ile Recent Notices (son duyurular).
    * Seçili sekme "basılı" resimle kalır. Information yazısına ya da seçili sekmeye yeniden basmak Information'a döner.
    */
   private bilgiSekmeleriKur(p: UiPencere, l: MesajListesi): void {
@@ -1808,17 +1804,12 @@ export class OyunArayuzu {
     let simdiki = 'bilgi';
     const sec = (k: string) => { simdiki = k; l.sec(k); for (const [id, ad] of sekmeler) p.dugmeBasili(id, ad === k); };
     for (const [id, k] of sekmeler) p.tikla.set(id, () => sec(simdiki === k ? 'bilgi' : k));
-    // Information etiketi bir resim olduğu için üstüne saydam bir tıklama alanı konur (ölçek/yeniden boyutlandırmada resimle birlikte kayar).
-    const yazilar = Array.from(p.el.querySelectorAll<HTMLElement>('.ui-yazi')).filter((e) => e.textContent === 'Information'), yazi = yazilar[0]; // Karus dosyasında yazı iki kat (gölge + siyah)
-    const etiket = yazi?.parentElement;
-    if (etiket && yazi) {
-      for (const y of yazilar) y.style.width = '68px'; // yazı biraz sola kayar: sağdaki kilit topu (SerbestPencere) son harfe binmesin
-      const alan = document.createElement('div'); alan.className = 'ui-dugum';
-      // Yalnız yazının kapladığı yer (sağdaki küre katlama düğmesine ait)
-      Object.assign(alan.style, { left: etiket.style.left, top: etiket.style.top, width: yazi.style.width, height: etiket.style.height, cursor: 'pointer', zIndex: '2' });
-      alan.addEventListener('click', () => sec('bilgi'));
-      p.el.appendChild(alan);
-    }
+    // Information etiketine tıklayınca varsayılan sekmeye dönülür. Üstünde taşıma tutamağı olduğu için tıklama konumundan anlaşılır.
+    const etiket = Array.from(p.el.querySelectorAll<HTMLElement>('.ui-yazi')).find((e) => e.textContent === 'Information');
+    p.el.addEventListener('click', (e) => {
+      const r = etiket?.getBoundingClientRect();
+      if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) sec('bilgi');
+    });
   }
 
   /** Sohbet penceresine satır ekler. */
