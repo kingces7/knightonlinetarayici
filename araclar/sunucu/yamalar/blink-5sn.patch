@@ -1,0 +1,15 @@
+blink-5sn: giris, dirilis ve isinlanma korumasi (yanip sonme, skill kullanilamaz, canavar gormez) 10 sn yerine 5 sn.
+Kaynak: Define.h BLINK_TIME; CUser::BlinkStart (User.cpp) hepsini bu sabitle kurar. Client BLINK_SURESI (sunucuDunyasi.ts) de 5.
+Uygulama (LILITH_Game-Server kokunde): patch --binary -p0 < blink-5sn.patch  (Define.h her yerde kullanildigi icin tam yeniden derleme)
+
+--- GameServer/Define.h.orig
++++ GameServer/Define.h
+@@ -69,7 +69,7 @@
+ 	INOUT_SUMMON	= 5
+ };
+ 
+-#define BLINK_TIME				(10) // in seconds
++#define BLINK_TIME				(5) // in seconds (KnightEmpire: giris/dirilis/isinlanma korumasi 5 sn; client BLINK_SURESI ile ayni)
+ #define CLAN_SUMMON_TIME		(180)
+ #define PLAYER_IDLE_TIME		(300)
+ 

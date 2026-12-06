@@ -713,7 +713,7 @@ async function basla(): Promise<void> {
     const hizBuyusu = v.tip4?.turu === 6 && v.tip4.hiz > 100; // Sprint, Swift, Light feet, hız parşömeni
     // Orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir. Hız skill'leri saldırırken de basılır (kullanıcı kararı).
     if (!hizBuyusu && (beceriKilidi > simdiSn() || (buyuHazirlik && buyuHazirlik.no !== no)) && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // hazırlık sürerken kilit süresine bakmadan reddeder: mage'de kilit hazırlık bitişiyle aynı an bitiyor, zamanlayıcıdan önce basılan skill ilk atışı iptal ederdi
-    if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (10 sn)
+    if (oyuncu.blinkli) { hud.mesaj('Yanıp sönerken skill kullanamazsın.', 'sistem'); return; } // sunucu: m_bCanUseSkills = false (5 sn)
     const silahIletisi = arayuz?.beceriSilahEngeli(no); if (silahIletisi) { hud.mesaj(silahIletisi, 'beceri'); return; } // sunucuda genel silah denetimi yok
     if (v.seviye > 70) { hud.mesaj('This skill is not available.', 'beceri'); return; } // oyunda skill'ler 70'e kadar
     const agac = (v.sayfa ?? 0) % 10; // terfi ağaçlarında (5–8) gereken, karakter seviyesi değil o ağaca verilen skill puanıdır
@@ -1227,10 +1227,10 @@ async function basla(): Promise<void> {
   };
   hud.yenidenDog = () => {
     if (sunucuOturumu) { sunucuOturumu.gonder(WIZ.YENIDEN_DOGUS, yenidenDogusIstegi()); return; } // sunucu canı doldurur ve yeni konumu bildirir
-    // Sunucu Regene: START_POSITION (bölge 21: 264,302 + 0..3 rastgele), canı tam doldurur (mana değişmez), 10 sn göz kırpma
+    // Sunucu Regene: START_POSITION (bölge 21: 264,302 + 0..3 rastgele), canı tam doldurur (mana değişmez), 5 sn göz kırpma
     oyuncu.isinla(baslangic.x + Math.floor(Math.random() * 4), baslangic.y + Math.floor(Math.random() * 4), arazi); oyuncu.can = oyuncu.enCok;
     oyuncu.hedef = null; oyuncu.yuruHedef = null; oyuncu.buflar = []; kalk(); oyuncu.model?.oynat('bekle');
-    oyuncu.blinkBitis = simdiSn() + 10;
+    oyuncu.blinkBitis = simdiSn() + 5;
   };
 
   const tuslar = new Set<string>();
