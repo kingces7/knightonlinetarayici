@@ -9,6 +9,7 @@ import { tbldenOku } from '../tbl/tablo.ts';
 import { dxtOku, rgbayaCevir } from '../doku/dxt.ts';
 import { pngKodla } from '../ortak/png.ts';
 import { simgeYolu } from './esyalar.ts';
+import { turAdi } from './esya-ek.ts';
 const SIMGE_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simge-duzeltme.json'), 'utf8')) as Record<string, number>; // yanlış client simgeleri
 import { execFileSync } from 'node:child_process';
 import { sqlSorgu } from '../tarama/sql.ts';
@@ -17,9 +18,6 @@ const METIN_DUZELTME = JSON.parse(fs.readFileSync(path.join(import.meta.dirname,
 
 /** Sunucuya özel eşyalardan simgesi hiçbir client dosyasında olmayanlar için geçici simge (Red Treasure Chest). */
 const YEDEK_SIMGE = 'ikon/37915400.png';
-const SILAH = new Set([11, 21, 22, 31, 32, 41, 42, 51, 52, 61, 62, 70, 71, 110]);
-const ZIRH = new Set([210, 220, 230, 240]);
-const KALKAN = 60; // sol el yuvası (sunucu ItemSlot1HLeftHand); modeli .n3cplug, kolun üstüne takılır
 
 /** Zar düşüşü ödülleri (ZAR_DUSUSU) K_MONSTER_ITEM'de geçmez; tablo yoksa boş döner (sorgu patlamasın). */
 function zarOdulleri(): string {
@@ -46,7 +44,7 @@ function main(): number {
     const metin = METIN_DUZELTME[String(s[0])];
     liste.push({
       no, kaynak: Number(s[6]), ad: metin?.ad ?? String(s[2]), aciklama: (metin?.aciklama ?? String(s[3])).replace(/\|\s*/g, ' '), simge: simgeAd,
-      tur: SILAH.has(tur) ? 'silah' : tur === KALKAN ? 'kalkan' : ZIRH.has(tur) ? 'zirh' : 'sarf', tip: tur, yuva: Number(s[12]),
+      tur: turAdi(tur), tip: tur, yuva: Number(s[12]),
       hasar: Number(s[15]), gecikme: Number(s[16]), savunma: Number(s[22]), fiyat: Number(s[20]), sayilabilir: Number(s[23]) > 0,
       // Orijinal eşya bilgisi (UIImageTooltipDlg) alanları — sütunlar __TABLE_ITEM_BASIC sırasıdır: 13 ırk, 14 sınıf, 17 menzil (0,1 m), 18 ağırlık (0,1), 19 dayanıklılık,
       // 26 gereken seviye, 30-34 gereken güç/dayanıklılık/çeviklik/zekâ/büyü gücü, 36 eşya sınıfı (1 düşük, 2 orta, 3 yüksek).
@@ -72,7 +70,7 @@ function main(): number {
       }
       if (!simgeAd) simgeAd = YEDEK_SIMGE; // hiçbir client arşivinde yok (araştırma: docs/formatlar/README.md notu): geçici kutu simgesi
       const n = (i: number) => Number(a[i]) || 0;
-      liste.push({ no, kaynak: Math.floor(no / 1000), ad: a[1].trim(), aciklama: a[2].replace(/\|\s*/g, ' ').trim(), simge: simgeAd, tur: SILAH.has(tur) ? 'silah' : tur === KALKAN ? 'kalkan' : ZIRH.has(tur) ? 'zirh' : 'sarf', tip: tur,
+      liste.push({ no, kaynak: Math.floor(no / 1000), ad: a[1].trim(), aciklama: a[2].replace(/\|\s*/g, ' ').trim(), simge: simgeAd, tur: turAdi(tur), tip: tur,
         yuva: n(5), hasar: n(8), gecikme: n(9), savunma: n(14), fiyat: n(13), sayilabilir: n(15) > 0, irk: n(6), sinif: n(7), menzil: n(10), agirlik: n(11), dayanim: n(12),
         gerekSeviye: n(16), gerekGuc: n(17), gerekSta: n(18), gerekCev: n(19), gerekZeka: n(20), gerekBuyu: 0, sinifDerece: n(22) });
       sunucudan++;

@@ -31,26 +31,26 @@ test('elde edilebilir kapanışı: bütün girdiler gerekir, coin serbest, zinci
   assert.deepEqual([...e].sort((a, b) => a - b), [10, 20, 40, 50, 70]);
 });
 
-test('veritabanı (yalnız okuma): liste, aileler, ayrıntı', () => {
-  const l = liste(), toplam = sqlSayi('SELECT COUNT(*) FROM ITEM');
+test('veritabanı (yalnız okuma): liste, aileler, ayrıntı', async () => {
+  const l = await liste(), toplam = sqlSayi('SELECT COUNT(*) FROM ITEM');
   assert.equal(l.reduce((t, s) => t + s.adet, 0), toplam, 'her numara tam bir satırda');
   assert.ok(l.length > 2000 && l.length < 5000, `satır sayısı ${l.length}`);
   assert.equal(new Set(l.map((s) => s.ad.toLowerCase())).size, l.length, 'aynı ad iki satır olmuş');
   const raptor = l.find((s) => s.ad === 'Raptor')!;
   assert.ok(raptor && raptor.aile >= 2 && raptor.simge && raptor.elde, JSON.stringify(raptor));
-  const g = grup(raptor.no);
+  const g = await grup(raptor.no);
   assert.ok(g.aileler.some((a) => a.etiket === 'Reverse'), 'Reverse ailesi aynı satırda: ' + g.aileler.map((a) => `${a.kok}:${a.etiket}`));
   assert.ok(g.aileler.flatMap((a) => a.numaralar).some((n) => n.arti === 7));
-  assert.equal(grup(310110010).aileler.flatMap((a) => a.numaralar).find((n) => n.no === 310110010)!.arti, 10);
-  const a = ayrinti(156210007);
+  assert.equal((await grup(310110010)).aileler.flatMap((a) => a.numaralar).find((n) => n.no === 310110010)!.arti, 10);
+  const a = await ayrinti(156210007);
   const alanlar = a.bolumler.flatMap((b) => b.alanlar.map(([ad]) => ad));
   const sutun = sqlSorgu("SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('ITEM')").map((r) => r[0]);
   assert.deepEqual([...alanlar].sort(), [...sutun].sort(), 'her ITEM sütunu bir bölümde');
   assert.equal(a.bolumler[0].alanlar[0][1], '156210007');
-  assert.throws(() => ayrinti('1; DROP TABLE ITEM'));
-  assert.throws(() => grup(5));
+  await assert.rejects(ayrinti('1; DROP TABLE ITEM'));
+  await assert.rejects(grup(5));
   // Kaynak denetimi: GM Market tek başına bir eşyayı "elde edilebilir" yapmaz.
-  const elde = katalog().elde;
+  const elde = (await katalog()).elde;
   console.log(`satır ${l.length}, elde edilebilir satır ${l.filter((s) => s.elde).length}, numara ${elde.size}/${toplam}`);
   assert.ok(l.some((s) => !s.elde), 'süzgeç hiçbir şeyi elemiyor');
 });

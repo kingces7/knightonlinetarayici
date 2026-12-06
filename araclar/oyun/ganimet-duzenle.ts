@@ -4,7 +4,7 @@
 // shortcut: sqlcmd eşzamanlı çalışır (ilk eşya yüklemesi ~1 sn geliştirme sunucusunu bekletir); sorun olursa asenkron yapılır.
 import fs from 'node:fs';
 import path from 'node:path';
-import { sqlSorgu } from '../tarama/sql.ts';
+import { sqlSorgu, sqlSorguAsync } from '../tarama/sql.ts';
 import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
 import { ALANLAR } from './esya-ek.ts';
 
@@ -72,10 +72,15 @@ function tumJson(): Map<number, { ad: string; simge: string }> {
 }
 
 let katalog: Map<number, Esya> | null = null;
-export function esyaKatalogu(): Map<number, Esya> {
-  if (katalog) return katalog;
+const KATALOG_SORGUSU = `SELECT Num, ISNULL(strName, ''), Kind, ISNULL(ItemType, 0), ISNULL(Damage, 0), ISNULL(Ac, 0), ISNULL(ItemIconID1, 0), ${ALANLAR.map((a) => `ISNULL(${a}, 0)`).join(', ')} FROM ITEM WHERE Num IS NOT NULL ORDER BY Num`;
+export const esyaKatalogu = (): Map<number, Esya> => katalog ?? (katalog = katalogKur(sqlSorgu(KATALOG_SORGUSU)));
+/** Item Editor: bekletmeden yükler; sonrasında esyaKatalogu() bellekten döner. */
+export const esyaKataloguYukle = async (): Promise<Map<number, Esya>> => katalog ?? (katalog = katalogKur(await sqlSorguAsync(KATALOG_SORGUSU)));
+/** Eşya değiştirildi (Item Editor): ad ve değerler yeniden okunsun. */
+export const esyaKataloguSifirla = (): void => { katalog = null; };
+function katalogKur(satirlar: string[][]): Map<number, Esya> {
   const tum = tumJson(), k = new Map<number, Esya>();
-  for (const r of sqlSorgu(`SELECT Num, ISNULL(strName, ''), Kind, ISNULL(ItemType, 0), ISNULL(Damage, 0), ISNULL(Ac, 0), ISNULL(ItemIconID1, 0), ${ALANLAR.map((a) => `ISNULL(${a}, 0)`).join(', ')} FROM ITEM WHERE Num IS NOT NULL ORDER BY Num`)) {
+  for (const r of satirlar) {
     const no = Number(r[0]), t = tum.get(no), taban = tum.get(no - (no % 1000));
     const ad = r[1].trim() || t?.ad || taban?.ad || `Item ${no}`;
     const kind = Number(r[2]), tur = Number(r[3]);
@@ -83,7 +88,7 @@ export function esyaKatalogu(): Map<number, Esya> {
       ...ALANLAR.map((a, i) => (Number(r[7 + i]) ? `${a.replace(/B$/, '')} ${r[7 + i]}` : ''))].filter(Boolean).join(' · ');
     k.set(no, { no, ad, simge: t?.simge || taban?.simge || (Number(r[6]) ? `ikon/${r[6]}.png` : ''), tur, arti: Number(/\(\+(\d+)\)/.exec(ad)?.[1] ?? 0), bilgi, uyari: esyaUyarilari(no, ad, kind, tur) });
   }
-  return (katalog = k);
+  return k;
 }
 
 export function esyaAra(aranan: string, arti: number | null, hepsi: boolean, azami = 100): { toplam: number; sonuc: Esya[] } {

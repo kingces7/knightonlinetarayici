@@ -25,6 +25,7 @@ dist-oyun/
 # Harita düzenleyici: yazma artıkları ve tek sürümlük yedek (düzenlemenin kendisi git'e girer)
 harita-duzenlemeleri/*.tmp
 harita-duzenlemeleri/*.bak
+esya-duzenlemeleri/*.tmp
 
 # köprü günlüğü (WMI ile başlatılınca)
 kopru/kopru.log

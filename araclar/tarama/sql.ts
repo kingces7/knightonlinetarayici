@@ -1,24 +1,39 @@
 // SQL Server (LILITH_MYKO) sorguları. sqlcmd ile çalışır; ek bağımlılık gerekmez.
 // Sunucu/veritabanı adı KE_SQL_SUNUCU ve KE_SQL_VERITABANI ortam değişkenleriyle değiştirilebilir.
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const AYIRICI = '\x1f';
 export const SQL_SUNUCU = process.env.KE_SQL_SUNUCU ?? '.\\SQLEXPRESS';
 export const SQL_VERITABANI = process.env.KE_SQL_VERITABANI ?? 'LILITH_MYKO';
 
+const ORTAK = ['-S', SQL_SUNUCU, '-E', '-C', '-b', '-d', SQL_VERITABANI, '-f', '65001', '-h', '-1', '-W', '-s', AYIRICI];
+const AZAMI_CIKTI = 512 * 1024 * 1024;
+const satirlaraBol = (cikti: string): string[][] => cikti
+  .split(/\r?\n/)
+  .filter((satir) => satir.length > 0)
+  .map((satir) => satir.split(AYIRICI).map((h) => (h === 'NULL' ? '' : h)));
+const sqlHatasi = (cikti: string) => new Error(`SQL hatası: ${cikti.trim().slice(0, 400)}`);
+
 /** Sorguyu çalıştırır, satırları hücre dizisi olarak döner. NULL hücreler boş yazıdır. Hata olursa fırlatır. */
 export function sqlSorgu(sorgu: string): string[][] {
-  const r = spawnSync(
-    'sqlcmd',
-    ['-S', SQL_SUNUCU, '-E', '-C', '-b', '-d', SQL_VERITABANI, '-f', '65001', '-h', '-1', '-W', '-s', AYIRICI, '-Q', `SET NOCOUNT ON; ${sorgu}`],
-    { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 },
-  );
+  const r = spawnSync('sqlcmd', [...ORTAK, '-Q', `SET NOCOUNT ON; ${sorgu}`], { encoding: 'utf8', maxBuffer: AZAMI_CIKTI });
   if (r.error) throw new Error(`sqlcmd çalıştırılamadı: ${r.error.message}`);
-  if (r.status !== 0) throw new Error(`SQL hatası: ${`${r.stdout}${r.stderr}`.trim().slice(0, 400)}`);
-  return r.stdout
-    .split(/\r?\n/)
-    .filter((satir) => satir.length > 0)
-    .map((satir) => satir.split(AYIRICI).map((h) => (h === 'NULL' ? '' : h)));
+  if (r.status !== 0) throw sqlHatasi(`${r.stdout}${r.stderr}`);
+  return satirlaraBol(r.stdout);
+}
+
+/** sqlSorgu'nun bekletmeyen hâli (geliştirme sunucusu içinden). Uzun betik (komut satırı sınırı) geçici dosyadan verilir; dosyada GO kullanılabilir. */
+export async function sqlSorguAsync(sorgu: string): Promise<string[][]> {
+  const metin = `SET NOCOUNT ON;\n${sorgu}`;
+  const dosya = metin.length > 8000 || /^GO$/m.test(metin) ? path.join(os.tmpdir(), `ke-sql-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}.sql`) : '';
+  if (dosya) fs.writeFileSync(dosya, metin, 'utf8');
+  try {
+    return await new Promise((coz, red) => execFile('sqlcmd', [...ORTAK, ...(dosya ? ['-i', dosya] : ['-Q', metin])], { encoding: 'utf8', maxBuffer: AZAMI_CIKTI, windowsHide: true },
+      (h, so, se) => (h ? red(typeof h.code === 'number' ? sqlHatasi(`${so}${se}`) : new Error(`sqlcmd çalıştırılamadı: ${h.message}`)) : coz(satirlaraBol(so)))));
+  } finally { if (dosya) fs.rmSync(dosya, { force: true }); }
 }
 
 /** Tek sayı döndüren sorgu (ör. SELECT COUNT(*) ...). */

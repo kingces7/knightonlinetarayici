@@ -65,10 +65,14 @@ Bütün editörler tek sayfada, üstte sekmeler (kullanıcı kararı 2026-12-06)
 Yeni bir 3B çizim döngüsü eklerken gizli sekmede çizme: kabın `clientWidth` değeri 0 iken dön (çerçevede `innerWidth` 0 olmaz). Test: `client/scripts/editorCatiTesti.mjs` (hiçbir şey kaydetmez).
 
 ## Item Editor (`/item-editor.html`, çatıda "Item Editor")
-2. adım (2026-12-06): **yalnız okur**. Kod: `araclar/oyun/esya-duzenle.ts` (+ test), `client/vite.esya.ts` (`GET /__esya/{liste, grup?no=, esya?no=}`), arayüz `client/src/esyaDuzenleyici/` (ross).
+Kod: `araclar/oyun/esya-duzenle.ts` (okuma), `esya-yaz.ts` (yazma), `client/vite.esya.ts` (`/__esya/…`; istek/yanıt listesi dosyanın başında), arayüz `client/src/esyaDuzenleyici/` (ross).
 - Liste: aynı ad tek satır (oyunda görünen ad, +N atılır). Pencerede numara aileleri (`Num/1000`: normal, Reverse…), + seviyesi, çeşit; bütün `ITEM` sütunları bölümlü. Veritabanında "(+0)" adlı eşya +10 sayılır (hepsi bir +9'un ardından gelir).
 - "Oyunda elde edilebilir": sahada doğan canavar düşüşleri ve grupları, kutu bırakan NPC'ler, zar, mağazalar (GM Market 999000 hariç), maden/balık, ödül tabloları, görev betiklerindeki `GiveItem`; sonra tarifler (takas, değişim, dikiş, örs `NEW_UPGRADE`): bütün girdileri elde edilebilen tarifin sonucu da sayılır. Kayıtlara bakar, oyunda denenmiş değildir.
-- Yazma ve "Uygula" sonraki adım (plan: `docs/raporlar/2026-12-06-fast-editor-plani.md`). Testler: `node --test oyun/esya-duzenle.test.ts`, `client/scripts/rossEsyaEditorTesti.mjs` (hiçbir şey yazmaz).
+- **Yazma:** değişiklikler önce `esya-duzenlemeleri/bekleyen.json`'da birikir, "Uygula" hepsini tek veritabanı işleminde yazar (ya hep ya hiç; veritabanı o arada başka yerden değişmişse hiçbir şey yazılmaz), sonra `ek.json`'u (örs/oyuncu kuralı sütunları değiştiyse `oyuncu.json`/`ors.json`'u da) yeniler ve GameServer'ı yeniden başlatır. Oyunda karakter varsa ayrıca onay ister. Map Editor uygulamasıyla aynı anda çalışmaz.
+- Yedek: `ITEM_EDITOR_TAM_YEDEK` (satırın ilk hâli), `ITEM_EDITOR_YEDEK` / `ITEM_EDITOR_SATIS_YEDEK` (fiyat; Drop Editor ile ortak), `ITEM_EDITOR_YENI` (açılan numaralar). Geri alma kaynağı `esya-duzenlemeleri/gecmis.jsonl`; geri alma da bekleyene yazar, yine "Uygula" gerekir.
+- **Yeni eşya = var olan eşyanın kopyası.** Numara 9 haneli ve kaynakla aynı ilk 3 haneli olmalı. Kullanma etkisi numarasına bağlı eşyalar (iksir, parşömen; `MAGIC.UseItem`) kopyalanamaz. Kopyanın örs (yükseltme) tarifi yoktur. Elde tutulan modeli kaynağınkidir (`modelNo`). Editör yalnız kendi açtığı eşyayı siler (açma kaydını geri alarak).
+- Veritabanı metni Windows-1252'dir: ad ve açıklamada ş ğ ı İ yazılamaz. `Num`, `ItemPlusID`, `ItemAlteration`, `maceac` salt okunur; riskli sütunlar (`Kind`, `Slot`, `ItemType`…) ayrıca onay ister; mağazada satılan eşyada satış fiyatı alıştan yüksek olamaz.
+- Veri modülü değişince geliştirme sunucusu yeniden başlatılmalı. Testler: `node --test oyun/esya-duzenle.test.ts oyun/esya-yaz.test.ts` (yazma testi `tempdb`'de çalışır), `client/scripts/rossEsyaEditorTesti.mjs` (hiçbir şey yazmaz).
 
 ## Drop Editor (`/drop-editor.html`)
 Canavar düşüşleri (`K_MONSTER_ITEM`) ve zar düşüşleri (`ZAR_DUSUSU`). Kod: `araclar/oyun/ganimet-duzenle.ts`, `client/vite.ganimet.ts`, `client/src/ganimet/`.

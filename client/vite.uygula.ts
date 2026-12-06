@@ -12,15 +12,27 @@ import { yerelJsonUcu } from './vite.yerel';
 
 const hata = (m: string, kod: number) => Object.assign(new Error(m), { kod });
 
-function calistir(dosya: string, arg: string[], cwd: string): Promise<{ tamam: boolean; cikti: string }> {
+/** Harita ve eşya uygulamaları ortak: aynı anda ikisi sunucuyu yeniden başlatmasın. */
+export const kilit = { mesgul: false };
+
+export function calistir(dosya: string, arg: string[], cwd: string): Promise<{ tamam: boolean; cikti: string }> {
   return new Promise((coz) => execFile(dosya, arg, { cwd, windowsHide: true, maxBuffer: 16 * 1024 * 1024, timeout: 5 * 60_000 },
     (h, so, se) => coz({ tamam: !h, cikti: `${so}${se}${h && !so && !se ? h.message : ''}`.trim() })));
+}
+
+export async function yenidenBaslat(kok: string): Promise<{ tamam: boolean; cikti: string }> {
+  const ps = (betik: string) => calistir('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(kok, 'kopru', betik)], kok);
+  const dur = await ps('myko-durdur.ps1');
+  if (!dur.tamam) return dur;
+  const basla = await ps('myko-baslat.ps1');
+  const tamam = basla.tamam && /dinlenen portlar: 15001, 15100/.test(basla.cikti);
+  // betik çıktısı yalnız hata olursa gösterilir (BOM'suz betiklerin Türkçe iletileri PowerShell 5.1'de bozuk gelir)
+  return { tamam, cikti: tamam ? 'Oyun sunucusu yeniden başlatıldı (15001 ve 15100 dinliyor).' : `${dur.cikti}\n${basla.cikti}` };
 }
 
 export function uygulaUcNoktasi(kok: string): Plugin {
   // Veri modülleri istek anında yüklenir: oradaki bir hata oyunun geliştirme sunucusunu düşürmez.
   const modul = <T>(...p: string[]): Promise<T> => import(/* @vite-ignore */ pathToFileURL(path.join(kok, ...p)).href) as Promise<T>;
-  let mesgul = false;
 
   /** Kayıtlı düzenlemede oyuna henüz uygulanmamış olanlar. */
   async function bekleyen(harita: string) {
@@ -44,16 +56,6 @@ export function uygulaUcNoktasi(kok: string): Plugin {
   const sorgu = async () => (await modul<typeof import('../araclar/tarama/sql.ts')>('araclar', 'tarama', 'sql.ts')).sqlSorgu;
   const oyundakiler = async (): Promise<string[]> => (await sorgu())('SELECT strCharID FROM CURRENTUSER').map((s) => s[0].trim());
 
-  async function yenidenBaslat(): Promise<{ tamam: boolean; cikti: string }> {
-    const ps = (betik: string) => calistir('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(kok, 'kopru', betik)], kok);
-    const dur = await ps('myko-durdur.ps1');
-    if (!dur.tamam) return dur;
-    const basla = await ps('myko-baslat.ps1');
-    const tamam = basla.tamam && /dinlenen portlar: 15001, 15100/.test(basla.cikti);
-    // betik çıktısı yalnız hata olursa gösterilir (BOM'suz betiklerin Türkçe iletileri PowerShell 5.1'de bozuk gelir)
-    return { tamam, cikti: tamam ? 'Oyun sunucusu yeniden başlatıldı (15001 ve 15100 dinliyor).' : `${dur.cikti}\n${basla.cikti}` };
-  }
-
   async function uygula(harita: string) {
     const b = await bekleyen(harita);
     if (!b.npc && !b.canavar && !b.tur && !b.duvar) throw hata('Bu haritada oyuna uygulanacak bekleyen değişiklik yok.', 409);
@@ -69,7 +71,7 @@ export function uygulaUcNoktasi(kok: string): Plugin {
     // aracın kendi iletileri: COMMIT'ten sonra "Uygulandı (yedek: …)", sunucu ızgarası yazılınca "Sunucu ızgarası yazıldı"
     const sunucuDegisti = /^Uygulandı \(yedek|^Sunucu ızgarası yazıldı/m.test(u.cikti);
     if (!sunucuDegisti) return sonuc(u.tamam, u.tamam ? 'Uygulandı. Oyun sayfasını yenile (F5); sunucuda değişen bir şey olmadığı için yeniden başlatılmadı.' : 'Uygulanamadı.');
-    const r = await yenidenBaslat();
+    const r = await yenidenBaslat(kok);
     kayit.push('----- Oyun sunucusu -----', r.cikti);
     if (!r.tamam) return sonuc(false, 'Değişiklik yazıldı ama oyun sunucusu açılamadı. Müdür\'e bu kaydı ilet.');
     return sonuc(u.tamam, u.tamam ? 'Uygulandı ve oyun sunucusu yeniden başlatıldı. Oyuna tekrar giriş yap.' : 'Veritabanı yazıldı ve sunucu yeniden başlatıldı, ama sonraki adımlardan biri hata verdi (aşağıdaki kayda bak).');
@@ -81,11 +83,11 @@ export function uygulaUcNoktasi(kok: string): Plugin {
     configureServer(sunucu) {
       yerelJsonUcu(sunucu, '/__uygula', async (yol) => {
         const harita = yol.slice(1);
-        return { ...(await bekleyen(harita)), oyundakiler: await oyundakiler(), mesgul };
+        return { ...(await bekleyen(harita)), oyundakiler: await oyundakiler(), mesgul: kilit.mesgul };
       }, async (yol) => {
-        if (mesgul) throw hata('Şu an başka bir uygulama sürüyor; bitmesini bekle.', 409);
-        mesgul = true;
-        try { return await uygula(yol.slice(1)); } finally { mesgul = false; }
+        if (kilit.mesgul) throw hata('Şu an başka bir uygulama sürüyor; bitmesini bekle.', 409);
+        kilit.mesgul = true;
+        try { return await uygula(yol.slice(1)); } finally { kilit.mesgul = false; }
       });
     },
   };

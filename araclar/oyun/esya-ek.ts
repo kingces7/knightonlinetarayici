@@ -1,4 +1,5 @@
 // Eşya ipucu için veritabanından (LILITH_MYKO.ITEM) gelen ek bilgiler: unique eşyalar (ItemType = 4) ve her eşyanın hasar/savunma/bonus/direnç alanları.
+// Item Editor'de değiştirilen / kopyalanan eşyalar için ayrıca: duzenlenen: { "<Num>": { client tanımında değişen alanlar } }, yeni: { "<Num>": tam client tanımı } (client/src/oyun/veri.ts uygular).
 //   npm run esya-ek   -> donusturulmus/web/esya/ek.json  { alanlar: [...], unique: [Num...], yukseltmeTuru: [Num...], yukselt: { "1": [Num...], ... "9": [...] }, ek:{ "<Num>": [alanSırası, değer, alanSırası, değer, ...] }, ad: { "<Num>": "client'ta kendi satırı olmayan eşyanın adı" } }
 // Yalnızca sıfırdan farklı alanlar yazılır. Orijinal client bunları eşya numarasından eklenti tablosundan çıkarır; burada sunucunun gerçek değeri kullanılır.
 import fs from 'node:fs';
@@ -26,6 +27,70 @@ export function istemciAdFarki(no: number, tur: number, sunucuAdi: string, taban
   const n = sunucuAdi.match(ARTI)?.[1];
   if (n === undefined || Number(n) === Number(turetilen.match(ARTI)?.[1] ?? 0)) return null;
   return tabanAdi.replace(ARTI, '') + (Number(n) ? `(+${Number(n)})` : '');
+}
+
+/** Client tanımındaki eşya sınıfları (tumEsyalar.ts de bunları kullanır): ITEM.Kind. */
+export const SILAH = new Set([11, 21, 22, 31, 32, 41, 42, 51, 52, 61, 62, 70, 71, 110]);
+export const ZIRH = new Set([210, 220, 230, 240]);
+export const KALKAN = 60; // sol el yuvası (sunucu ItemSlot1HLeftHand); modeli .n3cplug, kolun üstüne takılır
+export const turAdi = (kind: number): string => (SILAH.has(kind) ? 'silah' : kind === KALKAN ? 'kalkan' : ZIRH.has(kind) ? 'zirh' : 'sarf');
+
+/** ITEM sütunu → client eşya tanımındaki (veri.ts EsyaTanimi) alan. */
+const TANIM_ALANI: Record<string, string> = {
+  Ac: 'savunma', Damage: 'hasar', Duration: 'dayanim', Delay: 'gecikme', Range: 'menzil', Weight: 'agirlik', BuyPrice: 'fiyat', ReqLevel: 'gerekSeviye', ReqStr: 'gerekGuc',
+  ReqSta: 'gerekSta', ReqDex: 'gerekCev', ReqIntel: 'gerekZeka', ReqCha: 'gerekBuyu', Race: 'irk', Class: 'sinif', Kind: 'tip', Slot: 'yuva', ItemClass: 'sinifDerece',
+};
+const EDITOR_SUTUNLARI = ['strName', 'Description', 'ItemIconID1', 'Countable', ...Object.keys(TANIM_ALANI)];
+export type EditorSatiri = Record<string, string>;
+export const temizAd = (ad: string): string => ad.replace(/\s*\(\s*\+\s*0\s*\)/, '').trim();
+
+/** İki ITEM satırı arasında değişen sütunların client tanımındaki karşılığı. simge: ItemIconID1'in tam yolu ('' = dosya yok). */
+export function tanimFarki(simdi: EditorSatiri, once: EditorSatiri, simge: (id: number) => string): Record<string, unknown> {
+  const f: Record<string, unknown> = {};
+  const degisti = (s: string) => simdi[s] !== once[s];
+  for (const [sutun, alan] of Object.entries(TANIM_ALANI)) if (degisti(sutun)) f[alan] = Number(simdi[sutun] || 0);
+  if (degisti('Kind')) f.tur = turAdi(Number(simdi.Kind));
+  if (degisti('Countable')) f.sayilabilir = Number(simdi.Countable) > 0;
+  if (degisti('Description')) f.aciklama = (simdi.Description ?? '').replace(/\|\s*/g, ' ').trim();
+  if (degisti('ItemIconID1')) { const y = simge(Number(simdi.ItemIconID1)); if (y) f.simge = y; }
+  return f;
+}
+
+/** Editörün açtığı kopyanın tam client tanımı: kaynağın client tanımı + veritabanında kaynaktan farklı olanlar. */
+export function yeniTanim(no: number, kaynak: Record<string, unknown> | undefined, simdi: EditorSatiri, kaynakSatiri: EditorSatiri, simge: (id: number) => string): Record<string, unknown> {
+  const taban = kaynak ?? { aciklama: '', simge: '', tur: 'sarf', tip: 0, yuva: 0, hasar: 0, gecikme: 0, savunma: 0, fiyat: 0 };
+  const yol = String(taban.simge ?? '');
+  return {
+    ...taban, simge: yol && !yol.startsWith('/') ? `/esya/${yol}` : yol,
+    ...tanimFarki(simdi, kaynak ? kaynakSatiri : {}, simge),
+    no, ad: temizAd(simdi.strName),
+    // elde taşınan silah/kalkan modeli numarayla bulunur: kopya kaynağınınkini kullanır
+    ...(kaynak ? { modelNo: kaynak.modelNo ?? kaynak.no } : {}),
+  };
+}
+
+const editorSecimi = (t: string) => EDITOR_SUTUNLARI.map((s) => (s === 'strName' || s === 'Description' ? `REPLACE(REPLACE(ISNULL(${t}.[${s}], ''), CHAR(13), ' '), CHAR(10), ' ')` : `ISNULL(${t}.[${s}], 0)`));
+const editorSatiri = (hucreler: string[]): EditorSatiri => Object.fromEntries(EDITOR_SUTUNLARI.map((s, i) => [s, hucreler[i] ?? '']));
+
+/** Item Editor'ün yedek / yeni tablolarından client katmanı. tanim: client'ın bildiği eşya. */
+export function editorKatmani(web: string, tanim: (n: number) => Record<string, unknown> | undefined) {
+  const simge = (id: number) => (id && fs.existsSync(path.join(web, 'ikon', `${id}.png`)) ? `/esya/ikon/${id}.png` : '');
+  const duzenlenen: Record<string, Record<string, unknown>> = {}, yeni = new Map<number, Record<string, unknown>>(), adlar: Record<string, string> = {};
+  const n = EDITOR_SUTUNLARI.length;
+  for (const r of sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_TAM_YEDEK') IS NOT NULL SELECT i.Num, ${[...editorSecimi('i'), ...editorSecimi('y')].join(', ')} FROM ITEM i JOIN ITEM_EDITOR_TAM_YEDEK y ON y.Num = i.Num`)) {
+    const simdi = editorSatiri(r.slice(1, 1 + n)), once = editorSatiri(r.slice(1 + n));
+    const f = tanimFarki(simdi, once, simge);
+    if (Object.keys(f).length) duzenlenen[r[0]] = f;
+    if (simdi.strName !== once.strName) adlar[r[0]] = temizAd(simdi.strName);
+  }
+  // kaynağın karşılaştırma satırı: editörde değiştirildiyse İLK hâli (client tablosu onu bilir), değilse şimdiki. Zaman sırası: kopyanın kopyasında kaynak önce kurulur.
+  const kaynakSecimi = editorSecimi('k').map((k, i) => `CASE WHEN t.Num IS NULL THEN ${k} ELSE ${editorSecimi('t')[i]} END`);
+  for (const r of sqlSorgu(`IF OBJECT_ID('ITEM_EDITOR_YENI') IS NOT NULL SELECT i.Num, e.Kaynak, ${[...editorSecimi('i'), ...kaynakSecimi].join(', ')} FROM ITEM_EDITOR_YENI e JOIN ITEM i ON i.Num = e.Num LEFT JOIN ITEM k ON k.Num = e.Kaynak LEFT JOIN ITEM_EDITOR_TAM_YEDEK t ON t.Num = e.Kaynak ORDER BY e.Zaman, i.Num`)) {
+    const no = Number(r[0]), k = Number(r[1]), simdi = editorSatiri(r.slice(2, 2 + n));
+    yeni.set(no, yeniTanim(no, yeni.get(k) ?? tanim(k) ?? tanim(k - (k % 1000)), simdi, editorSatiri(r.slice(2 + n)), simge));
+    adlar[no] = temizAd(simdi.strName);
+  }
+  return { duzenlenen, yeni, adlar };
 }
 
 function main(): number {
@@ -69,7 +134,8 @@ function main(): number {
   const liste = (ad: string): Map<number, Kayit> => new Map((fs.existsSync(path.join(hedef, ad)) ? JSON.parse(fs.readFileSync(path.join(hedef, ad), 'utf8')) as Kayit[] : []).map((e) => [e.no, e]));
   const kucuk = liste('esyalar.json'), tum = liste('tum.json');
   if (!tum.size) throw new Error('tum.json yok: önce npm run tum-esyalar');
-  const bul = (n: number) => kucuk.get(n) ?? tum.get(n);
+  const editor = editorKatmani(hedef, (n) => (kucuk.get(n) ?? tum.get(n)) as unknown as Record<string, unknown> | undefined);
+  const bul = (n: number): Kayit | undefined => kucuk.get(n) ?? tum.get(n) ?? (editor.yeni.get(n) as unknown as Kayit | undefined);
   // Client'ın yalnız tabanını bildiği numaralarda (+N, unique, craft varyantları) gösterilecek ad
   const ad: Record<string, string> = {};
   for (const [no, tur, sunucuAdi] of sqlSorgu(`SELECT Num, CAST(ISNULL(ItemType, 0) AS int), strName FROM ITEM WHERE Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL AND LEN(ISNULL(strName, '')) > 0 ORDER BY Num`)) {
@@ -77,6 +143,7 @@ function main(): number {
     const fark = taban && istemciAdFarki(n, Number(tur), sunucuAdi, taban.ad);
     if (fark) ad[no] = fark;
   }
+  Object.assign(ad, editor.adlar); // editörde verilen ad client'ın türettiğinden önce gelir
   // Alıcı pazarında istenebilecek eşyalar (sunucu BuyingMerchantInsert kuralları); tum.json numaralarının bir bölümü sunucu tablosunda yoktur
   const alis = sqlSorgu('SELECT Num FROM ITEM WHERE ISNULL(Countable, 0) <> 2 AND ISNULL(Race, 0) <> 20 AND Num NOT BETWEEN 900000001 AND 999999999 ORDER BY Num').map((r) => Number(r[0])).filter((n) => tum.has(n));
   const tamir: Record<string, [number, number]> = {};
@@ -88,8 +155,8 @@ function main(): number {
   // Drop Editor'de alış fiyatı değiştirilen eşyalar (ITEM_EDITOR_YEDEK): client tabloları eski fiyatı bilir, gerçek fiyat buradan okunur.
   const fiyat: Record<string, number> = {};
   for (const r of sqlSorgu("IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL SELECT i.Num, CAST(i.BuyPrice AS bigint) FROM ITEM i JOIN ITEM_EDITOR_YEDEK y ON y.Num = i.Num")) fiyat[r[0]] = Number(r[1]);
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukseltmeTuru, yukselt,ek, deger, tamFiyat, satisNpc, tamir, fiyat, alis, ad }));
-  console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer, ${Object.keys(tamir).length} eşyada tamir değeri, ${Object.keys(ad).length} eşyada sunucu adı -> ${path.join(hedef, 'ek.json')}`);
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukseltmeTuru, yukselt,ek, deger, tamFiyat, satisNpc, tamir, fiyat, alis, ad, duzenlenen: editor.duzenlenen, yeni: Object.fromEntries(editor.yeni) }));
+  console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer, ${Object.keys(tamir).length} eşyada tamir değeri, ${Object.keys(ad).length} eşyada sunucu adı, ${Object.keys(editor.duzenlenen).length} düzenlenen, ${editor.yeni.size} yeni -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }
 
