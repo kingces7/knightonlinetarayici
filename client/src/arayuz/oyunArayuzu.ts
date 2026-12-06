@@ -1001,6 +1001,7 @@ export class OyunArayuzu {
     return (this.panoYukleme ??= PartiPanosu.olustur({
       istek: this.b.partiPanosu!, benimAd: () => this.b.oyuncu.ad,
       lider: () => { const pt = this.b.parti?.(); return !!pt && pt.uyeler.length >= 2 && pt.uyeler[0]?.id === pt.benimId; },
+      partide: () => (this.b.parti?.()?.uyeler.length ?? 0) >= 2,
       sinifAdi, ozelYaz: (ad) => this.sohbetKomutu(`/${ad} `), davet: (ad) => this.b.partiDavet(ad), olcek: () => arayuzOlcegi(), yok: () => this.yok(),
     }, this.b.kok).then((p) => (this.pano = p)));
   }
@@ -1188,7 +1189,7 @@ export class OyunArayuzu {
   pazarSatildi(no: number, alici: string): void { const t = new Date(); this.b.mesaj(`Item Sold : ${t.getHours()}h : ${t.getMinutes()}m Buyer: ${alici} Item: ${esyaBulSunucu(no).ad}`); }
   /** Satış penceresi hazırlanıyor ya da pazar açık: main.ts yürümeyi ve saldırıyı kapatmalı. */
   pazarMesgul(): boolean { return !!this.pazarNesnesi?.mesgul || !!this.alisTezgahi?.mesgul; }
-  private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).goster(); }
+  private async panoAc(): Promise<void> { if (!this.b.partiPanosu) { this.yok(); return; } (await this.panoKur()).ac(); }
   /** Sunucudan parti panosu listesi (liste isteği ya da kayıt/silme cevabından sonra). Pencere kapalıysa açılır (orijinal MsgRecv_RefreshData). */
   partiPanosuGoster(liste: PanoListesi): void {
     if (!this.b.partiPanosu) return;

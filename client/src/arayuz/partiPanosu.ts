@@ -18,6 +18,8 @@ export interface PanoBaglami {
   benimAd(): string;
   /** Parti lideri miyim (kayıt penceresi buna göre seçilir)? */
   lider(): boolean;
+  /** Bir partide miyim (lider ya da üye)? */
+  partide(): boolean;
   sinifAdi(no: number): string;
   /** Sohbet satırına "/ad " yazar. */
   ozelYaz(ad: string): void;
@@ -28,6 +30,8 @@ export interface PanoBaglami {
 }
 
 const SATIR = 12;
+/** Menüden açılışta Register adımı atlanınca kayda yazılan mesaj (sunucu sınırı 15 karakter). */
+const VARSAYILAN_MESAJ = 'Parti arıyorum';
 const MESLEK = ['', 'Warrior', 'Rogue', 'Magician', 'Priest'];
 /** Süzgeç listesi sırası (pencere dosyasındaki yazılar) → sunucu değeri. */
 const DURUM_DEGERI: PanoFiltresi['durum'][] = [0, 2, 3];
@@ -44,6 +48,7 @@ export class PartiPanosu {
   private secili = -1;
   private kaydirma = 0;
   private kutu: (() => void) | null = null; // açık alt pencere (mesaj girişi / onay)
+  private otoKayit = false; // menüden açıldı: ilk liste gelince kayıtlı değilsem kaydol
   acik = false;
 
   private constructor(private b: PanoBaglami, private p: UiPencere, private kok: HTMLElement) {}
@@ -112,7 +117,10 @@ export class PartiPanosu {
     this.ciz(); this.iste(0);
   }
 
-  kapat(): void { this.acik = false; this.altKapat(); this.p.el.style.display = 'none'; }
+  /** Command > Party > Seeking party: pano açılır; partide değilsem ve listede yoksam Register adımı olmadan "parti arıyorum" kaydı açılır. Değiştirmek için Change. */
+  ac(): void { this.otoKayit = !this.b.partide(); this.goster(); }
+
+  kapat(): void { this.acik = false; this.otoKayit = false; this.altKapat(); this.p.el.style.display = 'none'; }
 
   /** Esc: önce alt pencereyi, sonra panoyu kapatır. */
   esc(): void { if (this.kutu) this.altKapat(); else this.kapat(); }
@@ -126,6 +134,11 @@ export class PartiPanosu {
     this.kaydirma = Math.min(this.kaydirma, Math.max(0, l.kayitlar.length - SATIR));
     this.secili = l.kayitlar.length ? Math.max(0, Math.min(this.secili, l.kayitlar.length - 1)) : -1; // orijinal: veri varsa ilk satır seçili
     this.ciz();
+    if (this.otoKayit) { // shortcut: yalnız ilk sayfaya bakar; kayıtlı olup sonraki sayfadaysam mesajım varsayılana döner (sayfada 21 kayıt, pratikte olmaz)
+      this.otoKayit = false;
+      const ben = this.b.benimAd().toLowerCase();
+      if (!this.b.partide() && !l.kayitlar.some((k) => k.ad.toLowerCase() === ben)) this.b.istek.kaydol(VARSAYILAN_MESAJ);
+    }
   }
 
   private secilen(i: number, is: (k: PanoKaydi) => void): void {
