@@ -6,7 +6,7 @@
 // Kurallar ve paketler oyun mantığında (oyun/yukseltme.ts, OrsIslemleri).
 import { UiPencere } from './orijinal';
 import { yuvaSurukle } from './yuvaSurukle';
-import { yuvaCiz } from './pazarPenceresi';
+import { ortayaYerlestir, yuvaCiz } from './pazarPenceresi';
 import { esyaAdi } from './esyaBilgisi';
 import { ORS_ONAY_SORUSU, type OrsIslemleri, type OrsSonucu } from '../oyun/yukseltme';
 import type { EsyaTanimi } from '../oyun/veri';
@@ -113,7 +113,7 @@ export class YukseltmePenceresi {
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) el.style.pointerEvents = 'none'; // yazılar düğmelerin üstünde
     for (const el of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) el.style.zIndex = '1';
     p.tikla.set('upgrade_1', () => this.sec(false)); p.tikla.set('upgrade_2', () => this.sec(true)); p.tikla.set('btn_close', () => this.kapat());
-    this.goster(p); p.surukle(); this.sagaYerlestir(p);
+    this.goster(p); p.surukle(); ortayaYerlestir(p, this.k); // seçim ortada (kullanıcı isteği); eşya ve takı pencereleri sağdan kayar
   }
 
   private sec(taki: boolean): void {

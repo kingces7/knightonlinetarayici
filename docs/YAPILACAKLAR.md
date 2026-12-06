@@ -31,7 +31,7 @@ Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`
 - [x] Örsün altında NPC'lerdeki gibi yuvarlak halka (kullanıcı isteği 2026-12-06; fast): örse sol ya da sağ tıklayınca görünür, zemine tıklayınca kalkar.
 - [x] Örs penceresi sağa tutturulsun, envanter gibi kayarak açılsın (kullanıcı isteği 2026-12-06; ross; 5cd0b44).
 - [ ] **ACİL (eşya kaybı):** çantada 3. satırın sol yuvasında bazen tuhaf simge takılı kalıyor; oraya bırakılan eşya çöp kutusu onayını açıyor, OK eşyayı siliyor. Düzeltilecek, çöp kutusu onay penceresi orijinal koda göre tasarlanacak (kullanıcı isteği 2026-12-06; ross).
-- [ ] Örse sağ tıklayınca ilk açılan seçim penceresi ekranın tam ortasında çıksın (kullanıcı isteği 2026-12-06; ross).
+- [x] Örse sağ tıklayınca ilk açılan seçim penceresi ekranın tam ortasında çıksın (kullanıcı isteği 2026-12-06; ross).
 - [x] Information: "kuşanıldı/çıkarıldı" ve "Tamir modu" iletileri kalksın; uyarı yazıları kırmızı; pencere orijinal (eski usul) koda göre tasarlansın (kullanıcı isteği 2026-12-06; ross; bitti 0ce3fda). Kırmızı uyarı ve ileti silme bitti (0fa2517, 5cd0b44). **Sekme kararı:** eski görünüm + Merchant Chat/Recent Notices sekmeleri kalır.
 - [ ] 3. aşama: şans/ücret dengesi (kullanıcıyla).
 - [ ] **Moradon II-V (bölge 22-25) ve Kecoon Valley (18) açılırsa (fast, 2026-12-06):** şu an oyuncu giremiyor (oraya götüren kapı/görev yok, kayıtlı karakter yok, kopya geçişi `GameServer.ini` `MORADON_ZONE=1` ile kapalı; yalnız GM). Açılmadan önce: 22-25'in kapıları (4013/4014) ve öteki nesne satırları eski Moradon noktalarından yeni haritaya taşınacak.
