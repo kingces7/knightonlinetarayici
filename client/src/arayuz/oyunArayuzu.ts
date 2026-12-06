@@ -1202,17 +1202,17 @@ export class OyunArayuzu {
   private gorevSayfasiKur(p: UiPencere): void {
     // `quest_rewards` (seçili görev ayrıntısı, "Reward of Winner") orijinal Quest sekmesinde görünmez; kök de daraltılır ki boş alan haritaya tıklamayı yutmasın
     this.gorevPenceresi = p; this.gorevTamGenislik = p.el.style.width; this.gorevAyrintiGoster(p, false);
-    // Type ve Zone sütunları kalktı (kullanıcı isteği; başlıkların ikisi de dosyada "Type"). Boşalan 180 px'e görev adı sütunu genişler, Status ve Time o kadar sağa kayar;
+    // Type, Zone ve Time sütunları kalktı (kullanıcı isteği; Type/Zone başlıkları dosyada ikisi de "Type"). Boşalan yere görev adı sütunu genişler, Status sağ kenara yaslanır;
     // sığmayan ad "…" ile kısalır (tamamı satırın üzerine gelince çıkar).
-    p.gizleDesen(/^txt_quest_(type|zone)$/);
-    const KAYMA = 180, kaydir = (e: HTMLElement, alan: 'left' | 'width') => { e.style[alan] = `${parseFloat(e.style[alan]) + KAYMA}px`; };
+    p.gizleDesen(/^txt_quest_(type|zone|time)$/);
+    const KAYMA = 180 + 66, kaydir = (e: HTMLElement, alan: 'left' | 'width') => { e.style[alan] = `${parseFloat(e.style[alan]) + KAYMA}px`; }; // 66: dosyada Status ile Time arası; Status eski Time'ın yerine geçer
     for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) {
       const t = y.textContent?.trim();
-      if (t === 'Type') y.style.display = 'none'; else if (t === 'Status' || t === 'Time') kaydir(y, 'left');
+      if (t === 'Type' || t === 'Time') y.style.display = 'none'; else if (t === 'Status') kaydir(y, 'left');
     }
     for (const g of p.el.querySelectorAll<HTMLElement>('[data-id^="group_quest_"]')) {
-      g.style.width = `${276 + KAYMA}px`; // satır genişliği dosyada 276 ya da (Type/Zone'u da kapsayan satırlarda) 465
-      for (const e of g.querySelectorAll<HTMLElement>('[data-id="txt_quest_status"], [data-id="txt_quest_time"]')) kaydir(e, 'left');
+      g.style.width = `${276 + 180}px`; // satır genişliği dosyada 276 ya da (Type/Zone'u da kapsayan satırlarda) 465
+      for (const e of g.querySelectorAll<HTMLElement>('[data-id="txt_quest_status"]')) kaydir(e, 'left');
       for (const e of g.querySelectorAll<HTMLElement>('[data-id^="btn_selectquest"], [data-id^="btn_selectquest"] *')) kaydir(e, 'width');
       const ad = g.querySelector<HTMLElement>('[data-id="txt_quest_title"]'), durum = g.querySelector<HTMLElement>('[data-id="txt_quest_status"]');
       if (ad && durum) Object.assign(ad.style, { width: `${parseFloat(durum.style.left) - parseFloat(ad.style.left)}px`, display: 'block', whiteSpace: 'nowrap', textOverflow: 'ellipsis', lineHeight: '18px' }); // satırdan satıra değişen ad genişliği: durum sütununa kadar

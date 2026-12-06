@@ -1,4 +1,4 @@
-// Quest penceresi (U → Quest sekmesi, çevrimdışı, görünmez Edge): "Type"/"Zone" sütun sekmeleri yok, içerik pencere dışına taşmıyor.
+// Quest penceresi (U → Quest sekmesi, çevrimdışı, görünmez Edge): "Type"/"Zone"/"Time" sütun sekmeleri yok, içerik pencere dışına taşmıyor.
 //   node scripts/rossGorevTesti.mjs [görüntü klasörü]   (Vite 5193'te açık olmalı)
 import assert from 'node:assert/strict';
 import os from 'node:os';
@@ -30,13 +30,13 @@ try {
     const kutu = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left - k.left), Math.round(b.top - k.top), Math.round(b.right - k.left), Math.round(b.bottom - k.top)]; };
     const yazi = (e) => ({ metin: e.textContent.trim(), kutu: kutu(e), tasma: e.scrollWidth > e.clientWidth + 1, ellipsis: getComputedStyle(e).textOverflow });
     const baslik = [...p.el.querySelectorAll('[data-id=group_quest] > .ui-yazi')].filter((e) => gorunur(e) && ['Type', 'Zone', 'Quest', 'Status', 'Time'].includes(e.textContent.trim())).map(yazi);
-    const satir = [...p.el.querySelectorAll('[data-id^="group_quest_"]')].map((g) => ({ baslik: yazi(g.querySelector('[data-id=txt_quest_title]')), durum: yazi(g.querySelector('[data-id=txt_quest_status]')), tip: gorunur(g.querySelector('[data-id=txt_quest_type]')), bolge: gorunur(g.querySelector('[data-id=txt_quest_zone]')), kutu: kutu(g) }));
+    const satir = [...p.el.querySelectorAll('[data-id^="group_quest_"]')].map((g) => ({ baslik: yazi(g.querySelector('[data-id=txt_quest_title]')), durum: yazi(g.querySelector('[data-id=txt_quest_status]')), tip: gorunur(g.querySelector('[data-id=txt_quest_type]')), bolge: gorunur(g.querySelector('[data-id=txt_quest_zone]')), zaman: gorunur(g.querySelector('[data-id=txt_quest_time]')), kutu: kutu(g) }));
     return { kok: [Math.round(k.left), Math.round(k.top), Math.round(k.width), Math.round(k.height), innerWidth, innerHeight], baslik, satir };
   });
   const r = await olc();
-  assert.deepEqual(r.baslik.map((b) => b.metin), ['Quest', 'Status', 'Time'], 'Type/Zone başlıkları kalkmalıydı');
-  assert.ok(r.satir.every((x) => !x.tip && !x.bolge), 'satırlarda Type/Zone yazısı görünüyor');
-  gecti('Type ve Zone başlıkları ve satır sütunları yok; Quest, Status, Time kaldı');
+  assert.deepEqual(r.baslik.map((b) => b.metin), ['Quest', 'Status'], 'Type/Zone/Time başlıkları kalkmalıydı');
+  assert.ok(r.satir.every((x) => !x.tip && !x.bolge && !x.zaman), 'satırlarda Type/Zone/Time yazısı görünüyor');
+  gecti('Type, Zone ve Time başlıkları ve satır sütunları yok; Quest ve Status kaldı');
   const FRAME = 470; // pencere resminin sağ iç kenarı (el_page_quest.dxt 474'e kadar)
   for (const x of r.satir) {
     assert.ok(x.baslik.kutu[2] <= x.durum.kutu[0] + 1, `ad durum sütununa taşıyor: ${JSON.stringify([x.baslik, x.durum])}`);
