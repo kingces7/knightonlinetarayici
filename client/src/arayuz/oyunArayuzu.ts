@@ -2334,7 +2334,7 @@ export class OyunArayuzu {
       yuvaBul: (h) => {
         const hedef = h as HTMLElement | null; if (!hedef?.closest) return null;
         const usta = this.mastermind?.yuvaBul(hedef); if (usta != null) return { tur: 'usta', i: usta }; // Mastermind yuvası
-        if (this.copHedefleri.some((c) => c === hedef || c.contains(hedef))) return { tur: 'cop' };
+        if (this.copHedefleri.includes(hedef)) return { tur: 'cop' }; // yalnız yuvanın kendisi (onay kutusunun parçaları silme alanı değil)
         for (const a of this.cubukYuvalari()) if (a === hedef || a.contains(hedef)) return { tur: 'cubuk', i: this.cubukSira(a) }; // iksir çubuğa bırakılır
         const el = hedef.closest('.ui-t9') as HTMLElement | null; if (!el) return null;
         const c = this.canta().indexOf(el); if (c >= 0) return { tur: 'c', i: c };
@@ -2357,17 +2357,22 @@ export class OyunArayuzu {
     });
   }
   private copKur(p: UiPencere): void {
-    // Hedef: oyunun kendi kırmızı "destroy" yuvası (area_samma; aynı yerdeki 14 numaralı alan da dinler).
-    const hedefler = [...p.bul('area_samma'), ...p.bul('14')]; for (const h of hedefler) h.title = 'Yok etmek için eşyayı buraya sürükle';
+    // Hedef: oyunun kendi kırmızı "destroy" yuvası (area_samma ve altındaki 14 numaralı ekipman alanı).
+    // Çantanın da 14 numaralı yuvası var (3. satır, en sol): yalnız kırmızı yuvayla aynı yerde duran alınır.
+    const kirmizi = p.bul('area_samma')[0];
+    const hedefler = [...p.bul('area_samma'), ...p.bul('14').filter((h) => h.style.left === kirmizi?.style.left && h.style.top === kirmizi.style.top)];
+    for (const h of hedefler) h.title = 'Yok etmek için eşyayı buraya sürükle';
     p.gizleDesen(/Destroy/); // onay penceresi (oyunun kendi resimleri) yalnızca bırakınca açılır
     const goster = (a: boolean) => p.gizleDesen(/^(Destroy|img_Destroy_.*|string_Destroy|btn_Destroy_.*)$/, !a);
-    let bekleyen: YuvaKonumu | null = null;
+    const esyaAl = (k: YuvaKonumu) => (k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : this.b.oyuncu.ekipman[k.i]);
+    let bekleyen: { k: YuvaKonumu; no: number } | null = null;
     this.copHedefleri = hedefler;
     this.copaBirak = (k) => {
-      const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : this.b.oyuncu.ekipman[k.i]; if (!e) return;
-      bekleyen = k; p.metin('string_Destroy', `${e.ad} yok edilsin mi?`); goster(true);
+      const e = esyaAl(k); if (!e) return;
+      bekleyen = { k, no: e.no }; p.metin('string_Destroy', `${e.ad} yok edilsin mi?`); goster(true);
     };
-    p.tikla.set('btn_Destroy_ok', () => { goster(false); if (bekleyen) this.b.esyaAt?.(bekleyen); bekleyen = null; });
+    // Soru açıkken o yuvaya başka bir eşya geldiyse hiçbir şey silinmez.
+    p.tikla.set('btn_Destroy_ok', () => { goster(false); if (bekleyen && esyaAl(bekleyen.k)?.no === bekleyen.no) this.b.esyaAt?.(bekleyen.k); bekleyen = null; });
     p.tikla.set('btn_Destroy_cancel', () => { goster(false); bekleyen = null; });
   }
 
