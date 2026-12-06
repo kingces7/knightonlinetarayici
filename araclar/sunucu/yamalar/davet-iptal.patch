@@ -1,0 +1,199 @@
+--- GameServer/User.h
++++ GameServer/User.h
+@@ -445,6 +445,7 @@
+ 	int16	m_sPartyIndex;
+ 	bool	m_bInParty;
+ 	bool    m_bInEnterParty;
++	time_t  m_tPartyInvite; // davetin yollandigi/alindigi an (UNIXTIME); cevap beklerken sure sayilir
+ 	bool	m_bPartyLeader;
+ 	bool	m_bPartyCommandLeader;
+ 
+@@ -459,6 +460,7 @@
+ 	short	m_sExchangeUser;
+ 	int8     m_sTradeStatue;
+ 	bool	m_isRequestSender;
++	time_t	m_tExchangeReq; // takas isteginin yollandigi/alindigi an (UNIXTIME)
+ 	ItemList	m_ExchangeItemList;
+ 
+ 	bool	m_bBlockPrivateChat;
+@@ -1762,6 +1764,8 @@
+ 
+ 	void PartySystemProcess(Packet & pkt);
+ 	void PartyisDelete();
++	void PartyInviteExpire();
++	void PartyInviteCancel();
+ 	void PartyLeaderPromote(uint16 GetLeaderID, _PARTY_GROUP* pmyparty = nullptr);
+ 	void PartyNemberRemove(uint16 UserID, _PARTY_GROUP* pmyparty = nullptr);
+ 	void AgreeToJoinTheParty();
+--- GameServer/User.cpp
++++ GameServer/User.cpp
+@@ -162,6 +162,7 @@
+ 	m_bPremiumMerchant = false;
+ 	m_bInParty = false;
+ 	m_bInEnterParty = false;
++	m_tPartyInvite = 0;
+ 	sClanPremStatus = false,
+ 
+ 	m_tLastMiningAttempt = UNIXTIME2; //16.09.2020 <- Seri mining&fishing yapma fix.
+@@ -246,6 +247,7 @@
+ 	m_sExchangeUser = -1;
+ 	m_sTradeStatue = 1;
+ 	m_isRequestSender = false;
++	m_tExchangeReq = 0;
+ 	m_ExchangeItemList.clear();
+ 
+ 	m_bBlockPrivateChat = false;
+--- GameServer/PartyHandler.cpp
++++ GameServer/PartyHandler.cpp
+@@ -2,6 +2,8 @@
+ #include "../shared/KOSocketMgr.h"
+ using namespace std;
+ 
++#define PARTY_INVITE_TIMEOUT 60 // sn: cevaplanmayan parti daveti bu sureden sonra yeni davette temizlenir
++
+ /*
+ 1. The invitation to the party has been declined.
+ 2. You cannot form a party because of the Level difference.
+@@ -77,6 +79,10 @@
+ 	Packet party(WIZ_PARTY);
+ 	CUser* pUser = g_pMain->GetUserPtr(strUserID, NameType::TYPE_CHARACTER);
+ 
++	PartyInviteExpire();
++	if (pUser != nullptr && pUser != this)
++		pUser->PartyInviteExpire();
++
+ 	if (pUser == nullptr || pUser == this || pUser->isInParty()
+ 		|| pUser->isInApprovedParty()) {
+ 		party << uint8(PARTY_INSERT) << int16(-7);
+@@ -197,6 +203,7 @@
+ 	StateChangeServerDirect(6, 1); // give party leader the 'P' symbol
+ 	pUser->m_sPartyIndex = m_sPartyIndex;
+ 	pUser->m_bInParty = true;
++	m_tPartyInvite = pUser->m_tPartyInvite = UNIXTIME;
+ 	party << uint8(PARTY_PERMIT) << GetSocketID() << GetName();
+ 	pUser->Send(&party);
+ }
+@@ -228,6 +235,9 @@
+ 	_PARTY_GROUP* pParty = nullptr;
+ 	int16 PartyMemberCount = 0;
+ 
++	if (pUser != nullptr && pUser != this)
++		pUser->PartyInviteExpire();
++
+ 	if (pUser == nullptr || pUser == this || pUser->isInParty() || pUser->isInApprovedParty()) {
+ 		party << uint8(PARTY_INSERT) << int16(-7);
+ 		Send(&party);
+@@ -323,6 +333,7 @@
+ 	else
+ 		pUser->m_sUserPartyType = PartyType;
+ 
++	pUser->m_tPartyInvite = UNIXTIME;
+ 	party << uint8(PARTY_PERMIT) << GetSocketID() << GetName();
+ 	pUser->Send(&party);
+ }
+@@ -560,6 +571,16 @@
+ 		}
+ 	}
+ 
++	// Cevap bekleyen davetliler uid[] icinde degil: partisi silinince onlara iptal bildirilir (eskiden sonsuza dek bekliyorlardi).
++	g_pMain->m_socketMgr.GetLock().lock();
++	SessionMap sessMap = g_pMain->m_socketMgr.GetActiveSessionMap();
++	g_pMain->m_socketMgr.GetLock().unlock();
++	foreach(itr, sessMap) {
++		CUser* pInvitee = TO_USER(itr->second);
++		if (pInvitee != nullptr && pInvitee->isInGame() && pInvitee->m_sPartyIndex == pParty->wIndex)
++			pInvitee->PartyInviteCancel();
++	}
++
+ 	if (m_bNeedParty == 3) {
+ 		// You don't need anymore seek
+ 		g_pMain->m_SeekingPartyArrayLock.lock();
+@@ -583,6 +604,42 @@
+ }
+ #pragma endregion
+ 
++// Cevap bekleyen davetli (m_bInParty ama m_bInEnterParty degil, lider degil): daveti unutur ve istemcisine PARTY_DELETE yollar (istemci davet kutusunu kapatir).
++void CUser::PartyInviteCancel()
++{
++	if (!m_bInParty || m_bInEnterParty || m_bPartyLeader)
++		return;
++
++	m_bInParty = false;
++	m_sPartyIndex = -1;
++	m_sUserPartyType = 0;
++	m_tPartyInvite = 0;
++
++	Packet result(WIZ_PARTY, uint8(PARTY_DELETE));
++	Send(&result);
++}
++
++// PARTY_INVITE_TIMEOUT sn cevaplanmayan davet (davetli ya da yalniz basina bekleyen lider) temizlenir: tek basina bekleyen liderin partisi silinir, davetliye iptal gider.
++void CUser::PartyInviteExpire()
++{
++	if (!m_bInParty || m_bInEnterParty || UNIXTIME < m_tPartyInvite + PARTY_INVITE_TIMEOUT)
++		return;
++
++	CUser* pLeader = nullptr;
++	if (m_bPartyLeader)
++		pLeader = this;
++	else
++	{
++		_PARTY_GROUP* pParty = g_pMain->GetPartyPtr(GetPartyID());
++		if (pParty != nullptr)
++			pLeader = g_pMain->GetUserPtr(pParty->uid[0]);
++	}
++
++	PartyInviteCancel();
++	if (pLeader != nullptr && pLeader->isInApprovedParty() && !pLeader->isInParty())
++		pLeader->PartyisDelete();
++}
++
+ #pragma region void CUser::PartyLeaderPromote(uint16 GetLeaderID)
+ void CUser::PartyLeaderPromote(uint16 GetLeaderID, _PARTY_GROUP* pmyparty)
+ {
+--- GameServer/TradeHandler.cpp
++++ GameServer/TradeHandler.cpp
+@@ -4,6 +4,8 @@
+ 
+ using namespace std;
+ 
++#define EXCHANGE_REQ_TIMEOUT 60 // sn: cevaplanmayan takas istegi bu sureden sonra yeni istekte iptal edilir
++
+ // Takas sirasinda iki oyuncu arasindaki en cok mesafe (metre); client'takiyle ayni (main.ts: TAKAS_MESAFESI + 5).
+ #define EXCHANGE_MAX_RANGE 13.0f
+ // Paketler ayri is parcaciklarinda ayni anda islenir: iki tarafin iptal/ekle/onayi yarismasin diye takas sirayla islenir.
+@@ -85,6 +87,10 @@
+ 	if (pUser == nullptr)
+ 		goto fail_return;
+ 
++	// Hedefte cevapsiz kalmis eski istek varsa iptal edilir (iki tarafa EXCHANGE_CANCEL gider), yoksa hedef sonsuza dek mesgul sayilirdi.
++	if (pUser->m_sTradeStatue == 3 && UNIXTIME >= pUser->m_tExchangeReq + EXCHANGE_REQ_TIMEOUT)
++		pUser->ExchangeCancel();
++
+ 	if (pUser->isDead()
+ 		|| !pUser->isInGame()
+ 		|| pUser->isTrading()
+@@ -115,6 +121,7 @@
+ 	pUser->m_sExchangeUser = GetSocketID();
+ 	pUser->m_sTradeStatue = 3;
+ 	m_isRequestSender = true;
++	m_tExchangeReq = pUser->m_tExchangeReq = UNIXTIME;
+ 
+ 	result << uint8(EXCHANGE_REQ)
+ 		<< GetSocketID();
+--- GameServer/DatabaseThread.cpp
++++ GameServer/DatabaseThread.cpp
+@@ -1387,6 +1387,13 @@
+ 
+ 			PartyNemberRemove(GetSocketID(), pParty);
+ 		}
++		else if (isInApprovedParty()) // cevap bekleyen davet: lider cikarsa parti silinir (davetliye iptal), davetli cikarsa lidere ret gider
++		{
++			if (m_bPartyLeader)
++				PartyisDelete();
++			else
++				DoNotAcceptJoiningTheParty();
++		}
+ 
+ 		if (isInClan()) {
+ 			CKnights* pKnights = g_pMain->GetClanPtr(GetClanID());

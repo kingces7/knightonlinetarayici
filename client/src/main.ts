@@ -211,6 +211,7 @@ async function basla(): Promise<void> {
   let secilenUye: number | null = null; // parti penceresinde seçilen üye (görünmese de parti skill'i ona gider)
   const takas = new TakasDurumu();
   let partiDavetiAcik = false; // takas ve parti davet kutuları aynı pencereyi kullanır
+  let partiDavetKapat: (() => void) | null = null; // açık parti davet kutusunu cevapsız kapatır (davet eden çıkınca / süre dolunca sunucu PARTY_DELETE yollar)
   /** Parti durumu (üye listesi, lider, partideyim): sunucu WIZ_PARTY paketlerinden; mantık `kopru/protokol/partiDurumu.ts` içinde testlidir. */
   /** Kendi kaydımız (liderin kendisi sunucu listesinde gelmez; parti penceresine bu eklenir). */
   const benKaydi = (): PartiUyesi => ({ id: benimSoketNo, ad: oyuncu.ad, enCokCan: oyuncu.enCok, can: Math.ceil(oyuncu.can), seviye: oyuncu.seviye, sinif: oyuncu.sinif, enCokMana: oyuncu.enCokMana, mana: Math.ceil(oyuncu.mana), ulus: Math.floor(oyuncu.sinif / 100) });
@@ -2242,13 +2243,14 @@ async function basla(): Promise<void> {
           else if (o.olay === 'ayrildi') hud.mesaj(o.ben ? 'You have left the party.' : `${o.ad} has left the party.`, 'sistem');
           else if (o.olay === 'dagildi') hud.mesaj('The party has been disbanded.', 'sistem');
           else if (o.olay === 'liderDegisti') hud.mesaj(`${o.ad} is Party Leader`, 'sistem');
+          if (p.tur === 'dagildi' && partiDavetiAcik && !parti.partide) { partiDavetKapat?.(); partiDavetKapat = null; partiDavetiAcik = false; hud.mesaj('Parti daveti iptal edildi.', 'sistem'); } // bekleyen davet geçersiz oldu: kutu Accept'e basılmadan kapanır
           if (p.tur === 'uye' && parti.uyeSayisi >= 2 && arayuz && !arayuz.genel.acik('re_el_party')) void arayuz.genel.ac('re_el_party'); // parti kurulunca pencere iki tarafta da (lider dahil) kendiliğinden açılır
           if (p.tur === 'davet') {
             // Biri bizi partiye çağırıyor: kabul/ret sunucuya bildirilir
             const cevapla = (kabul: boolean) => { sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul)); hud.mesaj(kabul ? `${p.ad} adlı oyuncunun parti davetini kabul ettin.` : 'The invitation to the party has been declined.', 'sistem'); };
             if (arayuz?.partiEngelliMi()) cevapla(false); // Command > Party > Block party: davetler otomatik reddedilir
             else if (takas.asama !== 'yok') { cevapla(false); hud.mesaj(`${p.ad} parti daveti gönderdi; takas sürerken reddedildi.`, 'sistem'); }
-            else { void davetGoster(document.body, { baslik: '', mesaj: `${p.ad} has invited you to join the party. Will you join?`, sonuc: (k) => { partiDavetiAcik = false; cevapla(k); } }); partiDavetiAcik = true; } // bayrak çağrıdan SONRA: davetGoster eski kutuyu kapatırken onun sonuc() bayrağı indirir // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; süre sınırı yok)
+            else { void davetGoster(document.body, { baslik: '', mesaj: `${p.ad} has invited you to join the party. Will you join?`, sonuc: (k) => { partiDavetiAcik = false; partiDavetKapat = null; cevapla(k); } }).then((kapat) => { partiDavetKapat = kapat; }); partiDavetiAcik = true; } // bayrak çağrıdan SONRA: davetGoster eski kutuyu kapatırken onun sonuc() bayrağı indirir // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; süre sınırı yok)
           }
         },
         isinlanma: (p) => {
