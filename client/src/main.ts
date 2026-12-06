@@ -1608,8 +1608,13 @@ async function basla(): Promise<void> {
     return isin.ray.distanceSqToPoint(p) < 2.25 && isin.ray.origin.distanceTo(p) < npcUzakligi;
   });
   // Örse tıklayınca NPC gibi seçilir. Yarıçap 0,9: halka örsün 1,3 m'lik kare tabanının dışında kalır.
+  /** Örsün GÖRÜNEN modelinin ortası (sunucu NPC noktası modelden ~1 m kayık olabilir; yoksa NPC noktası). Seçim halkası ve yükseltme ışığı buraya konur. */
+  const orsMerkezi = (o: { x: number; z: number }): { x: number; z: number } => {
+    const m = orsKutulari.map((k) => k.getCenter(new THREE.Vector3())).find((p) => Math.hypot(p.x - o.x, p.z + o.z) < 3);
+    return m ? { x: m.x, z: -m.z } : o;
+  };
   const orsSec = (o: { x: number; z: number }) => {
-    const m = orsKutulari.map((k) => k.getCenter(new THREE.Vector3())).find((p) => Math.hypot(p.x - o.x, p.z + o.z) < 3), x = m?.x ?? o.x, z = m ? -m.z : o.z;
+    const { x, z } = orsMerkezi(o);
     secilenOrs = { grup: { position: new THREE.Vector3(x, arazi.yukseklikAl(x, z), -z) }, secimYaricapi: 0.9 };
     secilenNpc = null; secilenOyuncu = null; secilenKapi = null; secilenTas = null; oyuncu.hedef = null;
   };
@@ -2262,7 +2267,7 @@ async function basla(): Promise<void> {
           const e = orsEfekti(govde); // bölgedeki herkese gelir: yükseltme efekti örsün üstünde
           if (!e) { hud.mesaj(govde[0] === 8 ? 'You are too far away from the NPC.' : tasCevabi(govde) ?? 'Bu kapıyı kullanamazsın.', 'sistem'); return; }
           const d = sunucuDunyasi?.dostNpclar.get(e.npcId); if (!d) return;
-          const nokta = new THREE.Object3D(); nokta.position.set(d.x, arazi.yukseklikAl(d.x, d.z), -d.z);
+          const m = orsMerkezi(d), nokta = new THREE.Object3D(); nokta.position.set(m.x, arazi.yukseklikAl(m.x, m.z), -m.z); // ışık örsün görünen modelinin ortasında döner
           void efektler.oynat(e.basarili ? 10101 : 10100, nokta);
         },
         ors: (p) => ors.paket(p),
