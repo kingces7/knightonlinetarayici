@@ -170,7 +170,7 @@ export const bolgeVergisiAyarla = (tarife: number): void => { bolgeVergisi = tar
 /** Drop Editor'de değiştirilen alış fiyatları (ek.json `fiyat`): client tabloları ve mağaza dosyası eskisini bilir. */
 const ekFiyat = new Map<number, number>();
 /** Drop Editor sayfası açıkken değiştirdiği fiyatı ipucunda hemen göstermek için. */
-export const esyaFiyatiAyarla = (no: number, alis: number): void => { ekFiyat.set(no, alis); };
+export const esyaFiyatiAyarla = (no: number, alis: number): void => { ekFiyat.set(no, alis); const d = ekDuzenlenen.get(no); if (d?.fiyat !== undefined) d.fiyat = alis; }; // en son uygulanan katman eski fiyatta kalmasın
 /** Aynısı sabit satış fiyatı için; null = otomatik (alıştan hesaplanır). */
 export const esyaSatisAyarla = (no: number, sabit: number | null): void => { if (sabit) ekSatisNpc.set(no, sabit); else ekSatisNpc.delete(no); };
 const ekAlis = new Set<number>(); // alıcı pazarında istenebilen taban eşyalar
