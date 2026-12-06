@@ -1,0 +1,159 @@
+--- GameServer/GameDefine.h
++++ GameServer/GameDefine.h
+@@ -1664,6 +1664,7 @@
+ 	uint8		ItemGrade;
+ 	uint32		nReqCoins;
+ 	uint32		SuccesRate;
++	uint8		keGrup; // KnightEmpire: 0 = her esya, 1 orta/dusuk sinif, 3 yuksek sinif, 4 unique silah/kalkan, 2 digerleri
+ };
+ struct _UPGRADE_LOAD
+ {
+--- GameServer/DBAgent.cpp
++++ GameServer/DBAgent.cpp
+@@ -2295,7 +2295,7 @@
+ 
+ 
+ 
+-	if (!dbCommand->Execute(_T("SELECT ReqItemID1,ReqItemID2,ItemType,ItemRate,ItemGrade,ItemReqCoins,SuccessRate FROM ITEM_UPGRADE_SETTINGS")))
++	if (!dbCommand->Execute(_T("SELECT ReqItemID1,ReqItemID2,ItemType,ItemRate,ItemGrade,ItemReqCoins,SuccessRate,keGrup FROM ITEM_UPGRADE_SETTINGS")))
+ 		ReportSQLError(m_GameDB->GetError());
+ 
+ 	g_pMain->m_UpgradeSettings.clear();
+@@ -2314,6 +2314,7 @@
+ 			dbCommand->FetchByte(5, pUpgrade->ItemGrade);
+ 			dbCommand->FetchUInt32(6, pUpgrade->nReqCoins);
+ 			dbCommand->FetchUInt32(7, pUpgrade->SuccesRate);
++			dbCommand->FetchByte(8, pUpgrade->keGrup);
+ 
+ 
+ 			
+--- GameServer/ItemUpgradeSystem.cpp
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -77,7 +77,8 @@
+ 		|| ScrollNum == 379026000
+ 		|| ScrollNum == 379027000
+ 		|| ScrollNum == 379028000
+-		|| ScrollNum == 379029000)
++		|| ScrollNum == 379029000
++		|| ScrollNum == 379152000) // KnightEmpire: Blessed Item Upgrade = Blessed Upgrade (379021000) takma adi
+ 		return UpgradeScrollType::HighClassScroll;
+ 
+ 	else if (ScrollNum == 379256000)
+@@ -100,6 +101,32 @@
+ 	return UpgradeScrollType::InvalidScroll;
+ }
+ 
++// KnightEmpire: Blessed Item Upgrade (379152000) tarif, oran ve izin aramasinda Blessed Upgrade (379021000) sayilir; harcanan yine kendi parsomenidir.
++static int32 AsilParsomen(int32 no)
++{
++	return no == 379152000 ? 379021000 : no;
++}
++
++// KnightEmpire: esya +seviyeyle sinif degistirmez; ailesinin (+0 esya, Num - Num % 10) sinifi sayilir. +0 yoksa kendi sinifi.
++static uint8 AileSinifi(const _ITEM_TABLE & proto)
++{
++	_ITEM_TABLE kok = g_pMain->GetItemPtr(proto.m_iNum - proto.m_iNum % 10);
++	return kok.isnull() ? proto.ItemClass : kok.ItemClass;
++}
++
++// ITEM_UPGRADE_SETTINGS.keGrup: 1 orta/dusuk sinif, 3 yuksek sinif (ItemType 5); 4 unique silah/kalkan (ItemType 4, taki degil); 2 digerleri.
++static uint8 KeGrubu(const _ITEM_TABLE & proto)
++{
++	uint8 sinif = AileSinifi(proto);
++	if (proto.m_ItemType == 5 && (sinif == 1 || sinif == 2))
++		return 1;
++	if (proto.m_ItemType == 5 && sinif == 3)
++		return 3;
++	if (proto.m_ItemType == 4 && !(proto.m_bKind >= 91 && proto.m_bKind <= 94))
++		return 4;
++	return 2;
++}
++
+ static bool ReduceParsomeniMi(int32 no)
+ {
+ 	return no == 379019000 || no == 379024000 || no == 379213000 || no == 379228000;
+@@ -898,7 +925,7 @@
+ 	// birlestirme: +0 takida (Trina olabilir) ve stat takisinda (ItemType 5) +6..+9; bonus: +10 stat takisinda (1.) ve bonuslu takida (derece 1-2: 2. ve 3.; parsomeni tarif belirler). Sonucu NEW_UPGRADE, orani ITEM_UPGRADE_SETTINGS belirler.
+ 	// Reverse (379256000), rebirth istegi (alt 7) ve rebirth esyalar (ItemType 11/12) kapali (kullanici karari).
+ 	{
+-		static const int32 normalParsomen[] = { 379221000, 379205000, 379016000, 379021000 };
++		static const int32 normalParsomen[] = { 379221000, 379205000, 379016000, 379021000, 379152000 };
+ 		static const int32 elementDispel[] = { 379020000, 379025000, 379214000, 379229000, // element
+ 			379034000, 379035000, 379138000, 379139000, 379140000, 379141000, 379215000, 379216000, 379217000, 379218000, 379219000, 379220000,
+ 			379230000, 379231000, 379232000, 379233000, 379234000, 379235000 }; // dispel
+@@ -993,7 +1020,7 @@
+ 					&& snItemID[1] != ITEM_MIDDLE_CLASS_TRINA
+ 					&& snItemID[1] != ITEM_LOW_CLASS_TRINA
+ 					&& snItemID[1] != 890092000
+-					&& itr->second->ScrollNumber != snItemID[1])
++					&& itr->second->ScrollNumber != AsilParsomen(snItemID[1]))
+ 					continue;
+ 
+ 				if (snItemID[2] > 0
+@@ -1002,7 +1029,7 @@
+ 					&& snItemID[2] != ITEM_MIDDLE_CLASS_TRINA
+ 					&& snItemID[2] != ITEM_LOW_CLASS_TRINA
+ 					&& snItemID[2] != 890092000
+-					&& itr->second->ScrollNumber != snItemID[2])
++					&& itr->second->ScrollNumber != AsilParsomen(snItemID[2]))
+ 					continue;
+ 			}
+ 
+@@ -1060,15 +1087,16 @@
+ 			bool isValidMatch = false;
+ 
+ 			m_ScrollType = UpgradeScrollType::InvalidScroll;
+-			if (proto.ItemClass == 1) // low class scroll
++			const uint8 aileSinifi = AileSinifi(proto); // KnightEmpire: sinif +seviyeyle degismez
++			if (aileSinifi == 1) // low class scroll
+ 				m_ScrollType = UpgradeScrollType::LowClassScroll;
+-			else if (proto.ItemClass == 2) // middle class scroll
++			else if (aileSinifi == 2) // middle class scroll
+ 				m_ScrollType = UpgradeScrollType::MiddleClassScroll;
+-			else if (proto.ItemClass == 3) // high class scroll
++			else if (aileSinifi == 3) // high class scroll
+ 				m_ScrollType = UpgradeScrollType::HighClassScroll;
+-			else if (proto.ItemClass == 4) // rebirth scroll
++			else if (aileSinifi == 4) // rebirth scroll
+ 				m_ScrollType = UpgradeScrollType::RebirthClassScroll;
+-			else if (proto.ItemClass == 8) // accessories class scroll
++			else if (aileSinifi == 8) // accessories class scroll
+ 				m_ScrollType = UpgradeScrollType::AccessoriesClassScroll;
+ 
+ 			if (m_ScrollType == UpgradeScrollType::LowClassScroll &&
+@@ -1151,8 +1179,8 @@
+ 						continue;
+ 				}
+ 				else {
+-					if (itr->second->nReqItem1 != snItemID[1]
+-						&& itr->second->nReqItem2 != snItemID[1])
++					if (itr->second->nReqItem1 != AsilParsomen(snItemID[1])
++						&& itr->second->nReqItem2 != AsilParsomen(snItemID[1]))
+ 						continue;
+ 					if (itr->second->nReqItem1 != snItemID[2]
+ 						&& itr->second->nReqItem2 != snItemID[2])
+@@ -1163,6 +1191,9 @@
+ 				if (proto.m_ItemType != itr->second->ItemType)
+ 					continue;
+ 
++				if (itr->second->keGrup != 0 && itr->second->keGrup != KeGrubu(proto)) // KnightEmpire: sinif grubuna gore oran
++					continue;
++
+ 				ReqItem1 = itr->second->nReqItem1;
+ 				ReqItem2 = itr->second->nReqItem2;
+ 				byGenRate = itr->second->SuccesRate;
+@@ -1171,6 +1202,14 @@
+ 			}
+ 		}
+ 
++		if (snItemID[1] == 379152000) // satir 379021000 icin yazildi; oyuncunun elindeki 379152000 harcanir
++		{
++			if (ReqItem1 == 379021000)
++				ReqItem1 = 379152000;
++			if (ReqItem2 == 379021000)
++				ReqItem2 = 379152000;
++		}
++
+ 		if (!hasCoins(nReqCoins))
+ 		{
+ 			bResult = UpgradeNeedCoins;
