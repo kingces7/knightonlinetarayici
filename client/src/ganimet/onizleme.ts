@@ -56,7 +56,7 @@ export class CanavarOnizleme {
       requestAnimationFrame(kare);
       if (an - this.son < 30) return; // ~30 kare yeter; ekran kartı boşa çalışmasın
       const dt = Math.min((an - this.son) / 1000, 0.1); this.son = an;
-      if (!this.model || !this.cizici || !this.kap.isConnected) return;
+      if (!this.model || !this.cizici || !this.kap.clientWidth) return; // editör çatısında gizli sekme (kap 0 genişlikte): çizme
       this.model.guncelle(dt);
       this.cizici.render(this.s.sahne, this.s.kamera);
       for (const k of this.gorunen) { // render ile aynı görevde: çizim tamponu henüz silinmedi

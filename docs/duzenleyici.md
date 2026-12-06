@@ -60,6 +60,10 @@ Başvuru: orijinal düzenleyicinin kaynağı `E:\Knight Online Browser Project\O
 ## Çarpışma kararı (2026-12-04)
 GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüşü MapTile ızgarası: `IsMovable` → `GetEventID`). Bu yüzden düzenleme uygulanırken oyuncu çarpışması için **client `carpisma.bin`** güncellenir (yedekli); sunucu .smd'sine çarpışma üçgeni yazılmaz. Üretim: `araclar/harita/carpisma-uret.ts`, uygulama: `carpisma-uygula.ts` / `duzenleme-uygula.ts`. Sunucu .smd'sinde yalnız **MapTile ızgarası** güncellenir (`karo-guncelle.ts`): taşınan/silinen binanın eski yeri açılır, yeni yerde duvarın bastığı karolar kapanır; `--dene` sayıları gösterir, `--uygula` önce `oyun-dosyalari/yedek/harita/` altına yedekler. GameServer yeniden başlatılmalı.
 
+## Editör çatısı (`/editor.html`)
+Bütün editörler tek sayfada, üstte sekmeler (kullanıcı kararı 2026-12-06). Kod: `client/editor.html`, `client/src/editorCati/giris.ts`. Her sekme mevcut sayfayı çerçevede açar: ilk tıklamada yüklenir, sonra yalnız gizlenir (kaydedilmemiş iş kalır; pencere kapatılırsa tarayıcı sorar). Eski adresler çalışır; `editor.html#drop` sekmeyi doğrudan açar.
+Yeni bir 3B çizim döngüsü eklerken gizli sekmede çizme: kabın `clientWidth` değeri 0 iken dön (çerçevede `innerWidth` 0 olmaz). Test: `client/scripts/editorCatiTesti.mjs` (hiçbir şey kaydetmez).
+
 ## Drop Editor (`/drop-editor.html`)
 Canavar düşüşleri (`K_MONSTER_ITEM`) ve zar düşüşleri (`ZAR_DUSUSU`). Kod: `araclar/oyun/ganimet-duzenle.ts`, `client/vite.ganimet.ts`, `client/src/ganimet/`.
 Zar: canavar başına en çok 8 (anahtar `sSid`+`sSira`, her biri ayrı sayılır; şema `zar-dususu.sql` + `zar-coklu-2026-12-04.sql`). Zar bölümü ve her zar `+`/`−` ile açılır. Eşyanın üzerine gelince oyundaki ipucu çıkar (`arayuz/esyaBilgisi.ts`). Düzenleyicinin sunucu kodu değişince geliştirme sunucusu yeniden başlatılmalı.

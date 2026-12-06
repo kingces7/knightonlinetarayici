@@ -680,6 +680,7 @@ export class Duzenleyici implements DuzenleyiciCekirdegi {
     const saat = new THREE.Clock();
     const kare = () => {
       requestAnimationFrame(kare);
+      if (!this.kap.clientWidth) return; // editör çatısında gizli sekme (kap 0 genişlikte): çizme
       const dt = Math.min(saat.getDelta(), 0.1);
       this.ucan.guncelle(dt);
       this.yerlesim.kare(dt, this.kamera);

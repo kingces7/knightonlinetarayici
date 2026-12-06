@@ -57,8 +57,20 @@ Durum: bugger (eşya verisi/sunucu) ve ross (arayüz) görüşleri işlendi; iki
 | bugger | istemcide `duzenlenen` uygulaması ve ek veri yenileme (`oyun/veri.ts`), riskli sütun uyarı metinleri, reload ve stat yenilenmesinin oyunda doğrulaması |
 | bold | uç nokta güvenliği, 3.819 satırlık listenin hızı, entegrasyon denetimi |
 
-## 8. Kullanıcıya sorular (öneriyle)
-1. Değişiklik oyuna nasıl yansısın? **Öneri:** şimdilik komutu gösteren "kopyala" düğmesi (`+reload_item` vb. sen yazarsın). Sonra istenirse düğme kendisi yapar (bunun için editöre özel bir GM hesabı gerekir).
-2. Bir + seviyesinde yaptığın değişiklik diğer + seviyelerine de gitsin mi? **Öneri:** yalnız seçtiğin; yanında "ailenin hepsine uygula" kutusu (fiyat, ağırlık, gereksinim gibi alanlar için).
-3. Listede "aynı ad" tek satır mı, "aynı eşya numarası ailesi" tek satır mı? Örn. Raptor'un normal ve Reverse serisi ayrı numaralarda. **Öneri:** numara ailesi (ayrı satır; değerleri farklı).
-4. Yalnız var olan eşyalar mı düzenlenecek, yoksa sonradan yeni eşya oluşturmak (kopyalayıp değiştirmek) da ister misin? **Öneri:** önce yalnız düzenleme.
+## 8. Kullanıcı kararları (2026-12-06; yukarıdakiyle çelişirse BU geçerli)
+1. **Uygulama:** Map Editor gibi "Uygula". Değişiklikler birikir; Uygula'ya basınca veritabanına yazılır, yedek alınır, gerekirse reload ya da restart yapılır; geçmişten geri alınır. Komut kopyalatma yok, editör kendisi uygular (`vite.uygula.ts` düzeni). §4 "kopyala düğmesi" ve §2/§3'teki "kayıtta hemen yaz" iptal.
+2. **+ seviyesi:** yalnız seçilene; yanında "ailenin hepsine uygula" kutusu.
+3. **Liste:** aynı ad tek satır (tek "Raptor"); pencerede diğer numara aileleri (Reverse Raptor vb.) ayrıca seçilir.
+4. **Yeni eşya** oluşturma da olacak: var olanı kopyalayıp yeni numarayla (istemcide simge/ad/ek.json ve sunucuda görünmesi bugger'la).
+5. **Süzgeç:** liste bütün eşyaları gösterir; "Oyunda elde edilebilir" düğmesi yalnız oyunda var olanları bırakır (düşüş, zar, satış, takas, örs sonucu, görev ödülü vb.; kaynak listesi 2. adımda bugger'la).
+6. bold ekipten ayrıldı: denetim bugger ya da hata-tarayici.
+
+### Güncel sıra
+1. Çatı — **yapıldı** (gizli sekmedeki 3B editörler artık çizmiyor).
+2. Item Editor salt okunur: liste (aynı ad), süzgeç, eşya penceresi (aile / + / çeşit).
+3. Yazma + "Uygula": bekleyen değişiklikler, yedek, geçmiş, istemci katmanı.
+4. Yeni eşya oluşturma.
+5. Ortak geçmiş sekmesi.
+6. Denetim, kullanıcı denemesi.
+
+Açık teknik nokta (3. adım): `+reload_item` oyundan GM komutu; editör bunu kendisi yapmalı. Seçenekler: restart (Map Editor'deki gibi, oyundakileri atar) ya da editöre özel GM hesabıyla komutu göndermek (atmaz).

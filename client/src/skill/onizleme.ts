@@ -114,7 +114,7 @@ export class SkillOnizleme {
     const kare = (an: number) => {
       requestAnimationFrame(kare);
       const dt = Math.min((an - this.son) / 1000, 0.1); this.son = an;
-      if (!this.cizici || !this.kullanan || !this.kap.isConnected) return;
+      if (!this.cizici || !this.kullanan || !this.alan.clientWidth) return; // editör çatısında gizli sekme (kap 0 genişlikte): çizme
       this.kullanan.guncelle(dt); this.hedef?.guncelle(dt);
       this.efektler.guncelle(dt); this.ucan.guncelle(dt);
       this.cizici.render(this.sahne, this.kamera);
