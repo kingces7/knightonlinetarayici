@@ -11,7 +11,7 @@ import { OyunDosyalari } from '../ortak/oyunDosyalari.ts';
 import { dokuPng } from '../model/dokuYardim.ts';
 import { lilithOku, uifOku, type UiDugum } from './uif.ts';
 
-const VARSAYILAN = ['re_el_hpbar', 're_el_taskbar_main', 're_el_page_state', 're_el_skill', 're_el_inventory', 're_el_chatting_box', 're_el_information_box', 'co_login_us', 'usko_el_messagebox_us', 'usko_el_characterselect_us', 'usko_ka_characterselect_us', 'usko_co_help_us', 'usko_co_loading_us', 'usko_co_upgradeselect_us', 'usko_co_itemupgrade_us', 'usko_co_ringupgrade_us']; // usko_co_*upgrade*: örs (1098 görünümü); usko_co_loading_us: ortak yükleme afişi; usko_el_messagebox_us: ölüm kutusu (Myko'nun düğme resminde "Confirm" gömülü, orijinalde "O K")
+const VARSAYILAN = ['re_el_hpbar', 're_el_taskbar_main', 're_el_page_state', 're_el_skill', 're_el_inventory', 're_el_chatting_box', 're_el_information_box', 'co_login_us', 'usko_el_messagebox_us', 'usko_el_characterselect_us', 'usko_ka_characterselect_us', 'usko_co_help_us', 'usko_co_loading_us', 'usko_co_upgradeselect_us', 'usko_co_itemupgrade_us', 'usko_co_ringupgrade_us', 'usko_el_inventory_us', 'usko_ka_inventory_us']; // usko_*_inventory: eşya silme sorusu; usko_co_*upgrade*: örs (1098 görünümü); usko_co_loading_us: ortak yükleme afişi; usko_el_messagebox_us: ölüm kutusu (Myko'nun düğme resminde "Confirm" gömülü, orijinalde "O K")
 const USKO = 'usko_';
 
 /** İstemcinin kullandığı sade düğüm. */
