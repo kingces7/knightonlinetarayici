@@ -1,4 +1,4 @@
-// Editör çatısı (/editor.html, görünmez Edge): dört sekme açılır, yalnız tıklanan yüklenir, sekme değişince iş kaybolmaz, odak ve Ctrl+S editöre gider,
+// Editör çatısı (/editor.html, görünmez Edge): beş sekme açılır, yalnız tıklanan yüklenir, sekme değişince iş kaybolmaz, odak ve Ctrl+S editöre gider,
 // gizli sekmede kaydedilmemiş iş varken pencere kapatılınca tarayıcı sorar. HİÇBİR ŞEY KAYDETMEZ.
 //   cd client && npx vite --port 5194 --strictPort   sonra: node scripts/editorCatiTesti.mjs [görüntü klasörü]
 import assert from 'node:assert/strict';
@@ -54,6 +54,9 @@ try {
   const dropGorunur = await cizim('drop'), skillGizli = await cizim('skill');
   console.log(`önizleme çizim çağrısı/sn: drop görünür ${dropGorunur} gizli ${dropGizli}; skill görünür ${skillGorunur} gizli ${skillGizli}`);
   assert.ok(dropGorunur > 0 && dropGizli === 0 && skillGorunur > 0 && skillGizli === 0, 'önizleme: gizliyken çiziyor ya da görünürken çizmiyor');
+  await sekme('item');
+  await cerceve('item').locator('tbody tr, #liste > *').first().waitFor();
+  await goruntu('cati-item.png');
   await sekme('exchange');
   await cerceve('exchange').locator('#detay table, #detay button').first().waitFor();
   await goruntu('cati-exchange.png');

@@ -8,7 +8,7 @@ import { bolgeVergisi, esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanla
 export interface OyuncuOzeti { altin?: number; seviye: number; sinif: number; irk: number; stat: { str: number; sta: number; dex: number; int: number; cha: number } }
 
 /** Eşya türü (Item.Kind) → orijinal tür yazısı (IDS_ITEM_CLASS_*). */
-const TUR_YAZISI: Record<number, string> = {
+export const TUR_YAZISI: Record<number, string> = {
   91: 'Earring', 92: 'Necklace', 93: 'Ring', 94: 'Belt', 11: 'Dagger', 21: 'One-handed Sword', 22: 'Two-handed Sword', 31: 'Axe', 32: 'Two-handed Axe', 41: 'Club', 42: 'Two-handed Club', 51: 'Spear', 52: 'Long Spear',
   60: 'Shield', 70: 'Bow', 71: 'Crossbow', 110: 'Staff', 210: 'Warrior Armor', 220: 'Rogue Armor', 230: 'Magician Armor', 240: 'Priest Armor',
 };

@@ -1,6 +1,6 @@
 // Editör çatısı (/editor.html): her sekme mevcut editör sayfasını çerçevede açar. İlk tıklamada yüklenir, sonra yalnız gizlenir
 // (kaydedilmemiş iş kaybolmaz). Editörlerin kendi kodu ve adresleri aynen çalışır.
-const SAYFALAR: Record<string, string> = { map: '/map-editor.html', drop: '/drop-editor.html', exchange: '/exchange-editor.html', skill: '/skill-editor.html' };
+const SAYFALAR: Record<string, string> = { map: '/map-editor.html', drop: '/drop-editor.html', item: '/item-editor.html', exchange: '/exchange-editor.html', skill: '/skill-editor.html' };
 const ANAHTAR = 'ke-editor-sekme';
 
 const alan = document.querySelector('main')!;

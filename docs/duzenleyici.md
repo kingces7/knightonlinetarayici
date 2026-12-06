@@ -64,6 +64,12 @@ GameServer .smd çarpışma üçgenlerini yükler ama kullanmaz (NPC yürüyüş
 Bütün editörler tek sayfada, üstte sekmeler (kullanıcı kararı 2026-12-06). Kod: `client/editor.html`, `client/src/editorCati/giris.ts`. Her sekme mevcut sayfayı çerçevede açar: ilk tıklamada yüklenir, sonra yalnız gizlenir (kaydedilmemiş iş kalır; pencere kapatılırsa tarayıcı sorar). Eski adresler çalışır; `editor.html#drop` sekmeyi doğrudan açar.
 Yeni bir 3B çizim döngüsü eklerken gizli sekmede çizme: kabın `clientWidth` değeri 0 iken dön (çerçevede `innerWidth` 0 olmaz). Test: `client/scripts/editorCatiTesti.mjs` (hiçbir şey kaydetmez).
 
+## Item Editor (`/item-editor.html`, çatıda "Item Editor")
+2. adım (2026-12-06): **yalnız okur**. Kod: `araclar/oyun/esya-duzenle.ts` (+ test), `client/vite.esya.ts` (`GET /__esya/{liste, grup?no=, esya?no=}`), arayüz `client/src/esyaDuzenleyici/` (ross).
+- Liste: aynı ad tek satır (oyunda görünen ad, +N atılır). Pencerede numara aileleri (`Num/1000`: normal, Reverse…), + seviyesi, çeşit; bütün `ITEM` sütunları bölümlü. Veritabanında "(+0)" adlı eşya +10 sayılır (hepsi bir +9'un ardından gelir).
+- "Oyunda elde edilebilir": sahada doğan canavar düşüşleri ve grupları, kutu bırakan NPC'ler, zar, mağazalar (GM Market 999000 hariç), maden/balık, ödül tabloları, görev betiklerindeki `GiveItem`; sonra tarifler (takas, değişim, dikiş, örs `NEW_UPGRADE`): bütün girdileri elde edilebilen tarifin sonucu da sayılır. Kayıtlara bakar, oyunda denenmiş değildir.
+- Yazma ve "Uygula" sonraki adım (plan: `docs/raporlar/2026-12-06-fast-editor-plani.md`). Testler: `node --test oyun/esya-duzenle.test.ts`, `client/scripts/rossEsyaEditorTesti.mjs` (hiçbir şey yazmaz).
+
 ## Drop Editor (`/drop-editor.html`)
 Canavar düşüşleri (`K_MONSTER_ITEM`) ve zar düşüşleri (`ZAR_DUSUSU`). Kod: `araclar/oyun/ganimet-duzenle.ts`, `client/vite.ganimet.ts`, `client/src/ganimet/`.
 Zar: canavar başına en çok 8 (anahtar `sSid`+`sSira`, her biri ayrı sayılır; şema `zar-dususu.sql` + `zar-coklu-2026-12-04.sql`). Zar bölümü ve her zar `+`/`−` ile açılır. Eşyanın üzerine gelince oyundaki ipucu çıkar (`arayuz/esyaBilgisi.ts`). Düzenleyicinin sunucu kodu değişince geliştirme sunucusu yeniden başlatılmalı.

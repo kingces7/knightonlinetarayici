@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnightEmpire — Item Editor</title>
+  <link rel="stylesheet" href="/src/ganimet/stil.css" />
+  <link rel="stylesheet" href="/src/esyaDuzenleyici/stil.css" />
+  <script type="module" src="/src/arayuz/editorTema.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>KnightEmpire — Item Editor</h1>
+    <input id="ara" placeholder="Eşya adı ya da numarası" autocomplete="off" size="30" />
+    <select id="tur" aria-label="Eşya türü"></select>
+    <button id="elde" type="button" aria-pressed="false">Oyunda elde edilebilir</button>
+    <span id="sayac" class="kucuk" role="status"></span>
+  </header>
+  <main>
+    <section id="detay"><div id="liste">Yükleniyor…</div></section>
+  </main>
+  <nav id="sayfalar" aria-label="Sayfalar"></nav>
+  <dialog id="pencere"></dialog>
+  <script type="module" src="/src/esyaDuzenleyici/giris.ts"></script>
+</body>
+</html>
