@@ -138,8 +138,8 @@ export interface SavasKancalari {
   ors?: (p: OrsPaketi) => void; orsDuyurusu?: (d: { basarili: boolean; ad: string; no: number }) => void;
 }
 
-/** Sunucu: ABNORMAL_BLINKING = 4 (WIZ_STATE_CHANGE tür 3; ya da kullanıcı kaydındaki anormal durum), BLINK_TIME = 5 sn (KnightEmpire; Define.h); süre dolunca sunucu normal (1) durumunu yollar. */
-const ABNORMAL_BLINKING = 4, BLINK_SURESI = 5;
+/** Sunucu: ABNORMAL_BLINKING = 4 (WIZ_STATE_CHANGE tür 3; ya da kullanıcı kaydındaki anormal durum), BLINK_TIME = 3 sn (KnightEmpire; Define.h); süre dolunca sunucu normal (1) durumunu yollar. */
+const ABNORMAL_BLINKING = 4, BLINK_SURESI = 3;
 const blinkBitisi = (anormal: number) => (anormal === ABNORMAL_BLINKING ? performance.now() / 1000 + BLINK_SURESI : 0);
 
 /** Bu uzaklıktan (m) fazla geride kalan varlık varış noktasına ışınlanır (sekme/bağlantı gecikmesi). */

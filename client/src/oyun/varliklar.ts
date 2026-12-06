@@ -39,7 +39,7 @@ export abstract class Varlik {
   can = 1;
   enCok = 1;
   model: KarakterModeli | null = null;
-  /** Oyuna girince/ışınlanınca/yeniden doğunca 5 sn (sunucu BLINK_TIME) göz kırpma (ABNORMAL_BLINKING): skill kullanılamaz, canavarlar fark etmez; yalnız süre dolunca ya da durum paketiyle biter (saldırı bitirmez). Zaman: performance.now()/1000. */
+  /** Oyuna girince/ışınlanınca/yeniden doğunca 3 sn (sunucu BLINK_TIME) göz kırpma (ABNORMAL_BLINKING): skill kullanılamaz, canavarlar fark etmez; yalnız süre dolunca ya da durum paketiyle biter (saldırı bitirmez). Zaman: performance.now()/1000. */
   blinkBitis = 0;
   /** Sunucudaki "Seeking party" durumu: 1 yok, 2 parti arıyor (ad üstünde yazı), 3 partisine üye arıyor. */
   partiArayisi = 1;
