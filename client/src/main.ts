@@ -2104,8 +2104,9 @@ async function basla(): Promise<void> {
     hud.etiketGuncelle(canavarlar, izdusum, oyuncu.hedef);
     hud.npcEtiketGuncelle(npcler, izdusum, oyuncu.ulus);
     oyuncu.partide = parti.uyeSayisi >= 2; // ad rengi: partideyken kendimizin ve parti üyelerinin adı sarı (kullanıcı kararı)
-    hud.digerEtiketGuncelle(digerOyuncular, izdusum, new Set(oyuncu.partide ? partiListesi().map((u) => u.id) : []), oyuncu.ulus);
-    hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide, oyuncu, klanim);
+    const partiUyeleri = oyuncu.partide ? partiListesi() : []; // lider BAŞTA (PartiDurumu.liste): adının başına "P" simgesi gelir, liderlik değişince bir sonraki karede güncellenir
+    hud.digerEtiketGuncelle(digerOyuncular, izdusum, new Set(partiUyeleri.map((u) => u.id)), oyuncu.ulus, partiUyeleri[0]?.id ?? null);
+    hud.oyuncuEtiketGuncelle(oyuncu.ad, izdusum(oyuncu), oyuncu.partide, oyuncu, klanim, partiUyeleri[0]?.id === benimSoketNo);
     // Hedef (agro) halkası: oyunun kendi yeşil halka resmi (Misc/target_symbol_plane), seçili canavarın ayağında
     if (oyuncu.hedef) secilenNpc = null; // canavar hedefi seçilince NPC seçimi kalkar
     if (secilenNpc && secilenNpc.konum.distanceTo(oyuncu.konum) > 40) secilenNpc = null;
@@ -2247,7 +2248,7 @@ async function basla(): Promise<void> {
             const cevapla = (kabul: boolean) => { sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul)); hud.mesaj(kabul ? `${p.ad} adlı oyuncunun parti davetini kabul ettin.` : 'The invitation to the party has been declined.', 'sistem'); };
             if (arayuz?.partiEngelliMi()) cevapla(false); // Command > Party > Block party: davetler otomatik reddedilir
             else if (takas.asama !== 'yok') { cevapla(false); hud.mesaj(`${p.ad} parti daveti gönderdi; takas sürerken reddedildi.`, 'sistem'); }
-            else { void davetGoster(document.body, { baslik: '', mesaj: `${p.ad} has invited you to join the party. Will you join?`, sure: 30, sonuc: (k) => { partiDavetiAcik = false; cevapla(k); } }); partiDavetiAcik = true; } // bayrak çağrıdan SONRA: davetGoster eski kutuyu kapatırken onun sonuc() bayrağı indirir // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; 30 sn sonra ret)
+            else { void davetGoster(document.body, { baslik: '', mesaj: `${p.ad} has invited you to join the party. Will you join?`, sonuc: (k) => { partiDavetiAcik = false; cevapla(k); } }); partiDavetiAcik = true; } // bayrak çağrıdan SONRA: davetGoster eski kutuyu kapatırken onun sonuc() bayrağı indirir // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; süre sınırı yok)
           }
         },
         isinlanma: (p) => {

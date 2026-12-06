@@ -476,6 +476,7 @@ export class OyunArayuzu {
 
   /** Kısayol tuşlarını işler; işlendiyse true. */
   tus(kod: string): boolean {
+    if (kod === 'NumpadEnter') kod = 'Enter'; // klavyenin en sağındaki Enter de aynı işi yapar (sohbet, silme sorusu, Command, ışınlanma)
     if (this.silinecek && (kod === 'Enter' || kod === 'Escape')) { this.silmeCevap(kod === 'Enter'); return true; } // silme sorusu (orijinal OnKeyPress)
     if (this.genel.acik('re_el_cmdlist') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(kod) && this.komutTusu(kod)) return true; // Command açıkken klavye gezintisi
     if (kod === 'KeyN') { this.yamaNotlari ??= new YamaNotlari(this.b.kok); this.yamaNotlari.degistir(); return true; }

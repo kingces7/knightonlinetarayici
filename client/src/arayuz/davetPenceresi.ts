@@ -1,16 +1,14 @@
-// Davet penceresi (parti daveti vb.): tarayıcı confirm() yerine oyunun kendi genel mesaj kutusu (MessageBox.uif: Text_title, Text_Message, btn_yes, btn_no).
-// Accept / Decline düğmeleri; Enter kabul, Esc ret; süre dolunca otomatik ret. Aynı anda tek davet: yenisi gelince eskisi reddedilir.
+// Davet penceresi (parti / takas isteği): tarayıcı confirm() yerine oyunun resmî 1298 mesaj kutusu (usko_el_messagebox_us: Text_title, Text_Message, btn_yes, btn_no), ekranın tam ortasında.
+// Accept / Decline düğmeleri; Enter kabul, Esc ret; süre sınırı yok: karşı taraf cevaplayana kadar açık kalır. Aynı anda tek davet: yenisi gelince eskisi reddedilir.
 import { UiPencere, sprite } from './orijinal';
 
 export interface DavetSecenek {
   baslik: string;
   mesaj: string;
   kabulYazisi?: string; retYazisi?: string;
-  /** Zaman aşımı (sn); dolunca ret sayılır. */
-  sure?: number;
-  /** Yalnız vazgeçme düğmesi (karşı tarafın cevabı beklenirken): süre sayılmaz. */
+  /** Yalnız vazgeçme düğmesi (karşı tarafın cevabı beklenirken). */
   yalnizIptal?: boolean;
-  /** Cevap: true = kabul, false = ret (süre dolması dahil). */
+  /** Cevap: true = kabul, false = ret. */
   sonuc: (kabul: boolean) => void;
 }
 
@@ -20,13 +18,13 @@ function dugmeYazisi(p: UiPencere, id: string, yazi: string): void {
   for (const el of p.bul(id)) for (const sp of el.querySelectorAll('span')) sp.textContent = yazi;
 }
 
-/** Davet penceresini ekranın ortasında açar. Dönen işlev pencereyi cevapsız kapatır. */
+/** Davet penceresini ekranın ortasında açar (büyütülmüş, diğer onay kutularıyla aynı: zoom 1.3). Dönen işlev pencereyi cevapsız kapatır. */
 export async function davetGoster(ust: HTMLElement, s: DavetSecenek): Promise<() => void> {
   aktif?.kapat(false); // önceki davet reddedilir
-  const p = await UiPencere.yukle('MessageBox');
-  let bitti = false, zamanlayici = 0;
+  const p = await UiPencere.yukle('usko_el_messagebox_us').catch(() => UiPencere.yukle('MessageBox')); // orijinal pencere dışa aktarılmamışsa Myko'nunkine düşer
+  let bitti = false;
   const kapat = (kabul: boolean | null) => {
-    if (bitti) return; bitti = true; clearInterval(zamanlayici); removeEventListener('keydown', tus, true);
+    if (bitti) return; bitti = true; removeEventListener('keydown', tus, true);
     p.el.remove(); if (aktif?.kapat === kapatDis) aktif = null;
     if (kabul !== null) s.sonuc(kabul);
   };
@@ -35,17 +33,14 @@ export async function davetGoster(ust: HTMLElement, s: DavetSecenek): Promise<()
     if (e.target instanceof HTMLInputElement || (e.key !== 'Enter' && e.key !== 'Escape')) return;
     e.preventDefault(); e.stopPropagation(); kapat(e.key === 'Enter' && !s.yalnizIptal); // yalnız Cancel'lı kutuda Enter da vazgeçer (orijinal MB_CANCEL)
   };
-  p.gizle('btn_ok'); p.gizle('Edit_Common'); if (s.yalnizIptal) p.gizle('btn_yes');
+  p.gizle('btn_ok'); p.gizle('btn_cancel'); p.gizle('Edit_Common'); if (s.yalnizIptal) p.gizle('btn_yes');
   dugmeYazisi(p, 'btn_yes', s.kabulYazisi ?? 'Accept'); dugmeYazisi(p, 'btn_no', s.retYazisi ?? (s.yalnizIptal ? 'Cancel' : 'Decline'));
-  p.metin('Text_title', s.baslik);
+  p.metin('Text_title', s.baslik); p.metin('Text_Message', s.mesaj);
   p.tikla.set('btn_yes', () => kapat(true)); p.tikla.set('btn_no', () => kapat(false));
-  let kalan = s.sure ?? 30;
-  const yaz = () => p.metin('Text_Message', s.yalnizIptal ? s.mesaj : `${s.mesaj}\n(${kalan}s)`);
-  yaz(); if (!s.yalnizIptal) zamanlayici = window.setInterval(() => { kalan--; if (kalan <= 0) kapat(false); else yaz(); }, 1000);
-  // ortada, oyun pencerelerinin üstünde
-  Object.assign(p.el.style, { position: 'fixed', left: `${Math.round((innerWidth - 327) / 2)}px`, top: `${Math.round(innerHeight * 0.3)}px`, zIndex: '8500', pointerEvents: 'auto' });
+  // tam ortada (CSS ile: ekran boyutu değişse de kaymaz), oyun pencerelerinin üstünde; zoom: scale dokuz parçalı çerçevede ince dikiş çizgisi bırakıyordu
+  Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' });
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
-  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', color: '#f2e7c9', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center' });
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', font: '14.5px/19px Verdana, sans-serif' });
   ust.appendChild(p.el); addEventListener('keydown', tus, true);
   aktif = { kapat: kapatDis };
   return () => kapat(null);

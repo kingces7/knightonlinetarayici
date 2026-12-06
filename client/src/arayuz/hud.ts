@@ -43,14 +43,14 @@ export class Hud {
   private nickAcik = true;
   /** O tuşu: oyuncu adlarını (kendimiz ve diğer oyuncular) açar/kapatır; yeni durumu döndürür. */
   nickDegistir(): boolean { this.nickAcik = !this.nickAcik; return this.nickAcik; }
-  /** Karakterin üstündeki ad: partideyse sarı, değilse orijinal kendi-ad rengi (`.etiket.oyuncu.ben`). */
-  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number; pazarTabela?: PazarTabelasi | null }, klan: DigerOyuncu['klan']): void {
+  /** Karakterin üstündeki ad: partideyse sarı, değilse orijinal kendi-ad rengi (`.etiket.oyuncu.ben`). `partiLideri`: adın başında "P" simgesi (`.parti-lideri`). */
+  oyuncuEtiketGuncelle(ad: string, p: { x: number; y: number; gorunur: boolean }, partide: boolean, arayan: { partiArayisi: number; seviye: number; pazarTabela?: PazarTabelasi | null }, klan: DigerOyuncu['klan'], partiLideri = false): void {
     this.tabelaGuncelle(arayan, arayan.pazarTabela ?? null, p, undefined, this.nickAcik && !!klan);
     if (!this.oyuncuEtiketi) { this.oyuncuEtiketi = $<HTMLDivElement>('<div class="etiket oyuncu ben"><span></span></div>'); this.etiketler.appendChild(this.oyuncuEtiketi); }
     const el = this.oyuncuEtiketi;
     const span = el.querySelector('span')!; if (span.textContent !== ad) span.textContent = ad;
     el.style.display = this.nickAcik && p.gorunur ? '' : 'none';
-    el.classList.toggle('parti', partide); this.partiYazisi(el, arayan); this.klanYazisi(el, klan);
+    el.classList.toggle('parti', partide); el.classList.toggle('parti-lideri', partide && partiLideri); this.partiYazisi(el, arayan); this.klanYazisi(el, klan);
     el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) translateY(-2px)`;
   }
 
@@ -214,12 +214,12 @@ export class Hud {
 
   private digerEtiketleri = new Map<DigerOyuncu, HTMLDivElement>();
   /** Sunucudaki diğer oyuncuların ad etiketleri (oyuncu adlarını açıp kapatan O tuşuna uyar). `partidekiler`: partimizdeki üye kimlikleri (adları sarı). Oturan düşmanın adı yazılmaz (orijinal bRenderID). */
-  digerEtiketGuncelle(oyuncular: DigerOyuncu[], izdusum: (o: DigerOyuncu) => { x: number; y: number; gorunur: boolean }, partidekiler: Set<number>, benimUlus: number): void {
+  digerEtiketGuncelle(oyuncular: DigerOyuncu[], izdusum: (o: DigerOyuncu) => { x: number; y: number; gorunur: boolean }, partidekiler: Set<number>, benimUlus: number, liderKimlik: number | null = null): void {
     for (const o of oyuncular) {
       let el = this.digerEtiketleri.get(o);
       if (!el) { el = $<HTMLDivElement>('<div class="etiket oyuncu"><span></span></div>'); this.etiketler.appendChild(el); this.digerEtiketleri.set(o, el); }
       const span = el.querySelector('span')!; if (span.textContent !== o.ad) span.textContent = o.ad;
-      el.classList.toggle('parti', partidekiler.has(o.kimlik)); this.partiYazisi(el, o); this.klanYazisi(el, o.klan);
+      el.classList.toggle('parti', partidekiler.has(o.kimlik)); el.classList.toggle('parti-lideri', partidekiler.has(o.kimlik) && o.kimlik === liderKimlik); this.partiYazisi(el, o); this.klanYazisi(el, o.klan);
       el.classList.toggle('dost', !o.gm && o.ulus === benimUlus); el.classList.toggle('dusman', !o.gm && o.ulus !== benimUlus); // GM adı eski renginde
       const p = izdusum(o), adGorunur = this.nickAcik && p.gorunur && !(o.oturuyor && o.ulus !== benimUlus);
       el.style.display = adGorunur ? '' : 'none';
