@@ -1,0 +1,20 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -895,7 +895,7 @@
+ 	// enchant: yalniz zirh (Kind 210-240) ve kalkan (60) - hangisine hangisinin basilacagini NEW_UPGRADE tarifi belirler; stat bonusu olan esyaya basilmaz. Oran ITEM_UPGRADE_SETTINGS'ten.
+ 	// alt 2'de taki (Kind 91-94: kupe, kolye, yuzuk, kemer) hic kabul edilmez: taki yalniz taki penceresinde basilir (kullanici karari).
+ 	// alt 3 (taki): [taki, ayni taki, ayni taki, Accessory Compound ya da Enchant, bos ya da yuzuk Trina] (kullanici karari).
+-	// birlestirme: +0 takida (Trina olabilir) ve stat takisinda (ItemType 5) +6..+9; bonus: yalniz +10 stat takisinda. Sonucu NEW_UPGRADE, orani ITEM_UPGRADE_SETTINGS belirler.
++	// birlestirme: +0 takida (Trina olabilir) ve stat takisinda (ItemType 5) +6..+9; bonus: +10 stat takisinda (1.) ve bonuslu takida (derece 1-2: 2. ve 3.; parsomeni tarif belirler). Sonucu NEW_UPGRADE, orani ITEM_UPGRADE_SETTINGS belirler.
+ 	// Reverse (379256000), rebirth istegi (alt 7) ve rebirth esyalar (ItemType 11/12) kapali (kullanici karari).
+ 	{
+ 		static const int32 normalParsomen[] = { 379221000, 379205000, 379016000, 379021000 };
+@@ -936,7 +936,7 @@
+ 			bool birlestirme = snItemID[3] == 379159000
+ 				&& ((kaynak.m_byGrade == 0 && (snItemID[4] == 0 || snItemID[4] == 354000000))
+ 					|| (stat && kaynak.m_byGrade >= 6 && kaynak.m_byGrade <= 9));
+-			bool bonus = stat && kaynak.m_byGrade == 10
++			bool bonus = stat && (kaynak.m_byGrade == 10 || kaynak.m_byGrade == 1 || kaynak.m_byGrade == 2)
+ 				&& (snItemID[3] == 379160000 || snItemID[3] == 379161000 || snItemID[3] == 379162000 || snItemID[3] == 379163000 || snItemID[3] == 379164000);
+ 			gecerli = gecerli && snItemID[1] == snItemID[0] && snItemID[2] == snItemID[0] && (birlestirme || bonus);
+ 			dolu = snItemID[4] == 0 ? 4 : 5;

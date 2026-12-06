@@ -115,7 +115,7 @@ test('takı: [takı×3, parşömen, Trina?], alt 3, unique yalnız +0, yanma cev
   assert.equal(k(275002000, 379021000), null); // rebirth eşyası
 });
 
-test('stat takısı: birleştirme +6..+9, bonus yalnız +10 (parşömen sırada tanınır)', () => {
+test('stat takısı: birleştirme +6..+9, +10 takıya ilk bonus (parşömen sırada tanınır)', () => {
   const canta = [310110020, 310110020, 310110020, 379163000];
   assert.deepEqual(takiSiralari((y) => canta[y] ?? 0, [0, 1, 2], [3])?.map((x) => x.no), canta);
   const k = orsKurali({
@@ -128,7 +128,19 @@ test('stat takısı: birleştirme +6..+9, bonus yalnız +10 (parşömen sırada 
   assert.equal(k(310110005, 379159000), null); // +5 birleşmez
   assert.equal(k(310110040, 379159000), null); // +10 birleşmez
   assert.deepEqual(k(310110040, 379163000), { yeni: 310110691, ucret: 10 });
-  assert.equal(k(310110009, 379163000), null); // bonus yalnız +10
+  assert.equal(k(310110009, 379163000), null); // bonus +9'a olmaz
+});
+
+test('2. ve 3. bonus: bonuslu takı ilk bonusun parşömeniyle +1 → +2 → +3; Compound ve dördüncü yok', () => {
+  const k = orsKurali({
+    ayar: [[379163000, 5, 1, 11, 0], [379163000, 5, 2, 12, 0], [379163000, 5, 3, 13, 0], [379159000, 5, 1, 14, 0]],
+    grup: [['5,1,8', '163000:1 159000:1', '310110691'], ['5,2,0', '163000:1', '310110692'], ['5,3,8', '163000:1', '310110693']],
+  });
+  assert.deepEqual(k(310110691, 379163000), { yeni: 310110692, ucret: 11 });
+  assert.deepEqual(k(310110692, 379163000), { yeni: 310110693, ucret: 12 });
+  assert.equal(k(310110693, 379163000), null); // en fazla 3 bonus
+  assert.equal(k(310110691, 379159000), null); // Compound bonuslu takıya basmaz
+  assert.equal(k(310110691, 379161000), null); // bu parşömenin tarifi yok
 });
 
 test('cevabın çantaya uygulanması: başarı, yanma, ret', () => {

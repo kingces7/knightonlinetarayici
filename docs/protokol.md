@@ -472,7 +472,8 @@ Dört normal parşömen (379221000, 379205000, 379016000, 379021000), isteğe ba
 - **Takı:** alt kod **3**, `[takı, takı, takı (aynı no, ayrı yuva), parşömen, boş ya da 354000000 "Accessory Trina"]`; yanmada üç takı, parşömen ve ücret gider. Takı (`Kind` 91–94) normal pencerede (alt 2) reddedilir.
   - Unique takı +0 → +1: 379159000, 100.000.000, %70 (Trina ile %100).
   - Stat takısı (`ItemType` 5, tek stat; seriler 310110, 320110, 330110, 340110, 310150, 320150, 330150, 340150) birleştirme, 379159000, Trina yok: +6→+7 %35 5M, +7→+8 %25 15M, +8→+9 %10 45M, +9→+10 %2 135M.
-  - Bonus (yalnız +10 stat takısı): 379160000 STR, 161000 HP, 162000 DEX, 163000 INT, 164000 MP; %5, 10M. Ana stat 12 + bir stat +1: HP takıya STR/DEX/INT/MP, STR/DEX/INT/MP takıya HP; INT takıya INT parşömeni → INT 13 (`…691`). Veri: `ors-taki-2026-12-06.sql`; sunucu: `yamalar/ors-taki.patch`.
+  - 1. bonus (+10 stat takısı): 379160000 STR, 161000 HP, 162000 DEX, 163000 INT, 164000 MP; %5, 10M. Ana stat 12 + bir stat +1: HP takıya STR/DEX/INT/MP, STR/DEX/INT/MP takıya HP; INT takıya INT parşömeni → INT 13 (`…691`). Veri: `ors-taki-2026-12-06.sql`; sunucu: `yamalar/ors-taki.patch`, `ors-taki-sinif.patch`.
+  - 2. ve 3. bonus: üç aynı bonuslu takı + **ilk bonusun parşömeni** (ek statınki); her basamak %5, 10M. Ana stat 14 → 16, ek stat +2 → +3; INT+INT: 16 → 19. Compound ile bonuslu takı basılmaz, dördüncü basamak yok. Veri: `ors-taki-bonus2-2026-12-06.sql`; sunucu: `yamalar/ors-taki-bonus2.patch`.
 - **Kapalı** (sunucu sonuç 4): Reverse 379256000, alt 7 (rebirth), `ItemType` 11/12 eşyalar.
 - **Cevap:** `u8 alt (2 ya da 3), u8 tür, u8 sonuç, [alt 2 ve sonuç 0 ise u8 logos], n × (i32 eşya no, i8 yuva)`. Sonuç: 0 eşya yandı, 1 başarılı (ilk kayıt YENİ numara), 2 meşgul, 3 para yok, 4 uymuyor, 5 kiralık/mühürlü/bağlı.
 - Tüketilen parşömen ve yanan eşya için **ayrı paket gelmez**: client çantayı kendisi günceller; yeni eşyanın dayanıklılığı tamdır. Para `WIZ_GOLD_CHANGE` ile gelir.

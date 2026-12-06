@@ -15,7 +15,7 @@ export const ORS_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016
 export const ORS_REVERSE = 379256000;
 /** Trina'lar (700002000 "Trina's Piece" ve orta/düşük sınıf olanlar): başarı oranını artırır; hangisinin hangi parşömenle olduğu ors.json'daki ayardan gelir. */
 export const ORS_TRINALARI: readonly number[] = [700002000, 352900000, 353000000];
-/** Takı penceresi: Accessory Compound (birleştirme) ve 5 Accessory Enchant (+10 takıya bonus); Accessory Trina yalnız +0 birleştirmede. */
+/** Takı penceresi: Accessory Compound (birleştirme) ve 5 Accessory Enchant (+10 takıya 1. bonus, bonuslu takıya 2. ve 3. bonus); Accessory Trina yalnız +0 birleştirmede. */
 export const ORS_TAKI_PARSOMENI = 379159000;
 export const ORS_TAKI_PARSOMENLERI: readonly number[] = [ORS_TAKI_PARSOMENI, ...aralik(379160000, 379164000)];
 export const ORS_TAKI_TRINASI = 354000000;
@@ -100,9 +100,9 @@ export function orsKurali(veri: OrsVerisi): (esyaNo: number, parsomenNo: number,
   return (esyaNo, parsomenNo, trinaNo = 0) => {
     const e = dizin.get(esyaNo), fark = e?.farklar.get(parsomenNo);
     if (!e || fark === undefined || e.tur === 11 || e.tur === 12) return null; // 11/12 = rebirth eşyası: yükseltilemez (kullanıcı kararı)
-    // takı (sunucuyla aynı, ItemClass 1-4 değil): birleştirme +0 ya da stat takısı (ItemType 5) +6..+9; bonus yalnız +10 stat takısı. Diğerleri: eşyanın sınıfı yetmeli.
+    // takı (sunucuyla aynı, ItemClass 1-4 değil): birleştirme +0 ya da stat takısı (ItemType 5) +6..+9; bonus +10 stat takısı (1.) ve bonuslu takı (derece 1-2: 2. ve 3.). Diğerleri: eşyanın sınıfı yetmeli.
     if (ORS_TAKI_PARSOMENLERI.includes(parsomenNo)) {
-      const uyar = parsomenNo === ORS_TAKI_PARSOMENI ? e.derece === 0 || (e.tur === 5 && e.derece >= 6 && e.derece <= 9) : e.tur === 5 && e.derece === 10;
+      const uyar = parsomenNo === ORS_TAKI_PARSOMENI ? e.derece === 0 || (e.tur === 5 && e.derece >= 6 && e.derece <= 9) : e.tur === 5 && [10, 1, 2].includes(e.derece);
       if (!uyar || (e.sinif >= 1 && e.sinif <= 4)) return null;
     } else if (parsomenSinifi(parsomenNo) < (EN_DUSUK_SINIF[e.sinif] ?? 1)) return null;
     let ucret: number | undefined; // eşleşen SON ayar satırı geçer
