@@ -16,6 +16,7 @@ Yazan: müdür, 2026-12-05. Sohbet temizlense (/clear) de iş sürsün diye. Tal
 ## Devir notu (2026-12-05 akşam, PC 21:05'te yeniden başladıktan sonra)
 
 - Drop +%40 test ayarı açık (`[BONUS] DROP=40`); geri alma YAPILACAKLAR'ın en üstünde.
+- Coin +%20 kalıcı (`[BONUS] MONEY=20`, yedek `GameServer.ini.coin20-oncesi`); yeniden başlatmada ini'den okunur.
 - Son kurulum (23:05): GameServer = town + buz/şimşek + eksi direnç + `warrior-skill.patch` (Binding/Provoke etki paketi, Binding zorlaması, Boldness, girişte direnç; 5 dosya, yedekler `*.warrior-skill-oncesi`). Önceki exe: `calistir/yedek-exe/GameServer-warrior-skill-oncesi.exe`. 2026-12-06 00:0x'te yeniden başlatıldı (Dragon tooth Mentor doğuşu + bold'un KoBoldKlan Flag=3 boya testi). Sonra `npc-yon-int16.patch`, ardından `ors-guvenlik.patch` kuruldu (önceki exe `yedek-exe/GameServer-ors-guvenlik-oncesi.exe`); örs SQL'leri (başkent, 22-25) uygulandı. Bekleyen derleme/restart yok.
 - **2026-12-06 02:xx:** exe = önceki + `ors-enchant.patch` (e25d530; önceki exe `yedek-exe/GameServer-ors-enchant-oncesi.exe`), `ors-enchant-2026-12-06.sql` uygulandı. Bekleyen derleme/restart yok.
 - **2026-12-06 (sonra):** exe = + `ors-reduce.patch` (08d4a96; önceki `yedek-exe/GameServer-ors-reduce-oncesi.exe`); Reduce SQL'leri (`ors-reduce`, `ors-reduce-ek`) uygulandı. Bekleyen: fast'in örs/Charon yalnız Moradon SQL'i (restart gerekir).
