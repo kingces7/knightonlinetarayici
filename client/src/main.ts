@@ -806,7 +806,7 @@ async function basla(): Promise<void> {
       bankaIslem: (i) => bankaIslemSunucu(i),
       statSunucu: (ad) => {
         if (!sunucuOturumu) return false;
-        if (ad === 'reset') { hud.mesaj("Stat puanları bir NPC'den sıfırlanır.", 'sistem'); return true; }
+        if (ad === 'reset') { if (!oyuncu.olu && !pazarda() && takas.asama !== 'acik') sifirlamaPenceresi.sor(1); return true; } // Stat penceresindeki Reset düğmesi: skillSifirla ile aynı yol (fiyat → onay → sıfırlama)
         const no = (STAT_ANAHTARLARI as readonly string[]).indexOf(ad) + 1;
         if (no > 0 && oyuncu.bonusPuan > 0) sunucuOturumu.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(no));
         return true;
