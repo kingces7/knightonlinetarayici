@@ -1,5 +1,5 @@
 // Eşya ipucu için veritabanından (LILITH_MYKO.ITEM) gelen ek bilgiler: unique eşyalar (ItemType = 4) ve her eşyanın hasar/savunma/bonus/direnç alanları.
-//   npm run esya-ek   -> donusturulmus/web/esya/ek.json  { alanlar: [...], unique: [Num...], yukselt: { "1": [Num...], ... "9": [...] }, ek: { "<Num>": [alanSırası, değer, alanSırası, değer, ...] }, ad: { "<Num>": "client'ta kendi satırı olmayan eşyanın adı" } }
+//   npm run esya-ek   -> donusturulmus/web/esya/ek.json  { alanlar: [...], unique: [Num...], yukseltmeTuru: [Num...], yukselt: { "1": [Num...], ... "9": [...] }, ek:{ "<Num>": [alanSırası, değer, alanSırası, değer, ...] }, ad: { "<Num>": "client'ta kendi satırı olmayan eşyanın adı" } }
 // Yalnızca sıfırdan farklı alanlar yazılır. Orijinal client bunları eşya numarasından eklenti tablosundan çıkarır; burada sunucunun gerçek değeri kullanılır.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,11 +39,13 @@ function main(): number {
     if (dizi.length) ek[s[0]] = dizi;
   }
   const unique = sqlSorgu('SELECT DISTINCT Num FROM ITEM WHERE ItemType = 4 AND Num IS NOT NULL ORDER BY Num').map((r) => Number(r[0]));
-  // Orijinal eşya sınıfı renkleri: ItemType 1 = Magic (mavi), 2 = Rare (sarı) — yükseltilemez; giyilebilir eşya ve takılar (mor yalnız +N yükseltme eşyaları)
+  // Orijinal eşya sınıfı renkleri: ItemType 1 = Magic (mavi), 2 = Rare (sarı) — yükseltilemez; giyilebilir eşya ve takılar (mor: yükseltme eşyaları)
   const GIYILEBILIR = '11,21,22,31,32,41,42,51,52,60,70,71,91,92,93,94,110,181,210,220,230,240';
   const buyulu = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 1 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
   const nadir = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 2 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
   const uretim = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 3 AND Kind IN (${GIYILEBILIR}) AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0])); // Craft: yeşil ad
+  // Yükseltme türü (ItemType 5) olup adında/numarasında +N görünmeyenler (ör. +10 stat takısı) de mor ve "(Upgrade Item)" (kullanıcı kararı 2026-12-06). +N görünenleri client adından tanır.
+  const yukseltmeTuru = sqlSorgu(`SELECT Num FROM ITEM WHERE ItemType = 5 AND Kind IN (${GIYILEBILIR}) AND (Num % 10 = 0 OR strName NOT LIKE '%(+[1-9]%') AND Num IS NOT NULL ORDER BY Num`).map((r) => Number(r[0]));
   // GM Market (GM dükkanı) sekmeleri: +1…+9 yükseltilmiş eşyalar (ItemType 5/11/12, numara sonu 001-009), her seviye ayrı liste
   const yukselt: Record<string, number[]> = {};
   for (let n = 1; n <= 9; n++) yukselt[n] = sqlSorgu(`SELECT Num FROM ITEM WHERE Num % 1000 = ${n} AND ItemType IN (5, 11, 12) AND LEN(ISNULL(strName, '')) > 0 ORDER BY Num`).map((r) => Number(r[0]));
@@ -86,7 +88,7 @@ function main(): number {
   // Drop Editor'de alış fiyatı değiştirilen eşyalar (ITEM_EDITOR_YEDEK): client tabloları eski fiyatı bilir, gerçek fiyat buradan okunur.
   const fiyat: Record<string, number> = {};
   for (const r of sqlSorgu("IF OBJECT_ID('ITEM_EDITOR_YEDEK') IS NOT NULL SELECT i.Num, CAST(i.BuyPrice AS bigint) FROM ITEM i JOIN ITEM_EDITOR_YEDEK y ON y.Num = i.Num")) fiyat[r[0]] = Number(r[1]);
-  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukselt, ek, deger, tamFiyat, satisNpc, tamir, fiyat, alis, ad }));
+  fs.writeFileSync(path.join(hedef, 'ek.json'), JSON.stringify({ alanlar: ALANLAR, unique, buyulu, nadir, uretim, yukseltmeTuru, yukselt,ek, deger, tamFiyat, satisNpc, tamir, fiyat, alis, ad }));
   console.log(`${Object.keys(ek).length} eşyada ek bilgi, ${unique.length} unique eşya, ${Object.keys(deger).length} +N eşyada gerçek değer, ${Object.keys(tamir).length} eşyada tamir değeri, ${Object.keys(ad).length} eşyada sunucu adı -> ${path.join(hedef, 'ek.json')}`);
   return 0;
 }

@@ -3,7 +3,7 @@
 //       gereken seviye/güç/dayanıklılık/çeviklik/zekâ/büyü gücü (yetmeyen kırmızı) → Item Grade (yeşil) → fiyat. Ağırlık ve zırh/silah açıklaması gösterilmez.
 import { aciklamaIsle, aciklamaIngilizce, FLASH_ETKISI, FLASH_ORTAK } from './esyaAciklama';
 import { vergiliTutar } from '../../../kopru/protokol/magaza.ts';
-import { bolgeVergisi, esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, esyaUretimMi, type EsyaTanimi } from '../oyun/veri';
+import { bolgeVergisi, esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, esyaUretimMi, esyaYukseltmeMi, type EsyaTanimi } from '../oyun/veri';
 
 export interface OyuncuOzeti { altin?: number; seviye: number; sinif: number; irk: number; stat: { str: number; sta: number; dex: number; int: number; cha: number } }
 
@@ -42,11 +42,11 @@ function satir(metin: string, renk = AKSA, ortali = false): HTMLElement {
 
 /** Görünen ad (+N ekiyle), sınıfı ve ad rengi: bilgi kutusu başlığı ve yükseltme duyurusu. */
 export function esyaAdi(e: EsyaTanimi) {
-  // Orijinal renkler (sınıfı ne olursa olsun): yükseltilmiş eşya (+N) → mor ad + "(Upgrade Item)"; unique eşya (ITEM.ItemType = 4) → sarı ad + "(Unique Item)"; unique önceliklidir.
+  // Orijinal renkler (sınıfı ne olursa olsun): yükseltilmiş eşya (+N ya da ITEM.ItemType = 5; +10 takıda ad eksiz kalır) → mor ad + "(Upgrade Item)";unique eşya (ITEM.ItemType = 4) → sarı ad + "(Unique Item)"; unique önceliklidir.
   const unique = esyaUniqueMi(e), arti = unique ? 0 : (e.sunucuNo ?? e.no) % 10; // unique eşyada son haneler özel koddur, yükseltme değildir
   const adMetni = arti > 0 && !e.sunucuAdi && !/\(\+\d+\)/.test(e.ad) ? `${e.ad}(+${arti})` : e.ad;
   const nadir = !unique && esyaNadirMi(e), buyulu = !unique && !nadir && esyaBuyuluMu(e), uretim = !unique && esyaUretimMi(e); // Rare = sarı, Magic = mavi, Craft = yeşil (yükseltilemez)
-  const yukseltme = !unique && !nadir && !buyulu && !uretim && /\(\+\d+\)\s*$/.test(adMetni);
+  const yukseltme = !unique && !nadir && !buyulu && !uretim && (esyaYukseltmeMi(e) || /\(\+\d+\)\s*$/.test(adMetni));
   const renk = unique || nadir ? ALTIN : buyulu ? MAVI : uretim ? YESIL : yukseltme ? MOR : AKSA;
   return { adMetni, renk, unique, nadir, buyulu, uretim, yukseltme };
 }
