@@ -271,8 +271,18 @@ try {
   await dugme('copy drops').click();
   await s.locator('#pencere label', { hasText: 'yalnız 5 ve üzeri' }).locator('input').uncheck();
   assert.ok(await s.locator('#kopyaIleri').isDisabled(), 'hedefsiz kopyalama açık');
-  const adA = (await al(`canavar?sid=${A}`)).ad, hedefAdlari = (await s.locator('#pencere .secim label').allInnerTexts()).map((t) => t.split('#')[0].trim()); // flex satır: ad ile numara arasında satır sonu olur
-  assert.ok(hedefAdlari.length >= 2 && hedefAdlari.every((a) => a === adA), `pencerede başka adlı canavar var: ${hedefAdlari}`);
+  // boş arama: üstte aynı adlılar, altında diğer bütün canavarlar (kaynak hariç hepsi listede)
+  const secimAdlari = async () => (await s.locator('#pencere .secim label').allInnerTexts()).map((t) => t.split('#')[0].trim()); // flex satır: ad ile numara arasında satır sonu olur
+  const adA = (await al(`canavar?sid=${A}`)).ad, tumAdlar = await secimAdlari(), adasAdedi = liste.filter((c) => c.sid !== A && c.ad.trim().toLowerCase() === adA.trim().toLowerCase()).length;
+  assert.equal(tumAdlar.length, liste.length - 1, 'boş aramada bütün canavarlar listede değil');
+  assert.ok(adasAdedi >= 2 && tumAdlar.slice(0, adasAdedi).every((a) => a === adA) && tumAdlar[adasAdedi] !== adA, `aynı adlılar üstte değil: ${tumAdlar.slice(0, adasAdedi + 1)}`);
+  assert.match(await s.locator('#kopyaDigerBaslik').innerText(), new RegExp(`${liste.length - 1 - adasAdedi}`));
+  assert.equal(await s.locator('#kopyaHepsi').innerText(), 'Aynı adlıların hepsini seç');
+  await s.locator('#kopyaHepsi').click(); await s.locator('#pencere', { hasText: `${adasAdedi} canavar seçili` }).waitFor();
+  await s.locator('#pencere button', { hasText: 'Seçimi temizle' }).click();
+  await s.locator('#pencere input').first().fill('a');
+  assert.ok(await s.locator('#kopyaHepsi').isDisabled(), '200’den fazla sonuçta toplu seçim açık');
+  await s.locator('#pencere input').first().fill('');
   // elle arama bütün canavarlarda: başka adlı, sahada hiç olmayan biri "5 ve üzeri" kutusu açıkken de ad ve numarayla bulunur; kaynak canavar çıkmaz; arama silinince öneri döner
   const kutu = s.locator('#pencere label', { hasText: 'yalnız 5 ve üzeri' }).locator('input'), aramaKutusu = s.locator('#pencere input').first();
   const yabanci = liste.find((c) => !c.saha.length && c.ad !== adA && c.ad.length > 5), secenek = (sid) => s.locator(`#pencere .secim input[value="${sid}"]`);
@@ -285,7 +295,7 @@ try {
   }
   await aramaKutusu.fill(String(A)); assert.equal(await secenek(A).count(), 0, 'kaynak canavar hedef olarak çıktı');
   await aramaKutusu.fill(''); await kutu.uncheck();
-  assert.deepEqual((await s.locator('#pencere .secim label').allInnerTexts()).map((t) => t.split('#')[0].trim()), hedefAdlari, 'arama silinince aynı adlı öneri dönmedi');
+  assert.deepEqual(await secimAdlari(), tumAdlar, 'arama silinince tam liste dönmedi');
   for (const sid of [B, C]) { await s.locator('#pencere input').first().fill(String(sid)); await s.locator(`#pencere .secim input[value="${sid}"]`).check(); }
   await goruntu('ganimet-kopya-sec.png');
   await s.locator('#kopyaIleri').click();

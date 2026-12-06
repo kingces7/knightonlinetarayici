@@ -2,6 +2,9 @@
 
 export const adAnahtari = (ad: string): string => ad.trim().toLowerCase();
 
+/** Arama biçimi (aranan ve ad): küçük harf, boşluksuz, İ/ı = i. Veritabanında "lizardman", yazılan "Lizard man"; Türkçe klavyede "İmp". */
+export const aramaBicimi = (s: string): string => s.replace(/[İı]/g, 'i').toLowerCase().replace(/\s+/g, '');
+
 /** Aynı adlılar alt alta: gruplar listede ilk görüldükleri sırada, grup içi sıra korunur. */
 export function adaGoreTopla<T extends { ad: string }>(liste: T[]): T[] {
   const g = new Map<string, T[]>();

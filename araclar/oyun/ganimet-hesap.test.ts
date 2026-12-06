@@ -1,10 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adaGoreTopla, ortalama, yuzdeOku, yuzdeYaz } from '../../client/src/ganimet/hesap.ts';
+import { adaGoreTopla, aramaBicimi, ortalama, yuzdeOku, yuzdeYaz } from '../../client/src/ganimet/hesap.ts';
 
 test('aynı adlı canavarlar alt alta, sıra korunur', () => {
   const l = ['Harpy', 'Raven Harpy', 'harpy ', 'Worm', 'Raven Harpy'].map((ad, sid) => ({ ad, sid }));
   assert.deepEqual(adaGoreTopla(l).map((c) => c.sid), [0, 2, 1, 4, 3]);
+});
+
+test('canavar araması: boşluk, büyük harf ve İ/ı fark etmez', () => {
+  assert.equal(aramaBicimi(' Lizard Man '), aramaBicimi('lizardman'));
+  assert.equal(aramaBicimi('İMP'), 'imp');
+  assert.equal(aramaBicimi('lızard'), 'lizard');
 });
 
 test('ganimet yüzde okuma/yazma ve ortalama', () => {
