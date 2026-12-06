@@ -1,0 +1,12 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -1139,7 +1139,8 @@
+ 		{
+ 			foreach(itr, g_pMain->m_UpgradeSettings)
+ 			{
+-				if (m_ScrollType == UpgradeScrollType::AccessoriesClassScroll) {
++				// KnightEmpire: ayar satiri PARSOMENE gore secilir; +6..+10 takilarin cogunda ItemClass 0
++				if (pUserScroll == UpgradeScrollType::AccessoriesClassScroll) {
+ 					if (itr->second->nReqItem1 != snItemID[4]
+ 						&& itr->second->nReqItem2 != snItemID[4])
+ 						continue;
