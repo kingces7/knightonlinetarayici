@@ -30,6 +30,7 @@ Sunucu (`ItemUpgradeSystem.cpp`) ve veri (`NEW_UPGRADE`, `ITEM_UPGRADE_SETTINGS`
 - [x] Örs ve Charon yalnız Moradon'da (bölge 21; Moradon II-V kopyaları 22-25 de Moradon sayıldı), diğer haritalardan kaldırılsın; gerekirse sonra başka merkezlere taşınır (kullanıcı isteği 2026-12-06; fast). İstemci hazır; kalan: `araclar/sunucu/ors-charon-yalniz-moradon-2026-12-06.sql` uygulanacak, GameServer yeniden başlayacak, karus2004 ve elmo2004 `npc.json` yeniden dışa aktarılacak (komutlar SQL başında).
 - [x] Örsün altında NPC'lerdeki gibi yuvarlak halka (kullanıcı isteği 2026-12-06; fast): örse sol ya da sağ tıklayınca görünür, zemine tıklayınca kalkar.
 - [x] Örs penceresi sağa tutturulsun, envanter gibi kayarak açılsın (kullanıcı isteği 2026-12-06; ross; 5cd0b44).
+- [ ] **ACİL (eşya kaybı):** çantada 3. satırın sol yuvasında bazen tuhaf simge takılı kalıyor; oraya bırakılan eşya çöp kutusu onayını açıyor, OK eşyayı siliyor. Düzeltilecek, çöp kutusu onay penceresi orijinal koda göre tasarlanacak (kullanıcı isteği 2026-12-06; ross).
 - [ ] Örse sağ tıklayınca ilk açılan seçim penceresi ekranın tam ortasında çıksın (kullanıcı isteği 2026-12-06; ross).
 - [x] Information: "kuşanıldı/çıkarıldı" ve "Tamir modu" iletileri kalksın; uyarı yazıları kırmızı; pencere orijinal (eski usul) koda göre tasarlansın (kullanıcı isteği 2026-12-06; ross; bitti 0ce3fda). Kırmızı uyarı ve ileti silme bitti (0fa2517, 5cd0b44). **Sekme kararı:** eski görünüm + Merchant Chat/Recent Notices sekmeleri kalır.
 - [ ] 3. aşama: şans/ücret dengesi (kullanıcıyla).
