@@ -16,6 +16,7 @@ import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi } from '../kopru/
 import type { Paket } from '../kopru/protokol/kanal.ts';
 import type { OlayBot } from '../araclar/performans/botlar-telemetri.ts';
 import type { BotBaglantisi } from './baglanti.ts';
+import { Zorlanma, altSeviye, noktaSec, type AvNoktasi, type AvOrtak } from './av.ts';
 import { Dunya } from './dunya.ts';
 import { MESLEK_ADI, ULUS_ADI, hataYaz, type BotHesabi } from './ortak.ts';
 import type { OlayTuru, PanelSatiri } from './telemetri.ts';
@@ -29,6 +30,8 @@ export const VURUS_MESAFESI = 2.2;
 /** İki saldırı arası (sn): sunucu en az 0,9 sn ister (PLAYER_R_HIT_REQUEST_INTERVAL); elde silah yokken gecikme ≥ 100. */
 const SALDIRI_ARALIGI = [1.15, 1.45] as const;
 const SALDIRI_GECIKMESI = 110, SALDIRI_MENZILI = 10;
+/** Av noktasına bu kadar yakınsa "oradadır" (m). */
+const AV_YARICAPI = 30;
 
 export type DurumAdi = 'giris' | 'idle' | 'yuruyus' | 'savas' | 'dinlenme' | 'ganimet' | 'oldu' | 'koptu';
 
@@ -44,15 +47,16 @@ export function seviyeToleransi(cesaret: number): number { return cesaret > 0.7 
 /** Bu canın altında (saldırı altında değilken) oturup dinlenir. */
 export function dinlenmeEsigi(cesaret: number): number { return 0.3 + 0.3 * (1 - cesaret); }
 
-/** En yakın uygun canavar: canlı, seviyesi uygun, arama yarıçapında, ulaşılabilir; zaten 2 botun hedefi olanlar atlanır. */
+/** En yakın uygun canavar: canlı, seviyesi uygun (`alt`..bot+tolerans), türü yasaksız, arama yarıçapında, ulaşılabilir; zaten 2 botun hedefi olanlar atlanır. */
 export function hedefSec(
   canavarlar: Iterable<CanavarKaydi>, x: number, z: number, seviye: number, cesaret: number, yaricap: number,
   ulasilir: (c: CanavarKaydi) => boolean, kalabalik: (c: CanavarKaydi) => boolean,
+  alt = 0, yasakli: (c: CanavarKaydi) => boolean = () => false,
 ): CanavarKaydi | null {
   const ust = seviye + seviyeToleransi(cesaret);
   let en: CanavarKaydi | null = null, enD = yaricap;
   for (const c of canavarlar) {
-    if (c.olu || c.seviye <= 0 || c.seviye > ust) continue;
+    if (c.olu || c.seviye <= 0 || c.seviye > ust || c.seviye < alt || yasakli(c)) continue;
     const d = Math.hypot(c.x - x, c.z - z);
     if (d >= enD || kalabalik(c) || !ulasilir(c)) continue;
     en = c; enD = d;
@@ -104,10 +108,17 @@ export class BotBeyni {
   readonly #torbalar = new Map<number, { x: number; z: number; zaman: number; acildi: number }>();
   #alinacaklar: Array<{ torba: number; no: number; yuva: number }> = [];
   #bekleyenBolge: number | null = null;
+  // av noktası ve zorlanma
+  readonly zorlanma = new Zorlanma();
+  #av: AvOrtak | undefined;
+  #nokta: AvNoktasi | null = null;
+  #hedefsiz = 0; // seçili noktada/yolunda hedef bulamadan geçen süre (sn)
+  readonly #atlanan = new Map<AvNoktasi, number>(); // boş çıkan nokta → ne zamana kadar bakılmasın
+  #noktaYokOlayi = 0;
 
-  constructor(h: BotHesabi, b: BotBaglantisi, benim: BenimBilgim, bolge: number, olayYaz: OlayYazici, ortak: OrtakHedefler) {
+  constructor(h: BotHesabi, b: BotBaglantisi, benim: BenimBilgim, bolge: number, olayYaz: OlayYazici, ortak: OrtakHedefler, av?: AvOrtak) {
     this.h = h; this.b = b; this.soketNo = benim.soketNo;
-    this.#olayYaz = olayYaz; this.#ortak = ortak;
+    this.#olayYaz = olayYaz; this.#ortak = ortak; this.#av = av;
     this.dunya = Dunya.yukle(bolge);
     this.x = benim.x; this.z = benim.z; this.y = this.dunya.zeminY(benim.x, benim.z);
     this.can = benim.can; this.canMax = benim.azamiCan; this.mana = benim.mana; this.manaMax = benim.azamiMana;
@@ -133,6 +144,7 @@ export class BotBeyni {
     this.#zamanlayici = null;
     this.b.dinleyici = null;
     this.#hedefBirak();
+    this.#noktaBirak();
   }
 
   #olay(tur: OlayTuru, bilgi?: Record<string, unknown>, metin?: string): void {
@@ -231,7 +243,7 @@ export class BotBeyni {
           const yeni = this.#bekleyenBolge; this.#bekleyenBolge = null;
           this.b.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENDI));
           try { this.dunya = Dunya.yukle(yeni); } catch (e) { console.error(`[${this.h.karakter}] bölge ${yeni} haritası yok: ${(e as Error).message}`); }
-          this.canavarlar.clear(); this.#hedefBirak(); this.#torbalar.clear(); this.#isinla(this.x, this.z);
+          this.canavarlar.clear(); this.#hedefBirak(); this.#noktaBirak(); this.#torbalar.clear(); this.#isinla(this.x, this.z);
           this.#olay('harita', { bolge: yeni, harita: this.dunya.bolgeAdi }, `harita ${this.dunya.bolgeAdi}`);
         }
         break;
@@ -257,6 +269,7 @@ export class BotBeyni {
     const c = this.canavarlar.get(id);
     this.oldurme++;
     this.#olay('oldur', { canavar: c?.protoNo ?? null, seviye: c?.seviye ?? null, toplam: this.oldurme }, `öldürdü (${this.oldurme})`);
+    if (c) this.zorlanma.oldurdum(c.protoNo);
     this.#canavarOldu(id);
   }
 
@@ -266,6 +279,7 @@ export class BotBeyni {
     this.#hedefBirak(); this.#yol = []; this.#yolHedefi = null; this.#alinacaklar = []; this.#oturuyor = false;
     const s = this.#saldirgan && Date.now() - this.#saldirgan.zaman < 10000 ? this.canavarlar.get(this.#saldirgan.id) : undefined;
     this.#olay('oldu', { saldiran: s?.protoNo ?? null, x: Math.round(this.x), z: Math.round(this.z), toplam: this.olum }, 'öldü');
+    if (s && this.zorlanma.oldum(s.protoNo)) this.#olay('zorlanma', { canavar: s.protoNo, neden: 'olum', seviye: this.seviye }, 'zorlanıyor');
     this.#dogusZamani = Date.now() + rastgele(3000, 4000 + 6000 * (1 - this.h.kisilik.sabir));
   }
 
@@ -305,15 +319,17 @@ export class BotBeyni {
       else { this.durum = 'dinlenme'; this.#durgun(dt); return; }
     }
 
-    // can azaldı, saldırı yok: otur
-    if (!saldirgan && !this.#hedef && this.can < this.canMax * dinlenmeEsigi(k.cesaret)) {
+    // can azaldı, saldırı yok: otur (zorlanan bot daha erken oturur)
+    const zorda = this.zorlanma.zorda(simdi);
+    if (!saldirgan && !this.#hedef && this.can < this.canMax * (dinlenmeEsigi(k.cesaret) + (zorda ? 0.2 : 0))) {
       if (this.#hareket.hareketli) { this.#durgun(dt); return; }
       this.#otur(); this.durum = 'dinlenme'; return;
     }
 
-    // saldırı altında: korkak bot canı çok azsa kaçar, değilse karşılık verir
+    // saldırı altında: korkak bot canı çok azsa kaçar (zorlandığı türden herkes erken kaçar), değilse karşılık verir
     if (saldirgan && !saldirgan.olu) {
-      if (this.can < this.canMax * 0.2 && k.cesaret < 0.35) { this.#hedefBirak(); this.#kac(dt); return; }
+      const kacisEsigi = this.zorlanma.yasakli(saldirgan.protoNo, simdi) ? 0.5 : k.cesaret < 0.35 ? 0.2 : 0;
+      if (this.can < this.canMax * kacisEsigi) { this.#hedefBirak(); this.#kac(dt); return; }
       if (this.#hedef?.id !== saldirgan.id) this.#hedefAyarla(saldirgan);
     }
 
@@ -323,12 +339,28 @@ export class BotBeyni {
     // savaş
     if (this.#hedef) { this.#savas(dt, simdi); return; }
 
-    // yeni hedef ara
+    // yeni hedef ara: av noktası varsa alt seviye sınırlı; nokta yoksa (uygun doğuş yok) yakındaki her uygun canavar
+    const etkin = Math.max(1, this.seviye - (zorda ? 2 : 0)); // zorlanan bot daha kolay canavar arar
+    const nokta = this.#avNoktasi(simdi, etkin);
     if (simdi >= this.#beklemeBitis || this.#yolHedefi) {
-      const c = hedefSec(this.canavarlar.values(), this.x, this.z, this.seviye, k.cesaret, 25 + k.merak * 45,
+      const c = hedefSec(this.canavarlar.values(), this.x, this.z, etkin, k.cesaret, 25 + k.merak * 45,
         (c) => this.dunya.bilesenNo(c.x, c.z) === this.dunya.bilesenNo(this.x, this.z),
-        (c) => this.#ortak.kacBot(this.dunya.bolge, c.id) >= 2);
+        (c) => this.#ortak.kacBot(this.dunya.bolge, c.id) >= 2,
+        nokta ? altSeviye(etkin) : 0, (c) => this.zorlanma.yasakli(c.protoNo, simdi));
       if (c) { this.#hedefAyarla(c); this.#savas(dt, simdi); return; }
+    }
+
+    // av noktasına yürü; oradayken hedef çıkmazsa başka nokta seç
+    if (nokta) {
+      this.#hedefsiz += dt;
+      const uzak = Math.hypot(nokta.x - this.x, nokta.z - this.z) > AV_YARICAPI;
+      if (this.#hedefsiz > (uzak ? 180 : 20)) { this.#noktayiAtla(simdi, nokta, uzak ? 'ulasilamadi' : 'bos'); return; }
+      if (uzak) {
+        if (!this.#yolHedefi || Math.hypot(this.#yolHedefi.x - nokta.x, this.#yolHedefi.z - nokta.z) > 20) {
+          if (!this.#yolaCik(nokta.x, nokta.z)) { this.#noktayiAtla(simdi, nokta, 'yol-yok'); return; }
+        }
+        this.durum = 'yuruyus'; this.#yuru(dt); return;
+      }
     }
 
     // keşif
@@ -339,9 +371,44 @@ export class BotBeyni {
     else { this.#beklemeBitis = simdi + 3000; this.#durgun(dt); }
   }
 
+  /** Seçili av noktası hâlâ uygunsa o, değilse yenisi; uygun doğuş yoksa null. */
+  #avNoktasi(simdi: number, seviye: number): AvNoktasi | null {
+    const av = this.#av;
+    if (!av) return null;
+    const n = this.#nokta;
+    if (n && n.bolge === this.dunya.bolge && n.seviye >= altSeviye(seviye) && n.seviye <= seviye + 1 && !this.zorlanma.yasakli(n.protoNo, simdi)) return n;
+    this.#noktaBirak();
+    const mevcut = this.dunya.bilesenNo(this.x, this.z);
+    this.#nokta = noktaSec(av.noktalar, {
+      bolge: this.dunya.bolge, x: this.x, z: this.z, seviye, doluluk: (a) => av.doluluk(a),
+      uygun: (a) => {
+        if (this.zorlanma.yasakli(a.protoNo, simdi) || (this.#atlanan.get(a) ?? 0) > simdi) return false;
+        const y = this.dunya.yurunebilir(a.x, a.z) ? a : this.dunya.enYakinYurunebilir(a.x, a.z);
+        return !!y && this.dunya.bilesenNo(y.x, y.z) === mevcut;
+      },
+    });
+    if (this.#nokta) { av.al(this.#nokta, this.h.id); this.#hedefsiz = 0; }
+    else if (simdi - this.#noktaYokOlayi > 60000) {
+      this.#noktaYokOlayi = simdi;
+      this.#olay('hedef-yok', { bolge: this.dunya.bolge, seviye: this.seviye, neden: 'nokta-yok' }, 'av alanı yok');
+    }
+    return this.#nokta;
+  }
+
+  #noktaBirak(): void {
+    if (this.#nokta) this.#av?.birak(this.#nokta, this.h.id);
+    this.#nokta = null;
+  }
+
+  #noktayiAtla(simdi: number, n: AvNoktasi, neden: 'bos' | 'ulasilamadi' | 'yol-yok'): void {
+    this.#atlanan.set(n, simdi + 60000);
+    this.#noktaBirak(); this.#yol = []; this.#yolHedefi = null;
+    this.#olay('hedef-yok', { bolge: n.bolge, seviye: this.seviye, canavar: n.protoNo, x: n.x, z: n.z, neden }, 'hedef yok');
+  }
+
   #hedefAyarla(c: CanavarKaydi): void {
     this.#hedefBirak();
-    this.#hedef = c; this.#hedefBaslangic = Date.now();
+    this.#hedef = c; this.#hedefBaslangic = Date.now(); this.#hedefsiz = 0;
     this.#ortak.al(this.dunya.bolge, c.id, this.h.id);
     this.#yol = []; this.#yolHedefi = null;
     this.b.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(c.id)); // client da hedef seçince canını ister
@@ -352,7 +419,13 @@ export class BotBeyni {
     this.durum = 'savas';
     const d = Math.hypot(c.x - this.x, c.z - this.z);
     // 40 sn'de öldüremediyse ya da çok uzaklaştıysa bırak (takılı kalmasın)
-    if (simdi - this.#hedefBaslangic > 40000 || d > 90 || c.olu) { this.#hedefBirak(); this.#beklemeBitis = simdi + rastgele(500, 1500); this.#durgun(dt); return; }
+    if (simdi - this.#hedefBaslangic > 40000 || d > 90 || c.olu) {
+      // vurduğu halde süresinde öldüremedi: zorlanma sayılır (yürürken biten süre sayılmaz)
+      if (!c.olu && simdi - this.#hedefBaslangic > 40000 && (this.#vurulanlar.get(c.id) ?? 0) >= this.#hedefBaslangic && this.zorlanma.kacirdim(c.protoNo, simdi)) {
+        this.#olay('zorlanma', { canavar: c.protoNo, neden: 'sure', seviye: this.seviye }, 'zorlanıyor');
+      }
+      this.#hedefBirak(); this.#beklemeBitis = simdi + rastgele(500, 1500); this.#durgun(dt); return;
+    }
     if (d > VURUS_MESAFESI) {
       // canavar hareket ettikçe yol yenilenir
       if (!this.#yolHedefi || Math.hypot(this.#yolHedefi.x - c.x, this.#yolHedefi.z - c.z) > 3) {
@@ -405,11 +478,11 @@ export class BotBeyni {
   #otur(): void { if (this.#oturuyor) return; this.#oturuyor = true; this.b.gonder(WIZ.DURUM_DEGISTI, oturmaIstegi(true)); }
   #kalk(): void { if (!this.#oturuyor) return; this.#oturuyor = false; this.b.gonder(WIZ.DURUM_DEGISTI, oturmaIstegi(false)); }
 
-  /** Keşif noktası: gezilmemiş 32 m'lik bölgelere öncelik; meraklı bot daha uzağa gider. Aşama 1'de doğum noktasından en çok ~260 m. */
+  /** Keşif noktası: gezilmemiş 32 m'lik bölgelere öncelik; meraklı bot daha uzağa gider. Av noktası varsa onun çevresinde, yoksa doğum noktasından en çok ~260 m. */
   #kesifNoktasi(): { x: number; z: number } | null {
     const k = this.h.kisilik, mevcut = this.dunya.bilesenNo(this.x, this.z);
-    const merkez = this.dunya.meta?.baslangic ?? { x: this.x, z: this.z };
-    const menzil = 40 + k.merak * 110, evdenUzak = 80 + k.merak * 180;
+    const merkez = this.#nokta ?? this.dunya.meta?.baslangic ?? { x: this.x, z: this.z };
+    const menzil = this.#nokta ? 20 : 40 + k.merak * 110, evdenUzak = this.#nokta ? AV_YARICAPI - 5 : 80 + k.merak * 180;
     let en: { x: number; z: number } | null = null, enPuan = -Infinity;
     for (let i = 0; i < 24; i++) {
       const a = Math.random() * Math.PI * 2, r = rastgele(15, menzil);

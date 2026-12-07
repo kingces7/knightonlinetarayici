@@ -23,6 +23,24 @@ test('hedef seçimi: en yakın, canlı, seviyesi uygun, kalabalık değil, ulaş
   assert.equal(hedefSec(l, 0, 0, 1, 0.1, 50, (k) => k.id !== 5, () => false)?.id, 4); // tolerans 1: seviye 2 olur, 9 olmaz
   assert.equal(hedefSec(l, 0, 0, 1, 0.5, 4, () => true, () => false), null); // yarıçap dışında
   assert.equal(seviyeToleransi(0.9), 3); assert.ok(dinlenmeEsigi(0.1) > dinlenmeEsigi(0.9));
+  assert.equal(hedefSec(l, 0, 0, 1, 0.5, 50, () => true, () => false, 2)?.id, 4); // alt sınır 2: seviye 1'ler atlanır
+  assert.equal(hedefSec(l, 0, 0, 1, 0.5, 50, () => true, () => false, 0, (k) => k.id === 5)?.id, 4); // yasaklı tür
+});
+
+test('av noktası: uzaktaysa oraya yürür, orada hedef çıkmazsa "hedef-yok" yazıp bırakır', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 3_000_000 });
+  const d = Dunya.yukle(21), s = sahteBaglanti(), olaylar: Array<[string, unknown]> = [];
+  const bas = d.enYakinYurunebilir(264, 302)!, nokta = { bolge: 21, x: 251, z: 275, protoNo: 751, seviye: 1, adet: 5 };
+  let dolu = 0;
+  const beyin = new BotBeyni(hesap, s.b, benim(bas.x, bas.z), 21, (tur, bilgi) => olaylar.push([tur, bilgi?.neden]), ortak,
+    { noktalar: [nokta], doluluk: () => dolu, al: () => { dolu++; }, birak: () => { dolu--; } });
+  const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); beyin.tik(); } };
+  ilerlet(12000);
+  assert.ok(Math.hypot(beyin.x - nokta.x, beyin.z - nokta.z) < Math.hypot(bas.x - nokta.x, bas.z - nokta.z) - 5, 'noktaya yaklaşmalı');
+  assert.equal(dolu, 1);
+  ilerlet(30000);
+  assert.deepEqual(olaylar.find((o) => o[0] === 'hedef-yok'), ['hedef-yok', 'bos']);
+  assert.equal(dolu, 0);
 });
 
 interface Sahte { b: BotBaglantisi; giden: Array<{ op: number; govde: Uint8Array }> }
