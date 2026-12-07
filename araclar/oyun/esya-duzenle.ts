@@ -149,7 +149,7 @@ export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 5)} FROM EVENT_CHAOS_REWARDS`));
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 3)} FROM LEVEL_REWARDS`));
   ekle(await sayilar('SELECT itemid, pre_itemid FROM ZONE_ONLINE_REWARD'));
-  // Power Up Store ekipmanı yalnız mağazadan alınır (kullanıcı kararı 2026-12-07; satış Manner Point gelince açılacak)
+  // Power Up Store ekipmanı yalnız mağazadan alınır (kullanıcı kararı 2026-12-07; Knight Cash ile, fiyatı girilen satılır)
   if (await tabloVar('KE_PUS_EKIPMAN')) ekle(await sayilar('SELECT nNum FROM KE_PUS_EKIPMAN'));
   // Tarifler: girdileri elde edilebiliyorsa çıktı da.
   const tarif = async (sorgu: string, girdiSayisi: number) => {

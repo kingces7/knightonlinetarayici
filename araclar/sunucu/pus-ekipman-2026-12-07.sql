@@ -1,5 +1,5 @@
--- Power Up Store'a "Ekipman" kategorisi (kullanici karari 2026-12-07; bugger). 37 urun, FIYATSIZ (0), sure 30 gun (satis acilinca).
--- DIKKAT: yalniz yamalar/pus-magaza.patch ile derlenen sunucuyla birlikte calistirilir. Eski sunucu 0 fiyatli urunu BEDAVA satar.
+-- Power Up Store'a "Ekipman" kategorisi (kullanici karari 2026-12-07; bugger). 37 urun, FIYATSIZ (0; fiyat girilene kadar satilmaz), sure 30 gun.
+-- DIKKAT: yalniz yamalar/pus-magaza.patch + pus-cash.patch ile derlenen sunucuyla birlikte calistirilir. Eski sunucu 0 fiyatli urunu BEDAVA satar.
 -- Yenicari yok. Geri alma: DELETE FROM PUS_ITEMS WHERE Category = 6; DELETE FROM PUS_CATEGORY WHERE ID = 6;
 SET NOCOUNT ON; SET XACT_ABORT ON;
 IF EXISTS (SELECT 1 FROM PUS_CATEGORY WHERE ID = 6) BEGIN SELECT 'Ekipman kategorisi zaten var, degistirilmedi' AS bilgi; RETURN; END

@@ -1,0 +1,125 @@
+--- GameServer/XGuard.cpp.orig
++++ GameServer/XGuard.cpp
+@@ -1260,30 +1260,10 @@
+ 	default:
+ 		break;
+ 	}
+-
+-	if (process == 0) 
+-	{
+-		XSafe_SendPUS();
+-		return;
+-	}
+-	else if (process == 1) 
+-	{
+-		XSafe_PUSPurchase(pkt);
+-		return;
+-	}
+-	else if (process == 2) 
+-	{
+-		return;
+-	}
+ }
+ 
+ void CUser::XSafe_PUSPurchase(Packet & pkt) 
+ {
+-	// KnightEmpire (kullanici karari 2026-12-07): satin alma "Manner Point" gelene kadar KAPALI. Ekipman satirlari fiyatsiz (0):
+-	// bu donus kalkarsa bedava satilir. Acilinca ekipman 30 gunluk verilir (GiveItem sure parametresi 30).
+-	g_pMain->SendHelpDescription(this, "Power Up Store sat\xFDn alma yak\xFDnda a\xE7\xFDlacak.");
+-	return;
+-
+ 	if (pCindWar.isEventUser() && g_pMain->isCindirellaZone(GetZoneID())) {
+ 		g_pMain->SendHelpDescription(this, "You can't use power-up-store while Fun Class Event.");
+ 		return;
+@@ -1314,7 +1294,20 @@
+ 	if (item == nullptr)
+ 		return;
+ 
+-	uint32 totalCash = item->Price * count;
++	// KnightEmpire: fiyati belirlenmemis (0) urun asla satilmaz.
++	if (item->Price == 0)
++	{
++		g_pMain->SendHelpDescription(this, "Bu \xFCr\xFCn\xFCn fiyat\xFD hen\xFCz belirlenmedi.");
++		return;
++	}
++
++	uint64 totalCash = (uint64)item->Price * count; // 32 bit tasarsa bakiye eksiye doner
++
++	if ((item->PriceType ? m_nTLBalance : m_nKnightCash) < totalCash)
++	{
++		g_pMain->SendHelpDescription(this, item->PriceType ? "TL bakiyen yeterli de\xF0il." : "Your cash amount is not enough.");
++		return;
++	}
+ 
+ 	if (!item->PriceType)
+ 	{
+@@ -1332,12 +1325,15 @@
+ 			}
+ 
+ 			if (sFreeSlot <= count)
++			{
++				g_pMain->SendHelpDescription(this, "\xC7" "antanda yeterli bo\xFE yer yok.");
+ 				return;
++			}
+ 
+ 			bool notice = true;
+ 			for (size_t i = 1; i <= count; i++)
+ 			{
+-				if (!GiveItem("Pus Repurchase", item->ItemID, item->BuyCount, true, 0, _giveitempusinfo(true, item->PriceType, item->Price)))
++				if (!GiveItem("Pus Repurchase", item->ItemID, item->BuyCount, true, item->Cat == 6 ? 30 : 0 /* kategori 6 Ekipman: 30 gun */, _giveitempusinfo(true, item->PriceType, item->Price)))
+ 					continue;
+ 
+ 				m_nKnightCash -= item->Price;
+@@ -1354,6 +1350,9 @@
+ 
+ 				notice = false;
+ 			}
++
++			if (notice && count) // agirlik vb. yuzunden hicbiri verilemedi: para alinmadi, sessiz kalma
++				g_pMain->SendHelpDescription(this, "Sat\xFDn al\xFDnamad\xFD: \xE7" "antanda yer ya da a\xF0\xFDrl\xFDk yetersiz.");
+ 		}
+ 	}
+ 	else if (item->PriceType)
+@@ -1372,7 +1371,10 @@
+ 			}
+ 
+ 			if (sFreeSlot <= count)
++			{
++				g_pMain->SendHelpDescription(this, "\xC7" "antanda yeterli bo\xFE yer yok.");
+ 				return;
++			}
+ 
+ 			bool notice = true;
+ 			for (size_t i = 1; i <= count; i++)
+@@ -1390,7 +1392,7 @@
+ 					return;
+ 				}
+ 
+-				if (!GiveItem("Pus Repurchase", item->ItemID, item->BuyCount, true, 0, _giveitempusinfo(true, item->PriceType, item->Price)))
++				if (!GiveItem("Pus Repurchase", item->ItemID, item->BuyCount, true, item->Cat == 6 ? 30 : 0 /* kategori 6 Ekipman: 30 gun */, _giveitempusinfo(true, item->PriceType, item->Price)))
+ 					continue;
+ 
+ 				m_nTLBalance -= item->Price;
+@@ -1408,6 +1410,9 @@
+ 
+ 				notice = false;
+ 			}
++
++			if (notice && count) // agirlik vb. yuzunden hicbiri verilemedi: para alinmadi, sessiz kalma
++				g_pMain->SendHelpDescription(this, "Sat\xFDn al\xFDnamad\xFD: \xE7" "antanda yer ya da a\xF0\xFDrl\xFDk yetersiz.");
+ 		}
+ 	}
+ }
+--- GameServer/PusRefund.cpp.orig
++++ GameServer/PusRefund.cpp
+@@ -38,6 +38,10 @@
+ 	if ((pusrefunopcode)opcode != pusrefunopcode::ireturn) 
+ 		return;
+ 
++	// KnightEmpire: takas/pazardaki esya iade edilirse para doner ama esya karsiya da gidebilir.
++	if (isTrading() || isMerchanting() || isSellingMerchantingPreparing() || isBuyingMerchantingPreparing() || isDead())
++		return;
++
+ 	uint64 serial = pkt.read<uint64>();
+ 	uint8 slotid = pkt.read<uint8>();
+ 

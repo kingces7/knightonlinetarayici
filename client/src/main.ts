@@ -41,7 +41,7 @@ import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
 import { alisAcIstegi, alisKapatIstegi, alisKurIstegi, alisListeIstegi, alisSatIstegi, pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
-import type { PusKategorisi, PusUrunu } from '../../kopru/protokol/pus.ts';
+import { pusSatinAlIstegi, type PusKategorisi, type PusUrunu } from '../../kopru/protokol/pus.ts';
 import { degisimListesiIstegi, degisimUygulaIstegi, GEZGIN_SSID } from '../../kopru/protokol/degisim.ts';
 import { orsEfekti, orsMu } from '../../kopru/protokol/yukseltme.ts';
 import { orsSistemi } from './oyun/yukseltme';
@@ -245,8 +245,8 @@ async function basla(): Promise<void> {
   /** Eşya listesine baktığım satıcı (-1: yok). */
   let bakilanPazar = -1;
   const tabela = (esyalar: number[], premium: boolean, alis = false) => ({ alis, premium, esyalar: esyalar.filter(Boolean) });
-  /** Power Up Store: sunucunun girişte yolladığı liste (pencere buradan okur). */
-  const pusVerisi: { kategoriler: PusKategorisi[]; urunler: PusUrunu[] } = { kategoriler: [], urunler: [] };
+  /** Power Up Store: sunucunun yolladığı liste ve Cash/TL bakiyesi (pencere buradan okur). */
+  const pusVerisi: { kategoriler: PusKategorisi[]; urunler: PusUrunu[]; cash: number; tl: number } = { kategoriler: [], urunler: [], cash: 0, tl: 0 };
   const pazarSunucudan = (p: PazarPaketi) => {
     switch (p.tur) {
       case 'ac': arayuz?.pazarAcSonucu(p.kod); return;
@@ -818,6 +818,8 @@ async function basla(): Promise<void> {
         if (no > 0 && oyuncu.bonusPuan > 0) sunucuOturumu.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(no));
         return true;
       }, sohbetGonder: (mod, m) => sohbetGonder(mod, m),
+      // spread: arayüz türünde karşılığı henüz olmayan alan derlemeyi bozmaz
+      ...{ pus: () => pusVerisi, pusSatinAl: (kimlik: number, adet: number) => sunucuOturumu?.gonder(WIZ.OZEL_XSAFE, pusSatinAlIstegi(kimlik, adet)) },
       esyaTasi: (k, h) => {
         const e = oyuncu.yuvadaki(k);
         if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i)) { const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; } }
