@@ -30,8 +30,8 @@ export function noktaSec(
   return en;
 }
 
-/** Zorlanma ölçütü (müdür/kullanıcı onayı 2026-12-07): destek yok, yalnız tür bir süre bırakılır. */
-export const ZORLANMA = { olum: 3, pencereMs: 600_000, kacirma: 3, yasakMs: 900_000 } as const;
+/** Zorlanma ölçütü (kullanıcı kararı 2026-12-07): destek yok, yalnız tür bir süre (3 dk) bırakılır. */
+export const ZORLANMA = { olum: 3, pencereMs: 600_000, kacirma: 3, yasakMs: 180_000 } as const;
 
 export class Zorlanma {
   readonly #olumler = new Map<number, number[]>();

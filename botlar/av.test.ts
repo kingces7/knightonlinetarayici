@@ -16,7 +16,8 @@ test('av noktası: seviye aralığı, bölge, doluluk, yasak', () => {
   assert.equal(sec(50), null);
 });
 
-test('zorlanma: 10 dk içinde 3 ölüm ya da art arda 3 kaçırma türü 15 dk yasaklar', () => {
+test('zorlanma: 10 dk içinde 3 ölüm ya da art arda 3 kaçırma türü 3 dk yasaklar', () => {
+  assert.equal(ZORLANMA.yasakMs, 180_000);
   const z = new Zorlanma();
   assert.equal(z.oldum(7, 0), false);
   assert.equal(z.oldum(7, ZORLANMA.pencereMs + 1), false); // ilk ölüm pencere dışında kaldı
