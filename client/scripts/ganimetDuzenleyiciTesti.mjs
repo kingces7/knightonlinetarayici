@@ -60,8 +60,11 @@ try {
     await s.locator('#pencere .sonuclar .satir').first().waitFor({ timeout: 30000 });
   };
 
-  // hesaplanan satışı 0 olan eşya (Kecoon Fighter, Arrow) yalnız bakınca taslak sayılmaz
-  await sec(152); await s.locator('#detay input.satis').first().waitFor({ timeout: 30000 });
+  // hesaplanan satışı 0 olan eşya (ör. Arrow) yalnız bakınca taslak sayılmaz; canavar veriden seçilir (drop listeleri değişebiliyor)
+  const sifirSatisli = Number(sqlSorgu(`SELECT TOP 1 m.sSid FROM K_MONSTER m JOIN K_MONSTER_ITEM i ON i.sIndex = m.sItem
+    CROSS APPLY (VALUES (i.iItem01, i.sPersent01), (i.iItem02, i.sPersent02), (i.iItem03, i.sPersent03)) x(no, p) JOIN ITEM t ON t.Num = x.no
+    WHERE x.p > 0 AND t.BuyPrice BETWEEN 1 AND 5 AND ISNULL(t.SellNpcType, 0) = 0 AND (SELECT SUM(k.NumNPC) FROM K_NPCPOS1098 k WHERE k.NpcID = m.sSid AND k.ActType < 100) >= 5 ORDER BY m.sSid`)[0][0]);
+  await sec(sifirSatisli);await s.locator('#detay input.satis').first().waitFor({ timeout: 30000 });
   assert.equal(await s.locator('#detay input.gecersiz').count(), 0);
   assert.ok(await s.locator('#kaydetDugme').isDisabled(), 'dokunulmamış fiyat taslak sayıldı');
 

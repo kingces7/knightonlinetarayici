@@ -141,7 +141,7 @@ try {
   assert.equal(await pencereAcik(), false);
 
   // 6) kullanma etkili eşya kopyalanamaz
-  const iksir = Number(sqlSorgu('SELECT TOP 1 m.UseItem FROM MAGIC m JOIN ITEM i ON i.Num = m.UseItem WHERE m.UseItem BETWEEN 100000000 AND 899999999 ORDER BY m.UseItem')[0][0]);
+  const iksir = Number(sqlSorgu('SELECT TOP 1 m.UseItem FROM MAGIC m JOIN ITEM i ON i.Num = m.UseItem JOIN KE_1098 k ON k.nNum = i.Num WHERE m.UseItem BETWEEN 100000000 AND 899999999 ORDER BY m.UseItem')[0][0]); // listede olmayan eşya editörde gizli
   await ac(iksir);
   await s.click('#kopyaDugme'); await bekle(1500);
   assert.match(uyarilar.at(-1), /kopyalanamaz/);

@@ -221,7 +221,7 @@ function noDenetle(v: unknown): number {
 export async function grup(v: unknown): Promise<{ ad: string; aileler: Aile[] }> {
   const no = noDenetle(v), k = await katalog(), e = k.kalemler.get(no);
   if (!e) throw hata(404, `${no}: eşya tablosunda yok`);
-  if (!k.gorunur.has(no)) throw hata(404, `${no}: 1098 eşyası olmadığı için gizli`);
+  if (!k.gorunur.has(no)) throw hata(404, `${no}: 1298 listesinde olmadığı için gizli`);
   const nolar =(k.gruplar.get(adKoku(e.gorunen).toLowerCase()) ?? [no]).slice().sort((a, b) => a - b);
   const aileler = new Map<number, Numara[]>();
   for (const n of nolar) {
