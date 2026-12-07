@@ -3,19 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KnightEmpire — Exchange Editor</title>
+  <title>KnightEmpire — Traveller</title>
   <link rel="stylesheet" href="/src/ganimet/stil.css" />
   <style>
-    #detay td { vertical-align: middle; }
-    #detay td.ok { font-size: 22px; color: #ffe9a8; }
+    #detay td.ok { font-size: 22px; color: #ffe9a8; vertical-align: middle; }
     #detay input.kisa { width: 70px; }
+    #detay .fiyat { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin-top: 8px; }
+    #detay .fiyat input { width: 110px; }
+    #detay .toplam { margin-top: 10px; white-space: nowrap; color: #ffe9a8; }
+    .sonuclar.yarim { max-height: 34vh; margin-bottom: 10px; }
     #detay table { max-width: 1400px; }
   </style>
   <script type="module" src="/src/arayuz/editorTema.ts"></script>
 </head>
 <body>
   <header>
-    <h1>KnightEmpire — Exchange Editor</h1>
+    <h1>KnightEmpire — Traveller</h1>
     <span id="kayitDurumu" class="kucuk">Kayıtlı</span>
     <button id="kaydetDugme" title="Kaydet (Ctrl+S)" disabled>Değişiklikleri kaydet</button>
     <button id="gecmisDugme">Değişiklik geçmişi</button>

@@ -36,7 +36,7 @@ try {
 
   await s.goto(`${ADRES}/exchange-editor.html`);
   await s.locator('#yeni').waitFor({ timeout: 60000 });
-  assert.equal(await s.title(), 'KnightEmpire — Exchange Editor');
+  assert.equal(await s.title(), 'KnightEmpire — Traveller');
   const sayi = () => s.locator('#detay table tr').count();
   // başlıktaki "Değişiklikleri kaydet": bekleyen yokken pasif; eksik satır varken hiçbir şey yazmadan uyarır
   const ust = s.locator('#kaydetDugme'), durum = () => s.locator('#kayitDurumu').innerText();
