@@ -22,6 +22,31 @@ export function yuzdeOku(yazi: string): number | null {
 
 export const yuzdeYaz = (oran: number): string => String(oran / 100).replace('.', ',');
 
+// ---- "Tek seferde birini ver": işaretli eşyalar tek grup yuvasında birleşir; sunucu gruptan bir girdiyi eşit olasılıkla seçer (tekrar = ağırlık) ----
+/** Bu işle açılan grupların ad başlangıcı (sayfa onları tanıyıp yine eşya eşya gösterir). */
+export const BIRINI_AD = 'Birini ver: ';
+/** Ok tek satırdan 20'li, gruptan 1'li düşer (Npc.cpp ARROW_MIN/MAX): birleştirilemez. */
+export const okMu = (no: number): boolean => no >= 391010000 && no < 392010000;
+/**
+ * oran: yuva oranı = toplam (en çok %100). adetler: her eşyanın girdi sayısı (en az 1, toplamı en çok azami), oranıyla orantılı.
+ * paylar: birleşince her eşyanın gerçekleşen oranı (küçük ya da bölünmeyen oranlarda yazılandan farklı olabilir).
+ */
+export function birlestirme(oranlar: number[], azami = 200): { oran: number; adetler: number[]; paylar: number[] } {
+  const toplam = oranlar.reduce((a, b) => a + b, 0), oran = Math.min(toplam, 10000);
+  let en: number[] = [], enHata = Infinity;
+  for (let n = oranlar.length; n <= azami && enHata >= 0.5; n++) {
+    const adetler = oranlar.map((r) => Math.max(1, Math.floor((n * r) / toplam)));
+    const eksik = n - adetler.reduce((a, b) => a + b, 0);
+    if (eksik < 0) continue;
+    const sira = oranlar.map((r, i) => ({ i, kalan: (n * r) / toplam - adetler[i] })).sort((a, b) => b.kalan - a.kalan);
+    for (let k = 0; k < eksik; k++) adetler[sira[k % sira.length].i]++;
+    const hata = Math.max(...adetler.map((c, i) => Math.abs((oran * c) / n - (oran * oranlar[i]) / toplam)));
+    if (hata < enHata) { en = adetler; enHata = hata; }
+  }
+  const n = en.reduce((a, b) => a + b, 0);
+  return { oran, adetler: en, paylar: en.map((c) => Math.round((oran * c) / n)) };
+}
+
 /** esik = her kaç kesimde bir deneme yapıldığı (normal düşüşte 1). */
 export function ortalama(oran: number, esik = 1): string {
   if (!oran) return 'hiç düşmez';

@@ -1,11 +1,12 @@
 // Ganimet düzenleyici sayfası (/drop-editor.html). Sunucu tarafı: client/vite.ganimet.ts + araclar/oyun/ganimet-duzenle.ts
-import { adAnahtari, adaGoreTopla, aramaBicimi, ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
+import { adAnahtari, adaGoreTopla, aramaBicimi, BIRINI_AD, birlestirme, okMu, ortalama, yuzdeOku, yuzdeYaz } from './hesap.ts';
 import { CanavarOnizleme, kucukResim, resimleriSinirla } from './onizleme';
 import { aramaAlani as ortakArama, bul, el, esyaSatiri, hataGoster, ipucuGizle, ipucuVerisiYukle, istekci, kaydetDugmesiKur, pencereAc, pencereKapat, pencereKirliAyarla, sayfaDugmeleriCiz, type Esya } from './ortak';
 import { esyaFiyatiAyarla, esyaSatisAyarla } from '../oyun/veri';
 import { FIYAT_UYGULA, fiyatCiz, fiyatGecerli, fiyatOku, fiyatOnayMetni, fiyatYolla, taslakListesi, type Alan, type Fiyat, type FiyatTaslagi, type FiyatYeri } from './fiyat';
 
-interface Yuva { no: number; oran: number }
+/** birini: sayfada "Tek seferde birini ver" işaretli satır (veritabanında hepsi tek grup yuvası). */
+interface Yuva { no: number; oran: number; birini?: boolean }
 interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 interface Saha { bolge: number; ad: string; adet: number }
 interface Canavar { sid: number; ad: string; seviye: number; model?: number; saha: Saha[]; ozel?: boolean }
@@ -36,6 +37,7 @@ let detay: Detay | null = null;
 /** Ana sayfadaki "Sil" ile içeriği değiştirilen, henüz kaydedilmemiş gruplar. once: veritabanındaki hâl. */
 const grupTaslak = new Map<number, { once: { ad: string; icerik: number[] }; icerik: number[]; kullanan: GrupBilgisi['kullanan'] }>();
 let yuvalar: Yuva[] = []; // taslak (kaydedilmemiş hâl)
+let temel: Yuva[] = []; // veritabanındaki yuvaların sayfadaki hâli ("Birini ver" grubu eşyalarına açılmış)
 let zarlar: Zar[] = [];
 let bilinen: Record<number, Esya> = {};
 let gruplar: Record<number, number[]> = {};
@@ -47,7 +49,7 @@ const onizleme = new CanavarOnizleme();
 const acik = new Set<string>(['zar']); // açık duran katlanır bölümler (yeniden çizimde korunur)
 
 const bosYuvalar = (): Yuva[] => Array.from({ length: YUVA }, () => ({ no: 0, oran: 0 }));
-const dususDegisti = () => !!detay && JSON.stringify(yuvalar) !== JSON.stringify(detay.yuvalar ?? bosYuvalar());
+const dususDegisti = () => !!detay && JSON.stringify(yuvalar) !== JSON.stringify(temel);
 const zarDegisti = () => !!detay && JSON.stringify(zarlar) !== JSON.stringify(detay.zarlar);
 const odulsuzZar = () => zarlar.some((z) => !z.esyalar.some(Boolean));
 const kirli = () => dususDegisti() || zarDegisti();
@@ -107,8 +109,8 @@ async function sec(sid: number, sormadan = false): Promise<void> {
     if (!Array.isArray(y.zarlar)) throw new Error('Düzenleyicinin sunucu tarafı eski: geliştirme sunucusunu (npm run dev) kapatıp yeniden başlatın.');
     detay = y;
   } catch (e) { return hataGoster(e); }
-  yuvalar = structuredClone(detay.yuvalar ?? bosYuvalar()); zarlar = structuredClone(detay.zarlar);
   bilinen = detay.esyalar; gruplar = detay.gruplar; grupAdlari = detay.grupAdlari ?? {};
+  yuvalariKur(detay.yuvalar); zarlar = structuredClone(detay.zarlar);
   if (baskasi) { fiyatTaslak.alis.clear(); fiyatTaslak.satis.clear(); grupTaslak.clear(); }
   listeCiz(); detayCiz();
   if (baskasi) bul('detay').scrollTop = 0;
@@ -273,28 +275,122 @@ function aileBolumu(): { kutu: HTMLElement; kareler: HTMLCanvasElement[] } | nul
     el('div', { className: 'aile' }, ...kartlar)), kareler };
 }
 
+// ---- "Tek seferde birini ver": veritabanında tek grup yuvası, sayfada eşya eşya satır (birini: true) ----
+const biriniGrubuMu = (no: number) => !!no && no < GRUP_SINIRI && !!grupAdlari[no]?.startsWith(BIRINI_AD) && !!gruplar[no]?.length;
+/** Fazla boş satırları sondan atar (12'ye kadar). */
+function onIkiyeIndir(l: Yuva[]): Yuva[] {
+  for (let i = l.length - 1; l.length > YUVA && i >= 0; i--) if (!l[i].no) l.splice(i, 1);
+  return l;
+}
+/** Veritabanındaki yuvalar → sayfadaki satırlar (ilk "Birini ver" grubu açılır; açılınca 12 satırı geçebilir). */
+function yuvalariKur(db: Yuva[] | null): void {
+  const l: Yuva[] = structuredClone(db ?? bosYuvalar()), i = l.findIndex((y) => biriniGrubuMu(y.no));
+  if (i >= 0) {
+    const { no, oran } = l[i], icerik = gruplar[no];
+    l.splice(i, 1, ...sayimlar(icerik).map(([n, adet]) => ({ no: n, oran: Math.round((oran * adet) / icerik.length), birini: true })));
+  }
+  temel = onIkiyeIndir(l); yuvalar = structuredClone(temel);
+}
+/** İşaretli eşyaların oranı (aynı eşya iki satırdaysa toplanır). */
+function isaretliler(satirlar: Yuva[]): Map<number, number> {
+  const m = new Map<number, number>();
+  for (const y of satirlar) if (y.birini && y.no) m.set(y.no, (m.get(y.no) ?? 0) + y.oran);
+  return m;
+}
+/** Veritabanında kaç yuva tutar: işaretliler (en az iki eşyaysa) tek yuva. */
+function yuvaSayisi(): number {
+  const dolu = yuvalar.filter((y) => y.no);
+  return isaretliler(yuvalar).size < 2 ? dolu.length : dolu.filter((y) => !y.birini).length + 1;
+}
+function satirEkle(no: number, oran: number): void {
+  const i = yuvalar.findIndex((y) => !y.no);
+  if (i >= 0) yuvalar[i] = { no, oran }; else yuvalar.push({ no, oran });
+}
+/** İşaretlilerin grup yuvası: değişmediyse eldeki; aynı içerikli "Birini ver" grubu varsa o; yoksa yeni grup (mevcut grup-kaydet yolu). */
+async function biriniGrubu(m: Map<number, number>): Promise<Yuva> {
+  if ([...m.values()].some((r) => !r)) throw new Error('“Tek seferde birini ver” satırlarının yüzdesi 0 olamaz.');
+  const anahtar = (x: Map<number, number>) => JSON.stringify([...x].sort((a, b) => a[0] - b[0]));
+  const eski = detay!.yuvalar?.find((y) => biriniGrubuMu(y.no));
+  if (eski && anahtar(isaretliler(temel)) === anahtar(m)) return { ...eski };
+  const { oran, adetler } = birlestirme([...m.values()], GRUP_ESYA);
+  const icerik = [...m.keys()].flatMap((no, i) => Array<number>(adetler[i]).fill(no));
+  const sirali = (l: number[]) => String([...l].sort((a, b) => a - b));
+  for (const g of await istek<{ no: number; ad: string; adet: number }[]>('gruplar')) {
+    if (!g.ad.startsWith(BIRINI_AD) || g.adet !== icerik.length) continue;
+    const c = await istek<GrupBilgisi>(`grup?no=${g.no}`);
+    if (sirali(c.icerik) !== sirali(icerik)) continue;
+    gruplar[g.no] = c.icerik; grupAdlari[g.no] = g.ad;
+    return { no: g.no, oran };
+  }
+  const ad = `${BIRINI_AD}${[...m.keys()].map(esyaAdi).join(', ')}`.slice(0, 60).trim();
+  const { no } = await istek<{ no: number }>('grup-kaydet', { no: 0, onceki: null, yeni: { ad, icerik } });
+  gruplar[no] = icerik; grupAdlari[no] = ad;
+  return { no, oran };
+}
+/** Sayfadaki satırlar → veritabanına yazılacak 12 yuva. */
+async function dbYuvalari(satirlar: Yuva[]): Promise<Yuva[]> {
+  const m = isaretliler(satirlar), grup = m.size < 2 ? null : await biriniGrubu(m);
+  const l: Yuva[] = [];
+  let kondu = false;
+  for (const y of satirlar) {
+    if (!y.birini || !grup) l.push({ no: y.no, oran: y.oran });
+    else if (!kondu) { l.push({ no: grup.no, oran: grup.oran }); kondu = true; }
+  }
+  while (l.length < YUVA) l.push({ no: 0, oran: 0 });
+  return onIkiyeIndir(l);
+}
+function biriniDegistir(i: number): void {
+  const y = yuvalar[i];
+  if (y.birini) {
+    delete y.birini;
+    if (yuvaSayisi() > YUVA) { y.birini = true; return alert(`Ayrılınca ${YUVA} yuvayı geçer: önce bir satır silin.`); }
+  } else y.birini = true;
+  detayCiz();
+}
+function isaretDugmesi(i: number): HTMLElement {
+  const y = yuvalar[i], ok = okMu(y.no);
+  return el('div', { className: 'dugmeler' }, el('button', { className: `birini${y.birini ? ' secili' : ''}`, disabled: ok, ariaPressed: String(!!y.birini),
+    title: ok ? 'Ok tek satırda 20’li, grupta 1’li düşer: birleştirilemez' : 'İşaretlenen eşyalardan bir kesimde en çok biri düşer', onclick: () => biriniDegistir(i) },
+  y.birini ? '✓ Tek seferde birini ver' : 'Tek seferde birini ver'));
+}
+/** İşaretlilerin birleşmiş hâli: her eşyanın payı ve toplam. */
+function biriniOzeti(kutu: HTMLElement): void {
+  const m = isaretliler(yuvalar), nolar = [...m.keys()];
+  kutu.hidden = !m.size;
+  if (m.size < 2) return kutu.replaceChildren('“Tek seferde birini ver” için en az iki farklı eşya işaretleyin; tek işaretli eşya normal düşer.');
+  if ([...m.values()].some((r) => !r)) return kutu.replaceChildren('İşaretli satırların yüzdesi 0 olamaz.');
+  const { oran, paylar } = birlestirme([...m.values()], GRUP_ESYA), yaz = (r: number) => `%${yuzdeYaz(r)}`;
+  const farkli = nolar.flatMap((no, i) => (paylar[i] !== m.get(no) ? [`${esyaAdi(no)} ${yaz(m.get(no)!)} yerine ${yaz(paylar[i])}`] : []));
+  const asti = [...m.values()].reduce((a, b) => a + b, 0) > 10000;
+  kutu.replaceChildren(el('div', {}, el('strong', {}, 'Birini ver: '), `${nolar.map((no, i) => `${esyaAdi(no)} ${yaz(paylar[i])}`).join(', ')} → toplam ${yaz(oran)} (${ortalama(oran)}). Tek yuva tutar; bir kesimde bunlardan en çok biri düşer.`),
+    ...(farkli.length ? [el('div', { className: 'uyari' }, `Yazdığınızdan farklı olacak (${asti ? 'toplam %100’ü geçemez' : `grupta en çok ${GRUP_ESYA} pay var`}): ${farkli.join(', ')}`)] : []));
+}
+
 function dususBolumu(): HTMLElement {
-  const dolu = yuvalar.map((y, i) => ({ y, i })).filter(({ y }) => y.no);
-  const ekle = (no: number, oran = 100) => { const i = yuvalar.findIndex((y) => !y.no); if (i >= 0) { yuvalar[i] = { no, oran }; detayCiz(); } };
+  const dolu = yuvalar.map((y, i) => ({ y, i })).filter(({ y }) => y.no), sayi = yuvaSayisi();
+  const ekle = (no: number, oran = 100) => { satirEkle(no, oran); detayCiz(); };
+  const ozet = el('div', { className: 'kutu birini-ozeti' });
+  biriniOzeti(ozet);
   return el('div', {},
-    el('h3', {}, `Normal droplar (${dolu.length}/${YUVA} yuva)`),
+    el('h3', {}, `Normal droplar (${sayi}/${YUVA} yuva)`),
+    ozet,
     el('table', { id: 'dususTablosu' }, el('tr', {}, el('th', {}, 'Eşya ya da grup ', el('small', {}, '(sürükleyip yer değiştirin)')), el('th', {}, 'Yüzde'), el('th', {}, 'Fiyat (alış / satış)'), el('th', {}, 'Ortalama'), el('th', {})),
       ...dolu.map(({ y, i }) => {
         const ort = el('td', { className: 'kucuk' }, ortalama(y.oran));
-        const kutu = y.no < GRUP_SINIRI ? grupKutusu(y.no, () => yuvalar[i].oran) : esyaKutusu(y.no), hucre = el('td', {}, kutu);
+        const kutu = y.no < GRUP_SINIRI ? grupKutusu(y.no, () => yuvalar[i].oran) : esyaKutusu(y.no), hucre = el('td', {}, kutu, y.no < GRUP_SINIRI ? null : isaretDugmesi(i));
         yuvaSurukle(y.no < GRUP_SINIRI ? kutu.querySelector('summary')! : kutu, hucre, 'normal', i, (k) => { [yuvalar[k], yuvalar[i]] = [yuvalar[i], yuvalar[k]]; });
-        return el('tr', {}, hucre,
-          el('td', { className: 'tek' }, '% ', yuzdeKutusu(y.oran, (v) => { yuvalar[i].oran = v; ort.textContent = ortalama(v); dususKutulari(hucre, v); })),
+        return el('tr', { className: y.birini ? 'birini' : '' }, hucre,
+          el('td', { className: 'tek' }, '% ', yuzdeKutusu(y.oran, (v) => { yuvalar[i].oran = v; ort.textContent = ortalama(v); dususKutulari(hucre, v); biriniOzeti(ozet); })),
           el('td', {}, y.no < GRUP_SINIRI ? el('small', {}, 'grubu açınca') : fiyatHucresi(y.no)), ort,
           el('td', {}, el('button', { onclick: () => { yuvalar[i] = { no: 0, oran: 0 }; detayCiz(); } }, 'Sil')));
       })),
     el('div', { className: 'dugmeler' },
-      el('button', { disabled: dolu.length >= YUVA, onclick: () => esyaPenceresi((e) => { bilinen[e.no] = e; ekle(e.no); }) }, '+ Eşya ekle'),
-      el('button', { disabled: dolu.length >= YUVA, onclick: () => void grupPenceresi(ekle) }, '+ Grup ekle'),
+      el('button', { disabled: sayi >= YUVA, onclick: () => esyaPenceresi((e) => { bilinen[e.no] = e; ekle(e.no); }) }, '+ Eşya ekle'),
+      el('button', { disabled: sayi >= YUVA, onclick: () => void grupPenceresi(ekle) }, '+ Grup ekle'),
       el('button', { onclick: yeniGrupPenceresi }, '+ Eşya grubu ekle'),
       el('button', { id: 'dususKaydet', className: 'ana', onclick: () => void kaydet(true, false) }, 'Kaydet'),
-      el('button', { disabled: !dususDegisti(), onclick: () => { yuvalar = structuredClone(detay!.yuvalar ?? bosYuvalar()); detayCiz(); } }, 'Vazgeç')),
-    el('small', {}, 'Her satır ayrı ayrı atılır. Premium ve drop etkinlikleri oranı artırır. Bir kutuya (para dahil) en çok 8 şey sığar.'));
+      el('button', { disabled: !dususDegisti(), onclick: () => { yuvalar = structuredClone(temel); detayCiz(); } }, 'Vazgeç')),
+    el('small', {}, 'Her satır ayrı ayrı atılır (“birini ver” işaretliler birlikte, bir kez). Premium ve drop etkinlikleri oranı artırır. Bir kutuya (para dahil) en çok 8 şey sığar.'));
 }
 
 /** Açılıp daraltılabilen bölüm (+ / −); durumu `acik` kümesinde saklanır. */
@@ -364,7 +460,7 @@ async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: FiyatTaslagi
   const eskiBilinen = bilinen, eskiGruplar = gruplar;
   const notlar = new Set<string>(), yazilanFiyatlar: string[] = [];
   try {
-    if (dususYaz) { await istek('dusus', { sid: d.sid, onceki: d.yuvalar, yeni: yuvaTaslagi }); yuvaTaslagi = null; notlar.add(UYGULA); }
+    if (dususYaz) { await istek('dusus', { sid: d.sid, onceki: d.yuvalar, yeni: await dbYuvalari(yuvaTaslagi!) }); yuvaTaslagi = null; notlar.add(UYGULA); }
     if (zarYaz) { await istek('zar', { sid: d.sid, onceki: d.zarlar, yeni: zarTaslagi }); zarTaslagi = null; notlar.add(UYGULA); }
     if (gruplarYaz) for (const [no, t] of [...grupTaslak]) {
       await istek('grup-kaydet', { no, onceki: t.once, yeni: { ad: t.once.ad, icerik: t.icerik } });
@@ -424,7 +520,7 @@ async function grupPenceresi(secildi: (no: number, oran?: number) => void): Prom
   };
   const duzenle = (no: number) => el('button', { onclick: (o) => { o.stopPropagation(); void grupDuzenle(no); } }, 'Düzenle');
   // Bizim adlandırdığımız gruplar üstte: yüzdesi yazılıp canavara eklenir.
-  const ozel = liste.filter((g) => g.ad).map((g) => {
+  const ozel = liste.filter((g) => g.ad && !g.ad.startsWith(BIRINI_AD)).map((g) => {
     let oran = 100;
     const yuzde = yuzdeKutusu(oran, (v) => { oran = v; });
     const engel = !g.adet ? 'Boş grup' : yuvalar.some((y) => y.no === g.no) ? 'Listede var' : '';
@@ -467,6 +563,7 @@ function yeniGrupPenceresi(): void {
 async function ozelGrupPenceresi(): Promise<void> {
   let liste: { no: number; ad: string; adet: number; kullanan: GrupBilgisi['kullanan'] }[];
   try { liste = await istek('ozel-gruplar'); } catch (e) { return hataGoster(e); }
+  liste = liste.filter((g) => !g.ad.startsWith(BIRINI_AD)); // "Birini ver" grupları canavar sayfasından yönetilir
   const canavarAdi = (c: { sid: number; ad: string }) => `${c.ad} #${c.sid}`;
   pencereAc('Özel eşya grupları', el('div', { className: 'sonuclar' }, ...(liste.length ? liste.map((g) =>
     el('div', { className: 'satir ozel-grup', tabIndex: 0, title: g.kullanan.map(canavarAdi).join(', '), onclick: () => void grupDuzenle(g.no), onkeydown: (o) => { if (o.key === 'Enter') void grupDuzenle(g.no); } },
@@ -512,7 +609,7 @@ async function grupDuzenle(no: number): Promise<void> {
     try {
       await istek('dusus', { sid: h.sid, onceki: h.yuvalar, yeni: taslak });
       h.yuvalar = structuredClone(taslak);
-      if (detay?.sIndex === h.sIndex) { detay.yuvalar = structuredClone(taslak); yuvalar = structuredClone(taslak); detayCiz(); }
+      if (detay?.sIndex === h.sIndex) { detay.yuvalar = structuredClone(taslak); yuvalariKur(detay.yuvalar); detayCiz(); }
       bilgi = UYGULA; ciz();
     } catch (e) { hataGoster(e); }
   };
@@ -561,7 +658,7 @@ async function grupDuzenle(no: number): Promise<void> {
     }) : [el('small', {}, 'Grup boş. Aşağıdan arayıp eşya ekleyin.')]));
     alt.replaceChildren(...[
       g.salt ? null : el('button', { id: 'grupKaydet', className: 'ana', disabled: !kirliMi(), onclick: () => void kaydetGrup() }, 'Grubu kaydet'),
-      detay && !dususteMi() && onceki.icerik.length ? el('button', { disabled: kirliMi() || yuvalar.every((y) => y.no), onclick: () => { const i = yuvalar.findIndex((y) => !y.no); yuvalar[i] = { no, oran: 100 }; pencere.close(); detayCiz(); } }, `${detay!.ad} drop listesine ekle`) : null,
+      detay && !dususteMi() && onceki.icerik.length ? el('button', { disabled: kirliMi() || yuvaSayisi() >= YUVA, onclick: () => { satirEkle(no, 100); pencere.close(); detayCiz(); } }, `${detay!.ad} drop listesine ekle`) : null,
       bilgi ? el('small', {}, bilgi) : null].filter((x): x is HTMLElement => !!x));
     oranCiz();
   };
@@ -572,6 +669,7 @@ async function grupDuzenle(no: number): Promise<void> {
       await istek('grup-kaydet', { no, onceki, yeni });
       onceki = { ad: yeni.ad, icerik: [...icerik] };
       gruplar[no] = [...icerik]; grupAdlari[no] = yeni.ad;
+      if (detay && !dususDegisti()) yuvalariKur(detay.yuvalar); // açık canavarın "Birini ver" satırları yeni içeriği göstersin
       bilgi = 'Kaydedildi. Oyunda geçerli olması için +reloaddrops.';
       ciz(); detayCiz();
     } catch (e) { hataGoster(e); }

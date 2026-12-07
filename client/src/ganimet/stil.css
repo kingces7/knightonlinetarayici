@@ -17,6 +17,9 @@ span.ikon.bos { display: inline-block; width: 64px; height: 64px; flex: none; bo
 .grup-satiri > .fiyat .fiyat-alani { margin-bottom: 4px; }
 .grup-satiri > .ad { flex: 1 1 240px; } .sonuclar.ozel-liste { max-height: 34vh; margin-bottom: 10px; }
 input.pay { width: 62px; }
+/* "Tek seferde birini ver": işaretli satırlar aynı şeritle bağlanır */
+tr.birini > td { background: #2a3140; } tr.birini > td:first-child { box-shadow: inset 4px 0 0 #ffd34d; }
+button.birini.secili { background: #3a4a62; border-color: #c9a74a; color: #ffe9a8; }
 .bilgi-kutulari { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; }
 .bilgi-kutulari > span { padding: 2px 8px; border: 1px solid #46515f; border-radius: 4px; background: #11151b; white-space: nowrap; }
 #liste { flex: 1; overflow: auto; }

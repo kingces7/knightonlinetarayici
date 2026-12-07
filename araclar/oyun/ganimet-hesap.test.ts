@@ -1,6 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adaGoreTopla, aramaBicimi, ortalama, yuzdeOku, yuzdeYaz } from '../../client/src/ganimet/hesap.ts';
+import { adaGoreTopla, aramaBicimi, birlestirme, okMu, ortalama, yuzdeOku, yuzdeYaz } from '../../client/src/ganimet/hesap.ts';
+
+test('birini ver: toplam oran ve ağırlık olarak girdi sayıları', () => {
+  assert.deepEqual(birlestirme([200, 100]), { oran: 300, adetler: [2, 1], paylar: [200, 100] });
+  assert.deepEqual(birlestirme([100, 100, 100]), { oran: 300, adetler: [1, 1, 1], paylar: [100, 100, 100] });
+  assert.deepEqual(birlestirme([333, 667]).paylar, [333, 667]);
+  assert.deepEqual(birlestirme([8000, 8000]), { oran: 10000, adetler: [1, 1], paylar: [5000, 5000] }); // %100'ü geçemez
+  const kucuk = birlestirme([1, 9999]); // en çok 200 girdi: çok küçük pay en az 1/200 olur
+  assert.deepEqual([kucuk.adetler, kucuk.paylar], [[1, 199], [50, 9950]]);
+  for (const o of [[250, 125, 5, 3000], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 9000]]) {
+    const b = birlestirme(o);
+    assert.ok(b.adetler.every((a) => a >= 1) && b.adetler.reduce((t, a) => t + a, 0) <= 200, JSON.stringify(b));
+  }
+  assert.ok(okMu(391010000) && !okMu(379006000) && !okMu(392010000));
+});
 
 test('aynı adlı canavarlar alt alta, sıra korunur', () => {
   const l = ['Harpy', 'Raven Harpy', 'harpy ', 'Worm', 'Raven Harpy'].map((ad, sid) => ({ ad, sid }));
