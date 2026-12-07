@@ -53,12 +53,15 @@ export type AnlikSatir = OlayBot & { zaman: number };
  *  - 'hata'           { mesaj: string, yer?: string }
  *  - 'hedef-yok'      { bolge: number, seviye: number (botun), canavar?: number, x?: number, z?: number, neden: 'bos'|'ulasilamadi'|'yol-yok'|'nokta-yok' }
  *  - 'zorlanma'       { canavar: number, neden: 'olum'|'sure', seviye: number (botun) }
+ *  - 'terfi'          { sinif: number, seviye: number }
+ *  - 'kusan'          { no: number, yuva: number }
+ *  - 'alisveris'      { tur: 'al'|'sat', no: number, adet: number, tutar: number }
  */
 export interface Olay {
   zaman: number;           // ms, Date.now()
   botId: string;
   ad: string;              // karakter adı
-  tur: 'login' | 'seviye' | 'oldur' | 'oldu' | 'coin' | 'esya' | 'harita' | 'oturum-basladi' | 'oturum-bitti' | 'hata' | 'hedef-yok' | 'zorlanma';
+  tur: 'login' | 'seviye' | 'oldur' | 'oldu' | 'coin' | 'esya' | 'harita' | 'oturum-basladi' | 'oturum-bitti' | 'hata' | 'hedef-yok' | 'zorlanma' | 'terfi' | 'kusan' | 'alisveris';
   bilgi?: Record<string, unknown>; // Olay türüne göre extra veri
 }
 

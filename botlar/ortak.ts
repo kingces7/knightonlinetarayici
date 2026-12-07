@@ -104,7 +104,7 @@ export function sqlCalistir(sql: string, veritabani = 'LILITH_MYKO'): string[] {
   const dosya = path.join(os.tmpdir(), `ke-bot-${process.pid}-${crypto.randomBytes(6).toString('hex')}.sql`);
   try {
     fs.writeFileSync(dosya, sql, 'utf8');
-    const r = spawnSync('sqlcmd', ['-S', '.\\SQLEXPRESS', '-d', veritabani, '-E', '-b', '-W', '-h', '-1', '-s', '|', '-f', '65001', '-i', dosya], { encoding: 'utf8', windowsHide: true });
+    const r = spawnSync('sqlcmd', ['-S', '.\\SQLEXPRESS', '-d', veritabani, '-E', '-b', '-W', '-h', '-1', '-s', '|', '-f', '65001', '-i', dosya], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 }); // eşya tablosu ~5 MB
     if (r.error) throw r.error;
     if (r.status !== 0) throw new Error(`sqlcmd hata (${r.status}): ${(r.stdout + r.stderr).trim().slice(0, 800)}`);
     return r.stdout.split(/\r?\n/).map((s) => s.trim()).filter((s) => s.length > 0);

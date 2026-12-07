@@ -114,6 +114,88 @@ test('canlı akış: canavarı görür, yürür, vurur, öldürür, ganimeti al�
   assert.notEqual(beyin.durum, 'oldu');
 });
 
+test('puan harcar; seviye 10 + 3000 coinle Kunabarl\'a gidip terfiyi onaylar', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 4_000_000 });
+  const d = Dunya.yukle(21), s = sahteBaglanti(), olaylar: string[] = [];
+  const kunabarl = d.enYakinYurunebilir(465, 287)!, bas = d.enYakinYurunebilir(455, 287)!;
+  const beyin = new BotBeyni(hesap, s.b, { ...benim(bas.x, bas.z), seviye: 10, altin: 5000, sinif: 101, bosPuan: 3, skillPuanlari: [2, 0, 0, 0, 0, 0, 0, 0, 0] } as BenimBilgim, 21, (tur) => olaylar.push(tur), ortak);
+  beyin.dostlar.set(9000, { id: 9000, protoNo: 18004, x: kunabarl.x, z: kunabarl.z });
+  const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); beyin.tik(); } };
+  ilerlet(2500);
+  assert.deepEqual(s.giden.filter((g) => g.op === WIZ.STAT_DEGISTI).map((g) => g.govde[0]), [1, 1, 2]);
+  assert.equal(s.giden.filter((g) => g.op === WIZ.SKILL_PUANI).length, 0); // terfisiz skill puanı verilmez
+  const olay = s.giden.find((g) => g.op === WIZ.NPC_OLAYI);
+  assert.ok(olay, 'Kunabarl\'a konuşmalı'); assert.ok(Math.hypot(beyin.x - kunabarl.x, beyin.z - kunabarl.z) <= 8.5);
+  const menu = new PaketYazici().i16(18004).u8(2).i32(-1).i32(4064); for (let i = 0; i < 12; i++) menu.i32(-1);
+  beyin.paketIsle({ opcode: WIZ.SECIM_MESAJI, govde: menu.yazi('18004_Kaisan.lua', false).baytlar() });
+  assert.equal(s.giden.find((g) => g.op === WIZ.SECIM_MESAJI)?.govde[0], 0);
+  beyin.paketIsle({ opcode: WIZ.SINIF_DEGISTI, govde: new PaketYazici().u8(6).u16(105).u16(SOKET).baytlar() });
+  ilerlet(1000);
+  assert.ok(olaylar.includes('terfi')); assert.equal(beyin.sinif, 105);
+  assert.deepEqual(s.giden.filter((g) => g.op === WIZ.SKILL_PUANI).map((g) => g.govde[0]), [5, 5]);
+});
+
+test('dükkân: çantadakini giyer, kalanı satar, iksir alır; savaşta iksir içer', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 });
+  const d = Dunya.yukle(21), s = sahteBaglanti(), olaylar: string[] = [];
+  const npc = d.enYakinYurunebilir(348, 295)!, bas = d.enYakinYurunebilir(345, 295)!;
+  const esya = (no: number, o: object) => [no, { no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, ek: 0, gecikme: 150, menzil: 8, dayanim: 5000, ...o }] as const;
+  const pazar = {
+    esyalar: new Map([esya(111, {}), esya(222, { tur: 97, yuva: 17, vurus: 0 }), esya(389010000, { tur: 97, yuva: 17, vurus: 0, fiyat: 70 })]),
+    saticilar: [{ bolge: 21, sid: 13005, x: npc.x, z: npc.z, grup: 253000, urunler: [{ no: 389010000, sayfa: 0, sira: 0 }] }],
+  };
+  const envanter = Array.from({ length: 75 }, (_, i) => ({ no: i === 14 ? 111 : i === 15 ? 222 : 0, adet: 1 }));
+  const beyin = new BotBeyni(hesap, s.b, { ...benim(bas.x, bas.z), altin: 2000, envanter } as unknown as BenimBilgim, 21, (tur) => olaylar.push(tur), ortak, undefined, pazar);
+  beyin.dostlar.set(9001, { id: 9001, protoNo: 13005, x: npc.x, z: npc.z });
+  const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); beyin.tik(); } };
+  ilerlet(500);
+  const giy = s.giden.find((g) => g.op === WIZ.ESYA_TASI);
+  assert.deepEqual(giy && [giy.govde[1], giy.govde[6], giy.govde[7]], [1, 0, 6]); // çanta 0 → sağ el
+  const tasima = new PaketYazici().u8(1).u8(1).u16(10).u16(10).u32(100).u8(0).u8(0).u16(100).u16(20); // azami can 100 -> Holy water
+  for (let i = 0; i < 11; i++) tasima.u16(0);
+  tasima.u32(0); for (let i = 0; i < 7; i++) tasima.u16(0); tasima.u32(0).u16(100).u16(10);
+  beyin.paketIsle({ opcode: WIZ.ESYA_TASI, govde: tasima.baytlar() });
+  assert.ok(olaylar.includes('kusan'));
+  const cevap = (altin: number) => beyin.paketIsle({ opcode: WIZ.ESYA_ALIM_SATIM, govde: new PaketYazici().u8(1).u32(altin).u32(10).u8(0).baytlar() });
+  const takaslar = () => s.giden.filter((g) => g.op === WIZ.ESYA_ALIM_SATIM);
+  ilerlet(3000);
+  assert.equal(takaslar()[0]?.govde[0], 2); // önce satış (222)
+  cevap(2016);
+  ilerlet(1500);
+  assert.equal(takaslar()[1]?.govde[0], 1); // sonra iksir
+  cevap(1000);
+  ilerlet(2000);
+  assert.equal(takaslar().length, 2); assert.equal(olaylar.filter((o) => o === 'alisveris').length, 2);
+  // savaş: canı yarının altında, saldırgan var → iksir
+  beyin.paketIsle({ opcode: WIZ.NPC_LISTESI, govde: npcPaketi(5002, beyin.x + 1, beyin.z, 1) });
+  beyin.paketIsle({ opcode: WIZ.CAN_DEGISTI, govde: new PaketYazici().i16(100).i16(30).u16(5002).baytlar() });
+  ilerlet(500);
+  const iksir = s.giden.find((g) => g.op === WIZ.BECERI);
+  assert.ok(iksir, 'iksir içmeli'); assert.equal(new PaketOkuyucu(iksir!.govde).u8(), 3);
+  // silahlıyken saldırı paketi silahın gecikmesini ve menzilini bildirir
+  ilerlet(3000);
+  const vurus = new PaketOkuyucu(s.giden.find((g) => g.op === WIZ.SALDIRI)!.govde);
+  assert.deepEqual([vurus.u8(), vurus.u8(), vurus.i16(), vurus.i16(), vurus.i16()], [1, 0, 5002, 150, 8]);
+});
+
+test('kale: seviyesi kaledeki canavara yeten terfili bot kapıdan ulus kalesini seçer; yetmeyen gitmez', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 6_000_000 });
+  const d = Dunya.yukle(21), bas = d.enYakinYurunebilir(284, 372)!;
+  const av = { noktalar: [{ bolge: 1, x: 500, z: 500, protoNo: 1, seviye: 24, adet: 5 }], doluluk: () => 0, al: () => {}, birak: () => {} };
+  for (const [seviye, gider] of [[22, false], [23, true]] as const) {
+    const s = sahteBaglanti();
+    const beyin = new BotBeyni(hesap, s.b, { ...benim(bas.x, bas.z), seviye, altin: 9000, sinif: 105 } as BenimBilgim, 21, () => {}, ortak, av);
+    const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); beyin.tik(); } };
+    ilerlet(4000);
+    assert.equal(s.giden.some((g) => g.op === WIZ.NESNE_OLAYI), gider, `seviye ${seviye}`);
+    if (!gider) continue;
+    const liste = new PaketYazici().u8(1).u16(1).u16(2111).yazi('Luferson').yazi('').u16(1).u16(100).u32(5000);
+    beyin.paketIsle({ opcode: WIZ.ISINLANMA_LISTESI, govde: liste.baytlar() });
+    const secim = new PaketOkuyucu(s.giden.find((g) => g.op === WIZ.ISINLANMA_LISTESI)!.govde);
+    assert.deepEqual([secim.u16(), secim.u16()], [4014, 2111]);
+  }
+});
+
 test('can azalınca oturur, dolunca kalkar; saldırı gelince kalkıp karşılık verir', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 2_000_000 });
   const d = Dunya.yukle(21), s = sahteBaglanti();

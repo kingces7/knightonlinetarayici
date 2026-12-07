@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import { BotBaglantisi, girisSunucusu, hesapGirisi, oyunaGir } from './baglanti.ts';
 import { avNoktalariOku, type AvNoktasi, type AvOrtak } from './av.ts';
+import { pazarVerisiOku } from './esya.ts';
 import { BotBeyni, type OrtakHedefler } from './durum-makinesi.ts';
 import { Telemetri, type PanelSatiri } from './telemetri.ts';
 import { botSec } from './dagilim.ts';
@@ -44,6 +45,8 @@ const av: AvOrtak = {
   birak: (n, bot) => { noktaBotlari.get(n)?.delete(bot); },
 };
 console.log(`[av] ${av.noktalar.length} doğuş noktası`);
+const pazar = pazarVerisiOku();
+console.log(`[esya] ${pazar.esyalar.size} eşya, ${pazar.saticilar.length} satıcı`);
 
 let kapaniyor = false;
 
@@ -58,7 +61,7 @@ async function baglan(y: Yuva): Promise<void> {
     telemetri.olay(y.h.id, y.h.karakter, 'login', { hesapGirisi: true });
     const { benim, sec } = await oyunaGir(b, y.h.hesap, y.h.karakter);
     if (kapaniyor) { b.kapat(); return; }
-    const beyin = new BotBeyni(y.h, b, benim, sec.bolge ?? 21, (tur, bilgi) => telemetri.olay(y.h.id, y.h.karakter, tur, bilgi), ortak, av);
+    const beyin = new BotBeyni(y.h, b, benim, sec.bolge ?? 21, (tur, bilgi) => telemetri.olay(y.h.id, y.h.karakter, tur, bilgi), ortak, av, pazar);
     beyin.baslat();
     y.beyin = beyin; y.deneme = 0;
     telemetri.olay(y.h.id, y.h.karakter, 'oturum-basladi', { bolge: sec.bolge, x: Math.round(benim.x), z: Math.round(benim.z), seviye: benim.seviye, coin: benim.altin, soket: benim.soketNo });
