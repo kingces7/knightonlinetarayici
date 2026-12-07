@@ -13,3 +13,4 @@
 - [Anger Explosion yok](project_anger_explosion_yok.md) — skill oyunda olmayacak; öfke göstergesi işi de yapılmayacak (2026-12-06)
 - [Magic blade yok](project_magic_blade_yok.md) — Mage Magic blade kapalı, arayüzde gösterilmez (2026-12-06)
 - [Editör linki](feedback_editor_linki.md) — editör linki gerekince yalnız editor.html (tek çatı) verilir
+- [Sürüm adları](project_surum_adlari.md) — '1298' = oyunda kalan eşya seti; '1098' yerine 'klasik eşyalar' (2026-12-07)
