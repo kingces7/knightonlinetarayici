@@ -20,6 +20,16 @@ export function calistir(dosya: string, arg: string[], cwd: string): Promise<{ t
     (h, so, se) => coz({ tamam: !h, cikti: `${so}${se}${h && !so && !se ? h.message : ''}`.trim() })));
 }
 
+let takasSira: Promise<unknown> = Promise.resolve();
+/** Düzenleyici yazdıktan sonra: takasa açılan eşyalar (KE_TAKAS_ACIK) yeniden hesaplanır; sunucu +reloaddrops ile okur. */
+export function takasListesiYenile(kok: string): void {
+  // shortcut: yanıt beklenmez (~4 sn); hata yalnız geliştirme sunucusu penceresinde görünür, sonraki kayıt ya da sunucu açılışı yeniden dener.
+  takasSira = takasSira.then(async () => {
+    const r = await calistir(process.execPath, [path.join('oyun', 'takas-listesi.ts')], path.join(kok, 'araclar'));
+    if (!r.tamam) console.warn(`Takas listesi yenilenemedi: ${r.cikti}`);
+  });
+}
+
 export async function yenidenBaslat(kok: string): Promise<{ tamam: boolean; cikti: string }> {
   const ps = (betik: string) => calistir('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(kok, 'kopru', betik)], kok);
   const dur = await ps('myko-durdur.ps1');

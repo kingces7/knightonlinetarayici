@@ -1,0 +1,268 @@
+--- a/araclar/oyun/esya-yaz.ts
++++ b/araclar/oyun/esya-yaz.ts
+@@ -1,5 +1,5 @@
+ // Item Editor veri tarafı, YAZMA (client/vite.esya.ts çağırır). Değişiklikler önce bekleyen dosyasında birikir; "Uygula" hepsini TEK veritabanı işleminde yazar
+-// (ya hep ya hiç), yedek alır, geçmişe ekler. Yeni eşya = var olan bir eşyanın yeni numarayla kopyası. Sunucuyu yeniden başlatmak ve ek.json'u yenilemek çağıranın işidir.
++// (ya hep ya hiç), yedek alır, geçmişe ekler. Yeni eşya = var olan bir eşyanın yeni numarayla kopyası. ek.json'u yenilemek çağıranın işidir; sunucu +reloaddrops ile yükler.
+ // SQL'e yalnız denetlenmiş sütun adları, tam sayılar ve onaltılık (hex) yazılmış metinler girer.
+ // Yedekler: ITEM_EDITOR_TAM_YEDEK (değiştirilen satırın İLK hâli), ITEM_EDITOR_YEDEK / ITEM_EDITOR_SATIS_YEDEK (fiyat; Drop Editor ile ortak), ITEM_EDITOR_YENI (editörün açtığı numaralar).
+ import fs from 'node:fs';
+--- a/client/scripts/ganimetDuzenleyiciTesti.mjs
++++ b/client/scripts/ganimetDuzenleyiciTesti.mjs
+@@ -239,7 +239,7 @@
+   assert.equal(await fiyatOku(), eskiFiyat, 'onaysız fiyat yazıldı');
+   assert.equal((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).length, 1, 'onaysız düşüş yazıldı');
+   await alisDugme.click();
+-  await s.locator('.kutu.tamam', { hasText: '+reload_item' }).waitFor({ timeout: 90000 });
++  await s.locator('.kutu.tamam', { hasText: 'yeni fiyat' }).waitFor({ timeout: 90000 });
+   assert.equal(await fiyatOku(), eskiFiyat + 6000);
+   assert.equal(await satisGirdi.inputValue(), String(Math.floor((eskiFiyat + 6000) / 6)), 'otomatik satış alışı izlemiyor');
+   // satış fiyatı ayrı: sabitlenir, 0 yazılamaz, "otomatiğe döndür" ile hesaplanan hâle döner
+--- a/client/scripts/rossEsyaYazTesti.mjs
++++ b/client/scripts/rossEsyaYazTesti.mjs
+@@ -1,5 +1,5 @@
+ // Item Editor'ün yazan tarafı (görünmez Edge): sütun düzenleme, riskli onay, aile, fiyat, yeni eşya, bekleyenler, geçmiş, Uygula.
+-// VERİTABANINA YAZMAZ: yazmalar geçici bekleyen dosyasına gider; "Uygula" isteği tarayıcıda taklit edilir (gerçeği DB'ye yazar ve GameServer'ı yeniden başlatır).
++// VERİTABANINA YAZMAZ: yazmalar geçici bekleyen dosyasına gider; "Uygula" isteği tarayıcıda taklit edilir (gerçeği DB'ye yazar).
+ //   cd client && KE_ESYA_BEKLEYEN=<geçici>/b.json KE_ESYA_GECMIS=<geçici>/g.jsonl npx vite --port 5193 --strictPort
+ //   sonra aynı iki değişkenle: node scripts/rossEsyaYazTesti.mjs [görüntü klasörü]
+ import assert from 'node:assert/strict';
+@@ -213,12 +213,12 @@
+   assert.equal((await al('bekleyen')).ogeler.length, 0);
+ 
+   // 10) Uygula (bekleyen listesi ve uygulama taklit)
+-  await s.route('**/__esya/bekleyen', (r) => r.fulfill({ json: { ogeler: [{ no: KUPE, ad: 'Ruby Earring', tur: 'degisiklik', alanlar: [['Weight', kupeAgirlik, kupeAgirlik + 1]] }], kuralDosyasi: false, oyundakiler: ['Deneme'], mesgul: false } }));
++  await s.route('**/__esya/bekleyen', (r) => r.fulfill({ json: { ogeler: [{ no: KUPE, ad: 'Ruby Earring', tur: 'degisiklik', alanlar: [['Weight', kupeAgirlik, kupeAgirlik + 1]] }], kuralDosyasi: false, mesgul: false } }));
+   await s.click('#bekleyenDugme');
+-  await s.locator('#pencere .kutu', { hasText: 'Oyunda 1 kişi var: Deneme' }).waitFor();
++  await s.locator('#uygulaDugme').waitFor();
+   cevap = false;
+   await s.click('#uygulaDugme'); await bekle(500);
+-  assert.match(uyarilar.at(-1), /oyun sunucusu yeniden başlatılacak[\s\S]*Deneme[\s\S]*oyundan atar/);
++  assert.match(uyarilar.at(-1), /veritabanına yazılacak[\s\S]*yeniden başlamaz[\s\S]*\+reloaddrops/);
+   assert.equal(uygulamalar.length, 0, 'onaylanmadan uygulanmamalı');
+   cevap = true;
+   await s.click('#uygulaDugme');
+@@ -227,11 +227,11 @@
+   await s.keyboard.press('Escape');
+   assert.equal(await s.evaluate(() => document.getElementById('alt').open), true);
+   await s.locator('#alt pre', { hasText: 'TAKLIT' }).waitFor();
+-  assert.deepEqual(uygulamalar, [{ oyunculariOnayla: true }]);
++  assert.deepEqual(uygulamalar, [{}]);
+   await goruntu('esya-uygula.png');
+   await Promise.all([s.waitForEvent('load'), dugme('#alt', 'Kapat').click()]);
+   await s.locator('#liste > .satir').first().waitFor();
+-  gecti('Uygula: oyuncu uyarısı, onay, kilitli bekleme, kayıt; kapatınca sayfa yenilenir');
++  gecti('Uygula: onay (+reloaddrops notu), kilitli bekleme, kayıt; kapatınca sayfa yenilenir');
+ 
+   assert.equal(db(), dbOnce, 'veritabanı değişmemeli');
+   assert.deepEqual(hatalar, []);
+--- a/client/src/esyaDuzenleyici/yazma.ts
++++ b/client/src/esyaDuzenleyici/yazma.ts
+@@ -10,7 +10,7 @@
+   bolumler: { ad: string; alanlar: [string, string][] }[]; fiyat: { alis: number; satis: number; kural: '' | 'tam' | 'npc' } | null; elde: boolean;
+   durum: '' | 'yeni' | 'silme'; kaynak?: number; bekleyen: Record<string, Deger>; saltOkunur: string[]; riskli: string[];
+ }
+-interface Bekleyenler { ogeler: { no: number; ad: string; tur: Tur; kaynak?: number; alanlar: [string, Deger, Deger][] }[]; kuralDosyasi: boolean; oyundakiler: string[]; mesgul: boolean }
++interface Bekleyenler { ogeler: { no: number; ad: string; tur: Tur; kaynak?: number; alanlar: [string, Deger, Deger][] }[]; kuralDosyasi: boolean; mesgul: boolean }
+ interface Gecmis { kayitlar: { no: string; zaman: string; ogeler: { esya: number; ad: string; tur: Tur; alanlar: Record<string, { once: Deger; sonra: Deger }> }[] }[]; bozuk: number }
+ 
+ const SORU = 'Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?';
+@@ -218,7 +218,6 @@
+   bekleyenDugme.classList.toggle('kirli', n > 0);
+ }
+ const bekleyenSayaci = () => istek<Bekleyenler>('bekleyen').then((b) => sayacYaz(b.ogeler.length), () => {});
+-const oyuncuUyarisi = (l: string[]) => `Oyunda ${l.length} kişi var: ${l.join(', ')}. Yeniden başlatma onları oyundan atar.`;
+ const TUR_ADI: Record<Tur, string> = { degisiklik: 'değişiklik', yeni: 'yeni eşya', silme: 'silinecek' };
+ 
+ async function bekleyenPenceresi(mesaj = ''): Promise<void> {
+@@ -231,7 +230,6 @@
+   pencereAc('Bekleyen değişiklikler (henüz oyunda değil)', ...dolu(
+     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
+     b.mesgul ? el('div', { className: 'kutu' }, 'Şu an bir uygulama sürüyor; bitmesini bekle.') : null,
+-    b.oyundakiler.length && b.ogeler.length ? el('div', { className: 'kutu' }, oyuncuUyarisi(b.oyundakiler)) : null,
+     el('div', { className: 'sonuclar' }, ...(b.ogeler.length ? b.ogeler.map((o) => el('div', { className: 'kayit' },
+       el('div', { className: 'dugmeler' }, el('strong', {}, `${o.ad} · ${o.no}`), el('small', {}, `${TUR_ADI[o.tur]}${o.kaynak ? ` (kaynak ${o.kaynak})` : ''}`),
+         el('button', { type: 'button', className: 'sag ac', onclick: () => { if (o.tur === 'yeni') yeniEsyaPenceresi(o.no, o.ad); else bag.esyaAc(o.no); } }, 'Aç'),
+@@ -239,7 +237,7 @@
+       ...o.alanlar.map(([s, once, sonra]) => el('div', { className: 'kucuk' }, `${s}: ${yazi(once)} → ${yazi(sonra)}`))))
+       : [el('p', { className: 'kucuk' }, 'Bekleyen değişiklik yok.')])),
+     b.ogeler.length ? el('div', { className: 'dugmeler' },
+-      el('button', { type: 'button', className: 'ana', id: 'uygulaDugme', disabled: b.mesgul, onclick: () => void uygula() }, 'Uygula (veritabanına yaz, sunucuyu yeniden başlat)'),
++      el('button', { type: 'button', className: 'ana', id: 'uygulaDugme', disabled: b.mesgul, onclick: () => void uygula() }, 'Uygula (veritabanına yaz)'),
+       el('button', { type: 'button', id: 'hepsiniGeriCek', className: 'sag', onclick: () => { if (confirm('Bütün bekleyen değişiklikler silinsin mi?')) void vazgec({}); } }, 'Hepsini geri çek')) : null,
+   ));
+ }
+@@ -247,16 +245,15 @@
+ async function uygula(): Promise<void> {
+   if (uygulaniyor) return;
+   let b: Bekleyenler;
+-  try { b = await istek('bekleyen'); } catch (e) { return hataGoster(e); } // oyundakiler listesi güncel olsun
++  try { b = await istek('bekleyen'); } catch (e) { return hataGoster(e); }
+   if (b.mesgul) return alert('Şu an bir uygulama sürüyor; bitmesini bekle.');
+   if (!b.ogeler.length) return bekleyenPenceresi();
+-  const kim = b.oyundakiler.length ? oyuncuUyarisi(b.oyundakiler) : 'Şu an oyunda kimse yok.';
+-  if (!confirm(`${b.ogeler.length} eşya veritabanına yazılacak ve oyun sunucusu yeniden başlatılacak.\n\n${kim}\n\nDevam edilsin mi?`)) return;
++  if (!confirm(`${b.ogeler.length} eşya veritabanına yazılacak. Sunucu yeniden başlamaz: oyuna gelmesi için sonra GM karakterle sohbete +reloaddrops yazın.\n\nDevam edilsin mi?`)) return;
+   uygulaniyor = true;
+   altAc('Uygulanıyor… 1-2 dakika sürebilir; sayfayı kapatma.');
+   let baslik: string, sonuc: Node[];
+   try {
+-    const r = await istek<{ tamam: boolean; ozet: string; kayit: string }>('uygula', { oyunculariOnayla: b.oyundakiler.length > 0 });
++    const r = await istek<{ tamam: boolean; ozet: string; kayit: string }>('uygula', {});
+     baslik = r.tamam ? 'Uygulandı' : 'Uygulama sorunlu';
+     sonuc = [el('div', { className: r.tamam ? 'kutu tamam' : 'kutu' }, r.ozet), el('pre', {}, r.kayit)];
+   } catch (e) { baslik = 'Uygulanamadı'; sonuc = [el('div', { className: 'kutu' }, (e as Error).message)]; }
+--- a/client/src/ganimet/giris.ts
++++ b/client/src/ganimet/giris.ts
+@@ -13,9 +13,9 @@
+ interface GrupBilgisi { no: number; ad: string; icerik: number[]; esyalar: Record<number, Esya>; salt: boolean; kullanan: { sid: number; ad: string }[] }
+ 
+ const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200, FIYAT_AZAMI = 2_100_000_000;
+-const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (sunucu “Drop tabloları yeniden yüklendi.” diye yanıt verir) ya da sunucuyu yeniden başlatın.';
++const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (sunucu “Eşya, skill, drop ve takas tabloları yeniden yüklendi.” diye duyurur) ya da sunucuyu yeniden başlatın.';
+ const BOS_GRUP = 'BOŞ kalacak: grubu kullanan canavarlar o yuvadan hiçbir şey düşürmez. Yine de kaydedilsin mi?';
+-const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reload_item yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
++const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+ type Alan = 'alis' | 'satis';
+ const ALAN_ADI: Record<Alan, string> = { alis: 'alış', satis: 'satış' };
+ 
+--- a/client/src/skill/alanlar.ts
++++ b/client/src/skill/alanlar.ts
+@@ -35,7 +35,7 @@
+   t3User: hasar(3, 'AddDmgPercToUser', 'Oyuncuya anlık miktar çarpanı', 0, SAYI, '%', CARPAN_IPUCU),
+   t3Npc: hasar(3, 'AddDmgPercToNpc', 'Canavara anlık miktar çarpanı', 0, SAYI, '%', CARPAN_IPUCU),
+   t3Alan: hasar(3, 'Radius', 'Alan yarıçapı', 1, BAYT, 'm'),
+-  t7Hasar: alan('hasar', 'MAGIC_TYPE7', 'shDamage', 'Hasar (düz can kaybı)', 0, SAYI, '', 'Bu değer +reloadmagics ile yenilenmez: sunucuyu yeniden başlatmak gerekir.'),
++  t7Hasar: alan('hasar', 'MAGIC_TYPE7', 'shDamage', 'Hasar (düz can kaybı)', 0, SAYI),
+ 
+   t4Sure: buff('Duration', 'Etki süresi', 0, SAYI, 'sn'),
+   t4Alan: buff('Radius', 'Etki alanı yarıçapı', 1, BAYT, 'm'),
+--- a/client/src/skill/giris.ts
++++ b/client/src/skill/giris.ts
+@@ -10,7 +10,7 @@
+ interface Skill { no: number; ad: string; b?: Beceri; s?: SkillBilgisi }
+ 
+ const SAYFA_BOYU = 20, BECERI_EN_YUKSEK = 70;
+-const UYGULA = 'Oyunda geçerli olması için GM karakterle sohbete +reloadmagics yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
++const UYGULA = 'Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+ const SINIFLAR = ['Warrior', 'Rogue', 'Mage', 'Priest'];
+ const KADEMELER = ['Temel', 'Novice', 'Master'];
+ /** Skill penceresindeki sekme adları (co_skill_us): sayfanın son hanesi 5/6/7. */
+@@ -205,11 +205,10 @@
+   const x = secili;
+   if (!x?.s || !degisti()) return;
+   if (hatali.size) return alert('Önce kırmızı alanları düzeltin. Hiçbir şey kaydedilmedi.');
+-  const yenidenBaslat = 't7Hasar' in taslak ? 'Dikkat: bu hasar değeri için sunucunun yeniden başlatılması gerekir.' : '';
+   const digerleri = x.b && kopyaIsaretli ? kopyalar(x.b, beceriler).map((b) => b.no).filter((no) => skiller.some((y) => y.no === no && y.s)) : [];
+   try {
+     const r = await istek<{ kayit: { skiller: unknown[] } | null; uyari?: string }>('kaydet', { no: x.no, onceki: x.s.degerler, yeni: { ...x.s.degerler, ...taslak }, kopyalar: digerleri });
+-    mesaj = [r.kayit ? `Kaydedildi (${r.kayit.skiller.length} skill).` : 'Değişen bir şey yok.', r.uyari, r.kayit ? UYGULA : '', yenidenBaslat].filter(Boolean).join(' ');
++    mesaj = [r.kayit ? `Kaydedildi (${r.kayit.skiller.length} skill).` : 'Değişen bir şey yok.', r.uyari, r.kayit ? UYGULA : ''].filter(Boolean).join(' ');
+     taslak = {};
+     await yukle();
+   } catch (e) { hataGoster(e); }
+--- a/client/vite.esya.ts
++++ b/client/vite.esya.ts
+@@ -2,18 +2,18 @@
+ //   GET  /__esya/liste                -> [{ ad, no, kind, simge, aile, adet, elde }]  (aynı ad tek satır; no = temsilci numara)
+ //   GET  /__esya/grup?no=<numara>     -> { ad, aileler: [{ kok, etiket, numaralar: [{ no, arti, ad, tur, ozet, simge, elde }] }] }
+ //   GET  /__esya/esya?no=<numara>     -> { no, bolumler: [{ ad, alanlar: [[sütun, değer]] }], fiyat, elde, durum: ''|'yeni'|'silme', kaynak?, bekleyen: { sütun: yeni değer }, saltOkunur: [...], riskli: [...] }
+-//   GET  /__esya/bekleyen             -> { ogeler: [{ no, ad, tur: 'degisiklik'|'yeni'|'silme', kaynak?, alanlar: [[sütun, önce, sonra]] }], kuralDosyasi, oyundakiler: [ad], mesgul }
++//   GET  /__esya/bekleyen             -> { ogeler: [{ no, ad, tur: 'degisiklik'|'yeni'|'silme', kaynak?, alanlar: [[sütun, önce, sonra]] }], kuralDosyasi, mesgul }
+ //   GET  /__esya/numara-oner?kaynak=  -> { no }   (kopyalanamayan eşyada 400 + hata yazısı)
+ //   GET  /__esya/gecmis               -> { kayitlar: [{ no, zaman, ogeler: [{ esya, ad, tur, kaynak?, alanlar: { sütun: { once, sonra } } }] }], bozuk }
+ //   POST /__esya/degistir  { no, alanlar: { sütun: "değer" }, aile?: true, riskOnay?: true } -> { adet }   (yalnız bekleyene yazar; riskli sütun riskOnay ister)
+ //   POST /__esya/yeni      { kaynak, no?, ad?, aile?: true }   -> { numaralar }      (yalnız bekleyene)
+ //   POST /__esya/vazgec    { no? }                             -> { tamam }          (no yoksa bütün bekleyenler)
+ //   POST /__esya/geri-al   { no: geçmiş kaydı }                -> { adet }           (tersini bekleyene ekler)
+-//   POST /__esya/uygula    { oyunculariOnayla?: true }         -> { tamam, ozet, kayit }  (veritabanı + ek.json + GameServer yeniden başlatma; oyunda karakter varsa onay ister: 409)
++//   POST /__esya/uygula    {}                                  -> { tamam, ozet, kayit }  (veritabanı + ek.json; oyuna GM'in +reloaddrops'u ile gelir, sunucu yeniden başlamaz)
+ import path from 'node:path';
+ import { pathToFileURL } from 'node:url';
+ import type { Plugin } from 'vite';
+-import { calistir, kilit, yenidenBaslat } from './vite.uygula';
++import { calistir, kilit, takasListesiYenile } from './vite.uygula';
+ import { yerelJsonUcu } from './vite.yerel';
+ 
+ const hata = (m: string, kod: number) => Object.assign(new Error(m), { kod });
+@@ -23,15 +23,12 @@
+   const modul = <T>(...p: string[]): Promise<T> => import(/* @vite-ignore */ pathToFileURL(path.join(kok, ...p)).href) as Promise<T>;
+   const okuma = () => modul<typeof import('../araclar/oyun/esya-duzenle.ts')>('araclar', 'oyun', 'esya-duzenle.ts');
+   const yazma = () => modul<typeof import('../araclar/oyun/esya-yaz.ts')>('araclar', 'oyun', 'esya-yaz.ts');
+-  const oyundakiler = async (): Promise<string[]> => (await (await modul<typeof import('../araclar/tarama/sql.ts')>('araclar', 'tarama', 'sql.ts')).sqlSorguAsync('SELECT strCharID FROM CURRENTUSER')).map((s) => s[0].trim());
+   // Yazma istekleri sırayla: bekleyen dosyasını iki istek aynı anda okuyup birbirinin değişikliğini silmesin.
+   let sira: Promise<unknown> = Promise.resolve();
+   const siraya = <T>(is: () => Promise<T>): Promise<T> => { const s = sira.then(is); sira = s.catch(() => {}); return s; };
+ 
+-  async function uygula(onay: boolean) {
++  async function uygula() {
+     const m = await yazma();
+-    const oyunda = await oyundakiler();
+-    if (oyunda.length && !onay) throw hata(`Oyunda ${oyunda.length} karakter var; oyun sunucusu yeniden başlayınca hepsi oyundan atılır. Onaylayın.`, 409);
+     const { kayit, kuralDosyasi } = await m.uygula();
+     const satirlar = [`${kayit.ogeler.length} eşya veritabanına yazıldı (yedek ve geçmiş alındı).`];
+     const sorunlar: string[] = [];
+@@ -43,12 +40,11 @@
+     await adim('Oyun ekranının eşya dosyası (ek.json)', process.execPath, [path.join('oyun', 'esya-ek.ts')]);
+     if (kuralDosyasi) await adim('Örs ve oyuncu kuralları', 'powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join('sunucu', 'oyuncu-disa-aktar.ps1')]);
+     (await okuma()).katalogSifirla(); // ek.json yenilendikten sonra: adlar yeniden okunsun
+-    const sunucu = await yenidenBaslat(kok);
+-    satirlar.push('----- Oyun sunucusu -----', sunucu.cikti);
+-    if (!sunucu.tamam) sorunlar.push('Oyun sunucusu açılamadı');
++    takasListesiYenile(kok);
++    const silme = kayit.ogeler.some((o) => o.tur === 'silme') ? ' Silinen eşya sunucu yeniden başlayana kadar oyunda kalır.' : '';
+     return {
+       tamam: !sorunlar.length,
+-      ozet: sorunlar.length ? `Veritabanı yazıldı, ama şu adım hata verdi: ${sorunlar.join(', ')}. Müdür'e aşağıdaki kaydı ilet.` : 'Uygulandı ve oyun sunucusu yeniden başlatıldı. Oyun sayfasını yenile (F5) ve tekrar giriş yap.',
++      ozet: sorunlar.length ? `Veritabanı yazıldı, ama şu adım hata verdi: ${sorunlar.join(', ')}. Müdür'e aşağıdaki kaydı ilet.` : `Veritabanına yazıldı. Oyuna gelmesi için GM karakterle sohbete +reloaddrops yazın, sonra oyun sayfasını yenileyin (F5).${silme}`,
+       kayit: satirlar.join('\n'),
+     };
+   }
+@@ -61,7 +57,7 @@
+         if (yol === '/liste') return (await okuma()).liste();
+         if (yol === '/grup') return (await okuma()).grup(p.get('no'));
+         if (yol === '/esya') return (await yazma()).esyaSayfasi(p.get('no'));
+-        if (yol === '/bekleyen') return { ...(await (await yazma()).bekleyenOzet()), oyundakiler: await oyundakiler(), mesgul: kilit.mesgul };
++        if (yol === '/bekleyen') return { ...(await (await yazma()).bekleyenOzet()), mesgul: kilit.mesgul };
+         if (yol === '/numara-oner') return { no: await (await yazma()).numaraOner(p.get('kaynak')) };
+         if (yol === '/gecmis') return (await yazma()).gecmisOku();
+       }, async (yol, b) => {
+@@ -69,7 +65,7 @@
+         if (kilit.mesgul) throw hata('Şu an bir uygulama sürüyor; bitmesini bekle.', 409);
+         if (yol === '/uygula') {
+           kilit.mesgul = true;
+-          try { return await siraya(() => uygula(b.oyunculariOnayla === true)); } finally { kilit.mesgul = false; }
++          try { return await siraya(uygula); } finally { kilit.mesgul = false; }
+         }
+         return siraya(async () => {
+           const m = await yazma();
+--- a/docs/duzenleyici.md
++++ b/docs/duzenleyici.md
+@@ -68,7 +68,7 @@
+ Kod: `araclar/oyun/esya-duzenle.ts` (okuma), `esya-yaz.ts` (yazma), `client/vite.esya.ts` (`/__esya/…`; istek/yanıt listesi dosyanın başında), arayüz `client/src/esyaDuzenleyici/` (ross).
+ - Liste: aynı ad tek satır (oyunda görünen ad, +N atılır). Pencerede numara aileleri (`Num/1000`: normal, Reverse…), + seviyesi, çeşit; bütün `ITEM` sütunları bölümlü. Veritabanında "(+0)" adlı eşya +10 sayılır (hepsi bir +9'un ardından gelir).
+ - "Oyunda elde edilebilir": sahada doğan canavar düşüşleri ve grupları, kutu bırakan NPC'ler, zar, mağazalar (GM Market 999000 hariç), maden/balık, ödül tabloları, görev betiklerindeki `GiveItem`; sonra tarifler (takas, değişim, dikiş, örs `NEW_UPGRADE`): bütün girdileri elde edilebilen tarifin sonucu da sayılır. Kayıtlara bakar, oyunda denenmiş değildir.
+-- **Yazma:** değişiklikler önce `esya-duzenlemeleri/bekleyen.json`'da birikir, "Uygula" hepsini tek veritabanı işleminde yazar (ya hep ya hiç; veritabanı o arada başka yerden değişmişse hiçbir şey yazılmaz), sonra `ek.json`'u (örs/oyuncu kuralı sütunları değiştiyse `oyuncu.json`/`ors.json`'u da) yeniler ve GameServer'ı yeniden başlatır. Oyunda karakter varsa ayrıca onay ister. Map Editor uygulamasıyla aynı anda çalışmaz.
++- **Yazma:** değişiklikler önce `esya-duzenlemeleri/bekleyen.json`'da birikir, "Uygula" hepsini tek veritabanı işleminde yazar (ya hep ya hiç; veritabanı o arada başka yerden değişmişse hiçbir şey yazılmaz), sonra `ek.json`'u (örs/oyuncu kuralı sütunları değiştiyse `oyuncu.json`/`ors.json`'u da) yeniler. GameServer yeniden başlamaz: oyuna GM'in `+reloaddrops`'u ile gelir (silinen eşya yeniden başlatmaya kadar kalır). Map Editor uygulamasıyla aynı anda çalışmaz.
+ - Yedek: `ITEM_EDITOR_TAM_YEDEK` (satırın ilk hâli), `ITEM_EDITOR_YEDEK` / `ITEM_EDITOR_SATIS_YEDEK` (fiyat; Drop Editor ile ortak), `ITEM_EDITOR_YENI` (açılan numaralar). Geri alma kaynağı `esya-duzenlemeleri/gecmis.jsonl`; geri alma da bekleyene yazar, yine "Uygula" gerekir.
+ - **Yeni eşya = var olan eşyanın kopyası.** Numara 9 haneli ve kaynakla aynı ilk 3 haneli olmalı. Kullanma etkisi numarasına bağlı eşyalar (iksir, parşömen; `MAGIC.UseItem`) kopyalanamaz. Kopyanın örs (yükseltme) tarifi yoktur. Elde tutulan modeli kaynağınkidir (`modelNo`). Editör yalnız kendi açtığı eşyayı siler (açma kaydını geri alarak).
+ - Veritabanı metni Windows-1252'dir: ad ve açıklamada ş ğ ı İ yazılamaz. `Num`, `ItemPlusID`, `ItemAlteration`, `maceac` salt okunur; riskli sütunlar (`Kind`, `Slot`, `ItemType`…) ayrıca onay ister; mağazada satılan eşyada satış fiyatı alıştan yüksek olamaz.
+@@ -80,7 +80,7 @@
+ Seçili canavarın önizlemesi ve listedeki küçük resimler: `client/src/ganimet/onizleme.ts` (oyunun model yükleyicisi, bekleme animasyonu; model = `K_MONSTER.sPid`). Arka plan canavarın en çok doğduğu bölgenin karesi: `donusturulmus/web/ganimet/bolge/<bölge>.jpg`, bir kez `client/scripts/ganimetArkaplan.mjs` ile üretilir (yeni bilgisayarda ya da harita değişince yeniden).
+ Eşya grupları (`MAKE_ITEM_GROUP`): "+ Eşya grubu ekle" yeni grup açar (numara 20000'den), "Grubu düzenle" içeriğini değiştirir. Adlar `ganimet-duzenlemeleri/grup-adlari.json`'da (`[Desc]` sütunu Türkçe harfleri bozar). Rastgele tablodan okunan grup (8888) düzenlenemez.
+ Tarayıcı testi `client/scripts/ganimetDuzenleyiciTesti.mjs` ayrı geçmiş dosyasıyla başlatılmış sunucu ister (komut dosyanın başında).
+-**Fiyat (2026-12-05):** Yüzde ile Ortalama arasındaki sütun eşyanın alış fiyatını (`ITEM.BuyPrice`, 0–2.100.000.000) değiştirir; grup içeriğinde fiyat grup açılınca eşya başınadır. Fiyat **eşyanın geneline** aittir (bütün mağazalar; satış = alış/6, premium'da /4; `SellPrice` fiyat değil "tam fiyata sat" bayrağıdır; tamir ücreti de buna bağlı). İlk hâl `ITEM_EDITOR_YEDEK`'e (yalnız Num + BuyPrice) yazılır, geçmişe ayrı satır düşer. Kayıtta editör `esya-ek.ts`'i çalıştırır (`ek.json` → `fiyat`; client mağaza, ipucu ve satış fiyatını oradan okur). Oyunda geçerli olması için GM `+reload_item` yazar (`+reloaditems` değil: o tabloyu önce boşaltır) ya da sunucu yeniden başlatılır; oyun sayfası F5.
++**Fiyat (2026-12-05):** Yüzde ile Ortalama arasındaki sütun eşyanın alış fiyatını (`ITEM.BuyPrice`, 0–2.100.000.000) değiştirir; grup içeriğinde fiyat grup açılınca eşya başınadır. Fiyat **eşyanın geneline** aittir (bütün mağazalar; satış = alış/6, premium'da /4; `SellPrice` fiyat değil "tam fiyata sat" bayrağıdır; tamir ücreti de buna bağlı). İlk hâl `ITEM_EDITOR_YEDEK`'e (yalnız Num + BuyPrice) yazılır, geçmişe ayrı satır düşer. Kayıtta editör `esya-ek.ts`'i çalıştırır (`ek.json` → `fiyat`; client mağaza, ipucu ve satış fiyatını oradan okur). Oyunda geçerli olması için GM `+reloaddrops` yazar (`+reloaditems` değil: o tabloyu önce boşaltır) ya da sunucu yeniden başlatılır; oyun sayfası F5.
+ **Kopyalama ("copy drops"):** boş aramada üstte aynı adlı canavarlar, altında diğer bütün canavarlar (ada göre) listelenir; arama hepsinde yapılır, boşluk ve İ/ı farkı önemsizdir ("5 ve üzeri" kutusu yalnız aynı adlı bölümdedir) (kullanıcı isteği 2026-12-06). Toplu seçim yalnız aynı adlılarda ya da en çok 200 sonuçlu aramada açıktır. Birden çok hedef seçilir, özet onaylanır; her yazma geçmişte ayrı satırdır. Listede (aramada da) aynı adlılar alt alta durur (kullanıcı isteği 2026-12-05). **Geçmiş:** satıra tıklayınca canavarın sayfası (grup kaydında grup penceresi) açılır. **Aile ("family"):** aynı modeli (`K_MONSTER.sPid`) paylaşan canavarlar sayfanın altında kart olarak listelenir; kartlar büyük önizlemenin karesini kopyalar (tek WebGL bağlamı, yalnız görünen kartlar).
+ **Nerede doğuyor:** listede, kartlarda ve canavar başlığında bölge + adet yazar (`K_NPCPOS1098`, `NumNPC > 0`; "sahada yok" = sabit doğuş noktası yok, etkinlik/çağırma ile çıkabilir). Kullanıcı kararı: haritalarda toplam **5'ten az** doğanlar ailede hiç gösterilmez, listede ve kopyalama önerisinde varsayılan gizlidir ("yalnız 5 ve üzeri doğanlar ve değiştirdiklerim" kutusu). Listede ayrıca bizim eklediğimiz canavarlar (numara 32600+) ve düşüşü/zarı bu düzenleyiciden değiştirilenler, doğuşu olmasa da hep görünür (ailede ve kopyalama önerisinde değil). Aynı adlı aile üyeleri varsa düşüş tek tuşla onlara kopyalanabilir.
+ Kayıttan sonra oyunda GM sohbete `+reloaddrops` yazar. **Geri alma kaynağı `ganimet-duzenlemeleri/gecmis.jsonl`** (her değişikliğin önceki/sonraki hâli); `*_EDITOR_YEDEK` tabloları yalnız ilk yazmadan önceki hâldir, yenilenmez.
+@@ -97,7 +97,7 @@
+ - Kopyalar (kutu işaretli gelir): aynı ad, sınıf ailesi ve sayfa numarası; Karus/El Morad. Novice ↔ Master birlikte, temel sınıf ayrı.
+ - `MAGIC_TYPE1`'de bazı numaralar iki satır: yalnız sunucunun kullandığı ilk satır yazılır.
+ - Kayıt: geçmiş `skill-duzenlemeleri/gecmis.jsonl` (geri alma kaynağı), ilk hâl `<TABLO>_EDITOR_YEDEK`, `oyuncu.json` yamalanır, iksir miktarı değişirse `iksirler.ts` çalışır.
+-- Oyunda geçerli olması için GM sohbete `+reloadmagics` yazar (sessizdir) ve oyun sayfası F5; `MAGIC_TYPE7` hasarı için sunucu yeniden başlatılır.
++- Oyunda geçerli olması için GM sohbete `+reloaddrops` yazar ve oyun sayfası F5.
+ - Veri modülü ya da `alanlar.ts` değişince geliştirme sunucusu yeniden başlatılmalı.
+ - Tarayıcı testi `client/scripts/skillDuzenleyiciTesti.mjs` ayrı geçmiş ve `oyuncu.json` kopyasıyla başlatılmış sunucu ister (komut dosyanın başında).
+ - Önizlemenin arka planı seçili ırkın şehir merkezi (Karus: Luferson, El Morad: El Morad Castle; canavar skill'inde düz): `donusturulmus/web/onizleme/arka-{1,2}.jpg`, bir kez `client/scripts/onizlemeArkaPlani.mjs` ile üretilir (yeni bilgisayarda ya da harita değişince yeniden). Dosya yoksa düz zemin.

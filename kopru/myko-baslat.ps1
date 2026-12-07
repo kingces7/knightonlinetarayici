@@ -15,6 +15,8 @@ function Baslat([string]$exe, [string]$log) {
   $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $komut; CurrentDirectory = $run; ProcessStartupInformation = $bilgi }
   if ($r.ReturnValue -ne 0) { throw "$exe başlatılamadı (Win32_Process.Create kodu $($r.ReturnValue))" }
 }
+# Takasa acilan esyalar sunucu okumadan once yeniden hesaplanir (olmazsa sunucu yine acilir, eldeki liste kalir)
+try { & node (Join-Path (Split-Path $PSScriptRoot -Parent) 'araclar\oyun\takas-listesi.ts') } catch { "Takas listesi hesaplanamadi: $_" }
 Baslat 'LogInServer.exe' 'login.log'; Start-Sleep 4
 Baslat 'GameServer.exe' 'game.log'
 "GameServer açılıyor (NPC'ler yükleniyor, ~20 sn)..."

@@ -8,7 +8,7 @@ export type TakasAsamasi = 'yok' | 'istek' /* gönderdik, cevap bekliyoruz */ | 
 /** Eklenen bir parça: `yuva` çanta yuvası (coin 255). */
 export interface TakasVerilen { yuva: number; no: number; adet: number; sayilabilir: boolean }
 /** Eklenmek istenen eşyanın takas için gereken bilgisi. */
-export interface TakasEsyaBilgisi { sunucuNo?: number; no: number; adet?: number; sayilabilir?: boolean; tip?: number; irk?: number }
+export interface TakasEsyaBilgisi { sunucuNo?: number; no: number; adet?: number; sayilabilir?: boolean; tip?: number }
 
 export class TakasDurumu {
   asama: TakasAsamasi = 'yok';
@@ -36,7 +36,8 @@ export class TakasDurumu {
     const e = typeof elde === 'object' ? elde : null;
     if (!e) return 'O yuvada eşya yok.';
     const no = e.sunucuNo ?? e.no;
-    if ((no > TAKAS_COIN && no <= 999999999) || e.tip === 151 || no === 800112000 || e.irk === 20) return 'This item cannot be traded'; // takas dışı aralık, evcil hayvan, Cypher Ring, takas edilemez ırk kodu
+    // Neyin takas edileceğine sunucu karar verir (açık liste KE_TAKAS_ACIK). Evcil hayvan ve Cypher Ring burada kapalı: sunucu pakete ek veri koyar, okunmuyor.
+    if (e.tip === 151 || no === 800112000) return 'This item cannot be traded';
     const ayniYuva = this.verilen.filter((v) => v.yuva === yuva).reduce((t, v) => t + v.adet, 0);
     if (adet > (e.sayilabilir ? e.adet ?? 1 : 1) - ayniYuva) return 'Bu eşyadan o kadar kalmadı.';
     if (e.sayilabilir && this.verilen.some((v) => v.no === no && v.yuva !== yuva)) return 'Aynı eşya başka bir yuvadan zaten eklendi.';

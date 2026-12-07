@@ -1,0 +1,73 @@
+--- GameServer/GameServerDlg.h.orig
++++ GameServer/GameServerDlg.h
+@@ -123,6 +123,7 @@
+ 	std::vector<_DEGISIM> GetDegisimListesi();
+ 	bool GetDegisim(uint32 nNo, _DEGISIM & sonuc);
+ 	bool LoadTakasAcik();
++	bool KeEsyaYenile();
+ 	bool KeTakasKapali(uint32 nItemID);
+ 	std::vector<_ZAR_DUSUSU> GetZarDususu(uint16 sSid);	// kopya dondurur: yeniden yukleme ile yarismaz
+ 	bool LoadMakeItemGroupRandomTable();
+--- GameServer/LoadServerData.cpp.orig
++++ GameServer/LoadServerData.cpp
+@@ -391,6 +391,27 @@
+ {
+ 	LOAD_TABLE(CWheelData, g_DBAgent.m_GameDB, &m_ItemWheelArray, true, false);
+ }
++// KnightEmpire (+reloaddrops): ITEM acilistaki yukleyiciyle okunur ve eldeki kayitlarin ustune yazilir; kayit silinmez
++// (ReLoadItemTable minDamage/maxDamage/byGrade okumuyor ve yeni esyayi kaydedemiyor).
++bool CGameServerDlg::KeEsyaYenile()
++{
++	ItemtableArray yeni;
++	_LOAD_TABLE(CItemTableSet, g_DBAgent.m_GameDB, &yeni, false, true);
++	if (_szErrorCItemTableSet != nullptr) {
++		_tprintf(_T("ITEM yeniden okunamadi: %s\n"), _szErrorCItemTableSet);
++		return false;
++	}
++	foreach_stlmap(itr, yeni)
++	{
++		_ITEM_TABLE * mevcut = m_ItemtableArray.GetData(itr->first);
++		if (mevcut != nullptr)
++			*mevcut = *itr->second;
++		else
++			m_ItemtableArray.PutData(itr->first, new _ITEM_TABLE(*itr->second));
++	}
++	return true;
++}
++
+ bool CGameServerDlg::ReLoadItemTable()
+ {
+ 	LOAD_TABLE(CReloadItemTableSet, g_DBAgent.m_GameDB, &m_ItemtableArray, false, true);
+--- GameServer/ChatHandler.cpp.orig
++++ GameServer/ChatHandler.cpp
+@@ -1702,6 +1702,7 @@
+ 	m_Magictype4Array.DeleteAllData();
+ 	m_Magictype5Array.DeleteAllData();
+ 	m_Magictype6Array.DeleteAllData();
++	m_Magictype7Array.DeleteAllData(); // KE: silinmezse tip 7 degisiklikleri yuklenmiyordu
+ 	m_Magictype8Array.DeleteAllData();
+ 	m_Magictype9Array.DeleteAllData();
+ 	LoadMagicTable();
+@@ -1786,7 +1787,8 @@
+ 	LoadZarDususu();
+ 	LoadDegisimListesi();
+ 	LoadTakasAcik();
+-	return true;
++	HandleReloadMagicsCommand(vargs, args, description); // Skill Editor
++	return KeEsyaYenile(); // Item Editor ve Drop Editor fiyatlari
+ }
+ 
+ COMMAND_HANDLER(CGameServerDlg::HandleReloadDropsRandomCommand)
+--- GameServer/GMCommandsHandler.cpp.orig
++++ GameServer/GMCommandsHandler.cpp
+@@ -2291,8 +2291,8 @@
+ COMMAND_HANDLER(CUser::HandleReloadDropsCommand) {
+ 	if (!m_GameMastersReloadTable) { g_pMain->SendHelpDescription(this, "Unauthorized attempt! Authorization is required to use commands. Please talk to Admin for Limitation of Authority."); return false; }
+ 	if (!isGM()) return false;
+-	g_pMain->HandleReloadDropsCommand(vargs, args, description);
+-	g_pMain->SendNotice("Drop tablolar\xFD yeniden y\xFCklendi."); // herkese duyuru; istemci cp1254 okur
++	if (!g_pMain->HandleReloadDropsCommand(vargs, args, description)) { g_pMain->SendHelpDescription(this, "ITEM tablosu okunamadi."); return false; }
++	g_pMain->SendNotice("E\xFEya, skill, drop ve takas tablolar\xFD yeniden y\xFCklendi."); // herkese duyuru; istemci cp1254 okur
+ 	return true;
+ }
+ 

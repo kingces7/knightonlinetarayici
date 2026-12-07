@@ -37,7 +37,8 @@ test('takas durumu: tek bekleyen ekleme, miktar/coin sınırı, 9 satır, aynı 
   assert.match(t.ekle(20, 1, { no: 120000099 }) as string, /en çok 9/);
   assert.equal(typeof t.ekle(0, 2, iksir(5)), 'object', 'var olan yığın satırına eklenebilir'); t.eklemeSonucu(false);
   const u = new TakasDurumu(); u.baslat('acik', 5);
-  for (const e of [{ no: 900000001 }, { no: 800112000 }, { no: 1, tip: 151 }, { no: 1, irk: 20 }]) assert.match(u.ekle(0, 1, e) as string, /cannot be traded/);
+  for (const e of [{ no: 800112000 }, { no: 1, tip: 151 }]) assert.match(u.ekle(0, 1, e) as string, /cannot be traded/);
+  assert.equal(typeof u.ekle(0, 1, { no: 910017000, sayilabilir: true, adet: 3 }), 'object', 'eski takas dışı aralığa istemci karışmaz: sunucu karar verir'); u.eklemeSonucu(false);
   u.onayladim = true; assert.match(u.ekle(0, 1, iksir(1)) as string, /Onayladıktan sonra/);
 });
 

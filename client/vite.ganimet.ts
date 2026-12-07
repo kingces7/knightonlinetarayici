@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
+import { takasListesiYenile } from './vite.uygula';
 import { Indirme, yerelJsonUcu } from './vite.yerel';
 
 export function ganimetUcNoktasi(kok: string): Plugin {
@@ -26,6 +27,20 @@ export function ganimetUcNoktasi(kok: string): Plugin {
     fiyatKuyrugu = is;
     return is.then(() => undefined, (e: Error) => `Fiyat veritabanında değişti ama oyun ekranı dosyası yenilenemedi (${e.message}). araclar klasöründe "npm run esya-ek" çalıştırılmalı.`);
   };
+  const yaz = async (yol: string, b: Record<string, unknown>): Promise<unknown> => {
+    const m = await modul();
+    if (yol === '/dusus') return { kayit: m.dususKaydet(b.sid, b.onceki, b.yeni) };
+    if (yol === '/zar') return { kayit: m.zarKaydet(b.sid, b.onceki, b.yeni) };
+    if (yol === '/grup-kaydet') return m.grupKaydet(b.no, b.onceki, b.yeni);
+    if (yol === '/fiyat' || yol === '/satis-fiyati') { const r = (yol === '/fiyat' ? m.fiyatKaydet : m.satisKaydet)(b.sid, b.esya, b.onceki, b.yeni); return { ...r, uyari: r.kayit ? await fiyatYansit() : undefined }; }
+    if (yol === '/geri-al') { const kayit = m.geriAl(b.no); return { kayit, uyari: kayit.tur === 'fiyat' || kayit.tur === 'satis' ? await fiyatYansit() : undefined }; }
+    if (yol === '/gorunum-yenile') {
+      if (yeniliyor) throw Object.assign(new Error('Zaten yenileniyor'), { kod: 409 });
+      yeniliyor = true;
+      try { await betik('tumEsyalar.ts'); await betik('silahlar.ts'); } finally { yeniliyor = false; }
+      return { tamam: true };
+    }
+  };
   return {
     name: 'ke-ganimet',
     apply: 'serve',
@@ -42,18 +57,9 @@ export function ganimetUcNoktasi(kok: string): Plugin {
         if (yol === '/gecmis') return m.gecmisOzet();
         if (yol === '/csv') return new Indirme(m.csv(), 'text/csv; charset=utf-8', 'ganimet.csv');
       }, async (yol, b) => {
-        const m = await modul();
-        if (yol === '/dusus') return { kayit: m.dususKaydet(b.sid, b.onceki, b.yeni) };
-        if (yol === '/zar') return { kayit: m.zarKaydet(b.sid, b.onceki, b.yeni) };
-        if (yol === '/grup-kaydet') return m.grupKaydet(b.no, b.onceki, b.yeni);
-        if (yol === '/fiyat' || yol === '/satis-fiyati') { const r = (yol === '/fiyat' ? m.fiyatKaydet : m.satisKaydet)(b.sid, b.esya, b.onceki, b.yeni); return { ...r, uyari: r.kayit ? await fiyatYansit() : undefined }; }
-        if (yol === '/geri-al') { const kayit = m.geriAl(b.no); return { kayit, uyari: kayit.tur === 'fiyat' || kayit.tur === 'satis' ? await fiyatYansit() : undefined }; }
-        if (yol === '/gorunum-yenile') {
-          if (yeniliyor) throw Object.assign(new Error('Zaten yenileniyor'), { kod: 409 });
-          yeniliyor = true;
-          try { await betik('tumEsyalar.ts'); await betik('silahlar.ts'); } finally { yeniliyor = false; }
-          return { tamam: true };
-        }
+        const r = await yaz(yol, b);
+        if (r !== undefined) takasListesiYenile(kok); // düşüş değişince takasa açılanlar da değişir
+        return r;
       });
     },
   };

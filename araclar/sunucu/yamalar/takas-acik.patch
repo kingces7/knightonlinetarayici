@@ -1,0 +1,190 @@
+--- GameServer/GameServerDlg.h.orig
++++ GameServer/GameServerDlg.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <set>
+ 
+ #include "resource.h"
+ #include "LuaEngine.h"
+@@ -121,6 +122,8 @@
+ 	bool LoadDegisimListesi();
+ 	std::vector<_DEGISIM> GetDegisimListesi();
+ 	bool GetDegisim(uint32 nNo, _DEGISIM & sonuc);
++	bool LoadTakasAcik();
++	bool KeTakasKapali(uint32 nItemID);
+ 	std::vector<_ZAR_DUSUSU> GetZarDususu(uint16 sSid);	// kopya dondurur: yeniden yukleme ile yarismaz
+ 	bool LoadMakeItemGroupRandomTable();
+ 	bool LoadMakeWeaponItemTableData();
+@@ -908,6 +911,7 @@
+ 	std::mutex							m_ZarKilidi;
+ 	std::map<uint32, _DEGISIM>			m_DegisimListesi;	// m_DegisimKilidi altinda
+ 	std::mutex							m_DegisimKilidi;
++	std::set<uint32>					m_TakasAcik;		// KE_TAKAS_ACIK; m_DegisimKilidi altinda
+ 	MakeItemGroupRandomArray			m_MakeItemGroupRandomArray;
+ 	MakeWeaponItemTableArray			m_MakeWeaponItemArray;
+ 	MakeWeaponItemTableArray			m_MakeDefensiveItemArray;
+--- GameServer/GameServerDlg.cpp.orig
++++ GameServer/GameServerDlg.cpp
+@@ -428,6 +428,7 @@
+ 
+ 		LoadZarDususu(); // tablo yoksa ya da okunamazsa sunucu yine acilir (yalniz zar olmaz)
+ 		LoadDegisimListesi(); // tablo yoksa yalniz degisim listesi bos kalir
++		LoadTakasAcik(); // tablo yoksa eski takas kurallari
+ 
+ 		g_DBAgent.SpecialStone();
+ 		g_DBAgent.LoadUpgrade();
+--- GameServer/LoadServerData.cpp.orig
++++ GameServer/LoadServerData.cpp
+@@ -277,6 +277,49 @@
+ 	return true;
+ }
+ 
++// KnightEmpire (kullanici karari 2026-12-07): eskiden takas disi olan esyalardan oyunda elde edilebilenler (KE_TAKAS_ACIK,
++// araclar/oyun/takas-listesi.ts yazar) takasa, pazara, bankaya ve NPC'ye satisa acik. Eskiden serbest olanlar oldugu gibi.
++class CTakasAcikSet : public OdbcRecordset
++{
++public:
++	CTakasAcikSet(OdbcConnection * dbConnection, std::set<uint32> * pSet)
++		: OdbcRecordset(dbConnection), m_pSet(pSet) {}
++
++	virtual tstring GetTableName() { return _T("KE_TAKAS_ACIK"); }
++	virtual tstring GetColumns() { return _T("nNum"); }
++
++	virtual bool Fetch()
++	{
++		uint32 nNum = 0;
++		_dbCommand->FetchUInt32(1, nNum);
++		m_pSet->insert(nNum);
++		return true;
++	}
++	std::set<uint32> * m_pSet;
++};
++
++bool CGameServerDlg::LoadTakasAcik()
++{
++	std::set<uint32> yeni;
++	_LOAD_TABLE(CTakasAcikSet, g_DBAgent.m_GameDB, &yeni, true, false);
++	if (_szErrorCTakasAcikSet != nullptr) {
++		_tprintf(_T("KE_TAKAS_ACIK okunamadi: %s\n"), _szErrorCTakasAcikSet);
++		return false; // eldeki liste korunur
++	}
++	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
++	m_TakasAcik.swap(yeni);
++	return true;
++}
++
++bool CGameServerDlg::KeTakasKapali(uint32 nItemID)
++{
++	_ITEM_TABLE pTable = GetItemPtr(nItemID);
++	if (!(nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX) && pTable.m_bRace != RACE_UNTRADEABLE)
++		return false; // eskiden de serbestti
++	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
++	return m_TakasAcik.count(nItemID) == 0;
++}
++
+ std::vector<_DEGISIM> CGameServerDlg::GetDegisimListesi()
+ {
+ 	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
+--- GameServer/ChatHandler.cpp.orig
++++ GameServer/ChatHandler.cpp
+@@ -1785,6 +1785,7 @@
+ 	LoadMonsterItemTable();
+ 	LoadZarDususu();
+ 	LoadDegisimListesi();
++	LoadTakasAcik();
+ 	return true;
+ }
+ 
+--- GameServer/TradeHandler.cpp.orig
++++ GameServer/TradeHandler.cpp
+@@ -300,8 +300,7 @@
+ 		goto add_fail;
+ 
+ 	if ((nItemID != ITEM_GOLD
+-		&& (pos >= HAVE_MAX || (nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX) // Cannot be traded, stored or sold.
+-			|| pTable.m_bRace == RACE_UNTRADEABLE)))
++		&& (pos >= HAVE_MAX || g_pMain->KeTakasKapali(nItemID)))) // KnightEmpire: KE_TAKAS_ACIK
+ 		goto add_fail;
+ 
+ 	if (nItemID == ITEM_GOLD)
+--- GameServer/MerchantHandler.cpp.orig
++++ GameServer/MerchantHandler.cpp
+@@ -182,8 +182,7 @@
+ 	if (pTable.isnull() || !pSrcItem)
+ 		goto fail_return;
+ 
+-	if (nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX // Cannot be traded, sold or stored.
+-		|| pTable.m_bRace == RACE_UNTRADEABLE // Cannot be traded or sold.
++	if (g_pMain->KeTakasKapali(nItemID) // KnightEmpire: KE_TAKAS_ACIK
+ 		|| pTable.m_bCountable == 2
+ 		|| (pTable.m_bKind == 255 && sCount != 1)) // Cannot be traded or sold.
+ 		goto fail_return;
+@@ -1093,8 +1092,8 @@
+ 		if (!item_count || !buying_price || item_count > ITEMCOUNT_MAX
+ 			|| buying_price > COIN_MAX - totalamount // KE: toplam uint32'de tasmasin
+ 			|| (!pItem.m_bCountable && item_count != 1)
+-			|| (itemid >= ITEM_NO_TRADE_MIN && itemid <= ITEM_NO_TRADE_MAX)
+-			|| pItem.m_bRace == RACE_UNTRADEABLE || pItem.m_bCountable == 2) {
++			|| g_pMain->KeTakasKapali(itemid) // KnightEmpire: KE_TAKAS_ACIK
++			|| pItem.m_bCountable == 2) {
+ 			return;
+ 		}
+ 
+--- GameServer/XGuard.cpp.orig
++++ GameServer/XGuard.cpp
+@@ -1002,8 +1002,7 @@
+ 		if (pTable.isnull() || !pSrcItem)
+ 			goto fail_return;
+ 
+-		if (nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX // Cannot be traded, sold or stored.
+-			|| pTable.m_bRace == RACE_UNTRADEABLE // Cannot be traded or sold.
++		if (g_pMain->KeTakasKapali(nItemID) // KnightEmpire: KE_TAKAS_ACIK
+ 			|| pTable.m_bCountable == 2
+ 			|| (pTable.m_bKind == 255 && sCount != 1)) // Cannot be traded or sold.
+ 			goto fail_return;
+--- GameServer/NPCHandler.cpp.orig
++++ GameServer/NPCHandler.cpp
+@@ -1868,8 +1868,7 @@
+ 		for (int i = 0; i < purchased_item_count; i++) {
+ 			auto pTable = g_pMain->GetItemPtr(pItems[i].ITEMID);
+ 			if (isTrading() || pTable.isnull()
+-				|| (type == 2 && (pItems[i].ITEMID >= ITEM_NO_TRADE_MIN && pItems[i].ITEMID <= ITEM_NO_TRADE_MAX
+-					|| pTable.m_bRace == RACE_UNTRADEABLE)))
++				|| (type == 2 && g_pMain->KeTakasKapali(pItems[i].ITEMID))) // KnightEmpire: KE_TAKAS_ACIK
+ 				goto fail_return;
+ 
+ 			_ITEM_DATA* pItem = &m_sItemArray[SLOT_MAX + pItems[i].IPOS];
+--- GameServer/WareHouse.cpp.orig
++++ GameServer/WareHouse.cpp
+@@ -181,7 +181,7 @@
+ 		if (bSrcPos > HAVE_MAX
+ 			|| reference_pos + bDstPos > WAREHOUSE_MAX
+ 			// Cannot be traded, sold or stored (note: don't check the race, as these items CAN be stored).
+-			|| (nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX)
++			|| ((nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX) && g_pMain->KeTakasKapali(nItemID)) // KnightEmpire
+ 			// Check that the source item we're moving is what the client says it is.
+ 			|| (pSrcItem = GetItem(SLOT_MAX + bSrcPos))->nNum != nItemID
+ 			// Rented items cannot be placed in the inn.
+--- GameServer/VipWareHouse.cpp.orig
++++ GameServer/VipWareHouse.cpp
+@@ -268,7 +268,7 @@
+ 			return UseVipKeyError(opcode, 2);
+ 
+ 		if (nItemID == ITEM_GOLD
+-			|| (nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX))
++			|| ((nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX) && g_pMain->KeTakasKapali(nItemID))) // KnightEmpire
+ 			return UseVipKeyError(opcode, 2);
+ 
+ 		_ITEM_TABLE pTable = g_pMain->GetItemPtr(nItemID);
+--- GameServer/ClanBank.cpp.orig
++++ GameServer/ClanBank.cpp
+@@ -195,7 +195,8 @@
+ 
+ 	if (bSrcPos > HAVE_MAX
+ 		|| reference_pos + bDstPos > WAREHOUSE_MAX
+-		|| (nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX))
++		|| ((nItemID >= ITEM_NO_TRADE_MIN && nItemID <= ITEM_NO_TRADE_MAX) && (g_pMain->KeTakasKapali(nItemID) // KnightEmpire
++			|| GetItem(SLOT_MAX + bSrcPos) == nullptr || GetItem(SLOT_MAX + bSrcPos)->isBound())))
+ 	{
+ 		ReturnValue = 0;
+ 		goto fail_return;

@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
+import { takasListesiYenile } from './vite.uygula';
 import { yerelJsonUcu } from './vite.yerel';
 
 export function degisimUcNoktasi(kok: string): Plugin {
@@ -20,8 +21,9 @@ export function degisimUcNoktasi(kok: string): Plugin {
         if (yol === '/gecmis') return m.gecmisOzet();
       }, async (yol, b) => {
         const m = await modul();
-        if (yol === '/kaydet') return m.degisimKaydet(b.no, b.onceki, b.yeni);
-        if (yol === '/geri-al') return { kayit: m.geriAl(b.no) };
+        const r = yol === '/kaydet' ? await m.degisimKaydet(b.no, b.onceki, b.yeni) : yol === '/geri-al' ? { kayit: m.geriAl(b.no) } : undefined;
+        if (r !== undefined) takasListesiYenile(kok); // istenen eşya elde edilebiliyorsa verilen de takasa açılır
+        return r;
       });
     },
   };

@@ -1,34 +1,28 @@
-# Takasa açılan eşyalar: risk raporu (2026-12-07)
+# Takasa açılan eşyalar (2026-12-07)
 
-**Ne değişiyor:** Bugüne kadar takas edilemeyen **2.616 eşya türü** oyuncu takasına ve oyuncu pazarına açılacak. Henüz kurulmadı.
+**Durum:** Hazır, henüz kurulmadı (sunucu yeniden başlayınca geçerli olur).
 
-**Şu an oyunda kimde ne var:** yalnız Bulture Horn (2 karakter), Raptor (+6) (1 karakter, 2 adet), Neck guard of the Great King (1 karakter).
+**Ne açılıyor:** Eskiden takas edilemeyen 2.616 eşya türünden, **oyunda elde edilebilen 447 tür**. Kalan 2.169 tür eskisi gibi kapalı. Eskiden zaten takas edilebilen hiçbir şey değişmiyor.
 
-## Kapalı bıraktıklarım (sorulacak)
+Açılan eşyalar için: oyuncu takası, oyuncu pazarı, depo, VIP depo, klan bankası ve NPC'ye satış.
 
-| Ne | Neden |
+**"Oyunda elde edilebilen" ne demek:** sahadaki canavarlardan ve kutulardan düşen, zardan çıkan, sahadaki NPC dükkanlarında satılan (GM Market hariç), takas/üretim/yükseltme sonucu çıkan ve görev betiklerinin verdiği eşyalar. Item Editor'deki "elde edilebilir" süzgeciyle aynı tanım. Liste, Drop ya da Exchange editöründe kaydedince ve sunucu başlarken kendiliğinden yenilenir.
+
+## Kararların
+
+| Soru | Karar |
 |---|---|
-| Evcil hayvanlar ve "Automatic Loot / Mining / Fishing" | Sunucu takasta bunlara özel bilgi ekliyor, bizim ekran okuyamıyor; takas ekranı bozulabilir |
-| Cypher Ring | Aynı sebep. Ayrıca içinde mühürlenmiş bir karakter taşır: takası karakter satışı demek |
-| Tek tek eşyanın durumu: mühürlü, bağlı (Bound), kiralık, süreli, kopya işaretli | Süreli eşya takasta süresini kaybedip **kalıcı** olur; kopya işareti hile korumasıdır. Açılması önerilmez |
+| GM ve test eşyaları | Yalnız oyunda var olanlar açılır |
+| Premium ve sistem eşyaları | Kapalı (elde edilebilse de) |
+| Süreli, kiralık, mühürlü, Bound, kopya işaretli tek eşya | Kapalı |
+| Evcil hayvanlar, oto toplama / maden / balık, Cypher Ring | Kapalı |
+| Banka ve NPC'ye satış | İkisi de açık |
 
-## Açılanlar içinde dikkat isteyenler
+## Benim ek olarak kapalı tuttuklarım
 
-| Grup | Tür sayısı | Örnek | Risk |
-|---|---|---|---|
-| GM, test ve boş kayıtlar | 301 | [Test] Courage Ring, GM Buff, Premium XP, Ladder Point | Güçlü test eşyası bir GM'den oyunculara geçebilir. **Kapatmayı öneririm** |
-| Premium ve sistem eşyaları | 130 | Premium Scroll, CLAN Premium, VIP anahtarı, mühür parşömenleri | Parayla satılan hak, oyuncular arasında el değiştirir |
-| Pet yumurtaları | 2 | Hellfire Dragon Egg, Easter Egg | Düşük |
-| Kupon ve kullanımlık kâğıtlar | 210 | Oreads Voucher, Wing of Dragon Coupon | Kupon takas edilip başkasında bozdurulur; düşük |
-| Adında süre yazanlar | 6 | Lunar Tattoo (7 days) | Düşük (gerçek süreli eşya zaten kapalı) |
-| Kozmetik ve kanatlar | 258 | Anniversary Emblem, Pauldron | Düşük |
-| Görev, malzeme, tüketim | 484 | Bulture Horn, Holy Water | Düşük (oyunda görev yok) |
-| Ekipman (silah, zırh, takı) | 1.225 | Raptor (+6), Great King / holy knight parçaları | Ödül ve etkinlik eşyaları paraya satılabilir; ekonomiyi etkiler |
+Oreads, Driads (kuponları dahil), Offline Merchant, Merchant Eye, Extra Invetory: parayla satılan hizmet eşyası saydım. Açılmasını istersen tek satırlık değişiklik.
 
-GM Market yalnız GM'lere açık olduğu için oradaki eşyalar oyunculara kendiliğinden geçmez.
+## Bilmen gerekenler
 
-İstenen grup ya da tek eşya, sunucu yeniden başlatılmadan kapatılabilir (kapalı liste + `+reloaddrops`).
-
-## Ayrıca sorulacak
-
-Banka (depo, VIP depo, klan bankası) ve NPC'ye satış **değişmedi**. Bu eşyalar bankaya konabilsin ya da NPC'ye satılabilsin mi?
+- NPC'ye satışta en pahalı açılan eşya Mattock ve Golden Mattock: tanesi 666.666 coin. Sahadaki NPC (Shozin) Mattock'u 1.000.000 coin karşılığı verdiği için alıp satarak para kazanılamıyor.
+- Mektupla (mail) eşya gönderme değişmedi.
