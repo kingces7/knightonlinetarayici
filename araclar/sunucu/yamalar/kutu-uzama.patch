@@ -1,0 +1,77 @@
+--- GameServer/GameDefine.h.orig
++++ GameServer/GameDefine.h
+@@ -1596,6 +1596,7 @@
+ 
+ 	_LOOT_ITEM Items[NPC_HAVE_ITEM_LIST];
+ 	std::vector<_ZAR_DUSUSU> zarlar;	// bekleyen zarlar (kutu acildiginda atilir)
++	bool bAcildi;	// KnightEmpire: biri tiklayip acti (omur uzar)
+ 	_LOOT_BUNDLE() { Initialize(); }
+ 
+ 	void Initialize() {
+@@ -1609,6 +1610,7 @@
+ 		npcid = 0;
+ 		memset(Items, 0, sizeof(Items));
+ 		zarlar.clear();
++		bAcildi = false;
+ 	}
+ };
+ 
+--- GameServer/Map.cpp.orig
++++ GameServer/Map.cpp
+@@ -113,8 +113,9 @@
+ 	return &m_ppRegion[regionX][regionZ];
+ }
+ 
+-// KnightEmpire: ganimet kutusu bos ya da dolu 8 sn yerde kalir (istemci: kopru/protokol/ganimet.ts KUTU_OMRU_SN).
+-#define KE_KUTU_OMRU 8
++// KnightEmpire: ganimet kutusu bos ya da dolu 10 sn yerde kalir, biri tiklayip acarsa 5 sn daha (istemci: KUTU_OMRU_SN, KUTU_UZAMA_SN).
++#define KE_KUTU_OMRU 10
++#define KE_KUTU_UZAMA 5
+ // Suresi dolan kutu hemen yok sayilir ama bellekten cok sonra silinir: o an elinde gosterici tutan bir alma islemi kalmasin.
+ #define KE_KUTU_SILME 60
+ 
+@@ -122,8 +123,8 @@
+ {
+ 	Guard lock(m_RegionItemArray.m_lock);
+ 	_LOOT_BUNDLE * pBundle = m_RegionItemArray.GetData(nBundleID);
+-	// +1: saat tam saniye; istemcideki 8 sn dolmadan sunucu reddetmesin
+-	return pBundle != nullptr && UNIXTIME - pBundle->tDropTime <= KE_KUTU_OMRU + 1 ? pBundle : nullptr;
++	// +1: saat tam saniye; istemcideki sure dolmadan sunucu reddetmesin
++	return pBundle != nullptr && UNIXTIME - pBundle->tDropTime <= KE_KUTU_OMRU + (pBundle->bAcildi ? KE_KUTU_UZAMA : 0) + 1 ? pBundle : nullptr;
+ }
+ 
+ bool C3DMap::RegionItemAdd(_LOOT_BUNDLE * pBundle)
+--- GameServer/BundleSystem.cpp.orig
++++ GameServer/BundleSystem.cpp
+@@ -16,6 +16,8 @@
+ {
+ 	Packet result(WIZ_BUNDLE_OPEN_REQ);
+ 	uint32 bundle_index = pkt.read<uint32>();
++	// Istemcimiz oyuncu tikladiginda sona 1 ekler; kutu dusunce yaptigi on istekte bayt yok (read 0 dondurur).
++	const bool bTik = pkt.read<uint8>() == 1;
+ 	C3DMap* pMap = GetMap();
+ 
+ 	if (bundle_index == 0xFFFFFFFF || bundle_index < 1)
+@@ -36,6 +38,9 @@
+ 	if (pBundleUser != this && !pBundleUser->isInParty())return;
+ 	if (pBundleUser != this && !isInSameParty(pBundleUser))return;
+ 
++	const bool bIlkTik = bTik && !pBundle->bAcildi;
++	if (bTik) pBundle->bAcildi = true;
++
+ 	// Zarli kutu: zari ilk acan atar. Iki parti uyesi ayni anda acabilir: kilit.
+ 	{
+ 		static std::mutex s_zarKilidi;
+@@ -62,8 +67,11 @@
+ 	int count = 0;
+ 	for (int i = 0; i < LOOT_ITEMS; i++) if (pBundle->Items[i].nItemID) count++;
+ 	for (int i = 0; i < LOOT_ITEMS; i++) result << pBundle->Items[i].nItemID << pBundle->Items[i].sCount;
++	result << uint8(pBundle->bAcildi ? 1 : 0);	// istemci kutunun suresini buna gore uzatir
+ 	if (count < LOOT_ITEMS) for (uint32 i = count; i < LOOT_ITEMS; i++) result << uint32(0) << uint16(0);
+-	Send(&result);
++	// Ilk tiklamada parti de ogrensin: hepsinin ekraninda sure uzar
++	if (bIlkTik && isInParty()) g_pMain->Send_PartyMember(GetPartyID(), &result);
++	else Send(&result);
+ }
+ #pragma endregion
+ 
