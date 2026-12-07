@@ -103,6 +103,8 @@ export interface BeceriKurali {
   tip4?: { turu: number; sure: number; hiz: number; ac: number; acYuzde: number; saldiriHizi: number; yaricap?: number };
   /** Gizlenme / göz skill'i (MAGIC_TYPE9): StateChange ve süre (sn). */
   tip9?: { turu: number; sure: number };
+  /** Çantada bulunması gereken, harcanmayan eşyanın adı (MAGIC.UseItem). */
+  gerekliEsya?: string;
 }
 
 export interface OyuncuKurallari {

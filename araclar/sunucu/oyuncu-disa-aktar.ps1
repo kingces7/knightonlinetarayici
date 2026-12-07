@@ -26,9 +26,11 @@ $canavar = @(Sorgu 'SELECT m.sSid,m.strName,m.sPid,m.sSize,m.sLevel,m.iHpPoint,m
 $beceri = @{}
 # Temel skill sayfaları (Warrior/Rogue/Mage/Priest): El Morad 2010-2040, Karus 1010-1040; terfi sonrası (novice/master) sayfalar 1050-1129 ve 2050-2129 (ağaçlar dahil)
 # Not: 108 sinif becerisinin EnName'i bozuk (mojibake); ad ASCII disiysa KrName (temiz Ingilizce) kullanilir.
-foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTime, Type1, Type2, SkillLevel, Moral, Range, Skill, UseStanding FROM MAGIC WHERE (Skill IN (1010,1020,1030,1040,2010,2020,2030,2040) AND SkillLevel > 0) OR Skill BETWEEN 1050 AND 1129 OR Skill BETWEEN 2050 AND 2129')) {
+foreach ($m in (Sorgu 'SELECT MagicNum, EnName, KrName, Msp, ReCastTime, CastTime, Type1, Type2, SkillLevel, Moral, Range, Skill, UseStanding, UseItem, (SELECT RTRIM(strName) FROM ITEM WHERE Num = MAGIC.UseItem) AS UseItemAd FROM MAGIC WHERE (Skill IN (1010,1020,1030,1040,2010,2020,2030,2040) AND SkillLevel > 0) OR Skill BETWEEN 1050 AND 1129 OR Skill BETWEEN 2050 AND 2129')) {
   $no = [int]$m.MagicNum
   $b = @{ no = $no; ad = $(if (([string]$m.EnName) -match '[^\x20-\x7E]') { ([string]$m.KrName).Trim() } else { ([string]$m.EnName).Trim() }); msp = [int]$m.Msp; yenidenKullanim = [int]$m.ReCastTime; seviye = [int]$m.SkillLevel; tip = [int]$m.Type1; tip2 = [int]$m.Type2; moral = [int]$m.Moral; hazirlik = [int]$m.CastTime; menzil = [int]$m.Range; sayfa = [int]$m.Skill; ayakta = [int]$m.UseStanding }
+  # Cantada aranan ama harcanmayan esya (sunucu MagicInstance::ConsumeItem listesi): skill ipucunda "Gerekli esya" satiri
+  if (@(370001000, 370002000, 370003000, 379063000, 379064000, 379065000, 379066000, 379069000, 379070000) -contains [int]$m.UseItem) { $b.gerekliEsya = [string]$m.UseItemAd }
   if ($b.tip -eq 1) {
     $t = @(Sorgu "SELECT * FROM MAGIC_TYPE1 WHERE iNum = $no")[0]
     $b.tip1 = @{ isabetTuru = [int]$t.Type; isabet = [int]$t.HitRate; vurus = [int]$t.Hit; ekHasar = [int]$t.AddDamage; canavarYuzde = [int]$t.AddDmgPercToNpc }

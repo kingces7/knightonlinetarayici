@@ -1700,8 +1700,8 @@ export class OyunArayuzu {
       const n = no(); const b = n ? this.beceriBul(n) : undefined; if (!b) return;
       if (!this.skillIpucu) { this.skillIpucu = document.createElement('div'); this.skillIpucu.className = 'ipucu'; Object.assign(this.skillIpucu.style, { position: 'fixed', color: '#f4ecd2', textAlign: 'center' }); document.body.appendChild(this.skillIpucu); } // eşya ipucunun kutusu
       const satir = (t: string, renk = '#f4ecd2') => (t ? `<div style="color:${renk}">${t.replace(/</g, '&lt;')}</div>` : '');
-      const pasif = this.pasifMi(b.no);
-      this.skillIpucu.innerHTML = satir(b.ad, '#ffe9a8') + satir(b.aciklama, '#d8d0b8') + satir(this.beceriHasarYazisi(b.no), '#ffd98a') + satir(pasif ? 'Pasif skill' : `MP ${kurallar?.beceri[String(b.no)]?.msp ?? b.msp}`) + satir(this.beceriSureYazisi(b.no), '#bfc6cc');
+      const pasif = this.pasifMi(b.no), gerekli = kurallar?.beceri[String(b.no)]?.gerekliEsya;
+      this.skillIpucu.innerHTML = satir(b.ad, '#ffe9a8') + satir(b.aciklama, '#d8d0b8') + satir(this.beceriHasarYazisi(b.no), '#ffd98a') + satir(pasif ? 'Pasif skill' : `MP ${kurallar?.beceri[String(b.no)]?.msp ?? b.msp}`) + satir(this.beceriSureYazisi(b.no), '#bfc6cc') + satir(gerekli ? `Gerekli eşya: ${gerekli}` : '', '#ffb454');
       this.skillIpucu.style.display = ''; this.skillIpucuKonumla(ev);
     });
     alan.addEventListener('mousemove', (ev) => this.skillIpucuKonumla(ev));
