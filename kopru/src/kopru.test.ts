@@ -212,3 +212,21 @@ test('uçtan uca: tarayıcı protokolü → köprü → (sahte) login server: s�
     ws.close();
   } finally { await kapat(); }
 });
+
+test('köprü: POST /kes bütün oturumları düşürür; tarayıcıdan (Origin) ya da vekilden gelen istek reddedilir', async () => {
+  let tcpKapandi = false;
+  const { k, url, kapat } = await kurulum((s) => { s.on('close', () => { tcpKapandi = true; }); s.on('error', () => {}); });
+  try {
+    const ws = await wsAc(url);
+    const kapanis = new Promise<void>((coz) => ws.once('close', () => coz()));
+    const adres = `http://127.0.0.1:${k.port}/kes`;
+    for (const headers of [{ origin: 'http://localhost:5173' }, { 'x-forwarded-for': '1.2.3.4' }] as Record<string, string>[])
+      assert.equal((await fetch(adres, { method: 'POST', headers })).status, 426);
+    assert.equal((await fetch(adres)).status, 426);
+    assert.equal(k.baglantiSayisi(), 1);
+    assert.deepEqual(await (await fetch(adres, { method: 'POST' })).json(), { kesilen: 1 });
+    await kapanis;
+    for (let i = 0; i < 50 && !tcpKapandi; i++) await new Promise((c) => setTimeout(c, 20));
+    assert.ok(tcpKapandi, 'sunucu tarafındaki TCP kapanmadı');
+  } finally { await kapat(); }
+});

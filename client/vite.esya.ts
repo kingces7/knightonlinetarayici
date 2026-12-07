@@ -13,7 +13,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
-import { calistir, kilit, takasListesiYenile } from './vite.uygula';
+import { calistir, esyaIsi, kilit, takasListesiYenile } from './vite.uygula';
 import { yerelJsonUcu } from './vite.yerel';
 
 const hata = (m: string, kod: number) => Object.assign(new Error(m), { kod });
@@ -48,6 +48,9 @@ export function esyaUcNoktasi(kok: string): Plugin {
       kayit: satirlar.join('\n'),
     };
   }
+
+  // editör çatısının "Oyunda uygula"sı (vite.uygula.ts) bekleyen eşyaları da yazar
+  esyaIsi.is = { bekleyen: async () => (await (await yazma()).bekleyenOzet()).ogeler.length, uygula: () => siraya(uygula) };
 
   return {
     name: 'ke-esya',

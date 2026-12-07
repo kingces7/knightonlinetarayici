@@ -71,6 +71,8 @@ export function pencereKapat(): void {
 }
 pencere.addEventListener('cancel', (o) => { o.preventDefault(); pencereKapat(); }); // Esc tuşu
 pencere.addEventListener('close', ipucuGizle);
+// penceredeki taslak da "kaydedilmemiş iş" sayılır: sekme kapanırken ve editör çatısının "Oyunda uygula"sında
+window.addEventListener('beforeunload', (o) => { if (pencere.open && kirliSorusu?.kirli()) o.preventDefault(); });
 export function pencereAc(baslik: string, ...icerik: Node[]): void {
   ipucuGizle();
   kirliSorusu = null;

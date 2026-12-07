@@ -23,6 +23,10 @@ html.ed button.ana { color: #bdf0a4; }
 html.ed button.tehlike { color: #ff9c8c; }
 /* kaydedilmemiş değişiklik: altın parıltı */
 html.ed button.kirli, html.ed .dz-dugme.kirli { border-image-source: var(--ed-dugme-basili); color: #ffe135; box-shadow: 0 0 9px 2px #ffd34daa; }
+/* "Oyunda uygula" basıldı ama bu sekme kaydedilmemiş (editorCati/giris.ts): kaydet düğmesi pastel krem yanıp söner */
+html.ed button.ke-uyari, html.ed .dz-dugme.ke-uyari { border: 2px solid #fff8e4; border-image: none !important; background: #f2e3bd !important; color: #2b2110 !important; text-shadow: none; animation: ke-uyari .8s ease-in-out infinite alternate; }
+@keyframes ke-uyari { from { box-shadow: 0 0 3px 1px #f2e3bd; } to { box-shadow: 0 0 18px 7px #f7ecd0; } }
+@media (prefers-reduced-motion: reduce) { html.ed button.ke-uyari, html.ed .dz-dugme.ke-uyari { animation: none; box-shadow: 0 0 12px 4px #f7ecd0; } }
 /* canavar kartları ve açılır listedeki haritalar düğme resmi giymez */
 html.ed button.kart { border: 1px solid #6e6758; border-image: none; background: #0a0908; padding: 6px 4px; }
 html.ed button.kart.secili, html.ed button.kart:hover { border-color: #c9a74a; background: #14110c; }

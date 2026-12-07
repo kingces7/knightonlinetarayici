@@ -12,6 +12,12 @@
     main { flex: 1; min-height: 0; }
     iframe { display: block; width: 100%; height: 100%; border: 0; }
     iframe[hidden] { display: none; }
+    nav button, nav a { flex: none; white-space: nowrap; }
+    #oyundaUygula { margin-left: 18px; }
+    #uyari { color: #f7ecd0; font-weight: bold; }
+    dialog { width: min(680px, 90vw); color: #e8e0cc; }
+    dialog pre { max-height: 50vh; overflow: auto; white-space: pre-wrap; background: #000; padding: 8px; }
+    dialog pre:empty { display: none; }
   </style>
   <script type="module" src="/src/arayuz/editorTema.ts"></script>
 </head>
@@ -22,9 +28,12 @@
     <button data-sekme="item">Item Editor</button>
     <button data-sekme="exchange">Traveller</button>
     <button data-sekme="skill">Skill Editor</button>
+    <button id="oyundaUygula" type="button" class="ana" title="Kaydedilen değişiklikleri oyuna uygular; oyundakiler düşer, sunucu yeniden başlar">Oyunda uygula</button>
+    <span id="uyari" role="status"></span>
     <a href="/botlar.html" target="_blank" rel="noopener">Bot paneli</a>
   </nav>
   <main></main>
+  <dialog><h3></h3><pre></pre><button type="button">Kapat</button></dialog>
   <script type="module" src="/src/editorCati/giris.ts"></script>
 </body>
 </html>

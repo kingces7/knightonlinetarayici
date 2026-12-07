@@ -41,7 +41,19 @@ function kokenIzinli(baslik: string | undefined, izinli: string[]): boolean {
 export async function kopruBaslat(ayar: KopruAyari): Promise<Kopru> {
   const gunluk = ayar.gunluk ?? (() => {});
   const izinli = ayar.izinliKokenler ?? VARSAYILAN_KOKENLER;
-  const sunucu = http.createServer((_, y) => { y.writeHead(426); y.end('WebSocket gerekli'); });
+  // POST /kes: editörün "Oyunda uygula"sı bütün oturumları düşürür ki oyun sunucusu kapanmadan önce karakterleri kaydetsin.
+  // Tarayıcı POST'ta Origin yollar, ters vekil X-Forwarded-For ekler: ikisi de reddedilir, yalnız bu bilgisayardaki bir program çağırabilir.
+  const sunucu = http.createServer((istek, y) => {
+    const h = istek.headers;
+    if (istek.method === 'POST' && istek.url === '/kes' && !h.origin && !h['x-forwarded-for'] && /^(127.0.0.1|localhost):/.test(h.host ?? '')) {
+      const kesilen = acik.size;
+      for (const ws of acik) ws.terminate();
+      gunluk(`kes: ${kesilen} oturum düşürüldü`);
+      y.end(JSON.stringify({ kesilen }));
+      return;
+    }
+    y.writeHead(426); y.end('WebSocket gerekli');
+  });
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 16 });
   const acik = new Set<WebSocket>();
   const sayac = ayar.ipSiniri ? new IpSayaci(ayar.ipSiniri) : null;
