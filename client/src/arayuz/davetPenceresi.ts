@@ -126,8 +126,8 @@ export async function tamamKutusu(ust: HTMLElement, baslik: string, mesaj: strin
 }
 
 /** İki düğmeli orijinal mesaj kutusu (ör. takas onayı: Trade / Cancel). Yalnız fareyle onaylanır (yanlışlıkla Enter takası onaylamasın); Esc vazgeçer.
- *  `sonuc` en çok bir kez çalışır; dönen işlev kutuyu cevapsız kapatır. */
-export async function onayKutusu(ust: HTMLElement, mesaj: string, evet: string, hayir: string, sonuc: (kabul: boolean) => void): Promise<() => void> {
+ *  `sonuc` en çok bir kez çalışır; dönen işlev kutuyu cevapsız kapatır. `olcek`: büyütme (varsayılan 1,3; örs onayı orijinal boyut = 1). */
+export async function onayKutusu(ust: HTMLElement, mesaj: string, evet: string, hayir: string, sonuc: (kabul: boolean) => void, olcek = 1.3): Promise<() => void> {
   const p = await UiPencere.yukle('usko_el_messagebox_us').catch(() => UiPencere.yukle('MessageBox'));
   let bitti = false;
   const kapat = () => { bitti = true; removeEventListener('keydown', tus, true); p.el.remove(); };
@@ -137,7 +137,7 @@ export async function onayKutusu(ust: HTMLElement, mesaj: string, evet: string, 
   p.metin('Text_title', ''); p.metin('Text_Message', mesaj);
   dugmeYazisi(p, 'btn_yes', evet); dugmeYazisi(p, 'btn_no', hayir);
   p.tikla.set('btn_yes', () => cevap(true)); p.tikla.set('btn_no', () => cevap(false));
-  Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' });
+  Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: String(olcek), zIndex: '8500', pointerEvents: 'auto' });
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
   const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'center', font: '14.5px/19px Verdana, sans-serif' });
   ust.appendChild(p.el); addEventListener('keydown', tus, true);
