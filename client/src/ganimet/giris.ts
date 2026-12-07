@@ -274,7 +274,8 @@ function dugmeDurumu(): void {
 
 // ---- Seçili canavar ----
 function detayCiz(): void {
-  const d = detay!;
+  const d = detay;
+  if (!d) return; // grup penceresi canavar seçilmeden de açılır
   ipucuGizle();
   for (const [no, f] of Object.entries(d.fiyatlar)) { esyaFiyatiAyarla(Number(no), f.alis); esyaSatisAyarla(Number(no), f.kural === 'npc' ? f.satis : null); }
   // Listeden çıkan grubun/eşyanın taslağı da bırakılır: "kaydet" ekranda olmayan bir şeyi yazmasın.
@@ -498,8 +499,21 @@ function yeniGrupPenceresi(): void {
   ad.focus();
 }
 
+/** Başlıktaki düğme: yalnız bizim adlandırdığımız gruplar. Satıra tıklayınca grup açılır (ad da orada değiştirilir). */
+async function ozelGrupPenceresi(): Promise<void> {
+  let liste: { no: number; ad: string; adet: number; kullanan: GrupBilgisi['kullanan'] }[];
+  try { liste = await istek('ozel-gruplar'); } catch (e) { return hataGoster(e); }
+  const canavarAdi = (c: { sid: number; ad: string }) => `${c.ad} #${c.sid}`;
+  pencereAc('Özel eşya grupları', el('div', { className: 'sonuclar' }, ...(liste.length ? liste.map((g) =>
+    el('div', { className: 'satir ozel-grup', tabIndex: 0, title: g.kullanan.map(canavarAdi).join(', '), onclick: () => void grupDuzenle(g.no), onkeydown: (o) => { if (o.key === 'Enter') void grupDuzenle(g.no); } },
+      el('div', {}, el('strong', {}, g.ad), ' ', el('small', {}, `Grup ${g.no} · ${g.adet} eşya`)),
+      el('small', {}, g.kullanan.length ? `Kullanan ${g.kullanan.length} canavar: ${g.kullanan.slice(0, 12).map(canavarAdi).join(', ')}${g.kullanan.length > 12 ? '…' : ''}` : 'Hiçbir canavarın drop listesinde değil'))) : [el('small', {}, 'Henüz adlandırılmış grup yok.')])),
+    el('div', { className: 'dugmeler' }, el('button', { onclick: yeniGrupPenceresi }, '+ Yeni eşya grubu')));
+}
+
 /** Grubun adını ve içindeki eşyaları düzenleme penceresi. Kayıt grubun kendisini değiştirir (kullanan bütün canavarlar etkilenir). */
 async function grupDuzenle(no: number): Promise<void> {
+  if (grupTaslak.has(no)) return alert('Bu grupta sayfada kaydedilmemiş değişiklik var: önce kaydedin ya da vazgeçin.');
   let g: GrupBilgisi;
   try { g = await istek<GrupBilgisi>(`grup?no=${no}`); } catch (e) { return hataGoster(e); }
   Object.assign(bilinen, g.esyalar);
@@ -534,7 +548,7 @@ async function grupDuzenle(no: number): Promise<void> {
       const yeni = { ad: ad.value.trim(), icerik };
       await istek('grup-kaydet', { no, onceki, yeni });
       onceki = { ad: yeni.ad, icerik: [...icerik] };
-      gruplar[no] = [...icerik]; if (yeni.ad) grupAdlari[no] = yeni.ad;
+      gruplar[no] = [...icerik]; grupAdlari[no] = yeni.ad;
       bilgi = 'Kaydedildi. Oyunda geçerli olması için +reloaddrops.';
       ciz(); detayCiz();
     } catch (e) { hataGoster(e); }
@@ -687,4 +701,5 @@ void ipucuVerisiYukle();
 bul('ara').oninput = () => sayfayaGit(1);
 bul('sahada').onchange = () => sayfayaGit(1);
 bul('gecmisDugme').onclick = () => void gecmisPenceresi();
+bul('ozelGrupDugme').onclick = () => void ozelGrupPenceresi();
 istek<Canavar[]>('liste').then((l) => { canavarlar = adaGoreTopla(l); listeCiz(); }).catch((e) => { bul('liste').textContent = `Liste alınamadı: ${(e as Error).message}`; });

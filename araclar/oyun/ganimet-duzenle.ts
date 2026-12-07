@@ -141,17 +141,27 @@ function grupDurumu(no: number): Grup | null {
   return r ? { ad: grupAdlari()[no] ?? '', icerik: r.slice(2).map(Number).filter(Boolean) } : null;
 }
 
-/** Grubu düşüş listesinde kullanan canavarlar. */
-function grupKullananlar(no: number): { sid: number; ad: string }[] {
-  const yuvalar = Array.from({ length: YUVA }, (_, i) => `iItem${String(i + 1).padStart(2, '0')}`).join(', ');
-  return sqlSorgu(`SELECT DISTINCT m.sSid, ISNULL(m.strName, '') FROM K_MONSTER m JOIN K_MONSTER_ITEM i ON i.sIndex = m.sItem WHERE ${no} IN (${yuvalar}) ORDER BY m.sSid`).map((r) => ({ sid: Number(r[0]), ad: r[1].trim() }));
+/** Grupları düşüş listesinde kullanan canavarlar: grup numarası → canavarlar. */
+function grupKullananlar(nolar: number[]): Map<number, { sid: number; ad: string }[]> {
+  const yuvalar = Array.from({ length: YUVA }, (_, i) => `(i.iItem${String(i + 1).padStart(2, '0')})`).join(', ');
+  const m = new Map<number, { sid: number; ad: string }[]>(nolar.map((n) => [n, []]));
+  for (const [grup, sid, ad] of sqlSorgu(`SELECT DISTINCT y.no, m.sSid, ISNULL(m.strName, '') FROM K_MONSTER m JOIN K_MONSTER_ITEM i ON i.sIndex = m.sItem CROSS APPLY (VALUES ${yuvalar}) y(no) WHERE y.no IN (${sayilar(nolar).join(',')}) ORDER BY y.no, m.sSid`)) m.get(Number(grup))!.push({ sid: Number(sid), ad: ad.trim() });
+  return m;
+}
+
+/** Yalnız bizim adlandırdığımız gruplar (grup-adlari.json): farklı eşya sayısı ve kullanan canavarlar. */
+export function ozelGruplar() {
+  const adlar = grupAdlari(), nolar = Object.keys(adlar).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < GRUP_SINIRI);
+  if (!nolar.length) return [];
+  const tablo = grupTablosu(), kullanan = grupKullananlar(nolar);
+  return nolar.map((no) => ({ no, ad: adlar[no], adet: new Set(tablo.get(no)).size, kullanan: kullanan.get(no)! }));
 }
 
 export function grupOku(no: number) {
   const n = tam(no, 1, GRUP_SINIRI - 1, 'Grup numarası');
   const icerik = grupTablosu().get(n) ?? [], k = esyaKatalogu(), esyalar: Record<number, Esya> = {};
   for (const e of icerik) { const x = k.get(e); if (x) esyalar[e] = x; }
-  return { no: n, ad: grupAdlari()[n] ?? '', icerik, esyalar, salt: rastgeleGrup(n), kullanan: grupKullananlar(n) };
+  return { no: n, ad: grupAdlari()[n] ?? '', icerik, esyalar, salt: rastgeleGrup(n), kullanan: grupKullananlar([n]).get(n)! };
 }
 
 export function grupDenetle(yeni: unknown, eski: Grup | null, esyaVar: (no: number) => boolean): Grup {
@@ -495,7 +505,7 @@ export function geriAl(no: unknown): Kayit {
   if (k.tur === 'grup') {
     const simdikiGrup = grupDurumu(k.sid);
     if (!ayni(simdikiGrup, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı grup yeniden değişmiş: önce daha yeni değişikliği geri alın.');
-    if (!k.once && grupKullananlar(k.sid).length) throw hata(409, 'Bu grup canavarların drop listelerinde kullanılıyor: önce oralardan çıkarın.');
+    if (!k.once && grupKullananlar([k.sid]).get(k.sid)!.length) throw hata(409, 'Bu grup canavarların drop listelerinde kullanılıyor: önce oralardan çıkarın.');
     return kaydet('grup', k, simdikiGrup, k.once, { geriAlinan: k.no });
   }
   const dusus = k.tur === 'dusus' ? dususOku(k.sIndex) : null, simdiki = dusus ? dusus.yuvalar : zarOku(k.sid);

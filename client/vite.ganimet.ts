@@ -1,5 +1,5 @@
 // Ganimet düzenleyicisi uç noktası (yalnız Vite GELİŞTİRME sunucusunda). Sayfa: /drop-editor.html. Veri işi: araclar/oyun/ganimet-duzenle.ts
-//   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&hepsi=, fiyatlar?nolar=, gruplar, grup?no=, gecmis, csv}
+//   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&hepsi=, fiyatlar?nolar=, gruplar, ozel-gruplar, grup?no=, gecmis, csv}
 //   POST /__ganimet/{dusus, zar, fiyat, satis-fiyati, grup-kaydet, geri-al, gorunum-yenile}   (JSON)   — güvenlik kuralları: vite.yerel.ts
 // Veri modülü istek anında yüklenir: oradaki bir hata oyunun geliştirme sunucusunu düşürmez.
 import { spawn } from 'node:child_process';
@@ -53,6 +53,7 @@ export function ganimetUcNoktasi(kok: string): Plugin {
         if (yol === '/esya-ara') { const arti = p.get('arti'); return m.esyaAra((p.get('q') ?? '').slice(0, 60), arti ? Number(arti) : null, p.get('hepsi') === '1'); }
         if (yol === '/fiyatlar') return m.fiyatlar((p.get('nolar') ?? '').split(',').slice(0, 500).map(Number));
         if (yol === '/gruplar') return m.gruplar();
+        if (yol === '/ozel-gruplar') return m.ozelGruplar();
         if (yol === '/grup') return m.grupOku(Number(p.get('no')));
         if (yol === '/gecmis') return m.gecmisOzet();
         if (yol === '/csv') return new Indirme(m.csv(), 'text/csv; charset=utf-8', 'ganimet.csv');
