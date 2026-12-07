@@ -233,3 +233,17 @@ test('Moradon ızgarası: doğum noktası yürünebilir, büyük bağlı alan va
   assert.ok(yol && yol.length >= 1);
   for (let i = 1; yol && i < yol.length; i++) assert.ok(d.duzGorus(yol[i - 1].x, yol[i - 1].z, yol[i].x, yol[i].z));
 });
+
+test('skill: hazırlıklı büyüyü sırayla atar (hazırlık, uçuş, etki) ve büyüyle öldürmeyi bir kez sayar', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 });
+  const d = Dunya.yukle(21), s = sahteBaglanti(), bas = d.enYakinYurunebilir(264, 302)!;
+  const buyu = { no: 109503, ad: 'Burn', tur: 'saldiri' as const, sayfa: 1090, seviye: 1, msp: 5, tip: 3, moral: 7, hazirlik: 10, yenidenKullanim: 0, menzil: 25, buffTuru: 0, sure: 0 };
+  const beyin = new BotBeyni({ ...hesap, meslek: 3, sinif: 109 }, s.b, benim(bas.x, bas.z), 21, () => {}, ortak, undefined, undefined, [buyu]);
+  beyin.paketIsle({ opcode: WIZ.NPC_LISTESI, govde: npcPaketi(5001, bas.x + 2, bas.z, 1) });
+  for (let i = 0; i < 80; i++) { t.mock.timers.tick(125); beyin.tik(); } // girişte 6 sn'ye kadar etrafa bakar
+  const atis = s.giden.filter((g) => g.op === WIZ.BECERI).slice(0, 3).map((g) => g.govde[0]);
+  assert.deepEqual(atis, [1, 2, 3]);
+  beyin.paketIsle({ opcode: WIZ.OLUM, govde: new PaketYazici().u16(5001).baytlar() });
+  beyin.paketIsle({ opcode: WIZ.OLUM, govde: new PaketYazici().u16(5001).baytlar() });
+  assert.equal(beyin.oldurme, 1);
+});

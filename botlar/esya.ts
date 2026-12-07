@@ -21,12 +21,16 @@ export type Yigin = { no: number; adet: number } | null;
 export const YUVA = { SAG_KUPE: 0, KASK: 1, SOL_KUPE: 2, KOLYE: 3, GOGUS: 4, SAG_EL: 6, KEMER: 7, SOL_EL: 8, SAG_YUZUK: 9, BACAK: 10, SOL_YUZUK: 11, ELDIVEN: 12, AYAK: 13 } as const;
 const KALKAN = 60, YAY = [70, 71];
 const ikiElli = (e: EsyaBilgisi) => e.yuva === 3 || e.yuva === 4;
+/** Rogue'un vuruş skill'leri hançer ister (Kind 1x). */
+const sinifSilahi = (e: EsyaBilgisi, meslek: Meslek) => meslek !== 2 || e.yuva > 4 || Math.floor(e.tur / 10) === 1;
 
 /** Bot can iksirleri (dükkân grubu 253000): iyileştirdiği can ve kullanım skill'i. */
 export const CAN_IKSIRLERI = [{ no: 389010000, can: 45, beceri: 490010 }, { no: 389011000, can: 90, beceri: 490011 }, { no: 389013000, can: 360, beceri: 490013 }] as const;
 /** Alınacak iksir: azami canın en az %40'ını dolduran en küçüğü. */
 export const iksirSec = (canMax: number) => CAN_IKSIRLERI.find((i) => i.can >= canMax * 0.4) ?? CAN_IKSIRLERI[CAN_IKSIRLERI.length - 1];
-const IKSIR_NOLARI = new Set<number>(CAN_IKSIRLERI.map((i) => i.no));
+/** Mana iksiri (Potion of Sagacity): satıcıda küçüklerinden ucuz, o yüzden tek çeşit. */
+export const MANA_IKSIRI = { no: 389018000, beceri: 490018 } as const;
+const IKSIR_NOLARI = new Set<number>([...CAN_IKSIRLERI.map((i) => i.no), MANA_IKSIRI.no]);
 export const IKSIR_HEDEFI = 30;
 
 export function sinifUygun(esyaSinifi: number, sinif: number): boolean {
@@ -42,10 +46,10 @@ export function giyebilir(e: EsyaBilgisi, g: Giyen): boolean {
     && g.str >= e.str && g.sta >= e.sta && g.dex >= e.dex && g.int >= e.int && g.cha >= e.cha;
 }
 
-/** Botun bu eşyayı takacağı yuvalar. Yay yok (ok taşımaz), çift silah yok; kalkanı yalnız Warrior ve Priest takar. */
+/** Botun bu eşyayı takacağı yuvalar. Yay yok (ok taşımaz), çift silah yok; Rogue yalnız hançer; kalkanı yalnız Warrior ve Priest takar. */
 export function hedefYuvalar(e: EsyaBilgisi, meslek: Meslek): number[] {
   if (e.tur === KALKAN) return meslek === 1 || meslek === 4 ? [YUVA.SOL_EL] : [];
-  if (e.yuva <= 4) return YAY.includes(e.tur) || e.yuva === 2 || e.yuva === 4 || !e.vurus ? [] : [YUVA.SAG_EL];
+  if (e.yuva <= 4) return YAY.includes(e.tur) || e.yuva === 2 || e.yuva === 4 || !e.vurus || !sinifSilahi(e, meslek) ? [] : [YUVA.SAG_EL];
   const harita: Record<number, number[]> = {
     5: [YUVA.GOGUS], 6: [YUVA.BACAK], 7: [YUVA.KASK], 8: [YUVA.ELDIVEN], 9: [YUVA.AYAK],
     10: [YUVA.SAG_KUPE, YUVA.SOL_KUPE], 11: [YUVA.KOLYE], 12: [YUVA.SAG_YUZUK, YUVA.SOL_YUZUK], 14: [YUVA.KEMER],
@@ -56,12 +60,13 @@ export function hedefYuvalar(e: EsyaBilgisi, meslek: Meslek): number[] {
 export const puan = (e: EsyaBilgisi): number => (e.yuva <= 4 && e.tur !== KALKAN ? e.vurus * 10 + e.ek : e.savunma + e.ek);
 
 /** `e` bu yuvaya takılırsa kazanç (≤ 0: takma). İki elli silah sol el doluyken, kalkan iki elli silahla takılmaz. */
-function kazanc(e: EsyaBilgisi, yuva: number, ustunde: readonly Yigin[], esyalar: Map<number, EsyaBilgisi>): number {
+function kazanc(e: EsyaBilgisi, yuva: number, ustunde: readonly Yigin[], esyalar: Map<number, EsyaBilgisi>, meslek: Meslek): number {
   if (yuva === YUVA.SAG_EL && ikiElli(e) && ustunde[YUVA.SOL_EL]) return 0;
   if (yuva === YUVA.SOL_EL) { const sag = esyalar.get(ustunde[YUVA.SAG_EL]?.no ?? 0); if (sag && ikiElli(sag)) return 0; }
   const eski = ustunde[yuva];
   if (!eski) return puan(e) + 1;
   const b = esyalar.get(eski.no);
+  if (b && yuva === YUVA.SAG_EL && !sinifSilahi(b, meslek)) return puan(e) + 1; // sınıfına uymayan silah boş el sayılır
   return b ? puan(e) - puan(b) : 0; // tanımadığı eşyayı çıkarmaz
 }
 
@@ -71,7 +76,7 @@ export function kusanmaPlani(canta: readonly Yigin[], ustunde: readonly Yigin[],
   canta.forEach((y, i) => {
     const e = y && esyalar.get(y.no);
     if (!e || !giyebilir(e, g)) return;
-    for (const yuva of hedefYuvalar(e, g.meslek)) { const k = kazanc(e, yuva, ustunde, esyalar); if (k > enK) { enK = k; en = { canta: i, yuva, no: e.no }; } }
+    for (const yuva of hedefYuvalar(e, g.meslek)) { const k = kazanc(e, yuva, ustunde, esyalar, g.meslek); if (k > enK) { enK = k; en = { canta: i, yuva, no: e.no }; } }
   });
   return en;
 }
@@ -82,20 +87,23 @@ export function satilacak(canta: readonly Yigin[], atla: ReadonlySet<number>): {
   return i < 0 ? null : { yuva: i, no: canta[i]!.no, adet: canta[i]!.adet };
 }
 
-export const iksirSayisi = (canta: readonly Yigin[]): number => canta.reduce((n, y) => n + (y && IKSIR_NOLARI.has(y.no) ? y.adet : 0), 0);
+const say = (canta: readonly Yigin[], nolar: readonly number[]): number => canta.reduce((n, y) => n + (y && nolar.includes(y.no) ? y.adet : 0), 0);
+export const iksirSayisi = (canta: readonly Yigin[]): number => say(canta, CAN_IKSIRLERI.map((i) => i.no));
+export const manaIksiriSayisi = (canta: readonly Yigin[]): number => say(canta, [MANA_IKSIRI.no]);
 
 /** Bu satıcıdan sıradaki alım: önce iksir, sonra boş ya da belirgin zayıf yuvaya parası yeten en iyi eşya. Coin'in 2.000'i iksire ayrılır. */
 export function alinacak(
-  s: Satici, canta: readonly Yigin[], ustunde: readonly Yigin[], g: Giyen & { altin: number; canMax: number }, esyalar: Map<number, EsyaBilgisi>,
+  s: Satici, canta: readonly Yigin[], ustunde: readonly Yigin[], g: Giyen & { altin: number; canMax: number; manaIster?: boolean }, esyalar: Map<number, EsyaBilgisi>,
 ): { urun: Urun; adet: number; yuva: number } | null {
   const bos = canta.findIndex((y) => !y);
   const silahsiz = !ustunde[YUVA.SAG_EL]; // yumrukla kesim çok yavaş: önce silah; iksir ve 2.000 payı sonra
-  const iksir = iksirSec(g.canMax), iksirUrunu = s.urunler.find((u) => u.no === iksir.no);
-  if (iksirUrunu && !silahsiz) {
-    const fiyat = esyalar.get(iksir.no)?.fiyat ?? 100;
-    const yuva = canta.findIndex((y) => y?.no === iksir.no);
-    const adet = Math.min(IKSIR_HEDEFI - iksirSayisi(canta), Math.floor((g.altin * 0.5) / Math.max(1, fiyat)));
-    if (adet > 0 && (yuva >= 0 || bos >= 0)) return { urun: iksirUrunu, adet, yuva: yuva >= 0 ? yuva : bos };
+  const iksirler = [{ no: iksirSec(g.canMax).no, var_: iksirSayisi(canta) }, ...(g.manaIster ? [{ no: MANA_IKSIRI.no, var_: manaIksiriSayisi(canta) }] : [])];
+  for (const { no, var_ } of silahsiz ? [] : iksirler) {
+    const urun = s.urunler.find((u) => u.no === no);
+    if (!urun) continue;
+    const yuva = canta.findIndex((y) => y?.no === no);
+    const adet = Math.min(IKSIR_HEDEFI - var_, Math.floor((g.altin * 0.5) / Math.max(1, esyalar.get(no)?.fiyat ?? 100)));
+    if (adet > 0 && (yuva >= 0 || bos >= 0)) return { urun, adet, yuva: yuva >= 0 ? yuva : bos };
   }
   if (bos < 0) return null;
   let en: Urun | null = null, enK = 0;
@@ -104,8 +112,9 @@ export function alinacak(
     if (!e || !giyebilir(e, g) || canta.some((y) => y?.no === u.no)) continue;
     for (const yuva of hedefYuvalar(e, g.meslek)) {
       if (e.fiyat > g.altin - (silahsiz && yuva === YUVA.SAG_EL ? 0 : 2000)) continue;
-      const eski = ustunde[yuva] && esyalar.get(ustunde[yuva]!.no);
-      const k = kazanc(e, yuva, ustunde, esyalar);
+      const takili = ustunde[yuva] && esyalar.get(ustunde[yuva]!.no);
+      const eski = takili && (yuva !== YUVA.SAG_EL || sinifSilahi(takili, g.meslek)) ? takili : null;
+      const k = kazanc(e, yuva, ustunde, esyalar, g.meslek);
       // dolu yuva yalnız %20'den iyi eşya için değiştirilir (her seviye küçük farka para gitmesin)
       if (k > enK && (!eski || puan(e) > puan(eski) * 1.2)) { enK = k; en = u; }
     }
@@ -120,7 +129,7 @@ const sayilar = (satirlar: string[]) => satirlar.map((s) => s.split('|').map(Num
 export function pazarVerisiOku(): PazarVerisi {
   try {
     const esyalar = sayilar(sqlCalistir(`SET NOCOUNT ON; SELECT Num, Kind, Slot, Class, Damage, Ac, ReqLevel, ReqLevelMax, ReqStr, ReqSta, ReqDex, ReqIntel, ReqCha, BuyPrice, (StrB + StaB + DexB) * 2 + MaxHpB / 5, Delay, Range, Duration
-      FROM ITEM WHERE (Slot <= 14 AND Countable = 0) OR Num IN (${CAN_IKSIRLERI.map((i) => i.no).join(',')});`))
+      FROM ITEM WHERE (Slot <= 14 AND Countable = 0) OR Num IN (${[...IKSIR_NOLARI].join(',')});`))
       .map(([no, tur, yuva, sinif, vurus, savunma, seviye, seviyeMax, str, sta, dex, int, cha, fiyat, ek, gecikme, menzil, dayanim]) => ({ no, tur, yuva, sinif, vurus, savunma, seviye, seviyeMax, str, sta, dex, int, cha, fiyat, ek, gecikme, menzil, dayanim }));
     const bolgeler = AV_BOLGELERI.join(',');
     // ActType >= 100: NPC satırı (canavar numaraları K_NPC ile çakışabiliyor); 999000 GM dükkânı

@@ -26,6 +26,7 @@ Bunun yerine her bot **kendi hesabı ve karakteriyle** oyun sunucusuna doğrudan
 Her botun kişilik değerleri olur (cesaret, merak, sosyallik, sabır, açgözlülük); aynı kurallarla farklı öğrenme eğrileri çıkar.
 - **Aşama 1 (önce, kullanıcı canlı görsün):** hesaplar + 50 karakter + giriş; Moradon'da doğma; çarpışmaya uyan yürüyüş; keşif (gezilmemiş yerlere gitme); en yakın uygun seviyeli canavara temel saldırı; can azalınca oturup dinlenme; ölüm → yeniden doğma; yere düşen coin/eşyayı alma; telemetri.
 - **Aşama 2:** şehir döngüsü (gereksiz eşyayı satma, coin yetince iksir/ekipman alma, giyme), seviye atlayınca stat ve skill puanı dağıtma, skill kullanma.
+  - Skill ve iksir (`botlar/beceri.ts`, 2026-12-07; kullanıcı: "botların hepsi skill, can potu kullanmalı"): seviyeye ve ağaç puanına göre açık en yüksek saldırı skill'i (Mage uzaktan büyü; Rogue hançerle); can %65 altında kendini iyileştirme (Priest); biten güçlendirmeyi yenileme. Savaşta can %50 altında can iksiri, mana %30 altında mana iksiri; ikisini de satıcıdan kendi coin'iyle alır (30'ar). Yok: Anger Explosion, Magic blade, ok/taş harcayan, alan, parti ve gizlenme skill'leri. Sunucu cevabı `yonetmen.log`'da `[beceri]` satırlarında.
 - **Aşama 3:** harita geçişi (seviye ve coin şartlı kapılarla kendi kararıyla), botların birbirine yaklaşması, parti kurma, bot-bot ticaret, Türkçe sohbet.
 
 ## Kurallar

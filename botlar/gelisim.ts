@@ -5,7 +5,7 @@ import type { Meslek } from './ortak.ts';
 export const KUNABARL = { sid: 18004, bolge: 21, x: 465, z: 287, ucret: 3000 } as const;
 
 /** Sırayla harcanacak stat numaraları (1 str, 2 sta, 3 dex, 4 int, 5 cha).
- *  shortcut: botlar yalnız düz vuruş yaptığından Mage/Priest de vuruşu artıran str'ye puan verir; skill kullanımı eklenirse stat sıfırlanıp değiştirilmeli. */
+ *  shortcut: Mage/Priest hâlâ düz vuruşu artıran str'ye puan verir; büyü gücü (int/cha) istenirse stat sıfırlanıp değiştirilmeli. */
 export const STAT_SIRASI: Record<Meslek, readonly number[]> = { 1: [1, 1, 2], 2: [3, 3, 2], 3: [1, 4, 2], 4: [1, 1, 2] };
 
 /** En ucuz dükkân silahının (+6, kullanıcı kuralı 7 Ara) şartı sıradan önce doldurulur [stat no, hedef]:
@@ -18,9 +18,10 @@ export function siradakiStat(meslek: Meslek, degerler: readonly number[], sayac:
   return sart && degerler[sart[0] - 1] < sart[1] ? sart[0] : sira[sayac % sira.length];
 }
 
-/** Sıradaki skill ağacı (5-7): bir ağaçtaki puan bot seviyesini geçemez (sunucu kuralı). Hepsi doluysa 0. */
-export function skillAgaci(puanlar: readonly number[], seviye: number): number {
-  return [5, 6, 7].find((a) => (puanlar[a] ?? 0) < seviye) ?? 0;
+/** Sıradaki skill ağacı (5-7): bir ağaçtaki puan bot seviyesini geçemez (sunucu kuralı). Hepsi doluysa 0.
+ *  Rogue önce 6 (hançer): botlar yay kullanmadığından okçuluk ağacı (5) işe yaramaz. */
+export function skillAgaci(puanlar: readonly number[], seviye: number, meslek?: Meslek): number {
+  return (meslek === 2 ? [6, 5, 7] : [5, 6, 7]).find((a) => (puanlar[a] ?? 0) < seviye) ?? 0;
 }
 
 /** Moradon'daki ulus ışınlanma kapıları (harita sunucu.json, nesne türü 5) → kendi kalesi (warp no, varış noktası = güvenli yer).

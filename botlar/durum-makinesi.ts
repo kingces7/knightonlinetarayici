@@ -12,7 +12,7 @@ import { ALTIN_NO, GANIMET_KODU, almaCevabi, esyaAlmaIstegi, kutuAcmaIstegi, kut
 import { STAT_ANAHTARLARI, oturmaIstegi, statArtirmaIstegi, statCevabi } from '../kopru/protokol/karakter.ts';
 import { ESYA_YONU, dayanimDegisti, esyaAdediDegisti, esyaTamirCevabi, esyaTamirIstegi, esyaTasimaCevabi, esyaTasimaIstegi } from '../kopru/protokol/envanter.ts';
 import { magazaCevabi, satinAlmaIstegi, satisIstegi } from '../kopru/protokol/magaza.ts';
-import { BECERI_KOMUTU, beceriIstegi } from '../kopru/protokol/beceri.ts';
+import { BECERI_KOMUTU, beceriIstegi, beceriPaketi } from '../kopru/protokol/beceri.ts';
 import { altinDegisti, sinifDegisti } from '../kopru/protokol/sinif.ts';
 import { skillPuaniIstegi } from '../kopru/protokol/skillPuani.ts';
 import { npcOlayiIstegi, secimCevabi, secimMesaji } from '../kopru/protokol/diyalog.ts';
@@ -24,7 +24,8 @@ import type { BotBaglantisi } from './baglanti.ts';
 import { Zorlanma, altSeviye, noktaSec, type AvNoktasi, type AvOrtak } from './av.ts';
 import { Dunya } from './dunya.ts';
 import { KALE, KALE_SEVIYESI, KALE_UCRETI, KUNABARL, siradakiStat, skillAgaci, terfiGerekli, terfiliMi } from './gelisim.ts';
-import { CAN_IKSIRLERI, YUVA, alinacak, iksirSayisi, kusanmaPlani, satilacak, type Giyen, type PazarVerisi, type Satici, type Yigin } from './esya.ts';
+import { beceriBeklemesi, beceriSec, sinifBecerileri, type BeceriTuru, type BotBecerisi } from './beceri.ts';
+import { CAN_IKSIRLERI, MANA_IKSIRI, YUVA, alinacak, iksirSayisi, manaIksiriSayisi, kusanmaPlani, satilacak, type Giyen, type PazarVerisi, type Satici, type Yigin } from './esya.ts';
 import { MESLEK_ADI, ULUS_ADI, hataYaz, type BotHesabi } from './ortak.ts';
 import type { OlayTuru, PanelSatiri } from './telemetri.ts';
 
@@ -37,6 +38,8 @@ export const VURUS_MESAFESI = 2.2;
 /** İki saldırı arası (sn): sunucu en az 0,9 sn ister (PLAYER_R_HIT_REQUEST_INTERVAL); elde silah yokken gecikme ≥ 100. */
 const SALDIRI_ARALIGI = [1.15, 1.45] as const;
 const SALDIRI_GECIKMESI = 110, SALDIRI_MENZILI = 10;
+/** İki skill arası (ms): oyuncu gibi; Mage bu kadar uzaktan büyü atar (m). */
+const BECERI_ARASI = 1500, BUYU_UZAKLIGI = 20;
 /** Av noktasına bu kadar yakınsa "oradadır" (m). */
 const AV_YARICAPI = 30;
 
@@ -74,6 +77,8 @@ export function hedefSec(
 }
 
 const rastgele = (a: number, b: number) => a + Math.random() * (b - a);
+/** Sunucunun kabul ettiği skill'ler günlüğe bir kez yazılır (canlıda çalıştığı görülsün). */
+const bildirilen = new Set<number>();
 
 export class BotBeyni {
   readonly h: BotHesabi;
@@ -110,6 +115,16 @@ export class BotBeyni {
   #bekleyenTakas: { tur: 'al' | 'sat'; yuva: number; no: number; adet: number; zaman: number; olmadi: () => void } | null = null;
   readonly #reddedilen = new Set<number>();
   #sonGiyme = 0; #sonIksir = 0;
+  // skill
+  #tumBeceriler: readonly BotBecerisi[] = [];
+  #sinifBecerileri: { sinif: number; liste: BotBecerisi[] } | null = null;
+  readonly #bekleme = new Map<number, number>(); // skill no → ne zaman yeniden atılır
+  readonly #buffBitis = new Map<number, number>(); // güçlendirme türü → bitiş
+  readonly #ret = new Map<number, number>(); // skill no → art arda ret
+  #sonBeceri = 0;
+  #atis: { no: number; hedef: number; zaman: number; ucus: boolean } | null = null; // hazırlık süreli büyü
+  readonly #buyuyle = new Map<number, number>(); // skill attığım canavar → zaman (büyüyle ölüm sayılsın)
+  readonly #sayilan = new Map<number, number>(); // öldürme sayılan canavar → zaman
   #olayYaz: OlayYazici;
   #ortak: OrtakHedefler;
   #hareket: HareketGonderici;
@@ -146,9 +161,9 @@ export class BotBeyni {
   readonly #atlanan = new Map<AvNoktasi, number>(); // boş çıkan nokta → ne zamana kadar bakılmasın
   #noktaYokOlayi = 0;
 
-  constructor(h: BotHesabi, b: BotBaglantisi, benim: BenimBilgim, bolge: number, olayYaz: OlayYazici, ortak: OrtakHedefler, av?: AvOrtak, pazar?: PazarVerisi) {
+  constructor(h: BotHesabi, b: BotBaglantisi, benim: BenimBilgim, bolge: number, olayYaz: OlayYazici, ortak: OrtakHedefler, av?: AvOrtak, pazar?: PazarVerisi, beceriler: readonly BotBecerisi[] = []) {
     this.h = h; this.b = b; this.soketNo = benim.soketNo;
-    this.#olayYaz = olayYaz; this.#ortak = ortak; this.#av = av; this.#pazar = pazar;
+    this.#olayYaz = olayYaz; this.#ortak = ortak; this.#av = av; this.#pazar = pazar; this.#tumBeceriler = beceriler;
     const yigin = (bas: number, adet: number): Yigin[] => Array.from({ length: adet }, (_, i) => { const e = benim.envanter?.[bas + i]; return e?.no ? { no: e.no, adet: e.adet } : null; });
     this.#ustunde = yigin(0, 14); this.#canta = yigin(14, 28);
     this.#dayanim = Array.from({ length: 14 }, (_, i) => benim.envanter?.[i]?.dayaniklilik ?? 0);
@@ -318,6 +333,7 @@ export class BotBeyni {
         this.#olay('alisveris', { tur: t.tur, no: t.no, adet: t.adet, tutar: c.fiyat }, t.tur === 'sat' ? 'eşya sattı' : 'alışveriş');
         break;
       }
+      case WIZ.BECERI: this.#beceriCevabi(p.govde); break;
       case WIZ.SKILL_PUANI: this.#skill[0] = 0; break; // sunucu yalnız reddedince yollar: sonraki seviyeye kadar deneme
       case WIZ.ISINLANMA_LISTESI: {
         const l = isinlanmaPaketi(p.govde), kale = KALE[this.h.ulus];
@@ -346,12 +362,15 @@ export class BotBeyni {
   }
 
   #canavarOldu(id: number): void {
+    if (Date.now() - (this.#buyuyle.get(id) ?? 0) < 4000) { this.#buyuyle.delete(id); this.#oldurdum(id); } // büyüyle ölümde vuruş sonucu gelmez
     const c = this.canavarlar.get(id);
     if (c) c.olu = true;
     if (this.#hedef?.id === id) this.#hedefBirak();
   }
 
   #oldurdum(id: number): void {
+    if (Date.now() - (this.#sayilan.get(id) ?? 0) < 5000) return;
+    this.#sayilan.set(id, Date.now()); this.#buyuyle.delete(id);
     const c = this.canavarlar.get(id);
     this.oldurme++;
     this.#olay('oldur', { canavar: c?.protoNo ?? null, seviye: c?.seviye ?? null, toplam: this.oldurme }, `öldürdü (${this.oldurme})`);
@@ -363,6 +382,7 @@ export class BotBeyni {
     if (this.#olu) return;
     this.#olu = true; this.olum++; this.durum = 'oldu';
     this.#hedefBirak(); this.#yol = []; this.#yolHedefi = null; this.#alinacaklar = []; this.#oturuyor = false;
+    this.#atis = null; this.#buffBitis.clear(); // ölünce güçlendirmeler düşer
     const s = this.#saldirgan && Date.now() - this.#saldirgan.zaman < 10000 ? this.canavarlar.get(this.#saldirgan.id) : undefined;
     this.#olay('oldu', { saldiran: s?.protoNo ?? null, x: Math.round(this.x), z: Math.round(this.z), toplam: this.olum }, 'öldü');
     if (s && this.zorlanma.oldum(s.protoNo)) this.#olay('zorlanma', { canavar: s.protoNo, neden: 'olum', seviye: this.seviye }, 'zorlanıyor');
@@ -400,11 +420,17 @@ export class BotBeyni {
     const k = this.h.kisilik;
     this.#puanHarca(simdi);
 
+    // hazırlanan büyü: kımıldamadan bekler
+    if (this.#atis) { this.#atisSurdur(dt, simdi); return; }
+
     // oturuyor: can dolunca ya da saldırı gelince kalkar
     if (this.#oturuyor) {
       if (saldirgan || this.can >= this.canMax * 0.95) { this.#kalk(); this.#beklemeBitis = simdi + rastgele(500, 2000); }
       else { this.durum = 'dinlenme'; this.#durgun(dt); return; }
     }
+
+    // iyileştirme / güçlendirme (otururken atılmaz; oturmadan önce denenir)
+    if (this.#destek(dt, simdi)) return;
 
     // can azaldı, saldırı yok: otur (zorlanan bot daha erken oturur)
     const zorda = this.zorlanma.zorda(simdi);
@@ -479,7 +505,7 @@ export class BotBeyni {
       this.#bosStat--; this.#sonPuan = simdi;
       this.b.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(no));
     } else if ((this.#skill[0] ?? 0) > 0 && terfiliMi(this.sinif)) {
-      const a = skillAgaci(this.#skill, this.seviye);
+      const a = skillAgaci(this.#skill, this.seviye, this.h.meslek);
       if (!a) return;
       this.#skill[0]--; this.#skill[a] = (this.#skill[a] ?? 0) + 1; this.#sonPuan = simdi;
       this.b.gonder(WIZ.SKILL_PUANI, skillPuaniIstegi(a));
@@ -511,10 +537,75 @@ export class BotBeyni {
     if (plan) this.b.gonder(WIZ.ESYA_TASI, esyaTasimaIstegi(ESYA_YONU.CANTADAN_YUVAYA, plan.no, plan.canta, plan.yuva));
   }
 
-  /** Savaşırken canı yarının altına inince çantadaki can iksirini içer (sunucu en az 2,4 sn ister). */
+  #benimBecerilerim(): BotBecerisi[] {
+    if (this.#sinifBecerileri?.sinif !== this.sinif) this.#sinifBecerileri = { sinif: this.sinif, liste: sinifBecerileri(this.#tumBeceriler, this.sinif) };
+    return this.#sinifBecerileri.liste;
+  }
+
+  #sec(tur: BeceriTuru, uygun?: (b: BotBecerisi) => boolean): BotBecerisi | null {
+    const el = (yuva: number) => this.#pazar?.esyalar.get(this.#ustunde[yuva]?.no ?? 0)?.tur ?? 0;
+    return beceriSec(this.#benimBecerilerim(), tur, { seviye: this.seviye, puanlar: this.#skill, mana: this.mana, sag: el(YUVA.SAG_EL), sol: el(YUVA.SOL_EL) }, uygun);
+  }
+
+  #hazir(simdi: number): (b: BotBecerisi) => boolean { return (b) => (this.#bekleme.get(b.no) ?? 0) <= simdi; }
+
+  /** Skill'i başlatır: hazırlık süresi yoksa doğrudan etki, varsa hazırlık (gerisini #atisSurdur yapar). */
+  #at(b: BotBecerisi, hedef: number, simdi: number): void {
+    this.#sonBeceri = simdi;
+    this.#bekleme.set(b.no, simdi + b.hazirlik * 100 + beceriBeklemesi(b, this.sinif));
+    if (hedef !== this.soketNo) { this.#vurulanlar.set(hedef, simdi); this.#buyuyle.set(hedef, simdi + b.hazirlik * 100); }
+    this.b.gonder(WIZ.BECERI, beceriIstegi(b.hazirlik ? BECERI_KOMUTU.HAZIRLAMA : BECERI_KOMUTU.ETKI, b.no, this.soketNo, hedef));
+    if (b.hazirlik) this.#atis = { no: b.no, hedef, zaman: simdi + b.hazirlik * 100 + 50, ucus: false };
+  }
+
+  /** Client'ın sırası: hazırlık → (süre dolunca) uçuş → etki. */
+  #atisSurdur(dt: number, simdi: number): void {
+    const a = this.#atis!;
+    this.#durgun(dt);
+    if (a.hedef !== this.soketNo && this.canavarlar.get(a.hedef)?.olu !== false) { this.#atis = null; return; }
+    if (simdi < a.zaman) return;
+    this.b.gonder(WIZ.BECERI, beceriIstegi(a.ucus ? BECERI_KOMUTU.ETKI : BECERI_KOMUTU.UCUS, a.no, this.soketNo, a.hedef));
+    if (a.ucus) this.#atis = null; else { a.ucus = true; a.zaman = simdi + 400; }
+  }
+
+  /** Canı azsa kendini iyileştirir, süresi biten güçlendirmeyi yeniler. Tiki harcadıysa true. */
+  #destek(dt: number, simdi: number): boolean {
+    if (simdi - this.#sonBeceri < BECERI_ARASI) return false;
+    const hazir = this.#hazir(simdi);
+    const b = (this.can < this.canMax * 0.65 ? this.#sec('iyilestirme', hazir) : null)
+      ?? this.#sec('guc', (x) => hazir(x) && (this.#buffBitis.get(x.buffTuru) ?? 0) <= simdi);
+    if (!b) return false;
+    if (b.hazirlik) { this.#durgun(dt); if (this.#hareket.hareketli) return true; }
+    if (b.tur === 'guc') this.#buffBitis.set(b.buffTuru, simdi + b.sure * 1000);
+    this.#at(b, this.soketNo, simdi);
+    return b.hazirlik > 0;
+  }
+
+  /** Sunucunun skill cevabı: üst üste 5 kez reddedilen skill 10 dk bırakılır; biten güçlendirme yenilenebilir. */
+  #beceriCevabi(govde: Uint8Array): void {
+    if (govde[0] === BECERI_KOMUTU.BUFF_TURU && govde.length === 2) { this.#buffBitis.delete(govde[1]); return; }
+    if (govde[0] !== BECERI_KOMUTU.ETKI && govde[0] !== BECERI_KOMUTU.BASARISIZ) return;
+    const s = beceriPaketi(govde);
+    if (s.kullanan !== this.soketNo) return;
+    if (s.komut === BECERI_KOMUTU.ETKI) {
+      this.#ret.delete(s.no);
+      const b = bildirilen.has(s.no) ? undefined : this.#benimBecerilerim().find((x) => x.no === s.no);
+      if (b) { bildirilen.add(s.no); console.log(`[beceri] sunucu kabul etti: ${b.ad} (${b.no})`); }
+      return;
+    }
+    if (s.veri[3] !== -100 && s.veri[3] !== -103) return; // -104 yalnız ıskalama
+    if (this.#atis?.no === s.no) this.#atis = null;
+    const n = (this.#ret.get(s.no) ?? 0) + 1;
+    this.#ret.set(s.no, n % 5);
+    if (n >= 5) { this.#bekleme.set(s.no, Date.now() + 600_000); console.log(`[beceri] [${this.h.karakter}] ${s.no} 5 kez reddedildi (kod ${s.veri[3]}), 10 dk bırakıldı`); }
+  }
+
+  /** Savaşırken: can yarının altındaysa can iksiri, mana %30'un altındaysa mana iksiri (sunucu en az 2,4 sn ister). */
   #iksirIc(simdi: number): void {
-    if (this.can >= this.canMax * 0.5 || simdi - this.#sonIksir < 3000) return;
-    const i = CAN_IKSIRLERI.find((i) => this.#canta.some((y) => y?.no === i.no));
+    if (simdi - this.#sonIksir < 3000) return;
+    const varMi = (no: number) => this.#canta.some((y) => y?.no === no);
+    const i = (this.can < this.canMax * 0.5 ? CAN_IKSIRLERI.find((i) => varMi(i.no)) : undefined)
+      ?? (this.mana < this.manaMax * 0.3 && varMi(MANA_IKSIRI.no) ? MANA_IKSIRI : undefined);
     if (!i) return;
     this.#sonIksir = simdi;
     this.b.gonder(WIZ.BECERI, beceriIstegi(BECERI_KOMUTU.ETKI, i.beceri, this.soketNo, this.soketNo));
@@ -561,7 +652,7 @@ export class BotBeyni {
       const al = s.bolge === this.dunya.bolge ? alinacak(s, this.#canta, this.#ustunde, this.#alici(), p.esyalar) : null;
       return !!al && !this.#reddedilen.has(al.urun.no) && (p.esyalar.get(al.urun.no)?.yuva ?? 99) <= 4;
     });
-    if (!(dolu || silahsiz || this.#yipranan() >= 0 || (iksirSayisi(this.#canta) < 5 && this.altin >= 1500) || (this.seviye >= this.#alisverisSeviyesi + 3 && this.altin >= 3000))) return;
+    if (!(dolu || silahsiz || this.#yipranan() >= 0 || (this.altin >= 1500 && (iksirSayisi(this.#canta) < 5 || (this.#manaIster() && manaIksiriSayisi(this.#canta) < 5))) || (this.seviye >= this.#alisverisSeviyesi + 3 && this.altin >= 3000))) return;
     this.#alisverisSeviyesi = this.seviye;
     const uzaklik = (s: Satici) => Math.hypot(s.x - this.x, s.z - this.z);
     for (const grup of [253000, 201001, 202001]) {
@@ -573,8 +664,10 @@ export class BotBeyni {
   /** Dükkânda harcayabileceği: kale ücreti dükkâna gitmesin. */
   #alici() {
     const yolParasi = this.dunya.bolge === KUNABARL.bolge && this.seviye >= KALE_SEVIYESI ? KALE_UCRETI : 0;
-    return { ...this.#giyen(), altin: this.altin - yolParasi, canMax: this.canMax };
+    return { ...this.#giyen(), altin: this.altin - yolParasi, canMax: this.canMax, manaIster: this.#manaIster() };
   }
+
+  #manaIster(): boolean { return this.#benimBecerilerim().length > 0; }
 
   /** Dükkân durağı: önce işe yaramayanı satar, sonra iksir ve daha iyi eşya alır; her adımda tek istek. */
   #saticiDuragi(s: Satici): Durak {
@@ -691,17 +784,26 @@ export class BotBeyni {
       }
       this.#hedefBirak(); this.#beklemeBitis = simdi + rastgele(500, 1500); this.#durgun(dt); return;
     }
-    if (d > VURUS_MESAFESI) {
+    // Mage büyüsü varken uzakta durur
+    const buyu = this.h.meslek === 3 ? this.#sec('saldiri', (b) => b.tip === 3) : null;
+    const erim = buyu ? Math.max(VURUS_MESAFESI, Math.min(buyu.menzil || BUYU_UZAKLIGI, BUYU_UZAKLIGI) * 0.8) : VURUS_MESAFESI;
+    if (d > erim) {
       // canavar hareket ettikçe yol yenilenir
       if (!this.#yolHedefi || Math.hypot(this.#yolHedefi.x - c.x, this.#yolHedefi.z - c.z) > 3) {
         if (!this.#yolaCik(c.x, c.z)) { this.#hedefBirak(); this.#durgun(dt); return; }
       }
-      this.#yuru(dt, VURUS_MESAFESI * 0.8);
+      this.#yuru(dt, erim * 0.8);
       return;
     }
     this.#yol = []; this.#yolHedefi = null;
     this.#durgun(dt);
     if (this.#hareket.hareketli) return; // önce dur ("durdu" paketi gitsin)
+    if (simdi - this.#sonBeceri >= BECERI_ARASI) {
+      const hazir = this.#hazir(simdi);
+      const s = this.#sec('saldiri', (b) => hazir(b) && d <= (b.tip === 3 ? Math.max(VURUS_MESAFESI, b.menzil) : VURUS_MESAFESI));
+      if (s) { this.#at(s, c.id, simdi); return; }
+    }
+    if (d > VURUS_MESAFESI) return; // büyücü uzaktan sıradaki büyüyü bekler
     if (simdi - this.#sonSaldiri >= this.#sonrakiSaldiriAraligi * 1000) {
       const { gecikme, mesafe } = this.#silah();
       this.b.gonder(WIZ.SALDIRI, saldiriIstegi(c.id, gecikme, mesafe));
