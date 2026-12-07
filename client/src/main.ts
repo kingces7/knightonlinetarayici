@@ -2006,7 +2006,7 @@ async function basla(): Promise<void> {
     for (let i = kutular.length - 1; i >= 0; i--) {
       const k = kutular[i];
       k.guncelle(dt, arazi);
-      if (k.omur <= 0) { sahne.remove(k.grup); k.bellekSalla(); kutular.splice(i, 1); }
+      if (k.omur <= 0) { if (hud.acikGanimet === k) hud.ganimetAc(null); sahne.remove(k.grup); k.bellekSalla(); kutular.splice(i, 1); } // süresi dolan kutunun açık penceresi de kapanır
     }
   };
 

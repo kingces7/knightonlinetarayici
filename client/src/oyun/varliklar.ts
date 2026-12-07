@@ -9,6 +9,7 @@ import { type CanavarTuru, type EsyaTanimi, YENI_KARAKTER, esyaBul, kurallar, ra
 import { type SavasOyuncusu, toplamSavunma, toplamVurus } from './savas';
 import { hizCarpaniHesapla } from '../../../kopru/protokol/beceri.ts';
 import { KOSTUM_YUVALARI } from '../../../kopru/protokol/envanter.ts';
+import { KUTU_OMRU_SN } from '../../../kopru/protokol/ganimet.ts';
 
 /** Modellerin "ileri" yönü için düzeltme (radyan). Knight Online modelleri sahnede -z'ye bakıyor. */
 export const YON_OFSET = Math.PI;
@@ -707,8 +708,8 @@ export class Oyuncu extends Varlik {
 }
 
 // ---------------------------------------------------------------- Ganimet kutusu
-/** Orijinal client (PlayerBase.h): ceset (ve içindeki ganimet) TIME_CORPSE_REMAIN = 90 sn kalır; son TIME_CORPSE_REMOVE = 10 sn'de yavaşça (saydamlaşarak) kaybolur. Sunucu ganimeti kendisi silmez. */
-export const KUTU_KALMA_SURESI = 90, KUTU_SOLMA_SURESI = 10;
+/** Kutu `KUTU_OMRU_SN` sonra kalkar, son 1 sn saydamlaşır (kullanıcı kararı; orijinalde 90 sn idi). */
+export const KUTU_SOLMA_SURESI = 1;
 /** Ganimet kutusunun görünmez tıklama küpünün kenarı (m). Kullanıcı isteğiyle 1,2 m'nin %70'i; görüntü ve yürüme menzili etkilenmez. */
 export const KUTU_TIKLAMA_BOYU = 0.84;
 export class GanimetKutusu {
@@ -716,7 +717,7 @@ export class GanimetKutusu {
   readonly konum: THREE.Vector2;
   altin: number;
   esyalar: EsyaTanimi[];
-  omur = KUTU_KALMA_SURESI;
+  omur = KUTU_OMRU_SN;
   /** Sunucu modu: sunucudaki torba numarası (0 = yerel kutu), eşyaların kutudaki sunucu yuvaları (esyalar ile aynı sırada) ve Coin'ın yuvası. İçerik 0x24 cevabıyla dolar. */
   /** Kutuyu bırakan (ölü) canavar: ölü canavarın üstüne tıklamak da kutuyu açar. */
   sahip: Canavar | null = null;
@@ -772,7 +773,7 @@ export class GanimetKutusu {
   guncelle(dt: number, arazi: Arazi): void {
     this.zaman += dt; this.omur -= dt;
     this.grup.position.set(this.konum.x, arazi.yukseklikAl(this.konum.x, this.konum.y), -this.konum.y); // yerde durur (orijinalde kutu dönmez/zıplamaz)
-    if (this.omur < KUTU_SOLMA_SURESI) { // orijinal: son 10 sn saydamlaşarak kaybolur
+    if (this.omur < KUTU_SOLMA_SURESI) {
       const a = Math.max(0, this.omur / KUTU_SOLMA_SURESI);
       this.grup.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && me !== this.secimKutusu) { const m = me.material as THREE.Material; m.transparent = true; m.opacity = a; } });
     }

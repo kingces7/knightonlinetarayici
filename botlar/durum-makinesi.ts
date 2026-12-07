@@ -8,7 +8,7 @@ import {
   SALDIRI_SONUCU, bildirilenMesafe, canDegisti, deneyimDegisti, esyaDustu, hedefCan, hedefCanIstegi, olum, saldiriIstegi, saldiriSonucu, seviyeDegisti, yenidenDogusCevabi, yenidenDogusIstegi,
 } from '../kopru/protokol/savas.ts';
 import { GIRIS_CIKIS, kimlikIstegi, npcBolgesi, npcGirisCikis, npcHareket, npcListesi, type BenimBilgim, type NpcBilgisi } from '../kopru/protokol/paketler.ts';
-import { ALTIN_NO, GANIMET_KODU, almaCevabi, esyaAlmaIstegi, kutuAcmaIstegi, kutuIcerigi } from '../kopru/protokol/ganimet.ts';
+import { ALTIN_NO, GANIMET_KODU, KUTU_OMRU_SN, almaCevabi, esyaAlmaIstegi, kutuAcmaIstegi, kutuIcerigi } from '../kopru/protokol/ganimet.ts';
 import { STAT_ANAHTARLARI, oturmaIstegi, statArtirmaIstegi, statCevabi } from '../kopru/protokol/karakter.ts';
 import { ESYA_YONU, dayanimDegisti, esyaAdediDegisti, esyaTamirCevabi, esyaTamirIstegi, esyaTasimaCevabi, esyaTasimaIstegi } from '../kopru/protokol/envanter.ts';
 import { magazaCevabi, satinAlmaIstegi, satisIstegi } from '../kopru/protokol/magaza.ts';
@@ -817,7 +817,7 @@ export class BotBeyni {
 
   /** Yakındaki torbaya gider ve açar. Bir iş yaptıysa true. */
   #ganimet(dt: number, simdi: number): boolean {
-    for (const [no, t] of this.#torbalar) if (simdi - t.zaman > 45000) this.#torbalar.delete(no);
+    for (const [no, t] of this.#torbalar) if (simdi - t.zaman > KUTU_OMRU_SN * 1000) this.#torbalar.delete(no);
     if (!this.#torbalar.size) return false;
     // en yakın torba
     let enNo = -1, en: { x: number; z: number; zaman: number; acildi: number } | null = null, enD = Infinity;

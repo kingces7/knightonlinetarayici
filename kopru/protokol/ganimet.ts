@@ -4,6 +4,8 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
 /** Altının eşya numarası (kutuda altın bu numarayla yer alır). */
 export const ALTIN_NO = 900000000;
+/** Kutu boş ya da dolu yerde bu kadar kalır (sn), sonra yok olur (kullanıcı kararı 2026-12-07; sunucu: Map.cpp `KE_KUTU_OMRU`). */
+export const KUTU_OMRU_SN = 8;
 /** Kutuda en çok bu kadar yuva var. */
 export const KUTU_YUVASI = 8;
 /** Eşya alma cevabının ilk baytı (`LootErrorCodes`). */

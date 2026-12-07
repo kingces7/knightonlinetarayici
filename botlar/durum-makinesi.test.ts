@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PaketOkuyucu, PaketYazici } from '../kopru/protokol/ikili.ts';
 import { WIZ } from '../kopru/protokol/opcode.ts';
-import { ALTIN_NO } from '../kopru/protokol/ganimet.ts';
+import { ALTIN_NO, KUTU_OMRU_SN } from '../kopru/protokol/ganimet.ts';
 import type { BenimBilgim } from '../kopru/protokol/paketler.ts';
 import type { BotBaglantisi } from './baglanti.ts';
 import { BotBeyni, dinlenmeEsigi, hedefSec, seviyeToleransi, type CanavarKaydi, type OrtakHedefler } from './durum-makinesi.ts';
@@ -103,6 +103,13 @@ test('canlı akış: canavarı görür, yürür, vurur, öldürür, ganimeti al�
   beyin.paketIsle({ opcode: WIZ.ESYA_AL, govde: new PaketYazici().u8(1).u32(777).i8(0).u32(389010000).u16(1).u32(37).u16(1).baytlar() });
   assert.equal(beyin.kazanilanCoin, 37); assert.equal(beyin.esyalar.get(389010000), 1);
   assert.ok(olaylar.includes('coin') && olaylar.includes('esya'));
+
+  // süresi dolan torba sunucuda da yoktur: bot açmaya çalışmaz
+  beyin.paketIsle({ opcode: WIZ.ESYA_DUSTU, govde: new PaketYazici().u16(5001).u32(778).u8(12).baytlar() });
+  t.mock.timers.tick(KUTU_OMRU_SN * 1000 + 1);
+  s.giden.length = 0;
+  ilerlet(1500);
+  assert.ok(!s.giden.some((g) => g.op === WIZ.KUTU_AC), 'süresi dolan torba açılmaz');
 
   // ölüm → bekler → yeniden doğma ister → cevapla şehirde belirir
   beyin.paketIsle({ opcode: WIZ.OLUM, govde: new PaketYazici().u16(SOKET).baytlar() });
