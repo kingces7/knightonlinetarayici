@@ -4,8 +4,8 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
 /** Altının eşya numarası (kutuda altın bu numarayla yer alır). */
 export const ALTIN_NO = 900000000;
-/** Kutu boş ya da dolu yerde bu kadar kalır (sn), sonra yok olur (kullanıcı kararı 2026-12-07; sunucu: Map.cpp `KE_KUTU_OMRU`). */
-export const KUTU_OMRU_SN = 8;
+/** Kutu boş ya da dolu yerde `KUTU_OMRU_SN` sn kalır; biri tıklayıp açarsa `KUTU_UZAMA_SN` daha (kullanıcı kararı 2026-12-07; sunucu: Map.cpp `KE_KUTU_OMRU`, `KE_KUTU_UZAMA`). */
+export const KUTU_OMRU_SN = 10, KUTU_UZAMA_SN = 5;
 /** Kutuda en çok bu kadar yuva var. */
 export const KUTU_YUVASI = 8;
 /** Eşya alma cevabının ilk baytı (`LootErrorCodes`). */
@@ -13,16 +13,16 @@ export const GANIMET_KODU = { HATA: 0, TEK: 1, PARTI_ALTIN: 2, PARTI_BILDIRIM: 3
 // Orijinal UIDroppedItemDlg: 6 ağırlık, 7 yer yok (kırmızı); 0 yalnız çanta doluysa ileti verir (main.ts).
 export const GANIMET_HATALARI: Record<number, string> = { 6: 'You cannot trade or pick up items because you have either exceeded the possible quantity or the weight.', 7: 'You cannot pick up the item because your item inventory is full. ' };
 
-/** Kutuyu aç (client → sunucu): `u32 torba no`. */
-export function kutuAcmaIstegi(torbaNo: number): Uint8Array { return new PaketYazici().u32(torbaNo).baytlar(); }
+/** Kutuyu aç (client → sunucu): `u32 torba no[, u8 1]`. Sondaki 1 = oyuncu tıkladı (süre uzar); içerik önceden istenirken yollanmaz. */
+export function kutuAcmaIstegi(torbaNo: number, tiklama = false): Uint8Array { const y = new PaketYazici().u32(torbaNo); if (tiklama) y.u8(1); return y.baytlar(); }
 
-export interface KutuIcerigi { torbaNo: number; dolu: boolean; yuvalar: { yuva: number; no: number; adet: number }[] }
-/** Kutu içeriği (sunucu → client): `u32 torba no, u8 dolu, 8 × (u32 eşya no, u16 adet)`. Boş yuvalar atlanır. */
+export interface KutuIcerigi { torbaNo: number; dolu: boolean; /** Biri tıklayıp açtı: süre uzar. */ acildi: boolean; yuvalar: { yuva: number; no: number; adet: number }[] }
+/** Kutu içeriği (sunucu → client): `u32 torba no, u8 dolu, 8 × (u32 eşya no, u16 adet), u8 açıldı` (ardından sunucunun boş dolgusu). Boş yuvalar atlanır. */
 export function kutuIcerigi(govde: Uint8Array): KutuIcerigi {
   const o = new PaketOkuyucu(govde);
   const torbaNo = o.u32(), dolu = o.u8() === 1, yuvalar: KutuIcerigi['yuvalar'] = [];
   if (dolu) for (let i = 0; i < KUTU_YUVASI; i++) { const no = o.u32(), adet = o.u16(); if (no) yuvalar.push({ yuva: i, no, adet }); }
-  return { torbaNo, dolu, yuvalar };
+  return { torbaNo, dolu, acildi: dolu && o.kalan > 0 && o.u8() === 1, yuvalar };
 }
 
 /** Kutudan al (client → sunucu): `u32 torba no, u32 eşya no, u16 kutudaki yuva`. */

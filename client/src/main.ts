@@ -1170,10 +1170,11 @@ async function basla(): Promise<void> {
     k.sahip = canavar; k.agTorba = torba; k.icerikGeldi = false; kutular.push(k); sahne.add(k.grup);
     if (!zarli) sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(torba)); // içerik hemen istenir: kutuya tıklanınca simgeler hazır olsun (zarlı kutuda zar ancak tıklayınca atılsın)
   };
-  /** Oyuncu kutuyu açıyor: içeriği henüz gelmemişse (zarlı kutu) şimdi istenir. */
-  const kutuyuAc = (k: GanimetKutusu) => { if (k.agTorba && !k.icerikGeldi) sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(k.agTorba)); hud.ganimetAc(k); };
+  /** Oyuncu kutuyu açıyor: süre uzar; sunucu da tıklamayı öğrenir (cevapta içerik gelir; zarlı kutuda zar şimdi atılır). */
+  const kutuyuAc = (k: GanimetKutusu) => { k.uzat(); if (k.agTorba) sunucuOturumu?.gonder(WIZ.KUTU_AC, kutuAcmaIstegi(k.agTorba, true)); hud.ganimetAc(k); };
   const kutuIcerigiSunucudan = (ic: KutuIcerigi) => {
     const k = kutuBul(ic.torbaNo); if (!k) return;
+    if (ic.acildi) k.uzat(); // partide başkası açtıysa bizde de uzar
     k.altin = 0; k.esyalar = []; k.agYuvalar = []; k.agAltinYuva = -1;
     for (const y of ic.yuvalar) {
       if (y.no === ALTIN_NO) { k.altin += y.adet; k.agAltinYuva = y.yuva; continue; }

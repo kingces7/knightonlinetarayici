@@ -91,7 +91,7 @@ test('canlı akış: canavarı görür, yürür, vurur, öldürür, ganimeti al�
   s.giden.length = 0;
   ilerlet(1500);
   const ac = s.giden.find((g) => g.op === WIZ.KUTU_AC);
-  assert.ok(ac, 'torbayı açmalı'); assert.equal(new PaketOkuyucu(ac!.govde).u32(), 777);
+  assert.ok(ac, 'torbayı açmalı'); assert.equal(new PaketOkuyucu(ac!.govde).u32(), 777); assert.equal(ac!.govde[4], 1, 'tıklama işareti');
   // kutu içeriği: 37 altın + bir eşya
   const kutu = new PaketYazici().u32(777).u8(1).u32(ALTIN_NO).u16(37).u32(389010000).u16(1);
   for (let i = 2; i < 8; i++) kutu.u32(0).u16(0);

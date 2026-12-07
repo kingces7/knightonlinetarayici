@@ -14,6 +14,10 @@ test('gerçek sunucu: kutu içeriği (0x24) = 8 Noah + 1 eşya', () => {
   const k = kutuIcerigi(bayt('100000000100e9a4350800c99e8e0f0100' + '0'.repeat(6 * 6 * 2)));
   assert.equal(k.torbaNo, 16); assert.equal(k.dolu, true);
   assert.deepEqual(k.yuvalar, [{ yuva: 0, no: ALTIN_NO, adet: 8 }, { yuva: 1, no: 261005001, adet: 1 }]);
+  assert.equal(k.acildi, false); // eski sunucu: açıldı baytı yok
+  const govde = '100000000100e9a4350800c99e8e0f0100' + '0'.repeat(6 * 6 * 2);
+  assert.equal(kutuIcerigi(bayt(govde + '01')).acildi, true);
+  assert.equal(kutuIcerigi(bayt(govde + '00' + '0'.repeat(24))).acildi, false); // tıklanmadı + sunucu dolgusu
 });
 
 test('gerçek sunucu: altın ve eşya alma cevabı (0x26)', () => {
@@ -29,7 +33,8 @@ test('parti bildirimi (kod 3, BundleSystem.cpp ItemGet): kutu, eşya, alan, kutu
   assert.deepEqual(almaCevabi(bayt('04')), { kod: 4 });
 });
 
-test('istekler: kutu açma 4 bayt, alma 10 bayt', () => {
+test('istekler: kutu açma 4 bayt (tıklamada 5), alma 10 bayt', () => {
   assert.deepEqual([...kutuAcmaIstegi(16)], [16, 0, 0, 0]);
+  assert.deepEqual([...kutuAcmaIstegi(16, true)], [16, 0, 0, 0, 1]);
   assert.deepEqual([...esyaAlmaIstegi(16, ALTIN_NO, 0)], [16, 0, 0, 0, 0x00, 0xe9, 0xa4, 0x35, 0, 0]);
 });

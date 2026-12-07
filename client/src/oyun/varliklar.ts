@@ -9,7 +9,7 @@ import { type CanavarTuru, type EsyaTanimi, YENI_KARAKTER, esyaBul, kurallar, ra
 import { type SavasOyuncusu, toplamSavunma, toplamVurus } from './savas';
 import { hizCarpaniHesapla } from '../../../kopru/protokol/beceri.ts';
 import { KOSTUM_YUVALARI } from '../../../kopru/protokol/envanter.ts';
-import { KUTU_OMRU_SN } from '../../../kopru/protokol/ganimet.ts';
+import { KUTU_OMRU_SN, KUTU_UZAMA_SN } from '../../../kopru/protokol/ganimet.ts';
 
 /** Modellerin "ileri" yönü için düzeltme (radyan). Knight Online modelleri sahnede -z'ye bakıyor. */
 export const YON_OFSET = Math.PI;
@@ -708,7 +708,7 @@ export class Oyuncu extends Varlik {
 }
 
 // ---------------------------------------------------------------- Ganimet kutusu
-/** Kutu `KUTU_OMRU_SN` sonra kalkar, son 1 sn saydamlaşır (kullanıcı kararı; orijinalde 90 sn idi). */
+/** Kutu `KUTU_OMRU_SN` sonra (açılırsa `KUTU_UZAMA_SN` daha geç) kalkar, son 1 sn saydamlaşır (kullanıcı kararı; orijinalde 90 sn idi). */
 export const KUTU_SOLMA_SURESI = 1;
 /** Ganimet kutusunun görünmez tıklama küpünün kenarı (m). Kullanıcı isteğiyle 1,2 m'nin %70'i; görüntü ve yürüme menzili etkilenmez. */
 export const KUTU_TIKLAMA_BOYU = 0.84;
@@ -718,6 +718,7 @@ export class GanimetKutusu {
   altin: number;
   esyalar: EsyaTanimi[];
   omur = KUTU_OMRU_SN;
+  private uzadi = false;
   /** Sunucu modu: sunucudaki torba numarası (0 = yerel kutu), eşyaların kutudaki sunucu yuvaları (esyalar ile aynı sırada) ve Coin'ın yuvası. İçerik 0x24 cevabıyla dolar. */
   /** Kutuyu bırakan (ölü) canavar: ölü canavarın üstüne tıklamak da kutuyu açar. */
   sahip: Canavar | null = null;
@@ -768,6 +769,13 @@ export class GanimetKutusu {
       if (!ortak || o === this.secimKutusu) m.geometry.dispose();
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose(); // malzemeler kutuya özel (klon); doku (map) ortak kalır
     });
+  }
+
+  /** Kutu tıklanıp açıldı: ömür bir kez uzar (solmaya başladıysa yeniden belirginleşir). */
+  uzat(): void {
+    if (this.uzadi || this.omur <= 0) return;
+    this.uzadi = true; this.omur += KUTU_UZAMA_SN;
+    this.grup.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && me !== this.secimKutusu) (me.material as THREE.Material).opacity = 1; });
   }
 
   guncelle(dt: number, arazi: Arazi): void {
