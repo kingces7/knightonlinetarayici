@@ -196,6 +196,16 @@ test('kale: seviyesi kaledeki canavara yeten terfili bot kapıdan ulus kalesini 
   }
 });
 
+test('duvar dibine ya da kapalı cebe giren bot açık alana çıkar, oradan yol bulunur (canlıda botlar buralarda takılmıştı)', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 7_000_000 });
+  const d = Dunya.yukle(21);
+  for (const [x, z] of [[384.3, 281.3], [384.7, 280], [384.8, 279.5], [297, 325.5]]) {
+    const beyin = new BotBeyni(hesap, sahteBaglanti().b, benim(x, z), 21, () => {}, ortak);
+    for (let i = 0; i < 40; i++) { t.mock.timers.tick(125); beyin.tik(); }
+    assert.ok(d.yol(beyin.x, beyin.z, 264, 302), `(${x}, ${z}) → (${beyin.x}, ${beyin.z}) şehre yol yok`);
+  }
+});
+
 test('can azalınca oturur, dolunca kalkar; saldırı gelince kalkıp karşılık verir', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 2_000_000 });
   const d = Dunya.yukle(21), s = sahteBaglanti();

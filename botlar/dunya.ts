@@ -16,6 +16,8 @@ export const IZGARA = 2;
 const DUVAR_PAYI = 0.9;
 /** Haritanın kenarından bu kadar içeride kalınır (m). */
 const KENAR = 6;
+/** Bundan az hücreli bağlı alan "kapalı cep" sayılır (50 hücre = 200 m²). */
+const ACIK_HUCRE = 50;
 
 interface BolgeKaydi { ad: string; bolgeAdi: string; durum: string; baslangic?: [number, number]; baslangicElmorad?: [number, number] }
 
@@ -28,6 +30,7 @@ export class Dunya {
   readonly meta: HaritaBilgisiAPI | null;
   /** Hücre → bağlı bileşen numarası (0 = yürünemez). Aynı bileşendeki iki nokta arasında yol vardır. */
   readonly bilesen: Int32Array;
+  #bilesenBoyu: number[] = [0]; // bileşen no → hücre sayısı (0 = yürünemez)
   readonly #carpisma: Carpisma | null;
   readonly #yukseklik: Float32Array;
   readonly #n: number;
@@ -95,14 +98,18 @@ export class Dunya {
     return h.x < 0 || h.z < 0 || h.x >= b || h.z >= b ? 0 : this.bilesen[h.z * b + h.x];
   }
 
-  /** Bu noktaya en yakın yürünebilir hücrenin merkezi (en çok `yaricap` m içinde); yoksa null. */
+  /** Açık alanda mı (yürünebilir ve kapalı bir cepte değil)? */
+  acikAlanda(x: number, z: number): boolean { return this.#bilesenBoyu[this.bilesenNo(x, z)] >= ACIK_HUCRE; }
+
+  /** Bu noktaya en yakın açık (cep olmayan) yürünebilir hücrenin merkezi (en çok `yaricap` m içinde); yoksa null. */
   enYakinYurunebilir(x: number, z: number, yaricap = 12): { x: number; z: number } | null {
     const h = this.hucre(x, z), r = Math.ceil(yaricap / IZGARA);
     let en: { x: number; z: number } | null = null, enD = Infinity;
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-      if (!yurunebilirMi(this.izgara, h.x + dx, h.z + dz)) continue;
+      const c = this.merkez({ x: h.x + dx, z: h.z + dz });
+      if (!this.acikAlanda(c.x, c.z)) continue;
       const d = dx * dx + dz * dz;
-      if (d < enD) { enD = d; en = this.merkez({ x: h.x + dx, z: h.z + dz }); }
+      if (d < enD) { enD = d; en = c; }
     }
     return en;
   }
@@ -161,14 +168,14 @@ export class Dunya {
     const yigin: number[] = [];
     for (let i = 0; i < no.length; i++) {
       if (!calisanAlanlar[i] || no[i]) continue;
-      say++; no[i] = say; yigin.push(i);
+      say++; no[i] = say; yigin.push(i); this.#bilesenBoyu[say] = 1;
       while (yigin.length) {
         const c = yigin.pop()!, cx = c % boyut, cz = (c - cx) / boyut;
-        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-          const nx = cx + dx, nz = cz + dz;
+        // 4 komşu: A* köşeden yalnız iki yanı da açıksa geçer; 8 komşu sayılırsa köşeden bağlı cepler "ulaşılır" görünür
+        for (const [nx, nz] of [[cx - 1, cz], [cx + 1, cz], [cx, cz - 1], [cx, cz + 1]]) {
           if (nx < 0 || nz < 0 || nx >= boyut || nz >= boyut) continue;
           const j = nz * boyut + nx;
-          if (calisanAlanlar[j] && !no[j]) { no[j] = say; yigin.push(j); }
+          if (calisanAlanlar[j] && !no[j]) { no[j] = say; yigin.push(j); this.#bilesenBoyu[say]++; }
         }
       }
     }

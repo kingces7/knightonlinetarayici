@@ -51,7 +51,7 @@ test('örs efekti ve duyuru', () => {
 test('kural: hedef, ItemClass kısıtı, son ayar satırı, uymayanlar', () => {
   const veri: OrsVerisi = {
     ayar: [[379221000, 5, 1, 1], [379221000, 5, 1, 5000], [379016000, 5, 99, 40000]],
-    grup: [['5,1,1', '221000:1 16000:2', '100110001,10'], ['5,1,3', '221000:1 16000:1', '200000001']],
+    grup: [['5,1,1', '221000:1 16000:2', '100110001,10'], ['5,9,3', '221000:1 16000:1', '200000001']],
   };
   const k = orsKurali(veri);
   assert.deepEqual(k(100110001, 379221000), { yeni: 100110002, ucret: 5000 });
@@ -60,6 +60,20 @@ test('kural: hedef, ItemClass kısıtı, son ayar satırı, uymayanlar', () => {
   assert.deepEqual(k(200000001, 379016000), { yeni: 200000002, ucret: 40000 });
   assert.equal(k(100110001, 379021000), null); // bu parşömenle satır yok
   assert.equal(k(1, 379221000), null);
+});
+
+test('kural: ücret aile sınıfı ve seviyeye göre, bütün yükseltme parşömenlerinde aynı; unique ve diğer parşömenler tablodan', () => {
+  const k = orsKurali({
+    ayar: [[379221000, 5, 99, 1], [379205000, 5, 99, 2], [379021000, 5, 99, 3], [379021000, 4, 99, 4], [379026000, 5, 99, 5], [379221000, 5, 99, 9, 353000000]],
+    grup: [['5,6,1', '221000:1 205000:1 21000:1 26000:1', '100000006'], ['5,3,2', '205000:1', '200000003'], ['5,7,3', '21000:1', '300000007'], ['4,6,1', '21000:1', '400000006'], ['5,2,1', '221000:1', '100000012']],
+  });
+  for (const p of [379221000, 379205000, 379021000, 379152000]) assert.equal(k(100000006, p)?.ucret, 20_000, `low +6 ${p}`);
+  assert.equal(k(100000006, 379221000, 353000000)?.ucret, 20_000);
+  assert.equal(k(100000006, 379026000)?.ucret, 5); // enchant parşömeni: ücret değişmez
+  assert.equal(k(200000003, 379205000)?.ucret, 50_000);
+  assert.equal(k(300000007, 379021000)?.ucret, 1_000_000);
+  assert.equal(k(400000006, 379021000)?.ucret, 4); // unique
+  assert.equal(k(100000012, 379221000)?.ucret, 1); // kuralda yazmayan seviye
 });
 
 test('kural: Trina kendi ayar satırını ister, Trina\'sız satır onun yerine geçmez', () => {
@@ -145,8 +159,8 @@ test('2. ve 3. bonus: bonuslu takı ilk bonusun parşömeniyle +1 → +2 → +3;
 
 test('Blessed: 379152000 takma ad (tarif, ücret, Trina), satır eşyanın grubuna göre; orta/düşükte Trina\'lı satır yok', () => {
   const k = orsKurali({
-    ayar: [[379021000, 5, 1, 10, 0, 1], [379021000, 5, 1, 30, 0, 3], [379021000, 5, 1, 20, 0, 2], [379021000, 5, 1, 31, 700002000, 3], [379205000, 5, 1, 50, 0, 0]],
-    grup: [['5,1,2,1', '21000:1 205000:1', '100000001'], ['5,1,3,3', '21000:1', '200000001']],
+    ayar: [[379021000, 5, 9, 10, 0, 1], [379021000, 5, 9, 30, 0, 3], [379021000, 5, 9, 20, 0, 2], [379021000, 5, 9, 31, 700002000, 3], [379205000, 5, 9, 50, 0, 0]], // +9: ücret kuralının yazmadığı seviye (tablodaki ücret görünür)
+    grup: [['5,9,2,1', '21000:1 205000:1', '100000001'], ['5,9,3,3', '21000:1', '200000001']],
   });
   for (const p of [379021000, 379152000]) {
     assert.deepEqual(k(100000001, p), { yeni: 100000002, ucret: 10 });

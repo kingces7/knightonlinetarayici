@@ -8,6 +8,16 @@ export const KUNABARL = { sid: 18004, bolge: 21, x: 465, z: 287, ucret: 3000 } a
  *  shortcut: botlar yalnız düz vuruş yaptığından Mage/Priest de vuruşu artıran str'ye puan verir; skill kullanımı eklenirse stat sıfırlanıp değiştirilmeli. */
 export const STAT_SIRASI: Record<Meslek, readonly number[]> = { 1: [1, 1, 2], 2: [3, 3, 2], 3: [1, 4, 2], 4: [1, 1, 2] };
 
+/** En ucuz dükkân silahının (+6, kullanıcı kuralı 7 Ara) şartı sıradan önce doldurulur [stat no, hedef]:
+ *  Mage Wood Staff cha 68, Priest Maul int 76. Warrior (str 82) ve Rogue (dex 86) kendi sırasıyla zaten ulaşır. */
+const SILAH_SARTI: Partial<Record<Meslek, readonly [number, number]>> = { 3: [5, 68], 4: [4, 76] };
+
+/** Harcanacak sıradaki stat numarası; `degerler` stat numarası sırasıyla (str, sta, dex, int, cha). */
+export function siradakiStat(meslek: Meslek, degerler: readonly number[], sayac: number): number {
+  const sart = SILAH_SARTI[meslek], sira = STAT_SIRASI[meslek];
+  return sart && degerler[sart[0] - 1] < sart[1] ? sart[0] : sira[sayac % sira.length];
+}
+
 /** Sıradaki skill ağacı (5-7): bir ağaçtaki puan bot seviyesini geçemez (sunucu kuralı). Hepsi doluysa 0. */
 export function skillAgaci(puanlar: readonly number[], seviye: number): number {
   return [5, 6, 7].find((a) => (puanlar[a] ?? 0) < seviye) ?? 0;

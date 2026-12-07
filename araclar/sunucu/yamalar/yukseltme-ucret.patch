@@ -1,0 +1,35 @@
+--- GameServer/ItemUpgradeSystem.cpp.orig
++++ GameServer/ItemUpgradeSystem.cpp
+@@ -127,6 +127,22 @@
+ 	return 2;
+ }
+ 
++// KnightEmpire: yukseltme ucreti [aile sinifi 1-3][kaynak seviye] (kullanici karari 2026-12-07): butun yukseltme parsomenlerinde ayni.
++// 0 = kuralda yazmiyor, tablodaki ucret gecerli. Unique (ItemType 4) ve diger parsomenler degismez. Istemci: kopru/protokol/yukseltme.ts KE_UCRET.
++static uint32 KeUcret(const _ITEM_TABLE & proto, int32 malzeme1, int32 malzeme2, uint32 tabloUcreti)
++{
++	static const uint32 ucret[3][10] = {
++		{ 0, 0, 0, 0, 0, 0, 20000, 50000, 0, 0 },
++		{ 0, 0, 0, 50000, 75000, 100000, 150000, 200000, 0, 0 },
++		{ 0, 200000, 250000, 300000, 350000, 400000, 500000, 1000000, 0, 0 } };
++	auto yukseltme = [](int32 no) { return no == 379221000 || no == 379205000 || no == 379016000 || no == 379021000 || no == 379152000; };
++	const uint8 sinif = AileSinifi(proto);
++	if (proto.m_ItemType != 5 || sinif < 1 || sinif > 3 || proto.m_byGrade > 9 || !(yukseltme(malzeme1) || yukseltme(malzeme2)))
++		return tabloUcreti;
++	const uint32 u = ucret[sinif - 1][proto.m_byGrade];
++	return u != 0 ? u : tabloUcreti;
++}
++
+ static bool ReduceParsomeniMi(int32 no)
+ {
+ 	return no == 379019000 || no == 379024000 || no == 379213000 || no == 379228000;
+@@ -1210,6 +1226,9 @@
+ 				ReqItem2 = 379152000;
+ 		}
+ 
++		if (rtCount > 0)
++			nReqCoins = KeUcret(proto, snItemID[1], snItemID[2], nReqCoins);
++
+ 		if (!hasCoins(nReqCoins))
+ 		{
+ 			bResult = UpgradeNeedCoins;

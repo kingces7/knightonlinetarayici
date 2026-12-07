@@ -91,6 +91,15 @@ export interface OrsVerisi {
 /** Blessed Item Upgrade (379152000) tarif, oran ve ücret aramasında Blessed Upgrade (379021000) sayılır (sunucu AsilParsomen). */
 const asilParsomen = (no: number): number => (no === 379152000 ? 379021000 : no);
 
+/** Yükseltme ücreti [aile sınıfı][kaynak seviye]: bütün yükseltme parşömenlerinde (Trina'lı da) aynı; sunucu KeUcret ile birebir (kullanıcı kararı 2026-12-07).
+ *  Yazmayan seviyede ve unique'te ayar tablosundaki ücret geçerli. */
+const KE_UCRET: Record<number, Record<number, number>> = {
+  1: { 6: 20_000, 7: 50_000 },
+  2: { 3: 50_000, 4: 75_000, 5: 100_000, 6: 150_000, 7: 200_000 },
+  3: { 1: 200_000, 2: 250_000, 3: 300_000, 4: 350_000, 5: 400_000, 6: 500_000, 7: 1_000_000 },
+};
+const YUKSELTME_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016000, 379021000];
+
 /** Sunucunun eşleştirme kuralı: bu eşya bu parşömenle (ve varsa Trina'yla) neye dönüşür, kaça? null = "uymuyor". Trina hedefi değiştirmez, yalnız ayar satırını. */
 export function orsKurali(veri: OrsVerisi): (esyaNo: number, parsomenNo: number, trinaNo?: number) => { yeni: number; ucret: number } | null {
   const dizin = new Map<number, { tur: number; derece: number; sinif: number; grup: number; farklar: Map<number, number> }>();
@@ -111,7 +120,9 @@ export function orsKurali(veri: OrsVerisi): (esyaNo: number, parsomenNo: number,
     } else if (parsomenSinifi(parsomenNo) < (EN_DUSUK_SINIF[e.sinif] ?? 1)) return null;
     let ucret: number | undefined; // eşleşen SON ayar satırı geçer; keGrup 0 her eşyaya, yoksa yalnız eşyanın grubuna
     for (const [p, tur, derece, c, trina = 0, kg = 0] of veri.ayar) if (p === asil && trina === trinaNo && tur === e.tur && (derece === e.derece || derece === 99) && (kg === 0 || kg === e.grup)) ucret = c;
-    return ucret === undefined ? null : { yeni: esyaNo + fark, ucret };
+    if (ucret === undefined) return null;
+    if (e.tur === 5 && YUKSELTME_PARSOMENLERI.includes(asil)) ucret = KE_UCRET[e.sinif]?.[e.derece] ?? ucret;
+    return { yeni: esyaNo + fark, ucret };
   };
 }
 

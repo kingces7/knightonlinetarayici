@@ -252,6 +252,9 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `parti-isinlanma-konum` (5 Ara) | MagicInstance.cpp | Üyeye ışınlanma (Descent, Type8 WarpType 25 ve 27) üyenin sunucudaki geçerli konumunu kullanır (`curX1`/`m_oldwill*` yalnız yürüyünce yazılıyordu); `patch -p0 --binary` | Uygulandı (06:07 exe) ve canlı denendi (WarpType 25) |
 | `parti-yalniz-ceza` (5 Ara) | User.cpp | Partide canavarın 50 m içinde başka üye yoksa exp/NP tek başına kuralıyla (`GetRewardModifier`; parti çarpanı ve bonusu uygulanmaz). Kullanıcı kararı; `patch -p0 --binary` | Uygulandı (06:29 exe) ve canlı denendi |
 | `reloaddrops-duyuru` (7 Ara) | ChatHandler.cpp, GMCommandsHandler.cpp | `+reloaddrops` sonucu bütün oyunculara duyuru (`SendNotice`); GM sohbet sel korumasına (300 ms) takılmaz; `patch -p0 --binary` | Yama hazır (kuru deneme ve iki dosya derlemesi temiz); müdür kuracak, canlı denenmedi |
+| `yukseltme-ucret` (7 Ara) | ItemUpgradeSystem.cpp | Yükseltme ücreti aile sınıfı + kaynak seviyeye göre (`KeUcret`; istemci: `kopru/protokol/yukseltme.ts` `KE_UCRET`), SQL gerekmez; `patch -p0 --binary` | Yama hazır (kuru deneme ve tek dosya derlemesi temiz); müdür kuracak, canlı denenmedi |
+
+Alt seviye çevirme (7 Ara, kullanıcı kararı: low en az +6, middle +3, high +1): `araclar/sunucu/ke-alt-seviye-2026-12-07.sql` eşleme tablosu `KE_ALT_SEVIYE` (veritabanında kuruldu; fast da bunu kullanır), `araclar/sunucu/alt-seviye-ceviri-2026-12-07.sql` eldeki eşyaları çevirir (GameServer ve LogInServer kapalıyken; kendisi yedek alır).
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 

@@ -23,7 +23,7 @@ import type { OlayBot } from '../araclar/performans/botlar-telemetri.ts';
 import type { BotBaglantisi } from './baglanti.ts';
 import { Zorlanma, altSeviye, noktaSec, type AvNoktasi, type AvOrtak } from './av.ts';
 import { Dunya } from './dunya.ts';
-import { KALE, KALE_SEVIYESI, KALE_UCRETI, KUNABARL, STAT_SIRASI, skillAgaci, terfiGerekli, terfiliMi } from './gelisim.ts';
+import { KALE, KALE_SEVIYESI, KALE_UCRETI, KUNABARL, siradakiStat, skillAgaci, terfiGerekli, terfiliMi } from './gelisim.ts';
 import { CAN_IKSIRLERI, YUVA, alinacak, iksirSayisi, kusanmaPlani, satilacak, type Giyen, type PazarVerisi, type Satici, type Yigin } from './esya.ts';
 import { MESLEK_ADI, ULUS_ADI, hataYaz, type BotHesabi } from './ortak.ts';
 import type { OlayTuru, PanelSatiri } from './telemetri.ts';
@@ -426,6 +426,13 @@ export class BotBeyni {
     // savaş
     if (this.#hedef) { this.#iksirIc(simdi); this.#savas(dt, simdi); return; }
 
+    // duvar itmesi botu duvar dibine ya da kapalı cebe sokabilir: oradan yol ve hedef bulunamaz.
+    // Yürüyerek çıkmayı da duvar itmesi engellediğinden birkaç metrelik adım doğrudan atılır.
+    if (!this.dunya.acikAlanda(this.x, this.z)) {
+      const y = this.dunya.enYakinYurunebilir(this.x, this.z);
+      if (y) { this.#isinla(y.x, y.z); this.#hareket.guncelle(this.x, this.z, this.y, dt); return; }
+    }
+
     // eşya giy, NPC işleri (terfi, dükkân)
     this.#giy(simdi);
     this.#isPlanla(simdi);
@@ -468,9 +475,9 @@ export class BotBeyni {
   #puanHarca(simdi: number): void {
     if (simdi - this.#sonPuan < 300) return;
     if (this.#bosStat > 0) {
-      const sira = STAT_SIRASI[this.h.meslek];
+      const no = siradakiStat(this.h.meslek, STAT_ANAHTARLARI.map((ad) => this.#statlar[ad]), this.#statSira++);
       this.#bosStat--; this.#sonPuan = simdi;
-      this.b.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(sira[this.#statSira++ % sira.length]));
+      this.b.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(no));
     } else if ((this.#skill[0] ?? 0) > 0 && terfiliMi(this.sinif)) {
       const a = skillAgaci(this.#skill, this.seviye);
       if (!a) return;
@@ -549,7 +556,11 @@ export class BotBeyni {
     const p = this.#pazar;
     if (!p) return;
     const dolu = this.#canta.filter(Boolean).length > 23;
-    const silahsiz = !this.#ustunde[YUVA.SAG_EL] && this.altin >= 1200; // en pahalı başlangıç silahı 1.170
+    // silahsız gezi yalnız bu bölgede giyebileceği ve parasının yettiği bir silah varsa (yoksa boşuna gidip gelir)
+    const silahsiz = !this.#ustunde[YUVA.SAG_EL] && p.saticilar.some((s) => {
+      const al = s.bolge === this.dunya.bolge ? alinacak(s, this.#canta, this.#ustunde, this.#alici(), p.esyalar) : null;
+      return !!al && !this.#reddedilen.has(al.urun.no) && (p.esyalar.get(al.urun.no)?.yuva ?? 99) <= 4;
+    });
     if (!(dolu || silahsiz || this.#yipranan() >= 0 || (iksirSayisi(this.#canta) < 5 && this.altin >= 1500) || (this.seviye >= this.#alisverisSeviyesi + 3 && this.altin >= 3000))) return;
     this.#alisverisSeviyesi = this.seviye;
     const uzaklik = (s: Satici) => Math.hypot(s.x - this.x, s.z - this.z);
@@ -557,6 +568,12 @@ export class BotBeyni {
       const s = p.saticilar.filter((s) => s.bolge === this.dunya.bolge && s.grup === grup).sort((a, b) => uzaklik(a) - uzaklik(b))[0];
       if (s) this.#duraklar.push(this.#saticiDuragi(s));
     }
+  }
+
+  /** Dükkânda harcayabileceği: kale ücreti dükkâna gitmesin. */
+  #alici() {
+    const yolParasi = this.dunya.bolge === KUNABARL.bolge && this.seviye >= KALE_SEVIYESI ? KALE_UCRETI : 0;
+    return { ...this.#giyen(), altin: this.altin - yolParasi, canMax: this.canMax };
   }
 
   /** Dükkân durağı: önce işe yaramayanı satar, sonra iksir ve daha iyi eşya alır; her adımda tek istek. */
@@ -583,8 +600,7 @@ export class BotBeyni {
           this.b.gonder(WIZ.ESYA_ALIM_SATIM, satisIstegi(s.grup, npcId, [sat]));
           return true;
         }
-        const yolParasi = this.dunya.bolge === KUNABARL.bolge && this.seviye >= KALE_SEVIYESI ? KALE_UCRETI : 0; // kale ücreti dükkâna gitmesin
-        const al = alinacak(s, this.#canta, this.#ustunde, { ...this.#giyen(), altin: this.altin - yolParasi, canMax: this.canMax }, p.esyalar);
+        const al = alinacak(s, this.#canta, this.#ustunde, this.#alici(), p.esyalar);
         if (!al || alinan.has(al.urun.no) || this.#reddedilen.has(al.urun.no)) return false;
         alinan.add(al.urun.no);
         this.#bekleyenTakas = { tur: 'al', yuva: al.yuva, no: al.urun.no, adet: al.adet, zaman: simdi, olmadi: () => this.#reddedilen.add(al.urun.no) };
