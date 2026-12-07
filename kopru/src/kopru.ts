@@ -43,9 +43,11 @@ export async function kopruBaslat(ayar: KopruAyari): Promise<Kopru> {
   const izinli = ayar.izinliKokenler ?? VARSAYILAN_KOKENLER;
   // POST /kes: editörün "Oyunda uygula"sı bütün oturumları düşürür ki oyun sunucusu kapanmadan önce karakterleri kaydetsin.
   // Tarayıcı POST'ta Origin yollar, ters vekil X-Forwarded-For ekler: ikisi de reddedilir, yalnız bu bilgisayardaki bir program çağırabilir.
+  // Host başlığını isteyen kendi yazar; bu yüzden bağlantının geldiği adres de bu bilgisayar olmalı.
   const sunucu = http.createServer((istek, y) => {
     const h = istek.headers;
-    if (istek.method === 'POST' && istek.url === '/kes' && !h.origin && !h['x-forwarded-for'] && /^(127.0.0.1|localhost):/.test(h.host ?? '')) {
+    const yerel = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(istek.socket.remoteAddress ?? '');
+    if (istek.method === 'POST' && istek.url === '/kes' && yerel && !h.origin && !h['x-forwarded-for'] && /^(127.0.0.1|localhost):/.test(h.host ?? '')) {
       const kesilen = acik.size;
       for (const ws of acik) ws.terminate();
       gunluk(`kes: ${kesilen} oturum düşürüldü`);

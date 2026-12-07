@@ -145,3 +145,12 @@ body.kamera-donuyor, body.kamera-donuyor * { cursor: none !important; }
 /* Orijinal eşya bilgisi görünümü (esyaBilgisi.ts) */
 .esya-bilgi .baslik { font-weight: 700; } /* eşya adı da kalın */
 .esya-bilgi .aciklama { font-size: 14px; margin-top: 3px; }
+
+/* Güncelleme notları (guncellemeYazisi.ts): hedef çerçevesinin altında; tıklamayı yalnız düğmesi alır */
+.ke-guncelleme { position: absolute; left: 50%; top: var(--ke-hedef-alti, 70px); transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; font: max(10px, calc(11px * var(--ke-olcek, 1)))/1.4 Verdana, 'Segoe UI', sans-serif; text-shadow: 1px 1px 0 #000; }
+.ke-guncelleme button { font: inherit; color: #ffe9a8; background: rgba(0, 0, 0, .55); border: 1px solid #6e5f36; padding: 0 8px; cursor: inherit; }
+.ke-guncelleme ul { list-style: none; margin: 0; padding: 0; width: min(28em, 92vw); }
+.ke-guncelleme ul[hidden] { display: none; }
+.ke-guncelleme li { overflow: hidden; white-space: nowrap; text-align: center; color: #ffff80; background: rgba(0, 0, 0, .4); padding: 0 6px; }
+.ke-guncelleme li.uzun { text-align: left; }
+.ke-guncelleme li span { display: inline-block; }

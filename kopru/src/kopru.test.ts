@@ -4,7 +4,7 @@ import net from 'node:net';
 import { WebSocket } from 'ws';
 import { kopruBaslat, type Kopru } from './kopru.ts';
 import { IpSayaci, istemciIp } from './ipSiniri.ts';
-import type { IncomingMessage } from 'node:http';
+import http, { type IncomingMessage } from 'node:http';
 import { PaketKanali, cerceveYap } from '../protokol/kanal.ts';
 import { JvSifre } from '../protokol/jvSifre.ts';
 import { crc32 } from '../protokol/crc32.ts';
@@ -223,6 +223,8 @@ test('köprü: POST /kes bütün oturumları düşürür; tarayıcıdan (Origin)
     for (const headers of [{ origin: 'http://localhost:5173' }, { 'x-forwarded-for': '1.2.3.4' }] as Record<string, string>[])
       assert.equal((await fetch(adres, { method: 'POST', headers })).status, 426);
     assert.equal((await fetch(adres)).status, 426);
+    // başka adresten gelen bağlantı (127.0.0.2), Host'a 127.0.0.1 yazsa da reddedilir
+    assert.equal(await new Promise((coz, hata) => http.request(adres, { method: 'POST', localAddress: '127.0.0.2' }, (y) => { y.resume(); coz(y.statusCode); }).on('error', hata).end()), 426);
     assert.equal(k.baglantiSayisi(), 1);
     assert.deepEqual(await (await fetch(adres, { method: 'POST' })).json(), { kesilen: 1 });
     await kapanis;

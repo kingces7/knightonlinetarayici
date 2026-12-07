@@ -5,38 +5,6 @@ import { UiPencere, arayuzOlcegi, karusMu } from './orijinal';
 
 interface YamaNotu { tarih: string; baslik: string; maddeler: string[] }
 
-const SERIT_ANAHTARI = 'ke_yama_seridi', SERIT_HIZI = 75; // px/sn
-/**
- * Son sürümün maddeleri, ekranın üst ortasındaki orijinal üst bildirim çubuğunda (re_el_maintopnotice / re_ka_maintopnotice) sağdan sola 2 kez geçip kaybolur
- * (tıklamaları engellemez). Bir tur geçince görüldü sayılır; yeni tarih ya da yeni madde gelince yine gösterilir. Gösterilmeyecekse null; dönen söz şerit kalkınca biter.
- */
-export function yamaSeridi(ust: HTMLElement, yanPay: number): Promise<void> | null {
-  const son = [...(notlar as YamaNotu[])].sort((a, b) => b.tarih.localeCompare(a.tarih))[0];
-  if (!son) return null;
-  const surum = `${son.tarih}|${son.maddeler.length}`;
-  try { if (localStorage.getItem(SERIT_ANAHTARI) === surum) return null; } catch { /* depolama kapalı */ }
-  return (async () => {
-    let p: UiPencere;
-    try { p = await UiPencere.yukle(karusMu() ? 're_ka_maintopnotice' : 're_el_maintopnotice'); }
-    catch (e) { console.warn('Top notice bar could not be loaded', e); return; }
-    const ol = Math.max(0.5, Math.min(arayuzOlcegi(), (innerWidth - 2 * yanPay) / p.boyut[0]));
-    p.olcekAyarla(ol); p.el.classList.add('yama-seridi');
-    Object.assign(p.el.style, { left: `${(innerWidth - p.boyut[0] * ol) / 2}px`, top: '2px', pointerEvents: 'none', zIndex: '2' });
-    const kutu = p.alan('text_notice')!, yazi = kutu.querySelector('span')!; // yazı tipi ve rengi pencere dosyasından
-    kutu.style.justifyContent = 'flex-start'; kutu.style.whiteSpace = 'nowrap'; kutu.dataset.kayan = '1'; // kayan şerit: kutuya sığdırılmaz
-    yazi.style.display = 'inline-block'; yazi.textContent = son.maddeler.join('  •  ');
-    ust.appendChild(p.el);
-    const genislik = parseFloat(kutu.style.width);
-    const kareler = [{ transform: `translateX(${genislik}px)` }, { transform: `translateX(${-yazi.offsetWidth}px)` }];
-    const sure = ((genislik + yazi.offsetWidth) / SERIT_HIZI) * 1000;
-    for (let tur = 0; tur < 2; tur++) {
-      await yazi.animate(kareler, { duration: sure, fill: 'forwards' }).finished;
-      try { localStorage.setItem(SERIT_ANAHTARI, surum); } catch { /* depolama kapalı */ }
-    }
-    p.el.remove();
-  })();
-}
-
 export class YamaNotlari {
   acik = false;
   private yukleme: Promise<UiPencere> | null = null;

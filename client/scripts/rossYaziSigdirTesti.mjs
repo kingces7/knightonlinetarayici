@@ -73,10 +73,6 @@ try {
   });
   assert.ok(/\* 0\.\d+\)$/.test(g.uzun) && !/\* 0\.\d+\)$/.test(g.kisa), JSON.stringify(g));
   console.log('GECTI doğrudan yazılan metin yeniden sığdırılıyor');
-  // kayan duyuru şeridi bilerek kutusundan uzundur: küçültülmez
-  const serit = await s.evaluate(() => document.querySelector('.yama-seridi [data-id=text_notice]')?.style.fontSize ?? null);
-  assert.ok(serit && !/\* 0\.\d+\)$/.test(serit), `kayan şerit tam boyda olmalı: ${serit}`);
-  console.log('GECTI kayan duyuru şeridi tam boyda');
   assert.deepEqual(hatalar, []);
   if (sonuc.cikti.length) process.exitCode = 1; else console.log('TAMAM: bütün yazılar kutusuna sığıyor; sayfa hatası yok');
 } catch (e) { console.log('KALDI', String(e.message).slice(0, 900), JSON.stringify(hatalar.slice(0, 3))); process.exitCode = 1; }

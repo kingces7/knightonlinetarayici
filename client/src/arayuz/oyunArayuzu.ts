@@ -16,7 +16,8 @@ import { uyariRengi } from './uyariRengi';
 import { bilgiPenceresiYukle } from './bilgiPenceresi';
 import { envanterPenceresiYukle } from './envanterPenceresi';
 import { ustCerceveEkle } from './pencereCercevesi';
-import { YamaNotlari, yamaSeridi } from './yamaNotlari';
+import { YamaNotlari } from './yamaNotlari';
+import { guncellemeYazisi } from './guncellemeYazisi';
 import { UiPencere, arayuzOlcegi, karusMu, ulusDokusu, ulusKaydet } from './orijinal';
 import { KarakterOnizleme } from './karakterOnizleme';
 import type { GanimetKutusu, Oyuncu, YuvaKonumu } from '../oyun/varliklar';
@@ -195,14 +196,6 @@ export class OyunArayuzu {
   private sohbet!: UiPencere; private bilgi!: UiPencere;
   private yamaNotlari: YamaNotlari | null = null;
   private seritBakildi = false;
-  /** Oyuna girince bir kez: yama notu şeridi. Şerit en üstte olduğundan geçerken hedef çerçevesi altına kayar. */
-  private yamaSeridiGoster(): void {
-    this.seritBakildi = true;
-    const bitti = yamaSeridi(this.b.kok, this.hpbar.sinir()[2] * this.hpbar.olcek + 10);
-    if (!bitti) return;
-    const h = this.hedefCubugu.el; h.style.marginTop = '24px';
-    void bitti.then(() => { h.style.marginTop = ''; });
-  }
   private sohbetListe: MesajListesi | null = null; private bilgiListe: MesajListesi | null = null;
   /** Skill çubuğu (re_el_hotkey, yatay): 8 yuva, 1-8 tuşları; yuvalara skill penceresinden sürükleyip bırakılır. */
   private cubuk!: UiPencere;
@@ -591,6 +584,7 @@ export class OyunArayuzu {
     // Hedef çerçevesi: üstte ortada
     this.hedefCubugu.olcekAyarla(hol);
     this.hedefCubugu.el.style.left = `${Math.max(350 * hol, (innerWidth - 353 * hol) / 2)}px`; this.hedefCubugu.el.style.top = `${4 * hol}px`;
+    this.b.kok.style.setProperty('--ke-hedef-alti', `${(4 + this.hedefCubugu.sinir()[3]) * hol + 2}px`); this.b.kok.style.setProperty('--ke-olcek', String(hol)); // güncelleme notları (stil.css)
     this.katliKonumlariniYenile();
   }
 
@@ -2504,7 +2498,7 @@ export class OyunArayuzu {
   // ---------------------------------------------------------------- her kare
   guncelle(dt: number): void {
     const o = this.b.oyuncu, h = this.hpbar;
-    if (!this.seritBakildi) this.yamaSeridiGoster(); // guncelle yalnız oyun görünürken çağrılır (giriş ekranı açıkken değil)
+    if (!this.seritBakildi) { this.seritBakildi = true; guncellemeYazisi(this.b.kok); } // guncelle yalnız oyun görünürken çağrılır (giriş ekranı açıkken değil)
     this.simgeleriUygula();
     this.cubukCiz();
     this.buffleriCiz();
