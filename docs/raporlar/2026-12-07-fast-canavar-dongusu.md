@@ -28,6 +28,13 @@ bugger 1. ve 2. maddeyi yaptı: alt sınır (bot seviyesi - 5), "hedef-yok" olay
 - Bot başına öldürme artık dakikada 4-5 (eskiden 2,3 varsayılmıştı). Aşağıdaki tablonun "Taşır (kişi)" sütunu yaklaşık **yarısı** olarak okunmalı.
 - Kaleye yalnız 2 bot geçti (21:53 Luferson, 21:55 El Morad; seviye 23-25) ve koşu 21:57'de bitti. En yüksek seviye 25.
 
+## Güncelleme 3: El Morad'da boşta duran botlar (2026-12-08)
+**Sonuç: canavar eksik değil, botun yürüme hatası. Veri değişikliği önerilmiyor.**
+- 10 bot kale girişinin yanındaki 52 hücrelik kapalı bir cepte (1566-1572, 431-446) duruyordu; doğuş noktalarının hepsi dışarıda. "Cepten çık" kurtarması 50 hücreden küçük alanı cep saydığı için çalışmıyor.
+- Cebe giriş nedeni: `botlar/dunya.ts` yol kontrolü (`duzGorus`) çizgiyi 1 m aralıkla örnekliyor, duvar hücresinin köşesinden geçiyor; duvar itmesi botu içeri atıyor. Karus'ta da aynı sekme var, cepler küçük olduğu için kurtuluyor.
+- Öneri (bugger): (1) `duzGorus` çizginin iki yanını 0,7 m payla da kontrol etsin, (2) `ACIK_HUCRE` 50 → 3000. Benzetimde ikisiyle El Morad 75/75, Karus 31/31 yürüyüş hedefe vardı (şimdi 45/75 ve 18/31).
+- Denge (seviye 24-40 uygun canavar): El Morad 40-195, Luferson 40-255; El Morad yaklaşık %80'i, 25 bot için yeterli. Tek dar yer iki ulusta da seviye 23: yalnız 20 canavar (seviye 24). İstenirse botlar kaleye 25'te geçer.
+
 ## Ölçüm (gerçek koşu, 2026-11-28/29, 50 bot, Moradon)
 Kişi başı öldürme: 30-44 aktif botta dakikada 2,3; 45+ botta 1,8. En yoğun 10 dakikada kullanılan kapasite: Worm %87, Blood worm %83, Bandicoot %79; seviye 6-8 canavarlarda %30-45.
 
