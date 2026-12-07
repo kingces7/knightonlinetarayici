@@ -131,7 +131,13 @@ const grupTakas = (icerik: number[], a: number, b: number): number[] => {
   [s[i], s[j]] = [s[j], s[i]];
   return s.flatMap(([n, adet]) => Array<number>(adet).fill(n));
 };
-function grupKutusu(no: number): HTMLElement {
+/** Grubun yuva oranı × gruptan seçilme payı = eşyanın gerçek düşme oranı (10000 üzerinden). Premium ve etkinlik hariç. */
+const dususYazisi = (p: number) => (p ? `düşme %${(p / 100).toLocaleString('tr-TR', { maximumSignificantDigits: 3 })} · ${ortalama(p)}` : 'hiç düşmez');
+/** data-pay = eşyanın gruptan seçilme payı (0-1); grubun oranı yazılırken kutular yeniden hesaplanır. */
+const dususKutusu = (oran: number, pay: number) => { const k = el('span', {}, dususYazisi(oran * pay)); k.dataset.pay = String(pay); return k; };
+const dususKutulari = (kap: Element, oran: number) => { for (const k of kap.querySelectorAll<HTMLElement>('[data-pay]')) k.textContent = dususYazisi(oran * Number(k.dataset.pay)); };
+
+function grupKutusu(no: number, oran: () => number): HTMLElement {
   const t = grupTaslak.get(no), icerik = grupIcerigi(no), anahtar = `grup:${no}`;
   const d = el('details', { open: acik.has(anahtar) }, el('summary', {}, `Eşya grubu ${no}${grupAdlari[no] ? ` · ${grupAdlari[no]}` : ''} `, el('small', {}, `(${icerik.length} girdi; biri rastgele düşer)`)));
   // İçerik (eşya başına fiyatla) yalnız grup açılınca çizilir.
@@ -140,7 +146,7 @@ function grupKutusu(no: number): HTMLElement {
     const satirlar = sayimlar(icerik);
     d.append(el('small', {}, 'Eşyaları sürükleyip yer değiştirin.'), ...satirlar.map(([n, adet], i) => {
       const kutu = esyaKutusu(n);
-      const satir = el('div', { className: 'grup-esyasi' }, el('div', {}, kutu, el('small', {}, `grup içinde ${yuzdePay(adet, icerik.length)}`)), fiyatHucresi(n),
+      const satir = el('div', { className: 'grup-esyasi' }, el('div', {}, kutu, el('div', { className: 'bilgi-kutulari' }, el('span', {}, `grup içinde ${yuzdePay(adet, icerik.length)}`), dususKutusu(oran(), adet / icerik.length))), fiyatHucresi(n),
         el('button', { className: 'tehlike gruptanSil', title: 'Gruptan çıkar (kaydedince geçerli)', onclick: () => void gruptanSil(no, n) }, 'Sil'));
       yuvaSurukle(kutu, satir, anahtar, i, (k) => void gruptaTaslak(no, (l) => grupTakas(l, satirlar[k][0], n)));
       return satir;
@@ -184,17 +190,21 @@ function fiyatIste(no: number): Promise<void> {
   }));
 }
 
+/** Fiyat kutusunun bağlı olduğu yer: canavar sayfası ya da grup penceresi (sid 0). */
+interface FiyatYeri { d: { sid: number; fiyatlar: Record<number, Fiyat> }; taslak: Record<Alan, Map<number, string>>; bitti: (mesaj: string) => void }
+const sayfaYeri = (): FiyatYeri => { const d = detay!; return { d, taslak: fiyatTaslak, bitti: (m) => { if (m) mesaj = m; if (detay === d) detayCiz(); } }; };
+
 /**
  * Alış (NPC'den satın alma) ve satış (NPC'ye satma) fiyatı ayrı ayrı. Fiyat eşyanın geneline aittir; düşüş listesinden bağımsız kaydedilir.
  * Satış normalde alıştan hesaplanır ("otomatik"); elle yazılırsa sabit kalır. yalnizAlis: zar ödülü tablosunda yalnız alış gösterilir.
  */
-function fiyatHucresi(no: number, yalnizAlis = false): HTMLElement {
+function fiyatHucresi(no: number, yalnizAlis = false, yer: FiyatYeri = sayfaYeri()): HTMLElement {
   const kutu = el('div', { className: 'fiyat' });
   const ciz = () => {
-    const f = detay!.fiyatlar[no];
+    const f = yer.d.fiyatlar[no];
     if (!f) return kutu.replaceChildren(el('small', {}, '—'));
     const alanKutusu = (alan: Alan, ad: string, not: string, uyari: string) => {
-      const girdi = el('input', { className: alan, inputMode: 'numeric', value: fiyatTaslak[alan].get(no) ?? String(f[alan]), title: `${ad} fiyatı (Coin)`, ariaLabel: `${ad} fiyatı` });
+      const girdi = el('input', { className: alan, inputMode: 'numeric', value: yer.taslak[alan].get(no) ?? String(f[alan]), title: `${ad} fiyatı (Coin)`, ariaLabel: `${ad} fiyatı` });
       const dugme = el('button', { className: `ana ${alan}Kaydet` }, `${ad} fiyatını kaydet`);
       const alt = el('div', {}, el('div', { className: 'uyari' }, uyari), dugme);
       const durum = () => {
@@ -202,17 +212,17 @@ function fiyatHucresi(no: number, yalnizAlis = false): HTMLElement {
         const yazi = girdi.value.trim(), gecerli = yazi === String(f[alan]) || fiyatGecerli(yazi, alan);
         girdi.classList.toggle('gecersiz', !gecerli);
         alt.hidden = gecerli && Number(yazi) === f[alan]; dugme.disabled = !gecerli;
-        if (alt.hidden) fiyatTaslak[alan].delete(no); else fiyatTaslak[alan].set(no, yazi);
+        if (alt.hidden) yer.taslak[alan].delete(no); else yer.taslak[alan].set(no, yazi);
         baslikGuncelle();
       };
       girdi.oninput = durum;
       girdi.onkeydown = (o) => { if (o.key === 'Enter' && !alt.hidden && !dugme.disabled) dugme.click(); };
-      dugme.onclick = () => void fiyatKaydet(alan, no, Number(girdi.value.trim()), dugme);
+      dugme.onclick = () => void fiyatKaydet(yer, alan, no, Number(girdi.value.trim()), dugme);
       durum();
       return el('div', { className: 'fiyat-alani' }, el('label', {}, el('span', {}, ad), girdi), el('div', {}, el('small', {}, not)), alt);
     };
     const otomatik = el('button', {}, 'Satışı otomatiğe döndür');
-    otomatik.onclick = () => void fiyatKaydet('satis', no, null, otomatik);
+    otomatik.onclick = () => void fiyatKaydet(yer, 'satis', no, null, otomatik);
     kutu.replaceChildren(
       alanKutusu('alis', 'Alış', 'NPC’den satın alma', 'Genel fiyattır: bütün mağazalar, otomatik satış ve tamir ücreti de değişir.'),
       ...(yalnizAlis ? [] : [
@@ -220,28 +230,28 @@ function fiyatHucresi(no: number, yalnizAlis = false): HTMLElement {
           'Genel fiyattır: NPC’ye her satışta bu ödenir; premium farkı uygulanmaz.'),
         ...(f.kural === 'npc' ? [otomatik] : [])]));
   };
-  if (detay!.fiyatlar[no]) ciz();
+  if (yer.d !== detay || yer.d.fiyatlar[no]) ciz(); // grup penceresi fiyatları baştan okur
   else fiyatIste(no).then(ciz, () => kutu.replaceChildren(el('small', {}, 'fiyat okunamadı')));
   return kutu;
 }
 
 /** Tek fiyatı yazar; sayfadaki fiyatı ve taslağı günceller. yeni = null yalnız satışta: otomatiğe döner. */
-async function fiyatYolla(d: Detay, alan: Alan, no: number, yeni: number | null): Promise<{ ad: string; uyari?: string }> {
+async function fiyatYolla({ d, taslak }: FiyatYeri, alan: Alan, no: number, yeni: number | null): Promise<{ ad: string; uyari?: string }> {
   const f = d.fiyatlar[no];
   const onceki = alan === 'alis' ? f.alis : f.kural === 'npc' ? f.satis : null;
   const r = await istek<{ fiyat: Fiyat; uyari?: string }>(alan === 'alis' ? 'fiyat' : 'satis-fiyati', { sid: d.sid, esya: no, onceki, yeni });
-  d.fiyatlar[no] = r.fiyat; fiyatTaslak[alan].delete(no);
+  d.fiyatlar[no] = r.fiyat; taslak[alan].delete(no);
   return { ad: `${bilinen[no]?.ad ?? no} ${ALAN_ADI[alan]} fiyatı`, uyari: r.uyari };
 }
 
-async function fiyatKaydet(alan: Alan, no: number, yeni: number | null, dugme: HTMLButtonElement): Promise<void> {
+async function fiyatKaydet(yer: FiyatYeri, alan: Alan, no: number, yeni: number | null, dugme: HTMLButtonElement): Promise<void> {
   dugme.disabled = true; dugme.textContent = 'Kaydediliyor…';
-  const d = detay!;
+  let sonuc = '';
   try {
-    const r = await fiyatYolla(d, alan, no, yeni);
-    mesaj = r.uyari ?? `${r.ad} kaydedildi. ${FIYAT_UYGULA}`;
-  } catch (e) { delete d.fiyatlar[no]; hataGoster(e); } // fiyat başka yerde değişmiş olabilir: yeniden okunur
-  if (detay === d) detayCiz();
+    const r = await fiyatYolla(yer, alan, no, yeni);
+    sonuc = r.uyari ?? `${r.ad} kaydedildi. ${FIYAT_UYGULA}`;
+  } catch (e) { delete yer.d.fiyatlar[no]; hataGoster(e); } // fiyat başka yerde değişmiş olabilir: yeniden okunur
+  yer.bitti(sonuc);
 }
 
 // ---- Sürükle-bırak: bir satırın eşyası başka satıra bırakılınca iki yuva yer değiştirir (taslak; "Değişiklikleri kaydet" yazar) ----
@@ -330,10 +340,10 @@ function dususBolumu(): HTMLElement {
     el('table', { id: 'dususTablosu' }, el('tr', {}, el('th', {}, 'Eşya ya da grup ', el('small', {}, '(sürükleyip yer değiştirin)')), el('th', {}, 'Yüzde'), el('th', {}, 'Fiyat (alış / satış)'), el('th', {}, 'Ortalama'), el('th', {})),
       ...dolu.map(({ y, i }) => {
         const ort = el('td', { className: 'kucuk' }, ortalama(y.oran));
-        const kutu = y.no < GRUP_SINIRI ? grupKutusu(y.no) : esyaKutusu(y.no), hucre = el('td', {}, kutu);
+        const kutu = y.no < GRUP_SINIRI ? grupKutusu(y.no, () => yuvalar[i].oran) : esyaKutusu(y.no), hucre = el('td', {}, kutu);
         yuvaSurukle(y.no < GRUP_SINIRI ? kutu.querySelector('summary')! : kutu, hucre, 'normal', i, (k) => { [yuvalar[k], yuvalar[i]] = [yuvalar[i], yuvalar[k]]; });
         return el('tr', {}, hucre,
-          el('td', { className: 'tek' }, '% ', yuzdeKutusu(y.oran, (v) => { yuvalar[i].oran = v; ort.textContent = ortalama(v); })),
+          el('td', { className: 'tek' }, '% ', yuzdeKutusu(y.oran, (v) => { yuvalar[i].oran = v; ort.textContent = ortalama(v); dususKutulari(hucre, v); })),
           el('td', {}, y.no < GRUP_SINIRI ? el('small', {}, 'grubu açınca') : fiyatHucresi(y.no)), ort,
           el('td', {}, el('button', { onclick: () => { yuvalar[i] = { no: 0, oran: 0 }; detayCiz(); } }, 'Sil')));
       })),
@@ -408,7 +418,7 @@ function zarBolumu(): HTMLElement {
  * Hata olursa durur (hiçbir şey yazılmadıysa sayfaya dokunulmaz).
  */
 async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: (readonly [Alan, number, string])[] = [], gruplarYaz = false): Promise<void> {
-  const d = detay!;
+  const d = detay!, yer = sayfaYeri();
   let yuvaTaslagi = dususDegisti() ? structuredClone(yuvalar) : null, zarTaslagi = zarDegisti() ? structuredClone(zarlar) : null;
   const eskiBilinen = bilinen, eskiGruplar = gruplar;
   const notlar = new Set<string>(), yazilanFiyatlar: string[] = [];
@@ -420,7 +430,7 @@ async function kaydet(dususYaz: boolean, zarYaz: boolean, fiyatlar: (readonly [A
       grupTaslak.delete(no); notlar.add(UYGULA);
     }
     for (const [alan, no, yazi] of fiyatlar) {
-      const r = await fiyatYolla(d, alan, no, Number(yazi));
+      const r = await fiyatYolla(yer, alan, no, Number(yazi));
       yazilanFiyatlar.push(r.ad); if (r.uyari) notlar.add(r.uyari);
     }
   } catch (e) {
@@ -518,19 +528,77 @@ async function grupDuzenle(no: number): Promise<void> {
   try { g = await istek<GrupBilgisi>(`grup?no=${no}`); } catch (e) { return hataGoster(e); }
   Object.assign(bilinen, g.esyalar);
   let onceki = { ad: g.ad, icerik: g.icerik }, icerik = [...g.icerik], bilgi = '';
+  // Hesabın yapıldığı canavar: açık canavar grubu kullanıyorsa o, değilse ilk kullanan. taslak = o canavarın yuvaları (yalnız grubun oranı yazılır).
+  let hedef: Detay | null = null, taslak: Yuva[] = [];
+  const grupOrani = () => taslak.reduce((t, y) => t + (y.no === no ? y.oran : 0), 0);
+  const oranDegisti = () => !!hedef && JSON.stringify(taslak) !== JSON.stringify(hedef.yuvalar);
+  const hedefOku = async (sid: number) => { hedef = await istek<Detay>(`canavar?sid=${sid}`); taslak = structuredClone(hedef.yuvalar ?? []); };
+  // Fiyatlar pencereye ait: sayfadaki taslaklara karışmaz. Rastgele tablodan okunan (binlerce eşyalı) grupta fiyat gösterilmez.
+  const yer: FiyatYeri = { d: { sid: 0, fiyatlar: {} }, taslak: { alis: new Map(), satis: new Map() }, bitti: (m) => void fiyatSonrasi(m) };
+  const fiyatCek = async () => {
+    const eksik = g.salt ? [] : [...new Set(icerik)].filter((n) => !yer.d.fiyatlar[n]);
+    if (eksik.length) Object.assign(yer.d.fiyatlar, await istek<Record<number, Fiyat>>(`fiyatlar?nolar=${eksik.join(',')}`));
+  };
+  const fiyatSonrasi = async (m: string) => {
+    bilgi = m;
+    try { await fiyatCek(); } catch (e) { hataGoster(e); }
+    for (const [n, f] of Object.entries(yer.d.fiyatlar)) { esyaFiyatiAyarla(Number(n), f.alis); esyaSatisAyarla(Number(n), f.kural === 'npc' ? f.satis : null); if (detay?.fiyatlar[Number(n)]) detay.fiyatlar[Number(n)] = f; }
+    detayCiz(); ciz();
+  };
+  const ilk = g.kullanan.find((c) => c.sid === detay?.sid) ?? g.kullanan[0];
+  try { await Promise.all([fiyatCek(), ilk ? hedefOku(ilk.sid) : null]); } catch (e) { return hataGoster(e); }
   const ad = el('input', { value: g.ad, placeholder: 'Grubun adı', size: 40, maxLength: 60, disabled: g.salt });
   const liste = el('div', { className: 'sonuclar grup-icerik' }), alt = el('div', { className: 'dugmeler' }), baslik = el('strong', {});
   const kirliMi = () => JSON.stringify({ ad: ad.value.trim(), icerik }) !== JSON.stringify(onceki);
   const dususteMi = () => yuvalar.some((y) => y.no === no);
+  const oranKutusu = el('div', { className: 'grup-oran' });
+  const oranKaydet = async () => {
+    const h = hedef!;
+    if (oranKutusu.querySelector('input.hatali')) return alert('Önce kırmızı yüzde alanını düzeltin.');
+    try {
+      await istek('dusus', { sid: h.sid, onceki: h.yuvalar, yeni: taslak });
+      h.yuvalar = structuredClone(taslak);
+      if (detay?.sIndex === h.sIndex) { detay.yuvalar = structuredClone(taslak); yuvalar = structuredClone(taslak); detayCiz(); }
+      bilgi = UYGULA; ciz();
+    } catch (e) { hataGoster(e); }
+  };
+  const oranCiz = () => {
+    if (!hedef) return oranKutusu.replaceChildren(el('small', {}, 'Bu grup hiçbir canavarın drop listesinde değil: düşme yüzdesi, bir canavara eklenip kaydedilince hesaplanır.'));
+    const h = hedef, kilitli = detay?.sIndex === h.sIndex && dususDegisti(); // sIndex: drop listesi ortak olabilir
+    const secim = el('select', { className: 'hedef' }, ...g.kullanan.map((c) => el('option', { value: String(c.sid), selected: c.sid === h.sid }, `${c.ad} #${c.sid}`)));
+    secim.onchange = () => {
+      if (oranDegisti() && !confirm('Yazdığınız yüzde kaydedilmedi. Yine de canavar değiştirilsin mi?')) { secim.value = String(h.sid); return; }
+      void hedefOku(Number(secim.value)).then(ciz, hataGoster);
+    };
+    const ozet = el('div', { className: 'kucuk' }), dugme = el('button', { id: 'oranKaydet', className: 'ana', onclick: () => void oranKaydet() }, 'Yüzdeyi kaydet');
+    const guncelle = () => {
+      const o = grupOrani();
+      ozet.textContent = o ? `100 kesimde ortalama ${(o / 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} eşya bu gruptan (${ortalama(o)}). Premium ve etkinlik hariç.` : 'Bu canavarda gruptan hiç eşya düşmez.';
+      dugme.disabled = kilitli || !oranDegisti();
+      dususKutulari(liste, o);
+    };
+    oranKutusu.replaceChildren(el('div', { className: 'dugmeler' }, 'Canavar:', secim, 'Grubun düşme yüzdesi: %',
+      ...taslak.flatMap((y, i) => (y.no === no ? [yuzdeKutusu(y.oran, (v) => { taslak[i].oran = v; guncelle(); })] : [])), dugme), ozet,
+      ...(h.paylasan.length ? [el('div', { className: 'uyari' }, `Bu drop listesi ORTAK: yüzde şunlarda da değişir: ${h.paylasan.map((p) => `${p.ad} #${p.sid}`).join(', ')}`)] : []),
+      ...(kilitli ? [el('div', { className: 'uyari' }, 'Bu canavarın sayfasında kaydedilmemiş drop değişikliği var: yüzdeyi orada yazıp kaydedin.')] : []));
+    for (const k of oranKutusu.querySelectorAll('input')) k.disabled = kilitli;
+    guncelle();
+  };
+  /** Eşyanın girdi sayısını (payını) yazar; listedeki yeri korunur. */
+  const payYaz = (n: number, adet: number) => { const i = icerik.indexOf(n); icerik = icerik.filter((x) => x !== n); icerik.splice(i, 0, ...Array<number>(adet).fill(n)); bilgi = ''; ciz(); };
   const ciz = () => {
     ipucuGizle();
     baslik.textContent = `Grup içeriği (${icerik.length}/${GRUP_ESYA} girdi)${g.salt ? '' : ' · sürükleyip yer değiştirin'}`;
     const satirlar = sayimlar(icerik);
     liste.replaceChildren(...(satirlar.length ? satirlar.map(([n, adet], i) => {
       const kutu = esyaKutusu(n);
+      const azami = GRUP_ESYA - (icerik.length - adet);
+      const pay = el('input', { className: 'pay', type: 'number', min: '1', max: String(azami), value: String(adet), title: 'Girdi sayısı: çok girdi = gruptan daha sık seçilir' });
+      pay.onchange = () => { const v = Number(pay.value); if (Number.isInteger(v) && v >= 1 && v <= azami) payYaz(n, v); else { pay.value = String(adet); alert(`Pay 1 ile ${azami} arasında tam sayı olmalı.`); } };
       const satir = el('div', { className: 'grup-satiri' }, kutu,
-        el('small', {}, `${adet} girdi · ${yuzdePay(adet, icerik.length)}`),
-        g.salt ? '' : el('span', { className: 'dugmeler' },
+        el('div', { className: 'bilgi-kutulari' }, el('span', {}, `gruptan ${yuzdePay(adet, icerik.length)}`), hedef ? dususKutusu(grupOrani(), adet / icerik.length) : null),
+        g.salt ? null : fiyatHucresi(n, false, yer),
+        g.salt ? el('small', {}, `${adet} girdi`) : el('span', { className: 'dugmeler' }, el('label', {}, 'Pay ', pay),
           el('button', { disabled: icerik.length >= GRUP_ESYA, title: 'Payını artır', onclick: () => { icerik.splice(icerik.lastIndexOf(n) + 1, 0, n); bilgi = ''; ciz(); } }, '+1'),
           el('button', { disabled: adet < 2, title: 'Payını azalt', onclick: () => { icerik.splice(icerik.lastIndexOf(n), 1); bilgi = ''; ciz(); } }, '−1'),
           el('button', { className: 'tehlike', onclick: () => { icerik = icerik.filter((x) => x !== n); bilgi = ''; ciz(); } }, 'Çıkar')));
@@ -541,6 +609,7 @@ async function grupDuzenle(no: number): Promise<void> {
       g.salt ? null : el('button', { id: 'grupKaydet', className: 'ana', disabled: !kirliMi(), onclick: () => void kaydetGrup() }, 'Grubu kaydet'),
       detay && !dususteMi() && onceki.icerik.length ? el('button', { disabled: kirliMi() || yuvalar.every((y) => y.no), onclick: () => { const i = yuvalar.findIndex((y) => !y.no); yuvalar[i] = { no, oran: 100 }; pencere.close(); detayCiz(); } }, `${detay!.ad} drop listesine ekle`) : null,
       bilgi ? el('small', {}, bilgi) : null].filter((x): x is HTMLElement => !!x));
+    oranCiz();
   };
   const kaydetGrup = async () => {
     if (!icerik.length && onceki.icerik.length && !confirm(`Grup ${BOS_GRUP}`)) return;
@@ -557,16 +626,18 @@ async function grupDuzenle(no: number): Promise<void> {
   const ekle = aramaAlani((e) => {
     if (icerik.length >= GRUP_ESYA) return alert(`Bir grupta en çok ${GRUP_ESYA} girdi olabilir`);
     bilinen[e.no] = e; icerik = [...icerik, e.no]; bilgi = `${e.ad} eklendi (henüz kaydedilmedi).`; ciz();
+    void fiyatCek().then(ciz, hataGoster);
   });
   const uyari = g.salt ? 'Bu numara rastgele eşya tablosundan okunuyor (binlerce eşya); buradan düzenlenemez.'
     : g.kullanan.length ? `Dikkat: bu grup ${g.kullanan.length} canavarın drop listesinde; değişiklik hepsini etkiler: ${g.kullanan.slice(0, 8).map((c) => `${c.ad} #${c.sid}`).join(', ')}${g.kullanan.length > 8 ? '…' : ''}` : '';
   pencereAc(`Eşya grubu ${no}`, ...[
     el('div', { className: 'dugmeler' }, 'Ad:', ad),
     uyari ? el('div', { className: 'kutu' }, uyari) : null,
-    el('div', {}, baslik, liste), alt,
+    oranKutusu, el('div', {}, baslik, liste), alt,
     g.salt ? null : el('div', {}, el('strong', {}, 'Gruba eşya ekle'), ...ekle.kutular)].filter((x): x is HTMLDivElement => !!x));
   ciz();
-  if (!g.salt) { pencereKirliAyarla(kirliMi, 'Gruptaki değişiklikler kaydedilmedi. Yine de kapatılsın mı?'); ekle.odak(); }
+  pencereKirliAyarla(() => (!g.salt && kirliMi()) || oranDegisti() || yer.taslak.alis.size + yer.taslak.satis.size > 0, 'Gruptaki değişiklikler kaydedilmedi. Yine de kapatılsın mı?');
+  if (!g.salt) ekle.odak();
 }
 
 // ---- Birden çok canavara kopyalama: seç → özet → onayla ----
@@ -673,11 +744,12 @@ async function gecmisPenceresi(): Promise<void> {
   /** Satıra tıklanınca: grup kaydı grup penceresini, diğerleri canavarın sayfasını açar. */
   const git = async (k: GecmisSatiri) => {
     if (k.tur === 'grup') return grupDuzenle(k.sid);
+    if (!k.sid) return; // grup penceresinden fiyat: gidilecek canavar sayfası yok
     if (bekleyen() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
     pencere.close(); mesaj = ''; await sec(k.sid, true);
   };
   const baslik = (k: GecmisSatiri) => (k.tur === 'grup' ? `Eşya grubu ${k.sid} ${k.ad}`
-    : k.tur === 'fiyat' || k.tur === 'satis' ? `Eşya ${k.tur === 'satis' ? 'satış ' : ''}fiyatı: ${k.esyaAdi} (${k.ad} #${k.sid} sayfasından)`
+    : k.tur === 'fiyat' || k.tur === 'satis' ? `Eşya ${k.tur === 'satis' ? 'satış ' : ''}fiyatı: ${k.esyaAdi} (${k.sid ? `${k.ad} #${k.sid} sayfasından` : 'eşya grubu penceresinden'})`
     : `${k.ad} #${k.sid} · ${k.tur === 'zar' ? 'zar mekaniği' : 'normal drop'}`);
   const satir = (k: GecmisSatiri) => (k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`)
     : el('div', { className: 'satir', tabIndex: 0, title: k.tur === 'grup' ? 'Grubu aç' : 'Canavarın sayfasına git', onclick: () => void git(k), onkeydown: (o) => { if (o.key === 'Enter' && o.target === o.currentTarget) void git(k); } },
@@ -688,7 +760,7 @@ async function gecmisPenceresi(): Promise<void> {
           try {
             const r = await istek<{ uyari?: string }>('geri-al', { no: k.no });
             mesaj = `Geri alındı. ${k.tur === 'fiyat' || k.tur === 'satis' ? (r.uyari ?? FIYAT_UYGULA) : UYGULA}`;
-            const sid = k.tur === 'grup' ? detay?.sid : k.sid; // grup kaydındaki numara canavar numarası değildir
+            const sid = k.tur === 'grup' ? detay?.sid : k.sid || detay?.sid; // grup kaydındaki numara canavar numarası değildir
             if (sid) await sec(sid, true);
             await gecmisPenceresi();
           } catch (e) { hataGoster(e); }

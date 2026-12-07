@@ -1,4 +1,5 @@
-// Drop Editor eşya grupları (görünmez Edge): "Özel eşya grupları" listesi, satırdan grubu açma, ad değiştirme, yeni grup oluştururken ad.
+// Drop Editor eşya grupları (görünmez Edge): "Özel eşya grupları" listesi, satırdan grubu açma, ad değiştirme, yeni grup oluştururken ad,
+// grup penceresinde ve canavar sayfasında gerçek düşme yüzdesi, yazılabilir grup yüzdesi / pay / fiyat.
 // /__ganimet istekleri tarayıcıda taklit edilir: veritabanına ve ganimet-duzenlemeleri dosyalarına HİÇ dokunmaz.
 //   node scripts/rossGrupDuzenleyiciTesti.mjs [görüntü klasörü]   (Vite 5193'te açık olmalı)
 import assert from 'node:assert/strict';
@@ -15,9 +16,16 @@ const gruplar = {
   140: { ad: 'stone of life', icerik: [E1, E1, E1, E2], kullanan: [{ sid: 350, ad: 'Gavolt' }, { sid: 351, ad: 'Giant gavolt' }] },
   20002: { ad: 'FP SETS', icerik: [], kullanan: [] },
 };
-const yazilan = [];
+const yazilan = [], istekler = [];
+const yuvalar = (...dolu) => Array.from({ length: 12 }, (_, i) => dolu[i] ?? { no: 0, oran: 0 });
+const canavarlar = { 350: yuvalar({ no: 140, oran: 2900 }), 351: yuvalar({ no: 140, oran: 500 }, { no: 140, oran: 500 }) };
+const fiyat = { [E1]: { alis: 100, satis: 16, kural: '' }, [E2]: { alis: 600, satis: 100, kural: '' } };
 const yanit = (yol, p, govde) => {
-  if (yol === 'liste') return [];
+  if (yol === 'liste') return [{ sid: 350, ad: 'Gavolt', seviye: 30, saha: [{ bolge: 1, ad: 'Moradon', adet: 10 }] }];
+  if (yol === 'fiyatlar') return Object.fromEntries(p.get('nolar').split(',').map((n) => [n, fiyat[n]]));
+  if (yol === 'canavar') { const sid = Number(p.get('sid')); return { sid, ad: sid === 350 ? 'Gavolt' : 'Giant gavolt', seviye: 30, sIndex: sid, yuvalar: canavarlar[sid], satir: 1, zarlar: [], paylasan: [], esyalar: {}, gruplar: { 140: gruplar[140].icerik }, grupAdlari: { 140: gruplar[140].ad }, gorunumEksik: [], fiyatlar: {} }; }
+  if (yol === 'dusus') { istekler.push([yol, govde]); canavarlar[govde.sid] = govde.yeni; return { kayit: {} }; }
+  if (yol === 'fiyat') { istekler.push([yol, govde]); fiyat[govde.esya] = { alis: govde.yeni, satis: Math.floor(govde.yeni / 6), kural: '' }; return { fiyat: fiyat[govde.esya] }; }
   if (yol === 'ozel-gruplar') return Object.entries(gruplar).filter(([, g]) => g.ad).map(([no, g]) => ({ no: Number(no), ad: g.ad, adet: new Set(g.icerik).size, kullanan: g.kullanan }));
   if (yol === 'grup') { const no = Number(p.get('no')), g = gruplar[no]; return { no, ...g, salt: false, esyalar: { [E1]: esya(E1, 'Iron Bow'), [E2]: esya(E2, 'Short Sword') } }; }
   if (yol === 'grup-kaydet') {
@@ -77,6 +85,54 @@ try {
   await s.waitForSelector('#pencere .ozel-grup:has-text("Deneme grubu")');
   assert.match((await s.locator('#pencere .ozel-grup').allInnerTexts()).join('\n'), /Yaşam taşları/);
   gecti('yeni grup adıyla oluşturuldu ve listede');
+
+  // grup penceresi: canavar seçimi, grubun yüzdesi, eşya başına gerçek yüzde
+  const kutular = () => s.locator('#pencere .bilgi-kutulari').allInnerTexts();
+  await s.locator('#pencere .ozel-grup', { hasText: 'Yaşam taşları' }).click();
+  const yuzde = s.locator('#pencere .grup-oran input.kisa');
+  await yuzde.first().waitFor();
+  assert.equal(await yuzde.count(), 1); assert.equal(await yuzde.inputValue(), '29');
+  assert.match((await kutular())[0], /gruptan %75,0\s+düşme %21,8 · ortalama 4,6 kesimde bir/);
+  assert.match((await kutular())[1], /gruptan %25,0\s+düşme %7,25 · ortalama 14 kesimde bir/);
+  assert.match(await s.locator('#pencere .grup-oran').innerText(), /100 kesimde ortalama 29 eşya/);
+  assert.ok(await s.locator('#oranKaydet').isDisabled());
+  await yuzde.fill('10');
+  assert.match((await kutular())[0], /düşme %7,5 · ortalama 13 kesimde bir/);
+  await s.screenshot({ path: path.join(KLASOR, 'grup-penceresi.png') });
+  await s.click('#oranKaydet');
+  await s.waitForFunction(() => document.querySelector('#pencere').textContent.includes('Kaydedildi'));
+  assert.deepEqual(istekler.at(-1), ['dusus', { sid: 350, onceki: yuvalar({ no: 140, oran: 2900 }), yeni: yuvalar({ no: 140, oran: 1000 }) }]);
+  gecti('gerçek düşme yüzdesi; grubun yüzdesi yazılıp kaydedildi');
+
+  await s.locator('#pencere input.pay').nth(1).fill('3'); await s.locator('#pencere input.pay').nth(1).press('Tab');
+  assert.match((await kutular())[1], /gruptan %50,0\s+düşme %5 · ortalama 20 kesimde bir/);
+  await s.click('#grupKaydet');
+  await s.waitForFunction(() => document.querySelector('#grupKaydet').disabled);
+  assert.deepEqual(yazilan.at(-1).yeni.icerik, [E1, E1, E1, E2, E2, E2]);
+  gecti('pay yazıldı, yüzdeler yenilendi, grup kaydedildi');
+
+  await s.locator('#pencere .grup-satiri input.alis').first().fill('500');
+  await s.locator('#pencere .grup-satiri button.alisKaydet').first().click();
+  await s.waitForFunction(() => document.querySelector('#pencere').textContent.includes('alış fiyatı kaydedildi'));
+  assert.deepEqual(istekler.at(-1), ['fiyat', { sid: 0, esya: E1, onceki: 100, yeni: 500 }]);
+  assert.equal(await s.locator('#pencere .grup-satiri input.alis').first().inputValue(), '500');
+  gecti('alış fiyatı grup penceresinden kaydedildi');
+
+  await s.selectOption('#pencere select.hedef', '351');
+  await s.waitForFunction(() => document.querySelectorAll('#pencere .grup-oran input.kisa').length === 2);
+  assert.match((await kutular())[0], /düşme %5 · ortalama 20 kesimde bir/);
+  gecti('başka canavar: iki yuvanın toplamı');
+
+  // canavar sayfasındaki grup bölümü
+  await s.click('#pencere button.sag');
+  await s.locator('#liste .satir').first().click();
+  await s.locator('#detay details summary', { hasText: 'Eşya grubu 140' }).click();
+  await s.waitForSelector('#detay .grup-esyasi input.alis');
+  const sayfa = () => s.locator('#detay .grup-esyasi .bilgi-kutulari').first().innerText();
+  assert.match(await sayfa(), /grup içinde %50,0\s+düşme %5 · ortalama 20 kesimde bir/);
+  await s.locator('#dususTablosu td.tek input').first().fill('40');
+  assert.match(await sayfa(), /düşme %20 · ortalama 5 kesimde bir/);
+  gecti('canavar sayfasında da gerçek yüzde, yazarken yenileniyor');
   assert.deepEqual(hatalar, []);
 } catch (e) { console.log('KALDI', String(e.message).slice(0, 900), JSON.stringify(hatalar.slice(0, 3))); process.exitCode = 1; }
 finally { await bekle(100); await kapat(); }

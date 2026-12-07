@@ -326,9 +326,12 @@ function fiyatYaz(no: number, alis: number): void {
     COMMIT`);
 }
 
+/** sid 0: fiyat eşya grubu penceresinden değiştirildi (canavar sayfası yok). */
+const fiyatSayfasi = (sid: unknown) => (sid === 0 ? { sid: 0, ad: 'Eşya grubu' } : canavarTemel(sid));
+
 /** sid: fiyatın değiştirildiği canavar sayfası (geçmişte oraya dönmek için). onceki: sayfanın gördüğü alış fiyatı. */
 export function fiyatKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: unknown): { fiyat: Fiyat; kayit: Kayit | null } {
-  const c = canavarTemel(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
+  const c = fiyatSayfasi(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
   if (!simdiki) throw hata(400, `${no}: eşya tablosunda yok ya da fiyatı olmayan özel kayıt`);
   if (simdiki.alis !== onceki) throw hata(409, 'Bu eşyanın fiyatı başka bir sekmede (ya da araçla) değişmiş: sayfayı yenileyip tekrar deneyin.');
   const v = tam(yeni, 0, FIYAT_AZAMI, 'Alış fiyatı');
@@ -363,7 +366,7 @@ function satisYaz(no: number, [tur, fiyat]: SatisAlani): void {
  * Sunucu (NPCHandler.cpp ItemTrade) SellNpcType = 1 ve SellNpcPrice > 0 ise o fiyatı öder (premium farkı uygulanmaz).
  */
 export function satisKaydet(sid: unknown, esya: unknown, onceki: unknown, yeni: unknown): { fiyat: Fiyat; kayit: Kayit | null } {
-  const c = canavarTemel(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
+  const c = fiyatSayfasi(sid), no = tam(esya, 1, 2_147_483_647, 'Eşya numarası'), simdiki = fiyatlar([no])[no];
   if (!simdiki) throw hata(400, `${no}: eşya tablosunda yok ya da fiyatı olmayan özel kayıt`);
   const sabit = simdiki.kural === 'npc' ? simdiki.satis : null;
   if (sabit !== onceki) throw hata(409, 'Bu eşyanın satış fiyatı başka bir sekmede (ya da araçla) değişmiş: sayfayı yenileyip tekrar deneyin.');
@@ -489,7 +492,7 @@ export function geriAl(no: unknown): Kayit {
   const k = gecmisOku().find((x) => x.no === no);
   if (!k) throw hata(404, 'Geçmiş kaydı bulunamadı');
   // Geçmiş dosyası elle ya da birleştirmeyle bozulmuş olabilir: oradan gelen numaralar da denetlenmeden SQL'e girmez.
-  tam(k.sid, 1, k.tur === 'grup' ? GRUP_SINIRI - 1 : 32767, 'Geçmişteki numara');
+  tam(k.sid, k.tur === 'fiyat' || k.tur === 'satis' ? 0 : 1, k.tur === 'grup' ? GRUP_SINIRI - 1 : 32767, 'Geçmişteki numara');
   tam(k.sIndex, 0, 2_147_483_647, 'Geçmişteki liste numarası');
   if (k.tur === 'fiyat') {
     const esya = tam(k.esya, 1, 2_147_483_647, 'Geçmişteki eşya numarası'), simdikiFiyat = fiyatlar([esya])[esya]?.alis;

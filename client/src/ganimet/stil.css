@@ -11,9 +11,13 @@ aside { width: 400px; flex: none; display: flex; flex-direction: column; gap: 6p
 img.kucuk-resim { width: 64px; height: 64px; flex: none; border-radius: 4px; background: #11151b; }
 img.kucuk-resim:not([src]) { visibility: hidden; }
 span.ikon.bos { display: inline-block; width: 64px; height: 64px; flex: none; border: 1px dashed #46515f; border-radius: 4px; }
-.grup-icerik { max-height: 34vh; }
-.grup-satiri { display: flex; align-items: center; gap: 12px; padding: 3px 0; border-bottom: 1px solid #2c343f; }
-.grup-satiri > .esya { flex: 1; } .grup-satiri .dugmeler { margin-top: 0; }
+.grup-icerik { max-height: 42vh; }
+.grup-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid #2c343f; }
+.grup-satiri > .esya { flex: 1 1 240px; } .grup-satiri .dugmeler { margin-top: 0; }
+.grup-satiri > .fiyat .fiyat-alani { margin-bottom: 4px; }
+input.pay { width: 62px; }
+.bilgi-kutulari { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; }
+.bilgi-kutulari > span { padding: 2px 8px; border: 1px solid #46515f; border-radius: 4px; background: #11151b; white-space: nowrap; }
 #liste { flex: 1; overflow: auto; }
 #sayfalar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
 #sayfalar button { min-width: 34px; } #sayfalar button.secili { background: #3a4a62; border-color: #c9a74a; }

@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
-import { takasListesiYenile } from './vite.uygula';
+import { kilit, takasListesiYenile } from './vite.uygula';
 import { Indirme, yerelJsonUcu } from './vite.yerel';
 
 export function ganimetUcNoktasi(kok: string): Plugin {
@@ -29,6 +29,8 @@ export function ganimetUcNoktasi(kok: string): Plugin {
   };
   const yaz = async (yol: string, b: Record<string, unknown>): Promise<unknown> => {
     const m = await modul();
+    // Fiyat ITEM tablosuna yazar: Item Editor / Map Editor "Uygula" sürerken araya girmesin (ortak kilit).
+    if (kilit.mesgul && ['/fiyat', '/satis-fiyati', '/geri-al'].includes(yol)) throw Object.assign(new Error('Şu an bir uygulama sürüyor; bitmesini bekle.'), { kod: 409 });
     if (yol === '/dusus') return { kayit: m.dususKaydet(b.sid, b.onceki, b.yeni) };
     if (yol === '/zar') return { kayit: m.zarKaydet(b.sid, b.onceki, b.yeni) };
     if (yol === '/grup-kaydet') return m.grupKaydet(b.no, b.onceki, b.yeni);
