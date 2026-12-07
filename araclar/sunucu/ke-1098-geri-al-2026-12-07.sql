@@ -9,6 +9,7 @@ BEGIN TRANSACTION;
 DECLARE @t sysname, @q nvarchar(max), @kol nvarchar(max), @kimlik bit;
 DECLARE y CURSOR LOCAL FAST_FORWARD FOR SELECT LEFT(name, LEN(name) - LEN('_KE1098_YEDEK')) FROM sys.tables
   WHERE name LIKE '%[_]KE1098[_]YEDEK' AND name NOT IN ('USERDATA_KE1098_YEDEK', 'WAREHOUSE_KE1098_YEDEK', 'VIP_WAREHOUSE_KE1098_YEDEK', 'KNIGHTS_KE1098_YEDEK');
+-- Her tablo bosaltilip yedekten doldurulur: temizlik sonrasi eklenen satirlar (ZONE_KILL_REWARD yer tutucusu dahil) da gider.
 OPEN y; FETCH NEXT FROM y INTO @t;
 WHILE @@FETCH_STATUS = 0 BEGIN
   SET @kol = STUFF((SELECT ',' + QUOTENAME(name) FROM sys.columns WHERE object_id = OBJECT_ID(@t) AND is_computed = 0 ORDER BY column_id FOR XML PATH('')), 1, 1, '');

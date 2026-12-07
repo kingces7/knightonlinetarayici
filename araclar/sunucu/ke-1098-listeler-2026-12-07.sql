@@ -1,7 +1,7 @@
--- "Oyunda yalniz 1098 esyalari" listeleri (kullanici karari 2026-12-07; fast). Sunucu acikken de calistirilabilir: oyun bu tablolari okumaz.
+-- Klasik esyalar listeleri (oyunda 1298 listesi kalir) (kullanici karari 2026-12-07; fast). Sunucu acikken de calistirilabilir: oyun bu tablolari okumaz.
 -- KE_1098: 1298 listesi (resmi 1298 istemci tablosu + 1298 donemi JPKO veritabani) ile ITEM'in ortak numaralari.
 -- KE_IZINLI: istisnalar. Sonradan geri actirilan esya buraya eklenir (INSERT KE_IZINLI VALUES (no)); temizlik ve Item Editor ikisinin birlesimine bakar.
--- KE_PUS_EKIPMAN: yalniz Power Up Store'dan (ve ileride yapilacak magazadan) alinacak kostum ekipmani (62 numara). Kaynaklardan cikar, oyuncunun elinden alinmaz.
+-- KE_PUS_EKIPMAN: yalniz Power Up Store'dan (ve ileride yapilacak magazadan) alinacak kostum ekipmani (54 numara; Yeniceri girmez, kullanici karari). Kaynaklardan cikar, oyuncunun elinden alinmaz.
 -- Tablolar varsa dosya hicbir sey yapmaz (sonradan eklenenler ezilmez).
 SET NOCOUNT ON; SET XACT_ABORT ON;
 IF OBJECT_ID('KE_1098') IS NOT NULL BEGIN SELECT 'KE_1098 zaten var, degistirilmedi' AS bilgi; RETURN; END
@@ -71,9 +71,8 @@ INSERT KE_PUS_EKIPMAN SELECT Num FROM ITEM WHERE Num IN (
 502573462,503573463,504573464,505573465,508011441,508011442,508011443,508011444,508013318,508013319,
 508013320,508013321,508051466,508051467,508051468,508051469,508053466,508053467,508053468,508053469,
 508471453,508471454,508471455,508471456,508473453,508473454,508473455,508473456,511573471,512573472,
-513573473,514573474,518001636,518001637,518001638,518001639,518003636,518003637,518003638,518003639,
-810431000,810431970,810432000,810432971,810433000,810433972,810434000,810434973,810930000,810930952,
-810931000,810931953,810932000,810932954,810933000,810933955,810941000,810941998,810942000,810942999,
-814664000,814664796);
+513573473,514573474,810431000,810431970,810432000,810432971,810433000,810433972,810434000,810434973,
+810930000,810930952,810931000,810931953,810932000,810932954,810933000,810933955,810941000,810941998,
+810942000,810942999,814664000,814664796);
 COMMIT;
 SELECT (SELECT COUNT(*) FROM KE_1098) AS ke1098, (SELECT COUNT(*) FROM KE_IZINLI) AS izinli, (SELECT COUNT(*) FROM KE_PUS_EKIPMAN) AS pus_ekipman;

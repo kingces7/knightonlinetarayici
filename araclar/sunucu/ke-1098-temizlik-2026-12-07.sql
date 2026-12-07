@@ -1,4 +1,4 @@
--- "Oyunda yalniz 1098 esyalari" temizligi (kullanici karari 2026-12-07; fast). SUNUCULAR VE BOTLAR KAPALIYKEN calistirilir.
+-- Klasik esyalar temizligi: oyunda 1298 listesi kalir (kullanici karari 2026-12-07; fast). SUNUCULAR VE BOTLAR KAPALIYKEN calistirilir.
 -- Once ke-1098-listeler-2026-12-07.sql. Geri alma: ke-1098-geri-al-2026-12-07.sql. ITEM tablosuna dokunulmaz.
 -- Kaynaklardan cikan: KE_1098 ve KE_IZINLI disindaki butun numaralar (Power Up Store ekipmani dahil).
 -- Oyuncunun elinden alinan: ayni kume EKSI KE_PUS_EKIPMAN. admin, admin2, batu, batu2 hesaplarinin karakter, banka ve klan bankalarina DOKUNULMAZ.
@@ -136,6 +136,10 @@ DELETE ITEM_SPECIAL_SEWING WHERE nGiveItemID IN (SELECT n FROM #k); INSERT @s VA
 DELETE ITEM_SMASH WHERE nItemID IN (SELECT n FROM #k); INSERT @s VALUES ('ITEM_SMASH satir silindi', @@ROWCOUNT);
 DELETE MINING_FISHING_ITEM WHERE nGiveItemID IN (SELECT n FROM #k); INSERT @s VALUES ('MINING_FISHING_ITEM satir silindi', @@ROWCOUNT);
 DELETE ZONE_KILL_REWARD WHERE ItemID IN (SELECT n FROM #k); INSERT @s VALUES ('ZONE_KILL_REWARD satir silindi', @@ROWCOUNT);
+-- Sunucu bu tablo bossa acilmaz: kapali (Status 0, esyasiz) tek yer tutucu satir birakilir.
+IF NOT EXISTS (SELECT 1 FROM ZONE_KILL_REWARD)
+  INSERT ZONE_KILL_REWARD (ZoneID, Nation, Party, AllPartyReward, KillCount, ItemName, ItemID, ItemDuration, ItemCount, ItemFlag, ItemExpirationTime, DropRate, GivedItemWarehouse, Status, isPriest, PriestRate)
+  VALUES (71, 0, 2, 0, 1, 'KE: kapali yer tutucu', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 IF OBJECT_ID('DEGISIM_LISTESI') IS NOT NULL BEGIN DELETE DEGISIM_LISTESI WHERE iVerilen IN (SELECT n FROM #k); INSERT @s VALUES ('DEGISIM_LISTESI satir silindi', @@ROWCOUNT); END
 DELETE NEW_UPGRADE WHERE nOriginNumber IN (SELECT n FROM #k) OR nNewNumber IN (SELECT n FROM #k); INSERT @s VALUES ('NEW_UPGRADE tarif silindi', @@ROWCOUNT);
 
@@ -171,6 +175,10 @@ WHILE @k < 300 BEGIN
   SET @k += 1;
 END
 INSERT @s VALUES ('canta ve uzeri yuva', @u), ('banka yuva', @w), ('VIP banka yuva', @p), ('klan bankasi yuva', @l);
+
+-- Sunucunun bos kabul etmedigi (LOAD_TABLE allowEmpty=false) ve burada satir silinen tablolar: bosaldiysa hicbir sey uygulanmaz.
+IF NOT EXISTS (SELECT 1 FROM MAKE_ITEM_GROUP_RANDOM) OR NOT EXISTS (SELECT 1 FROM ZONE_KILL_REWARD)
+  THROW 50005, 'sunucunun bos kabul etmedigi bir tablo bosaldi (MAKE_ITEM_GROUP_RANDOM / ZONE_KILL_REWARD): temizlik geri alindi', 1;
 
 COMMIT;
 SELECT islem, adet FROM @s ORDER BY sira;
