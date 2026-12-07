@@ -1,8 +1,8 @@
 // Bot yönetmeni: botları 5'er 5'er oyun sunucusuna bağlar, her birine bir beyin (durum-makinesi.ts) verir, kopanı yeniden bağlar,
 // telemetriyi yazar (telemetri.ts) ve temizce kapanır (Ctrl+C, `node botlar/durdur.ts` ya da --sure dolunca).
 //
-// Kullanım:  node botlar/yonetmen.ts [--adet 50] [--sure <sn>] [--grup 5] [--aralik <ms>]
-//   --adet: kaç bot (varsayılan hepsi). 50'den azsa ulus/sınıf gruplarından sırayla seçilir (1 bot = Karus Warrior, 5 bot = karışık).
+// Kullanım:  node botlar/yonetmen.ts [--adet <n>] [--sure <sn>] [--grup 5] [--aralik <ms>]
+//   --adet: kaç bot (varsayılan hepsi). Hepsinden azsa ulus/sınıf gruplarından sırayla seçilir (1 bot = Karus Warrior, 5 bot = karışık).
 //   --sure: bu kadar saniye sonra kendiliğinden kapanır (test için).
 import fs from 'node:fs';
 import { BotBaglantisi, girisSunucusu, hesapGirisi, oyunaGir } from './baglanti.ts';
@@ -23,7 +23,7 @@ function arguman(ad: string, varsayilan: number): number {
 
 interface Yuva { h: BotHesabi; beyin: BotBeyni | null; baglaniyor: boolean; deneme: number; sonrakiDeneme: number; sonDurum: string; sonSatir: PanelSatiri | null }
 
-const ADET = arguman('adet', 50), SURE = arguman('sure', 0), GRUP = arguman('grup', 5), ARALIK = arguman('aralik', 4000);
+const ADET = arguman('adet', Infinity), SURE = arguman('sure', 0), GRUP = arguman('grup', 5), ARALIK = arguman('aralik', 4000);
 
 const tumHesaplar = hesaplariOku().botlar.filter((b) => b.olusturuldu);
 if (!tumHesaplar.length) { console.error('Oluşturulmuş bot karakteri yok: önce node botlar/karakter-olustur.ts'); process.exit(1); }

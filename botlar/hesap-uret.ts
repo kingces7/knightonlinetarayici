@@ -1,15 +1,16 @@
 // 50 bot hesabını üretir: oyuncu gibi adlar + rastgele güçlü şifreler → donusturulmus/botlar/hesaplar.json (git dışı),
 // ardından veritabanına TB_USER + CHECK_ACCOUNT satırlarını ekler (ACCOUNT_LOGIN ikisini de ister; yoksa "Account not found").
 // Şifreli SQL yalnız TEMP klasöründe geçici dosyaya yazılır ve çalıştırılınca silinir. Karakterler BURADA oluşturulmaz (protokolle: karakter-olustur.ts).
-// Geri alma (şifresiz, ad listesiyle): araclar/sunucu/botlar-hesap-sil.sql — bu betik yeniden üretir.
+// Geri alma (şifresiz, ad listesiyle): araclar/sunucu/botlar-hesap-sil.sql (bütün botlar), botlar-ek-hesap-sil.sql (yalnız sonradan eklenenler) — bu betik yeniden üretir.
 //
 // Kullanım (PowerShell'den; Git Bash'te sqlcmd bağlanamıyor):  node botlar/hesap-uret.ts
 //   Hesap dosyası zaten varsa yeni ad üretmez; yalnız eksik veritabanı satırlarını ekler (tekrar çalıştırmak güvenli).
+//   --ekle: dosyada ilk 50 varsa sonradan karar verilen 10 seviye 1 botu da üretip sonuna ekler (ikinci kez çalıştırmak yenisini üretmez).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { benzersizAd, benzersizHesap, sifreUret, type Rastgele } from './adlar.ts';
-import { dagilimPlani, kisilikUret, statDagit } from './dagilim.ts';
+import { EK_SINIF_ADEDI, dagilimPlani, kisilikUret, statDagit, type BotPlani } from './dagilim.ts';
 import { HESAP_DOSYASI, KOK, hesaplariOku, hesaplariYaz, sqlCalistir, sqlMetin, type BotHesabi, type HesapDosyasi } from './ortak.ts';
 
 const gercekRastgele: Rastgele = () => crypto.randomInt(0, 0x7fffffff) / 0x7fffffff;
@@ -26,30 +27,31 @@ UNION SELECT LOWER(RTRIM(strCharID)) FROM CURRENTUSER;`);
   return new Set(satirlar);
 }
 
-function hesaplariUret(): HesapDosyasi {
+/** `onceki`: dosyadaki botlar; kimlikler onlardan sonra sürer, adları da dolu sayılır. */
+function botUret(plan: BotPlani[], onceki: BotHesabi[]): BotHesabi[] {
   const dolu = doluAdlar();
-  console.log(`Veritabanında ${dolu.size} kullanılmış ad var (hesap, karakter, sunucu botları); bunlarla çakışmayacak.`);
+  for (const b of onceki) dolu.add(b.karakter.toLowerCase()).add(b.hesap);
+  console.log(`${dolu.size} kullanılmış ad var (hesap, karakter, sunucu botları); bunlarla çakışmayacak.`);
   const r = gercekRastgele;
-  const botlar: BotHesabi[] = dagilimPlani().map((p, i) => {
+  return plan.map((p, i) => {
     const karakter = benzersizAd(r, p.cinsiyet, dolu);
     const hesap = benzersizHesap(r, karakter, dolu);
     return {
-      id: `b${String(i + 1).padStart(2, '0')}`, hesap, sifre: sifreUret(16, (n) => crypto.randomInt(0, n)), karakter,
+      id: `b${String(onceki.length + i + 1).padStart(2, '0')}`, hesap, sifre: sifreUret(16, (n) => crypto.randomInt(0, n)), karakter,
       ulus: p.ulus, irk: p.irk, meslek: p.meslek, sinif: p.sinif, statlar: statDagit(p.meslek, r), kisilik: kisilikUret(r),
     };
   });
-  return { surum: 1, uretim: new Date().toISOString(), botlar };
 }
 
 /** Geri alma betiği (şifresiz): bot karakterlerini, hesap kayıtlarını ve hesap satırlarını ad listesiyle siler. */
-function silmeBetigi(h: HesapDosyasi): string {
+function silmeBetigi(h: HesapDosyasi, dosya: string): string {
   const k = h.botlar.map((b) => `(${sqlMetin(b.karakter)})`).join(', ');
   const a = h.botlar.map((b) => `(${sqlMetin(b.hesap)})`).join(', ');
   return `SET NOCOUNT ON;
 SET XACT_ABORT ON;
 -- Yasayan botlar Asama 1: ${h.botlar.length} bot hesabini ve karakterini siler (botlar/hesap-uret.ts uretti, ${h.uretim.slice(0, 10)}).
 -- SIFRE YOK. Calistirmadan once yonetmeni durdurun (node botlar/durdur.ts). Gercek hesaplar (admin, kingces) ve tanri adli GM hesaplari bu listede YOK.
--- Calistirma (PowerShell): sqlcmd -S ".\\SQLEXPRESS" -d LILITH_MYKO -E -b -i araclar\\sunucu\\botlar-hesap-sil.sql
+-- Calistirma (PowerShell): sqlcmd -S ".\\SQLEXPRESS" -d LILITH_MYKO -E -b -i araclar\\sunucu\\${dosya}
 BEGIN TRAN;
 DECLARE @karakter TABLE (ad varchar(21));
 INSERT INTO @karakter VALUES ${k};
@@ -103,13 +105,21 @@ SELECT (SELECT COUNT(*) FROM TB_USER WHERE strAccountID IN (${liste})), (SELECT 
   if (tbUser !== h.botlar.length || check !== h.botlar.length) throw new Error('Hesap satırları eksik eklendi');
 }
 
-const h = fs.existsSync(HESAP_DOSYASI) ? hesaplariOku() : hesaplariUret();
-if (!fs.existsSync(HESAP_DOSYASI)) { hesaplariYaz(h); console.log(`Yazıldı: ${HESAP_DOSYASI} (${h.botlar.length} bot; git dışı)`); }
+const vardi = fs.existsSync(HESAP_DOSYASI);
+const h: HesapDosyasi = vardi ? hesaplariOku() : { surum: 1, uretim: new Date().toISOString(), botlar: botUret(dagilimPlani(), []) };
+const ekle = process.argv.includes('--ekle') && h.botlar.length === dagilimPlani().length;
+if (ekle) h.botlar.push(...botUret(dagilimPlani(EK_SINIF_ADEDI), h.botlar));
+if (!vardi || ekle) { hesaplariYaz(h); console.log(`Yazıldı: ${HESAP_DOSYASI} (${h.botlar.length} bot; git dışı)`); }
 else console.log(`Var olan hesap dosyası kullanılıyor: ${HESAP_DOSYASI}`);
 veritabaninaEkle(h);
-const silYolu = path.join(KOK, 'araclar', 'sunucu', 'botlar-hesap-sil.sql');
-fs.writeFileSync(silYolu, silmeBetigi(h), 'utf8');
-console.log(`Geri alma betiği (şifresiz): ${silYolu}`);
+function silmeYaz(dosya: string, botlar: BotHesabi[]): void {
+  const yol = path.join(KOK, 'araclar', 'sunucu', dosya);
+  fs.writeFileSync(yol, silmeBetigi({ ...h, botlar }, dosya), 'utf8');
+  console.log(`Geri alma betiği (şifresiz): ${yol}`);
+}
+silmeYaz('botlar-hesap-sil.sql', h.botlar);
+const ilk = dagilimPlani().length;
+if (h.botlar.length > ilk) silmeYaz('botlar-ek-hesap-sil.sql', h.botlar.slice(ilk));
 const say = (f: (b: BotHesabi) => boolean) => h.botlar.filter(f).length;
 console.log(`Dağılım: Karus ${say((b) => b.ulus === 1)}, El Morad ${say((b) => b.ulus === 2)}; ` +
   [1, 2].map((u) => [1, 2, 3, 4].map((m) => say((b) => b.ulus === u && b.meslek === m)).join('/')).join(' | ') + ' (W/R/M/P)');

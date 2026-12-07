@@ -3,6 +3,7 @@
 ## Kullanıcı kararları
 - **50 bot**, hepsi aynı anda aktif; online oyunculardan **birebir ayırt edilemez**.
 - Irk ve sınıfa **dengeli** dağılım: 25 Karus + 25 El Morad; her ulusta savaşçı 7, hırsız 6, büyücü 6, rahip 6; ırklar sınıfın izin verdiği ırklara yayılır.
+- 2026-12-08: Moradon'da büyüsünler diye **10 yeni seviye 1 bot** (ulus başına savaşçı 2, diğerleri 1) → toplam **60** (30 + 30). Yeni bot ekleme: `node botlar/hesap-uret.ts --ekle`, sonra `karakter-olustur.ts --ad ...`; yalnız bunları silme: `araclar/sunucu/botlar-ek-hesap-sil.sql`.
 - **Sıfırdan başlarlar:** seviye 1, **0 coin, hiç zırh/silah/eşya yok**. Doğum yeri hepsi için **Moradon**. Başka haritalara gitmek botların kendi kararı.
 - Dünyayı keşfeder, canavar keserek güçlenir, birbirleriyle iletişim kurar, ticaret döngüsü oluşturur, birlikte vakit geçirir.
 - **Sohbet tamamen Türkçe** (son aşama; Claude Haiku 5.5, API anahtarı ve bütçe kullanıcıdan).

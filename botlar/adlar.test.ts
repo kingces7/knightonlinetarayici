@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adUygunMu, benzersizAd, benzersizHesap, hesapUygunMu, sifreUret, tohumluRastgele } from './adlar.ts';
-import { botSec, dagilimPlani, izinliIrklar, statDagit, TABAN_STAT } from './dagilim.ts';
+import { EK_SINIF_ADEDI, botSec, dagilimPlani, izinliIrklar, statDagit, TABAN_STAT } from './dagilim.ts';
 import { IRK_MESLEKLERI } from '../kopru/protokol/olustur.ts';
 import type { BotHesabi } from './ortak.ts';
 
@@ -42,6 +42,13 @@ test('dağılım: 25 Karus + 25 El Morad, her ulusta 7/6/6/6, ırk sınıfa uygu
   assert.deepEqual(izinliIrklar(1, 3), [3, 4]); assert.deepEqual(izinliIrklar(2, 1), [11, 12, 13]); assert.deepEqual(izinliIrklar(1, 4), [2, 4]);
   // El Morad savaşçıları üç ırka yayılır (Barbarian, Human erkek/kadın)
   assert.deepEqual([...new Set(p.filter((b) => b.ulus === 2 && b.meslek === 1).map((b) => b.irk))].sort(), [11, 12, 13]);
+});
+
+test('ek botlar: 5 Karus + 5 El Morad, her ulusta 2/1/1/1, ırk sınıfa uygun', () => {
+  const p = dagilimPlani(EK_SINIF_ADEDI);
+  for (const u of [1, 2]) assert.deepEqual([1, 2, 3, 4].map((m) => p.filter((b) => b.ulus === u && b.meslek === m).length), [2, 1, 1, 1]);
+  assert.equal(p.length, 10);
+  for (const b of p) assert.ok(IRK_MESLEKLERI[b.irk].includes(b.meslek), `${b.irk}/${b.meslek}`);
 });
 
 test('statlar: toplam 300, her biri ≥ 50, taban statın altına inmez', () => {

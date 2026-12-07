@@ -54,14 +54,17 @@ export function kisilikUret(r: Rastgele): Kisilik {
 
 export interface BotPlani { ulus: Ulus; meslek: Meslek; irk: number; sinif: number; cinsiyet: Cinsiyet }
 
-/** 50 botun planı: ulus → meslek → ırk (izinli ırklar arasında sırayla). */
-export function dagilimPlani(): BotPlani[] {
+/** Sonradan eklenen 10 seviye 1 bot (2026-12-08, kullanıcı kararı): ulus başına Warrior 2, diğerleri 1. */
+export const EK_SINIF_ADEDI: Record<Meslek, number> = { 1: 2, 2: 1, 3: 1, 4: 1 };
+
+/** Bot planı (varsayılan ilk 50): ulus → meslek → ırk (izinli ırklar arasında sırayla). */
+export function dagilimPlani(adetler: Record<Meslek, number> = SINIF_ADEDI): BotPlani[] {
   const plan: BotPlani[] = [];
   for (const ulus of [1, 2] as Ulus[]) {
     for (const meslek of [1, 2, 3, 4] as Meslek[]) {
       const irklar = izinliIrklar(ulus, meslek);
       if (!irklar.length) throw new Error(`Ulus ${ulus} için meslek ${meslek} ırkı yok`);
-      for (let i = 0; i < SINIF_ADEDI[meslek]; i++) {
+      for (let i = 0; i < adetler[meslek]; i++) {
         const irk = irklar[i % irklar.length];
         plan.push({ ulus, meslek, irk, sinif: sinifKodu(irk, meslek), cinsiyet: IRK_CINSIYETI[irk] ?? 'n' });
       }

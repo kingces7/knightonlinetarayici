@@ -4,7 +4,7 @@
 //
 // Kullanım (PowerShell'den; doğrulama sqlcmd kullanır):
 //   node botlar/karakter-olustur.ts                 oluşturulmamış botları oluşturur + doğrular
-//   node botlar/karakter-olustur.ts --ad A,B         yalnız bu karakterler (ör. silinip yeniden oluşturulanlar); doğrulama yine 50'nin hepsi
+//   node botlar/karakter-olustur.ts --ad A,B         yalnız bu karakterler (ör. yeni eklenenler); doğrulama da yalnız bunlar (büyümüş botlar seviye 1 değildir)
 //   node botlar/karakter-olustur.ts --dogrula        yalnız veritabanı doğrulaması
 //   node botlar/karakter-olustur.ts --sifirla        (yalnız gerekirse) USERDATA_YEDEK_20261127 yedeğini alıp YALNIZ bot karakterlerinde coin/eşyayı sıfırlar
 import { BotBaglantisi, girisSunucusu, hesapGirisi, karakterOlustur, karakterleriListele, oyunaGir, ulusSec } from './baglanti.ts';
@@ -82,13 +82,14 @@ SELECT @@ROWCOUNT;`);
 
 const h = hesaplariOku();
 const arg = new Set(process.argv.slice(2));
-if (arg.has('--sifirla')) { sifirla(h); dogrula(h); process.exit(0); }
+// --ad A,B,C: yalnız bu karakterler; verilmezse hepsi
+const i = process.argv.indexOf('--ad');
+const secili = i >= 0 ? new Set((process.argv[i + 1] ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)) : null;
+const liste = secili ? h.botlar.filter((b) => secili.has(b.karakter.toLowerCase())) : h.botlar;
+if (secili && liste.length !== secili.size) throw new Error(`--ad listesindeki bazı adlar hesap dosyasında yok`);
+const kapsam: HesapDosyasi = { ...h, botlar: liste };
+if (arg.has('--sifirla')) { sifirla(kapsam); dogrula(kapsam); process.exit(0); }
 if (!arg.has('--dogrula')) {
-  // --ad A,B,C: yalnız bu karakterler (ör. yeniden oluşturulacaklar); verilmezse hepsi
-  const i = process.argv.indexOf('--ad');
-  const secili = i >= 0 ? new Set((process.argv[i + 1] ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)) : null;
-  const liste = secili ? h.botlar.filter((b) => secili.has(b.karakter.toLowerCase())) : h.botlar;
-  if (secili && liste.length !== secili.size) throw new Error(`--ad listesindeki bazı adlar hesap dosyasında yok`);
   let basarili = 0;
   for (const bot of liste) {
     try { const s = await olustur(h, bot); basarili++; console.log(`[${bot.id}] ${bot.karakter} (${bot.ulus === 1 ? 'Karus' : 'El Morad'} ırk ${bot.irk} sınıf ${bot.sinif}): ${s}`); }
@@ -98,4 +99,4 @@ if (!arg.has('--dogrula')) {
   console.log(`Protokolle oluşturma/giriş: ${basarili}/${liste.length} başarılı`);
   await bekle(2500); // sunucu son çıkışları veritabanına yazsın
 }
-process.exit(dogrula(h) ? 0 : 1);
+process.exit(dogrula(kapsam) ? 0 : 1);
