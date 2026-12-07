@@ -74,13 +74,13 @@ const sosyal: Sosyal = {
   partideki: (ad) => beyinler().some((b) => b.izlenenAdi === ad),
   defter: new DavetDefteri(),
 };
-// botlar kendi aralarında parti kurar; en çok üçte biri partideyken (kullanıcı davet edecek boş bot bulsun)
+// botlar kendi aralarında parti kurar; her ulusta en çok üçte biri partide olsun (kullanıcı davet edecek boş bot bulsun)
 setInterval(() => {
   const hepsi = beyinler();
-  if (hepsi.filter((b) => b.parti.partide).length >= hepsi.length / 3) return;
-  const takim = takimSec(hepsi.filter((b) => b.partiyeUygun).map((b) => ({ b, bolge: b.dunya.bolge, ulus: b.h.ulus, seviye: b.seviye, x: b.x, z: b.z })));
+  const kalan = (ulus: number) => { const u = hepsi.filter((b) => b.h.ulus === ulus); return Math.floor(u.length / 3) - u.filter((b) => b.parti.partide).length; };
+  const takim = takimSec(hepsi.filter((b) => b.partiyeUygun && kalan(b.h.ulus) >= 2).map((b) => ({ b, bolge: b.dunya.bolge, ulus: b.h.ulus, seviye: b.seviye, x: b.x, z: b.z })));
   if (!takim) return;
-  const [lider, ...uyeler] = takim.map((a) => a.b);
+  const [lider, ...uyeler] = takim.slice(0, kalan(takim[0].ulus)).map((a) => a.b);
   for (const u of uyeler) u.parti.bekle(lider.soketNo);
   lider.partiKur(uyeler.map((u) => ({ ad: u.h.karakter, soket: u.soketNo })));
   console.log(`[parti] ${lider.h.karakter} parti kuruyor: ${uyeler.map((u) => u.h.karakter).join(', ')}`);

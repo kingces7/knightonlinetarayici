@@ -496,7 +496,7 @@ export class BotBeyni {
     if (simdi >= this.#beklemeBitis || this.#yolHedefi) {
       const c = hedefSec(this.canavarlar.values(), this.x, this.z, etkin, k.cesaret, 25 + k.merak * 45,
         (c) => this.dunya.bilesenNo(c.x, c.z) === this.dunya.bilesenNo(this.x, this.z),
-        (c) => this.#ortak.kacBot(this.dunya.bolge, c.id) >= 1 || this.#uzakDur(c, simdi),
+        (c) => (!this.parti.partide && this.#ortak.kacBot(this.dunya.bolge, c.id) >= 1) || this.#uzakDur(c, simdi), // parti üyeleri aynı canavarı paylaşır
         nokta ? altSeviye(etkin) : 0, (c) => this.zorlanma.yasakli(c.protoNo, simdi));
       if (c) { this.#hedefAyarla(c); this.#savas(dt, simdi); return; }
     }
