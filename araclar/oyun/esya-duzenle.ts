@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sqlSorguAsync } from '../tarama/sql.ts';
-import { CIKTI_DIZINI } from '../ortak/yollar.ts';
+import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
 import { esyaKataloguSifirla, esyaKataloguYukle, satisHesapla, type Esya, type Fiyat } from './ganimet-duzenle.ts';
 
 const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { kod });
@@ -40,11 +40,11 @@ export function aileEtiketi(turler: number[]): string {
 }
 
 export interface Tarif { girdi: number[]; cikti: number }
-const PARA = 900000000; // coin: tarifte "her zaman elde var"
+const PARA = new Set([0, 900000000, 900001000, 900002000, 900003000, 900007000]); // boş, coin, EXP, sayaç, ladder, skill puanı: tarifte "her zaman elde var"
 /** Doğrudan kaynaklar + tarifler: bütün girdileri elde edilebilen tarifin çıktısı da elde edilebilir (değişiklik kalmayana kadar). */
 export function eldeKapanisi(dogrudan: Iterable<number>, tarifler: Tarif[]): Set<number> {
   const elde = new Set<number>(dogrudan); elde.delete(0);
-  let kalan = tarifler.map((t) => ({ girdi: t.girdi.filter((g) => g && g !== PARA), cikti: t.cikti })).filter((t) => t.cikti);
+  let kalan = tarifler.map((t) => ({ girdi: t.girdi.filter((g) => !PARA.has(g)), cikti: t.cikti })).filter((t) => t.cikti);
   for (let degisti = true; degisti;) {
     degisti = false;
     kalan = kalan.filter((t) => {
@@ -54,6 +54,36 @@ export function eldeKapanisi(dogrudan: Iterable<number>, tarifler: Tarif[]): Set
     });
   }
   return elde;
+}
+
+/**
+ * Bir NPC betiğinde `giris` olaylarından menü düğmeleriyle ulaşılan, görev istemeyen blokların yaptıkları:
+ * verdiği eşyalar (aldığıyla birlikte) ve çalıştırdığı takas satırları (ITEM_EXCHANGE / ITEM_GIVE_EXCHANGE numaraları).
+ */
+export function betikVerisleri(lua: string, giris: number[]): { verilen: Tarif[]; takaslar: number[]; hediyeler: number[] } {
+  const bloklar = new Map<number, string>();
+  for (const b of lua.replace(/--\[\[[\s\S]*?\]\]|--.*/g, '').split(/(?=^[ \t]*(?:else)?if\b.*\bEVENT\s*==)/m)) {
+    for (const m of b.split('\n', 1)[0].matchAll(/\bEVENT\s*==\s*(\d+)/g)) bloklar.set(Number(m[1]), (bloklar.get(Number(m[1])) ?? '') + b);
+  }
+  const verilen: Tarif[] = [], takaslar: number[] = [], hediyeler: number[] = [];
+  const sira = [...giris], gorulen = new Set<number>();
+  while (sira.length) {
+    const olay = sira.pop()!, b = gorulen.has(olay) ? undefined : bloklar.get(olay);
+    gorulen.add(olay);
+    if (!b) continue;
+    // SelectMsg(UID, tür, görev, metin, NPC, yazı1, olay1, yazı2, olay2, ...)
+    for (const m of b.matchAll(/\bSelectMsg\s*\(([^)]*)\)/g)) m[1].split(',').slice(5).forEach((a, i) => { if (i % 2 && Number(a) > 0) sira.push(Number(a)); });
+    for (const m of b.matchAll(/\bEVENT\s*=\s*(\d+)/g)) sira.push(Number(m[1]));
+    if (/\b(GetQuestStatus|CheckExistEvent|SearchQuest|SaveEvent|CheckMonsterCount)\b/.test(b)) continue; // görev şartlı: oyunda görev yok
+    const sayi = (r: RegExp) => [...b.matchAll(r)].map((m) => Number(m[1]));
+    const girdi = sayi(/\bRobItem\s*\(\s*\w+\s*,\s*(\d{6,})/g);
+    for (const cikti of sayi(/\bGiveItem\s*\(\s*\w+\s*,\s*(\d{6,})/g)) verilen.push({ girdi, cikti });
+    takaslar.push(...sayi(/\bRun(?:Quest|Random|Count)?Exchange\s*\(\s*\w+\s*,\s*(\d+)/g));
+    hediyeler.push(...sayi(/\bRunGiveItemExchange\s*\(\s*\w+\s*,\s*(\d+)/g));
+    // Zarla seçilen satır: Roll = RollDice(UID, n); found = Roll + taban → taban..taban+n (RollDice 0..n verir)
+    if (/\bRun\w*Exchange\s*\(\s*\w+\s*,\s*[A-Za-z_]/.test(b)) for (const m of b.matchAll(/\bRollDice\s*\(\s*\w+\s*,\s*(\d+)\s*\)\s*;?\s*\w+\s*=\s*\w+\s*\+\s*(\d+)/g)) for (let i = 0; i <= Number(m[1]); i++) takaslar.push(Number(m[2]) + i);
+  }
+  return { verilen, takaslar, hediyeler };
 }
 
 /** Satırın temsilcisi: en küçük ailenin x000'ı, yoksa en küçük numarası. */
@@ -86,6 +116,9 @@ const sayilar = async (sorgu: string): Promise<number[]> => (await sqlSorguAsync
 const sutunlar = (on: string, adet: number, bicim = (i: number) => String(i)) => Array.from({ length: adet }, (_, i) => on + bicim(i + 1)).join(', ');
 const IKI = (i: number) => String(i).padStart(2, '0');
 const tabloVar = async (ad: string) => (await sqlSorguAsync(`SELECT 1 WHERE OBJECT_ID('${ad}') IS NOT NULL`)).length > 0;
+const BETIKLER = path.join(DEPO_KOKU, 'oyun-dosyalari', 'derleme', 'calistir', 'Quests'); // çalışan sunucunun klasörü
+// Tıklayınca sunucunun betik çalıştırmadığı NPC türleri (NPCHandler.cpp NpcEvent); mağazalı NPC'de de istemci kendi menüsünü açar.
+const BETIKSIZ_NPC = '21, 22, 25, 27, 31, 35, 44, 53, 78, 79, 80, 137, 162, 170';
 
 /** Doğrudan kaynaklar ve tarifler (kaynak listesi: bugger, 2026-12-06). GM Market (999000) yalnız GM'e açıktır, sayılmaz. */
 export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif[] }> {
@@ -109,14 +142,28 @@ export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 5)} FROM EVENT_CHAOS_REWARDS`));
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 3)} FROM LEVEL_REWARDS`));
   ekle(await sayilar('SELECT itemid, pre_itemid FROM ZONE_ONLINE_REWARD'));
-  // Görev betiklerinin (Lua GiveItem) verdikleri sayılmaz: oyunda görev yok (kullanıcı kararı 2026-12-07).
   // Tarifler: girdileri elde edilebiliyorsa çıktı da.
   const tarif = async (sorgu: string, girdiSayisi: number) => {
     for (const r of await sqlSorguAsync(sorgu)) { const n = r.map(Number), girdi = n.slice(0, girdiSayisi); for (const cikti of n.slice(girdiSayisi)) if (cikti) tarifler.push({ girdi, cikti }); }
   };
-  await tarif(`SELECT ${sutunlar('nOriginItemNum', 5)}, ${sutunlar('nExchangeItemNum', 5)} FROM ITEM_EXCHANGE`, 5);
-  ekle(await sayilar(`SELECT ${sutunlar('nExchangeItemNum', 5)} FROM ITEM_EXCHANGE_EXP`));
-  await tarif(`SELECT ${sutunlar('nRobItemID', 25)}, ${sutunlar('nGiveItemID', 25)} FROM ITEM_GIVE_EXCHANGE`, 25);
+  // Betiklerin verdikleri ve takas tabloları yalnız oyunda gerçekten çalışabiliyorsa (kullanıcı kararı 2026-12-07: görev yok):
+  // sahadaki, tıklayınca betiği açılan NPC'nin görev istemeyen olayları. shortcut: kutu kırma (Chaotic Generator) istemcide yok, sayılmaz.
+  const giris = new Map<string, number[]>();
+  for (const [dosya, olay] of await sqlSorguAsync(`SELECT DISTINCT h.strLuaFilename, h.nEventTriggerIndex FROM QUEST_HELPER h JOIN K_NPC n ON n.sSid = h.sNpcId
+    JOIN K_NPCPOS1098 p ON p.NpcID = n.sSid AND p.ActType >= 100 AND p.NumNPC > 0
+    WHERE h.sEventDataIndex = 0 AND h.bEventStatus = 0 AND ISNULL(n.iSellingGroup, 0) = 0 AND n.byType NOT IN (${BETIKSIZ_NPC})`)) giris.set(dosya.trim(), [...(giris.get(dosya.trim()) ?? []), Number(olay)]);
+  const takas = new Set<number>([0]), hediye = new Set<number>([0]);
+  for (const [dosya, olaylar] of giris) {
+    const yol = path.join(BETIKLER, dosya);
+    if (!fs.existsSync(yol)) continue;
+    const r = betikVerisleri(fs.readFileSync(yol, 'latin1'), olaylar);
+    tarifler.push(...r.verilen);
+    for (const n of r.takaslar) takas.add(n);
+    for (const n of r.hediyeler) hediye.add(n);
+  }
+  await tarif(`SELECT ${sutunlar('nOriginItemNum', 5)}, ${sutunlar('nExchangeItemNum', 5)} FROM ITEM_EXCHANGE WHERE nIndex IN (${[...takas]})`, 5);
+  await tarif(`SELECT ${sutunlar('e.nOriginItemNum', 5)}, ${sutunlar('x.nExchangeItemNum', 5)} FROM ITEM_EXCHANGE_EXP x JOIN ITEM_EXCHANGE e ON e.nIndex = x.nIndex WHERE x.nIndex IN (${[...takas]})`, 5);
+  await tarif(`SELECT ${sutunlar('nRobItemID', 25)}, ${sutunlar('nGiveItemID', 25)} FROM ITEM_GIVE_EXCHANGE WHERE nExchangeIndex IN (${[...hediye]})`, 25);
   await tarif(`SELECT ${sutunlar('nReqItemID', 10)}, nGiveItemID FROM ITEM_SPECIAL_SEWING`, 10);
   await tarif('SELECT nOriginNumber, nReqItem, nNewNumber FROM NEW_UPGRADE', 2);
   if (await tabloVar('DEGISIM_LISTESI')) await tarif('SELECT iIstenen, iVerilen FROM DEGISIM_LISTESI', 1);

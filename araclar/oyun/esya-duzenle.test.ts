@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sqlSayi, sqlSorgu } from '../tarama/sql.ts';
-import { adGruplari, adKoku, aileEtiketi, ayrinti, eldeKapanisi, gorunenAd, grup, katalog, liste, seviye } from './esya-duzenle.ts';
+import { adGruplari, adKoku, aileEtiketi, ayrinti, betikVerisleri, eldeKapanisi,gorunenAd, grup, katalog, liste, seviye } from './esya-duzenle.ts';
 
 test('ad kökü ve görünen ad: +N atılır, client adı önce gelir', () => {
   assert.equal(adKoku('Raptor(+10)'), 'Raptor');
@@ -29,6 +29,32 @@ test('elde edilebilir kapanışı: bütün girdiler gerekir, coin serbest, zinci
     { girdi: [81], cikti: 80 }, { girdi: [80], cikti: 81 },
   ]);
   assert.deepEqual([...e].sort((a, b) => a - b), [10, 20, 40, 50, 70]);
+});
+
+test('betik verişleri: yalnız giriş olayından ulaşılan, görev istemeyen bloklar', () => {
+  const lua = `
+if (EVENT == 100) then
+  SelectMsg(UID, 2, -1, 4131, NPC, 45487, 200,
+    8975, 300);
+end
+if (EVENT == 200) then
+  if (HowmuchItem(UID, 800420000) > 0) then
+    RobItem(UID, 800420000, 1);
+    GiveItem(UID, 927001607, 1)
+    --GiveItem(UID, 111111000, 1)
+  end
+  EVENT = 201
+end
+if EVENT == 201 then RunExchange(UID, 77); RunGiveItemExchange(UID, 5) end
+if (EVENT == 300) then
+  if (CheckExistEvent(UID, 5, 1)) then GiveItem(UID, 222222000, 1); RunQuestExchange(UID, 88) end
+end
+if (EVENT == 999) then GiveItem(UID, 333333000, 1) end -- menüde yok
+`;
+  assert.deepEqual(betikVerisleri(lua, [100]), { verilen: [{ girdi: [800420000], cikti: 927001607 }], takaslar: [77], hediyeler: [5] });
+  assert.deepEqual(betikVerisleri(lua, []), { verilen: [], takaslar: [], hediyeler: [] });
+  // zarla seçilen takas satırı (Shozin, Moira): RollDice 0..n
+  assert.deepEqual(betikVerisleri('if EVENT == 1 then\n Roll = RollDice(UID, 2) \n found = Roll + 12220\n RunRandomExchange(UID, found);\nend', [1]).takaslar, [12220, 12221, 12222]);
 });
 
 test('veritabanı (yalnız okuma): liste, aileler, ayrıntı', async () => {
