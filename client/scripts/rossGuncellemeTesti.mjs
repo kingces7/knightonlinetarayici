@@ -38,6 +38,8 @@ try {
   let d = await durum(s);
   assert.equal(d.adet, 1);
   assert.equal(d.metin, metin(notlar));
+  const zemin = () => s.evaluate(() => [...document.querySelectorAll('.ke-serit *')].map((e) => /ui_(elmo|karus)_main/.exec(e.style.backgroundImage)?.[1]).find(Boolean));
+  assert.equal(await zemin(), 'elmo', 'El Morad şeridi yüklenmedi');
   assert.equal(d.renk, 'rgb(255, 255, 0)');
   assert.ok(!/\* 0\.\d+\)$/.test(d.boy), `yazı küçültülmüş: ${d.boy}`);
   assert.equal(d.tasma, 'hidden', 'yazı şeridin dışına taşıyor');
@@ -60,6 +62,14 @@ try {
   gecti('ekran küçülünce şerit yeniden yerleşiyor');
 
   await s.setViewportSize({ width: 1600, height: 900 });
+  await s.evaluate(() => sessionStorage.setItem('ke.ulus', '1'));
+  await oyunAc(s);
+  assert.ok(await s.evaluate(() => [...document.querySelectorAll('.ke-serit *')].some((e) => /ui_karus_main/.test(e.style.backgroundImage))), 'Karus şeridi yüklenmedi');
+  const ka = await durum(s);
+  assert.ok(ka.renk === 'rgb(255, 255, 0)' && ka.ust >= -0.5 && ka.hedefUst >= ka.alt - 0.5, `Karus: ${JSON.stringify([ka.renk, ka.ust, ka.hedefUst, ka.alt])}`);
+  await bekle(4000);
+  await s.screenshot({ path: path.join(KLASOR, 'guncelleme-seridi-karus.png'), clip: { x: 300, y: 0, width: 1000, height: 140 } });
+  gecti('Karus’ta Karus şeridi, aynı davranış');
   await s.route(/guncellemeler\.json/, (r) => r.fulfill({ contentType: 'application/javascript', body: `export default ${JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ tarih: '2027-01-01', metin: `Not ${i + 1}` })))}` }));
   await oyunAc(s);
   d = await durum(s);

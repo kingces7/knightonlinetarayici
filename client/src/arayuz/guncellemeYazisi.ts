@@ -1,11 +1,11 @@
 // Güncelleme notları (kullanıcı isteği 2026-12-08): oyunun orijinal üst duyuru şeridinde sağdan sola akan sarı yazı.
-// Pencere istemcinin kendi arayüz paketindeki (UI/ui.hdr) co_maintopnotice: geniş, uçları yuvarlak, iki ulusta ortak.
+// Pencere karakterin ulusuna göre orijinal re_el_ / re_ka_maintopnotice (istemcinin UIs_us tablosundaki MainTopNotice; kullanıcı seçimi).
 // Yazının sarısı (#ffff00) kullanıcı isteği. Veri: ../guncellemeler.json ([{ tarih, metin }], en yeni başta, en çok 10 not).
 import notlar from '../guncellemeler.json';
-import { UiPencere } from './orijinal';
+import { UiPencere, karusMu } from './orijinal';
 
 const HIZ = 75; // pencere pikseli / sn
-const UST = 2;
+const UST = 7; // şeridin zemini pencere kutusundan yukarı taşar
 /** Şeridin altı (pencere pikseli, ölçekle çarpılır): hedef çerçevesi buradan başlar. */
 export const SERIT_ALTI = 42;
 
@@ -13,7 +13,7 @@ export const SERIT_ALTI = 42;
 export async function guncellemeSeridi(kok: HTMLElement): Promise<(olcek: number) => void> {
   const liste = (notlar as { metin: string }[]).slice(0, 10);
   if (!liste.length) return () => {};
-  const p = await UiPencere.yukle('co_maintopnotice');
+  const p = await UiPencere.yukle(karusMu() ? 're_ka_maintopnotice' : 're_el_maintopnotice');
   p.el.classList.add('ke-serit');
   Object.assign(p.el.style, { pointerEvents: 'none', zIndex: '2' });
   const kutu = p.alan('text_notice')!, yazi = kutu.querySelector('span')!;
