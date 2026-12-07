@@ -173,7 +173,7 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [x] El Morad'da ~10 bot kapalı cebe düşüp boşta kalıyor: neden yürüme hatası (fast, rapor güncelleme 3); düzeltme bugger'da (duzGorus ±0,7 m, ACIK_HUCRE 3000; kaleye geçiş sv 25).
 - [x] **Botlar Sprint'i bittikçe yeniden bassın** (kullanıcı 2026-12-08, bugger; 8025f82, 01:49 yönetmen yeniden başladı; canlı doğrulama bugger'da).
 - [x] Mage Fire blast (109535/209535) ve nadiren 209524/209612 sunucudan -100 ile reddediliyor (orijinal kural: çantada "Spell of Fire Blast" 370001000 gerekir, 5M coin, harcanmaz; oyun hatası değil. Botlar artık denemiyor).
-- [ ] **Skill ipucunda gerekli eşya** (kullanıcı 2026-12-08, ross): eşya isteyen skill'lerin ipucunda "Gerekli eşya: Spell of Fire Blast" gibi satır (MAGIC.UseItem).
+- [x] **Skill ipucunda gerekli eşya** (5a65bcc) (kullanıcı 2026-12-08, ross): eşya isteyen skill'lerin ipucunda "Gerekli eşya: Spell of Fire Blast" gibi satır (MAGIC.UseItem).
 - [ ] **50 botun birlikte canlı çalıştırılması** ve 50 bot altında performans ölçümü (kullanıcıyla birlikte).
 - [ ] Doğrulanmadı: canlıda ölüp yeniden doğma; fast'in 60° duvar eşiği oyunda; `dunya.ts`'in fast'in `dunyaYolBul`'una geçişi (isteğe bağlı).
 - [ ] Kalıcı öğrenme eğrileri (1/6/24 sa) panele bağlı değil; `clientFps` null.
