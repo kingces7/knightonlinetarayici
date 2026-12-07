@@ -6,7 +6,7 @@ import { UiPencere, type Kutu, type Sade } from './orijinal';
 const KILIT = 19;
 
 /** Düğümü ve çocuklarını, `eski` kutusu yatayda [x0, x1] aralığına oturacak şekilde taşır/uzatır. */
-function yatayda(n: Sade, eski: Kutu, x0: number, x1: number): Sade {
+export function yatayda(n: Sade, eski: Kutu, x0: number, x1: number): Sade {
   const x = (v: number) => x0 + ((v - eski[0]) * (x1 - x0)) / (eski[2] - eski[0]);
   const k = (a: Kutu): Kutu => [x(a[0]), a[1], x(a[2]), a[3]];
   return { ...n, k: k(n.k), tk: n.tk && k(n.tk), c: n.c?.map((c) => yatayda(c, eski, x0, x1)) };

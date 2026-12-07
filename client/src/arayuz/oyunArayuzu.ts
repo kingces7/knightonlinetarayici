@@ -46,6 +46,8 @@ import { AlisSatis, AlisTezgahi } from './alisPazari';
 import type { AlisIstegi } from '../../../kopru/protokol/pazar.ts';
 import { baskinStatlar, sinifMesleki, statRengiUygula, statRengiUygulaRenk, sekmeRenkleri } from './baskinStat';
 import { silahEngeli } from '../../../kopru/protokol/beceri.ts';
+import { KOSTUM_YUVALARI } from '../../../kopru/protokol/envanter.ts';
+import { pusKur, pusPenceresiYukle, type PusVerisi } from './pusPenceresi';
 import { DOST, DOST_SINIRI, type Dost, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { esyaBulSunucu, esyaTablo, esyaTamirUcreti, gerekenDeneyim, giyimEkipmani, gmDukkaniSayfalari, iksirEsya, kurallar, premiumDurumu } from '../oyun/veri';
 import type { TakipKamerasi } from '../dunya/kamera';
@@ -137,6 +139,10 @@ export interface ArayuzBaglami {
   sohbetGonder?: (mod: string, mesaj: string) => boolean;
   /** NPC'ye çantadaki eşyayı sat (çanta yuvası). */
   magazaSat: (yuva: number, adet?: number) => void;
+  /** Power Up Store listesi (sunucu oyuna girişte yollar). */
+  pus?: () => PusVerisi;
+  /** kimlik = ürünün mağaza sırası (eşya numarası değil); sonuç sohbet iletisi ve bakiye olarak döner. */
+  pusSatinAl?: (kimlik: number, adet: number) => void;
   /** NPC mağazasından eşya satın al. */
   magazaSatinAl: (e: EsyaTanimi) => void;
   /** Skill kullan (skill numarası). */
@@ -379,15 +385,13 @@ export class OyunArayuzu {
       const [x, y] = p.ekranIcinde(sol - sl * ol, ust - st * ol);
       p.el.style.left = `${x}px`; p.el.style.top = `${y}px`;
     });
-    // Power Up Store: yalnız pencere (kullanıcı kararı: içerik ve para birimi sonra); orijinalin örnek satırları ve onay kutuları gizlenir, satış yok
+    // Power Up Store (pusPenceresi.ts)
+    this.genel.yukleyici.set('re_powerupstore', () => pusPenceresiYukle(this.b.pus?.().kategoriler.filter((k) => k.acik).length ?? 0));
     this.genel.davranis.set('re_powerupstore', (p) => {
-      p.gizleDesen(/^(items[0-9]|purchase_list[0-9]|Basket_confirm|shopping_confirm|base_refund)$/);
-      p.metin('txt_page', '1 / 1'); p.metin('txt_tl_balance', 0); p.metin('txt_cash', 0);
-      for (const id of ['btn_reseller', 'btn_refund', 'btn_useesn', 'btn_buyall', 'btn_clearall', 'btn_search']) p.tikla.set(id, () => this.yok());
-      const bos = document.createElement('div'); bos.textContent = 'Henüz satışta eşya yok.';
-      Object.assign(bos.style, { position: 'absolute', left: '31px', top: '420px', width: '660px', textAlign: 'center', font: '700 16px Verdana, Arial, sans-serif', color: '#f2e7c9', pointerEvents: 'none' });
-      p.el.appendChild(bos);
+      this.pusEkrani = pusKur(p, { veri: () => this.b.pus?.(), satinAl: (kimlik) => this.b.pusSatinAl?.(kimlik, 1), ipucu: (el, e) => this.yuvaIpucu(el, e) });
+      for (const id of ['btn_reseller', 'btn_refund', 'btn_useesn', 'btn_search']) p.tikla.set(id, () => this.yok());
     });
+    this.genel.acilista.set('re_powerupstore', () => this.pusEkrani?.ciz());
     this.genel.davranis.set('usko_co_help_us', (p) => this.yardimKur(p));
     this.genel.acildi.set('usko_co_help_us', (p) => { const [l, t, r, b] = p.sinir(), o = p.olcek; p.el.style.left = `${(innerWidth - (r - l) * o) / 2 - l * o}px`; p.el.style.top = `${(innerHeight - (b - t) * o) / 2 - t * o}px`; }); // orijinal: ekranın ortası
     this.genel.davranis.set('re_el_cmdlist', (p) => this.komutListesi(p));
@@ -2333,7 +2337,11 @@ export class OyunArayuzu {
   private envanterKur(): void {
     const p = this.pencereler.envanter;
     p.tikla.set('btn_close', () => this.ac('envanter', false)); // sağ üstteki çarpı
-    p.gizleDesen(/(_bag|string_Bag|btn_bag|PreView|close_cos|Emblem|Pathos|helmetview|ecli666|TrashLock|^base_(inven_notice|bag|LockImg|cos)$)/);
+    p.gizleDesen(/(_bag|string_Bag|btn_bag|PreView|Emblem|Pathos|helmetview|ecli666|TrashLock|^base_(inven_notice|bag|LockImg)$)/);
+    // Kostüm paneli (orijinal base_cos): envanterin solundaki okla açılır. Alttaki sihirli çanta henüz yok (örtü resmi kalır).
+    p.tikla.set('btn_open_cos', () => this.kostumPaneli(true));
+    p.tikla.set('btn_close_cos', () => this.kostumPaneli(false));
+    this.kostumPaneli(false);
     // Coin kutusunun solundaki orijinal Coin simgesi (btn_gold, 24×27) görünür kalır; tıklanınca bir şey yapmaz, üzerine gelince "Coin" der.
     for (const e of p.bul('btn_gold')) { e.title = 'Coin'; e.style.cursor = 'default'; }
     for (let i = 28; i <= 39; i++) p.goster(String(i), false);
@@ -2344,16 +2352,36 @@ export class OyunArayuzu {
     if (kap && this.b.oyuncu.modelNo) { this.onizleme = new KarakterOnizleme(kap, this.b.oyuncu.modelNo).envanterKadraji(); void this.onizleme.baslat(); }
   }
 
+  private kostumPaneli(acik: boolean): void { const p = this.pencereler.envanter; p.goster('base_cos', acik); p.goster('btn_open_cos', !acik); }
+  /** Kostüm yuvası (kimlik = oyuncu.kostum sırası; aynı numaralı alttaki alanlar sihirli çantanındır). */
+  private kostum(i: number): HTMLElement | undefined {
+    const alanlar = this.pencereler.envanter.bul('base_cos')[0]?.querySelectorAll<HTMLElement>(`:scope > .ui-t9[data-id="${i}"]`);
+    return [...(alanlar ?? [])].find((a) => parseFloat(a.style.top) < 300);
+  }
+  /** Çantadaki kostüm eşyası sağ tıkla yuvasına takılır (boş uygun yuva, yoksa ilki). Kostüm değilse false. */
+  private kostumGiy(i: number): boolean {
+    const o = this.b.oyuncu, uygun = KOSTUM_YUVALARI[o.envanter[i]?.yuva ?? -1];
+    if (!uygun) return false;
+    this.kostumPaneli(true);
+    this.b.esyaTasi({ tur: 'c', i }, { tur: 'k', i: uygun.find((y) => !o.kostum[y]) ?? uygun[0] });
+    return true;
+  }
+  private kostumCikar(i: number): void {
+    const bos = this.b.oyuncu.envanter.findIndex((e) => !e);
+    if (bos < 0) this.b.mesaj('Çantada yer yok.'); else this.b.esyaTasi({ tur: 'k', i }, { tur: 'c', i: bos });
+  }
+
   /**
    * Çöp (Destroy) yuvası: ekipman ızgarasının sağ altındaki kırmızı yuva. Bir eşya (çantadan ya da giyiliden) üstüne sürüklenip bırakılınca
    * oyunun kendi "Destroy" onay penceresi açılır; Yes derse eşya yok edilir.
    */
   private copHedefleri: HTMLElement[] = [];
+  private pusEkrani: ReturnType<typeof pusKur> | null = null;
   private copaBirak: (k: YuvaKonumu) => void = () => {};
   /** Silinsin mi diye sorulan eşya (soru açıkken). */
   private silinecek: { k: YuvaKonumu; e: EsyaTanimi } | null = null;
   private silmeCevap: (evet: boolean) => void = () => {};
-  /** Envanterde SOL tuşla sürükle-bırak (fare olaylarıyla; tarayıcının HTML5 sürüklemesine bağlı değil): çanta ↔ çanta, çanta ↔ ekipman, çöp yuvası. */
+  /** Envanterde SOL tuşla sürükle-bırak (fare olaylarıyla; tarayıcının HTML5 sürüklemesine bağlı değil): çanta ↔ çanta, çanta ↔ ekipman, çanta ↔ kostüm, çöp yuvası. */
   private envanterSurukleKur(p: UiPencere): void {
     type Hedef = YuvaKonumu | { tur: 'cop' } | { tur: 'cubuk'; i: number } | { tur: 'usta'; i: number };
     yuvaSurukle<Hedef>(p.el, {
@@ -2365,13 +2393,13 @@ export class OyunArayuzu {
         const el = hedef.closest('.ui-t9') as HTMLElement | null; if (!el) return null;
         const c = this.canta().indexOf(el); if (c >= 0) return { tur: 'c', i: c };
         for (let id = 0; id < 14; id++) if (this.ekipman(id) === el) return { tur: 'e', i: id };
+        for (let id = 0; id < 9; id++) if (this.kostum(id) === el) return { tur: 'k', i: id };
         return null;
       },
       kaynakEleman: (k) => {
         if (k.tur === 'cop' || k.tur === 'cubuk' || k.tur === 'usta' || this.tamirModu) return null; // orijinal: tamir modunda eşya taşınmaz
-        const o = this.b.oyuncu;
-        if (k.tur === 'c') return o.envanter[k.i] ? this.canta()[k.i] ?? null : null;
-        return o.ekipman[k.i] ? this.ekipman(k.i) ?? null : null;
+        if (!this.b.oyuncu.yuvadaki(k)) return null;
+        return (k.tur === 'c' ? this.canta()[k.i] : k.tur === 'e' ? this.ekipman(k.i) : this.kostum(k.i)) ?? null;
       },
       birak: (k, h) => {
         if (k.tur === 'cop' || k.tur === 'cubuk' || k.tur === 'usta' || !h) return;
@@ -2400,13 +2428,14 @@ export class OyunArayuzu {
     p.el.appendChild(kilit);
     const ac = (acik: boolean) => { goster(acik); kilit.style.display = acik ? '' : 'none'; this.sonEnvanterImza = ''; };
     this.copaBirak = (k) => {
-      const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : this.b.oyuncu.ekipman[k.i]; if (!e) return;
+      const e = this.b.oyuncu.yuvadaki(k); if (!e) return;
+      if (k.tur === 'k') { this.b.esyaAt?.(k); return; } // kostüm yuvasından silinmez: oyun "önce çantana al" der, soru açılmaz
       this.silinecek = { k, e }; ac(true);
     };
     this.silmeCevap = (evet) => {
       const s = this.silinecek; if (!s) return;
       this.silinecek = null; ac(false);
-      const simdi = s.k.tur === 'c' ? this.b.oyuncu.envanter[s.k.i] : this.b.oyuncu.ekipman[s.k.i];
+      const simdi = this.b.oyuncu.yuvadaki(s.k);
       if (evet && simdi?.no === s.e.no) this.b.esyaAt?.(s.k); // o yuvaya başka bir eşya geldiyse hiçbir şey silinmez
     };
     p.tikla.set('btn_Destroy_ok', () => this.silmeCevap(true));
@@ -2426,9 +2455,9 @@ export class OyunArayuzu {
   private envanterCiz(): void {
     const o = this.b.oyuncu, p = this.pencereler.envanter;
     const s = this.silinecek;
-    if (s && (s.k.tur === 'c' ? o.envanter[s.k.i] : o.ekipman[s.k.i])?.no !== s.e.no) this.silmeCevap(false);
+    if (s && o.yuvadaki(s.k)?.no !== s.e.no) this.silmeCevap(false);
     const sorulan = (tur: 'c' | 'e', i: number) => this.silinecek?.k.tur === tur && this.silinecek.k.i === i;
-    const imza = `${o.envanter.map((e) => `${e?.no ?? 0}x${e?.adet ?? 1}d${e?.suru ?? ''}`).join(',')}|${o.ekipman.map((e) => `${e?.no ?? 0}d${e?.suru ?? ''}`).join(',')}|${o.altin}|${this.tamirModu}|${this.silinecek ? `${this.silinecek.k.tur}${this.silinecek.k.i}` : ''}`;
+    const imza = `${o.envanter.map((e) => `${e?.no ?? 0}x${e?.adet ?? 1}d${e?.suru ?? ''}`).join(',')}|${o.ekipman.map((e) => `${e?.no ?? 0}d${e?.suru ?? ''}`).join(',')}|${o.kostum.map((e) => e?.no ?? 0).join(',')}|${o.altin}|${this.tamirModu}|${this.silinecek ? `${this.silinecek.k.tur}${this.silinecek.k.i}` : ''}`;
     if (imza === this.sonEnvanterImza) return;
     this.sonEnvanterImza = imza;
     const yuvaCiz = (el: HTMLElement, e: EsyaTanimi | null, konum: YuvaKonumu, sagTik?: () => void) => {
@@ -2436,15 +2465,20 @@ export class OyunArayuzu {
       const hak = e && iksirEsya.get(e.sunucuNo ?? e.no)?.esyaTuru === 255 ? e.suru : undefined;
       el.style.backgroundImage = e ? `url(${e.simge})` : ''; el.dataset.adet = hak ? String(hak) : (e?.adet ?? 1) > 1 ? String(e!.adet) : '';
       el.style.backgroundSize = ESYA_SIMGE; el.style.backgroundPosition = '0 0';
-      const tamirUcreti = e && this.tamirModu ? esyaTamirUcreti(e) : 0;
+      const tamirli = !!e && konum.tur !== 'k'; // kostüm tamir edilmez
+      const tamirUcreti = tamirli && this.tamirModu ? esyaTamirUcreti(e!) : 0;
       this.yuvaIpucu(el, e, tamirUcreti);
-      el.onclick = this.tamirModu && e ? () => this.tamirIste(konum) : null;
+      el.onclick = this.tamirModu && tamirli ? () => this.tamirIste(konum) : null;
       // SAĞ tık: giy / çıkar (mağaza açıkken çanta eşyası satılır). SOL tuşla sürükle-bırak: yuvalar arası taşı / yer değiştir.
-      el.oncontextmenu = (ev) => { ev.preventDefault(); if (this.tamirModu) { if (e) this.tamirIste(konum); return; } if (sagTik) { this.b.ipucuGizle(); sagTik(); } }; // tamir modunda sağ tık: tamir (giyme/çıkarma değil)
+      el.oncontextmenu = (ev) => { ev.preventDefault(); if (this.tamirModu) { if (tamirli) this.tamirIste(konum); return; } if (sagTik) { this.b.ipucuGizle(); sagTik(); } }; // tamir modunda sağ tık: tamir (giyme/çıkarma değil)
       el.draggable = false; // sürükleme fare olaylarıyla (envanterSurukleKur) yapılır
     };
     // Mağaza açıkken çanta eşyasına tıklamak onu NPC'ye satar; değilse kuşanır
-    this.canta().forEach((el, i) => yuvaCiz(el, sorulan('c', i) ? null : o.envanter[i] ?? null, { tur: 'c', i }, o.envanter[i] ? () => (this.magazaYeni?.acik ? this.b.magazaSat(i) : this.cubugaEsyaKoy(i) || this.b.esyaKusan(i)) : undefined));
+    this.canta().forEach((el, i) => yuvaCiz(el, sorulan('c', i) ? null : o.envanter[i] ?? null, { tur: 'c', i }, o.envanter[i] ? () => (this.magazaYeni?.acik ? this.b.magazaSat(i) : this.kostumGiy(i) || this.cubugaEsyaKoy(i) || this.b.esyaKusan(i)) : undefined));
+    for (let i = 0; i < 9; i++) {
+      const el = this.kostum(i);
+      if (el) yuvaCiz(el, o.kostum[i], { tur: 'k', i }, o.kostum[i] ? () => this.kostumCikar(i) : undefined);
+    }
     for (let yuva = 0; yuva < 14; yuva++) { // 14 = Destroy (çöp) yuvası: eşya konmaz
       const el = this.ekipman(yuva);
       if (el) yuvaCiz(el, sorulan('e', yuva) ? null : o.ekipman[yuva], { tur: 'e', i: yuva }, o.ekipman[yuva] ? () => this.b.esyaCikar(yuva) : undefined);
@@ -2485,6 +2519,7 @@ export class OyunArayuzu {
     h.metin('text_Level', `Level ${o.seviye}`);
     h.metin('text_cordinate', `${o.konum.x.toFixed(0)}, ${o.konum.y.toFixed(0)}`);
     if (this.minimapCiz && this.genel.acik('re_minimap')) this.minimapCiz();
+    if (this.pusEkrani && this.genel.acik('re_powerupstore')) this.pusEkrani.yenile(); // satın alınca bakiye değişir
     if (this.partiPenceresi && this.genel.acik('re_el_party')) {
       this.partiCiz(this.partiPenceresi);
       const dolu = (this.b.parti?.().uyeler.length ?? 0) >= 2;

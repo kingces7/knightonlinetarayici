@@ -39,6 +39,8 @@ export class GenelPencereler {
   private z = 2000;
   private sayac = 0;
   readonly davranis = new Map<string, Davranis>();
+  /** Şablonu kurmadan önce değiştirmesi gereken pencerenin kendi yükleyicisi. */
+  readonly yukleyici = new Map<string, () => Promise<UiPencere>>();
   /** Pencere HER açıldığında çalışır (ilk kuruluşta değil): seçimleri/içeriği sıfırlamak için. */
   readonly acilista = new Map<string, (p: UiPencere) => void>();
   /** Pencere HER açıldığında, varsayılan yerleşim uygulandıktan sonra çalışır (sabit konumlu pencereler için). */
@@ -61,7 +63,7 @@ export class GenelPencereler {
   private async yukle(ad: string): Promise<UiPencere | null> {
     let o = this.onbellek.get(ad);
     if (!o) {
-      o = UiPencere.yukle(ad).then((p) => this.kur(p)).catch((e) => { console.warn(`Pencere açılamadı: ${ad}`, e); return null; });
+      o = (this.yukleyici.get(ad)?.() ?? UiPencere.yukle(ad)).then((p) => this.kur(p)).catch((e) => { console.warn(`Pencere açılamadı: ${ad}`, e); return null; });
       this.onbellek.set(ad, o);
     }
     return o;
