@@ -30,7 +30,8 @@ export const KALE = {
   1: { kapi: 4014, x: 282, z: 374, warp: 2111, bolge: 1, varis: { x: 441, z: 1625 } },
   2: { kapi: 4013, x: 338, z: 318, warp: 2121, bolge: 2, varis: { x: 1595, z: 412 } },
 } as const;
-export const KALE_SEVIYESI = 20, KALE_UCRETI = 5000;
+// botlar 25'te geçer (sunucu 20 ister): seviye 23'te kalede uygun canavar çok az (fast raporu 2026-12-07)
+export const KALE_SEVIYESI = 25, KALE_UCRETI = 5000;
 
 export const terfiliMi = (sinif: number): boolean => sinif % 100 > 4;
 export const terfiGerekli = (sinif: number, seviye: number, altin: number): boolean => seviye >= 10 && !terfiliMi(sinif) && altin >= KUNABARL.ucret;

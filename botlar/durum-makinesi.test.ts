@@ -6,6 +6,7 @@ import path from 'node:path';
 import { PaketOkuyucu, PaketYazici } from '../kopru/protokol/ikili.ts';
 import { WIZ } from '../kopru/protokol/opcode.ts';
 import { ALTIN_NO, KUTU_OMRU_SN } from '../kopru/protokol/ganimet.ts';
+import { BECERI_KOMUTU, beceriIstegi } from '../kopru/protokol/beceri.ts';
 import type { BenimBilgim } from '../kopru/protokol/paketler.ts';
 import type { BotBaglantisi } from './baglanti.ts';
 import { BotBeyni, dinlenmeEsigi, hedefSec, seviyeToleransi, type CanavarKaydi, type OrtakHedefler } from './durum-makinesi.ts';
@@ -62,7 +63,26 @@ function npcPaketi(id: number, x: number, z: number, seviye: number): Uint8Array
     .u16(p10(x)).u16(p10(z)).u16(0).u32(0).u8(0).u16(0).u16(0).i16(0).baytlar();
 }
 
-test('canlı akış: canavarı görür, yürür, vurur, öldürür, ganimeti alır, ölür ve yeniden doğar', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+test('koşu hızı: uzağa yürürken Sprint atar, kabul edilince hızlanır, etki bitmeden yinelemez', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 7_000_000 });
+  const d = Dunya.yukle(21), s = sahteBaglanti(), bas = d.enYakinYurunebilir(264, 302)!, nokta = { bolge: 21, x: 350, z: 250, protoNo: 751, seviye: 1, adet: 5 };
+  const sprint = { no: 101002, ad: 'Sprint', tur: 'hiz' as const, sayfa: 1010, seviye: 1, msp: 5, tip: 4, moral: 1, hazirlik: 0, yenidenKullanim: 60, menzil: 0, buffTuru: 6, sure: 10, hiz: 150 };
+  const beyin = new BotBeyni(hesap, s.b, benim(bas.x, bas.z), 21, () => {}, ortak, { noktalar: [nokta], doluluk: () => 0, al: () => {}, birak: () => {} }, undefined, [sprint]);
+  const atis = () => s.giden.filter((g) => g.op === WIZ.BECERI).length;
+  const yuru = (tik: number) => { let yol = 0; for (let i = 0; i < tik; i++) { const { x, z } = beyin; t.mock.timers.tick(125); beyin.tik(); yol += Math.hypot(beyin.x - x, beyin.z - z); } return yol; };
+  for (let i = 0; i < 100 && !atis(); i++) yuru(1);
+  assert.equal(atis(), 1);
+  assert.ok(yuru(8) < 5, 'sunucu kabul etmeden hızlanmaz');
+  beyin.paketIsle({ opcode: WIZ.BECERI, govde: beceriIstegi(BECERI_KOMUTU.ETKI, sprint.no, SOKET, SOKET) });
+  assert.ok(yuru(8) > 6, 'Sprint ile 4,5 yerine 6,75 m/sn');
+  yuru(36);
+  assert.equal(atis(), 1);
+  beyin.paketIsle({ opcode: WIZ.BECERI, govde: new Uint8Array([BECERI_KOMUTU.BUFF_TURU, 6]) });
+  assert.ok(yuru(4) < 3, 'etki bitince normal hız');
+  assert.equal(atis(), 2);
+});
+
+test('canlı akış: canavarı görür, yürür, vurur, öldürür, ganimeti alır, ölür ve yeniden doğar',{ skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
   const d = Dunya.yukle(21), s = sahteBaglanti(), olaylar: string[] = [];
   const bas = d.enYakinYurunebilir(264, 302)!;
@@ -189,7 +209,7 @@ test('kale: seviyesi kaledeki canavara yeten terfili bot kapıdan ulus kalesini 
   t.mock.timers.enable({ apis: ['Date'], now: 6_000_000 });
   const d = Dunya.yukle(21), bas = d.enYakinYurunebilir(284, 372)!;
   const av = { noktalar: [{ bolge: 1, x: 500, z: 500, protoNo: 1, seviye: 24, adet: 5 }], doluluk: () => 0, al: () => {}, birak: () => {} };
-  for (const [seviye, gider] of [[22, false], [23, true]] as const) {
+  for (const [seviye, gider] of [[24, false], [25, true]] as const) {
     const s = sahteBaglanti();
     const beyin = new BotBeyni(hesap, s.b, { ...benim(bas.x, bas.z), seviye, altin: 9000, sinif: 105 } as BenimBilgim, 21, () => {}, ortak, av);
     const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); beyin.tik(); } };
@@ -238,7 +258,20 @@ test('Moradon ızgarası: doğum noktası yürünebilir, büyük bağlı alan va
   assert.ok(acik > toplam * 0.5 && acik < toplam, `${acik}/${toplam}`);
   const yol = d.yol(264, 302, 350, 250);
   assert.ok(yol && yol.length >= 1);
-  for (let i = 1; yol && i < yol.length; i++) assert.ok(d.duzGorus(yol[i - 1].x, yol[i - 1].z, yol[i].x, yol[i].z));
+  // son parça hariç: hedefin kendisi duvar dibinde olabilir (gövde payı sığmaz)
+  for (let i = 1; yol && i < yol.length - 1; i++) assert.ok(d.duzGorus(yol[i - 1].x, yol[i - 1].z, yol[i].x, yol[i].z));
+});
+
+test('El Morad: kale çıkışındaki ince duvara takılmaz, kapalı cepten kurtarılır', { skip: !haritaVar && 'Moradon haritası yok' }, () => {
+  const d = Dunya.yukle(2);
+  let x = 1622.9, z = 387, y = d.zeminY(x, z);
+  const yol = d.yol(x, z, 1622.3, 1877.7)!;
+  for (let t = 0; t < 8000 && yol.length; t++) {
+    if (Math.hypot(yol[0].x - x, yol[0].z - z) <= 0.8) yol.shift(); else ({ x, z, y } = d.ilerle(x, z, y, yol[0].x, yol[0].z, 0.56));
+  }
+  assert.equal(yol.length, 0, `takıldı: ${x.toFixed(1)},${z.toFixed(1)}`);
+  assert.ok(d.yurunebilir(1567, 431) && !d.acikAlanda(1567, 431));
+  assert.ok(d.enYakinYurunebilir(1567, 431));
 });
 
 test('skill: hazırlıklı büyüyü sırayla atar (hazırlık, uçuş, etki) ve büyüyle öldürmeyi bir kez sayar', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {

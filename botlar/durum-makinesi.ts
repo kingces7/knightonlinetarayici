@@ -43,6 +43,8 @@ const SALDIRI_ARALIGI = [1.15, 1.45] as const;
 const SALDIRI_GECIKMESI = 110, SALDIRI_MENZILI = 10;
 /** İki skill arası (ms): oyuncu gibi; Mage bu kadar uzaktan büyü atar (m). */
 const BECERI_ARASI = 1500, BUYU_UZAKLIGI = 20;
+/** Koşu hızı skill'inin güçlendirme türü; yolu bundan (m) uzunsa atılır. */
+const HIZ_BUFF = 6, HIZ_MESAFESI = 15;
 /** Av noktasına bu kadar yakınsa "oradadır" (m). */
 const AV_YARICAPI = 30;
 
@@ -132,6 +134,7 @@ export class BotBeyni {
   #sinifBecerileri: { sinif: number; liste: BotBecerisi[] } | null = null;
   readonly #bekleme = new Map<number, number>(); // skill no → ne zaman yeniden atılır
   readonly #buffBitis = new Map<number, number>(); // güçlendirme türü → bitiş
+  #hizEtkisi = { carpan: 1, bitis: 0 }; // sunucunun kabul ettiği koşu hızı skill'i
   readonly #ret = new Map<number, number>(); // skill no → art arda ret
   #sonBeceri = 0;
   #atis: { no: number; hedef: number; zaman: number; ucus: boolean } | null = null; // hazırlık süreli büyü
@@ -191,8 +194,8 @@ export class BotBeyni {
   }
 
   #yeniHareket(): HareketGonderici {
-    // azami hız 45: client'ın normal koşu hızı (savaşçı client'ı 67 izin verir ama 4,5 m/sn koşar)
-    return new HareketGonderici((govde) => this.b.gonder(WIZ.HAREKET, govde), 45);
+    // azami hız client ile aynı (sunucu sınırı): hız skill'iyle savaşçı/büyücü/rahip 67, haydut 90
+    return new HareketGonderici((govde) => this.b.gonder(WIZ.HAREKET, govde), [2, 7, 8].includes(this.sinif % 100) ? 90 : 67);
   }
 
   baslat(): void {
@@ -398,7 +401,7 @@ export class BotBeyni {
     if (this.#olu) return;
     this.#olu = true; this.olum++; this.durum = 'oldu';
     this.#hedefBirak(); this.#yol = []; this.#yolHedefi = null; this.#alinacaklar = []; this.#oturuyor = false;
-    this.#atis = null; this.#buffBitis.clear(); // ölünce güçlendirmeler düşer
+    this.#atis = null; this.#buffBitis.clear(); this.#hizEtkisi.bitis = 0; // ölünce güçlendirmeler düşer
     const s = this.#saldirgan && Date.now() - this.#saldirgan.zaman < 10000 ? this.canavarlar.get(this.#saldirgan.id) : undefined;
     this.#olay('oldu', { saldiran: s?.protoNo ?? null, x: Math.round(this.x), z: Math.round(this.z), toplam: this.olum }, 'öldü');
     if (s && this.zorlanma.oldum(s.protoNo)) this.#olay('zorlanma', { canavar: s.protoNo, neden: 'olum', seviye: this.seviye }, 'zorlanıyor');
@@ -728,6 +731,7 @@ export class BotBeyni {
   #atisSurdur(dt: number, simdi: number): void {
     const a = this.#atis!;
     this.#durgun(dt);
+    this.#ilerlemeKontrol = { t: simdi, x: this.x, z: this.z }; // büyü için durmak "takıldı" sayılmasın
     if (a.hedef !== this.soketNo && !this.parti.uyeler.has(a.hedef) && this.canavarlar.get(a.hedef)?.olu !== false) { this.#atis = null; return; }
     if (simdi < a.zaman) return;
     this.b.gonder(WIZ.BECERI, beceriIstegi(a.ucus ? BECERI_KOMUTU.ETKI : BECERI_KOMUTU.UCUS, a.no, this.soketNo, a.hedef));
@@ -752,28 +756,36 @@ export class BotBeyni {
       b = this.#sec('guc', (x) => hazir(x) && x.moral === 2 && (this.#liderBuff.get(x.buffTuru) ?? 0) <= simdi && this.#uyeMenzilde(this.parti.izlenen, x.menzil));
       if (b) hedef = this.parti.izlenen;
     }
+    // yürürken koşu hızı: etkisi bitince yeniden (savaşta, dinlenirken, kısa yolda atılmaz; manayı %30'un altına indirmez)
+    const son = this.#yol.at(-1);
+    if (!b && this.durum === 'yuruyus' && son && Math.hypot(son.x - this.x, son.z - this.z) > HIZ_MESAFESI && (this.#buffBitis.get(HIZ_BUFF) ?? 0) <= simdi) {
+      const uygun = (x: BotBecerisi) => hazir(x) && this.mana - x.msp >= this.manaMax * 0.3;
+      b = this.#sec('hiz', (x) => uygun(x) && x.sure >= 60) ?? this.#sec('hiz', uygun); // uzun süreli (Swift) varsa o
+    }
     if (!b) return false;
     if (b.hazirlik) { this.#durgun(dt); if (this.#hareket.hareketli) return true; }
-    if (b.tur === 'guc') (hedef === this.soketNo ? this.#buffBitis : this.#liderBuff).set(b.buffTuru, simdi + b.sure * 1000);
+    if (b.tur === 'guc' || b.tur === 'hiz') (hedef === this.soketNo ? this.#buffBitis : this.#liderBuff).set(b.buffTuru, simdi + b.sure * 1000 + (b.tur === 'hiz' ? 500 : 0)); // sunucu etki sürerken yenisini reddeder
     this.#at(b, hedef, simdi);
     return b.hazirlik > 0;
   }
 
   /** Sunucunun skill cevabı: üst üste 5 kez reddedilen skill 10 dk bırakılır; biten güçlendirme yenilenebilir. */
   #beceriCevabi(govde: Uint8Array): void {
-    if (govde[0] === BECERI_KOMUTU.BUFF_TURU && govde.length === 2) { this.#buffBitis.delete(govde[1]); return; }
+    if (govde[0] === BECERI_KOMUTU.BUFF_TURU && govde.length === 2) { this.#buffBitis.delete(govde[1]); if (govde[1] === HIZ_BUFF) this.#hizEtkisi.bitis = 0; return; }
     if (govde[0] !== BECERI_KOMUTU.ETKI && govde[0] !== BECERI_KOMUTU.BASARISIZ) return;
     const s = beceriPaketi(govde);
     if (s.komut === BECERI_KOMUTU.ETKI) this.#savasGoruldu(s.kullanan, s.hedef);
     if (s.kullanan !== this.soketNo) return;
     if (s.komut === BECERI_KOMUTU.ETKI) {
       this.#ret.delete(s.no);
-      const b = bildirilen.has(s.no) ? undefined : this.#benimBecerilerim().find((x) => x.no === s.no);
-      if (b) { bildirilen.add(s.no); console.log(`[beceri] sunucu kabul etti: ${b.ad} (${b.no})`); }
+      const b = this.#benimBecerilerim().find((x) => x.no === s.no);
+      if (b?.tur === 'hiz') this.#hizEtkisi = { carpan: b.hiz! / 100, bitis: Date.now() + b.sure * 1000 };
+      if (b && !bildirilen.has(s.no)) { bildirilen.add(s.no); console.log(`[beceri] sunucu kabul etti: ${b.ad} (${b.no})`); }
       return;
     }
     if (s.veri[3] !== -100 && s.veri[3] !== -103) return; // -104 yalnız ıskalama
     if (this.#atis?.no === s.no) this.#atis = null;
+    if (this.#benimBecerilerim().some((x) => x.no === s.no && x.tur === 'hiz')) this.#buffBitis.delete(HIZ_BUFF); // tutmadıysa yeniden denenir
     const n = (this.#ret.get(s.no) ?? 0) + 1;
     this.#ret.set(s.no, n % 5);
     if (n >= 5) { this.#bekleme.set(s.no, Date.now() + 600_000); console.log(`[beceri] [${this.h.karakter}] ${s.no} 5 kez reddedildi (kod ${s.veri[3]}), 10 dk bırakıldı`); }
@@ -1070,7 +1082,8 @@ export class BotBeyni {
     const d = Math.hypot(n.x - this.x, n.z - this.z);
     if (d <= (son ? yakin : 0.8)) { this.#yol.shift(); if (!this.#yol.length) { this.#durgun(dt); return true; } }
     const h = this.#yol[0];
-    const yeni = this.dunya.ilerle(this.x, this.z, this.y, h.x, h.z, KOSU_HIZI * dt);
+    const hiz = KOSU_HIZI * (this.#hizEtkisi.bitis > Date.now() ? this.#hizEtkisi.carpan : 1);
+    const yeni = this.dunya.ilerle(this.x, this.z, this.y, h.x, h.z, hiz * dt);
     this.x = yeni.x; this.z = yeni.z; this.y = yeni.y;
     this.#ziyaret.add(`${Math.floor(this.x / 32)},${Math.floor(this.z / 32)}`);
     this.#hareket.guncelle(this.x, this.z, this.y, dt);

@@ -12,12 +12,14 @@ import { BOT_KLASORU, HARITA_KLASORU } from './ortak.ts';
 
 /** Yürünebilirlik ızgarasının hücresi (m). */
 export const IZGARA = 2;
-/** Duvara bu kadar yaklaşan hücre yürünemez sayılır (m): bot gövdesi yarıçapı ~0,5 m + pay. */
-const DUVAR_PAYI = 0.9;
+/** Duvara bu kadar yaklaşan hücre yürünemez sayılır (m). En az yarım hücre olmalı: yoksa iki açık hücrenin arasındaki ince duvarın içinden yol çizilir. */
+const DUVAR_PAYI = IZGARA / 2;
 /** Haritanın kenarından bu kadar içeride kalınır (m). */
 const KENAR = 6;
-/** Bundan az hücreli bağlı alan "kapalı cep" sayılır (50 hücre = 200 m²). */
-const ACIK_HUCRE = 50;
+/** Bundan az hücreli bağlı alan "kapalı cep" sayılır. Ölçüm (bölge 1, 2, 21): ana alanlar 51.000+ hücre, cepler en çok 1.800. */
+const ACIK_HUCRE = 3000;
+/** Düz çizginin iki yanında da açık olması gereken pay (m): bot gövdesi. */
+const GOVDE_PAYI = 0.7;
 
 interface BolgeKaydi { ad: string; bolgeAdi: string; durum: string; baslangic?: [number, number]; baslangicElmorad?: [number, number] }
 
@@ -114,10 +116,15 @@ export class Dunya {
     return en;
   }
 
-  /** İki nokta arasında düz çizgi boyunca bütün hücreler yürünebilir mi? */
+  /** İki nokta arasında düz çizgi ve iki yanı (`GOVDE_PAYI`) boyunca bütün hücreler yürünebilir mi? */
   duzGorus(ax: number, az: number, bx: number, bz: number): boolean {
     const d = Math.hypot(bx - ax, bz - az), adim = Math.max(1, Math.ceil(d / (IZGARA * 0.5)));
-    for (let i = 0; i <= adim; i++) if (!this.yurunebilir(ax + ((bx - ax) * i) / adim, az + ((bz - az) * i) / adim)) return false;
+    // yalnız orta çizgi örneklenirse duvar hücresinin köşesinden "açık" geçilir ve duvar itmesi botu kapalı cebe sokar
+    const yx = d ? (-(bz - az) / d) * GOVDE_PAYI : 0, yz = d ? ((bx - ax) / d) * GOVDE_PAYI : 0;
+    for (let i = 0; i <= adim; i++) {
+      const x = ax + ((bx - ax) * i) / adim, z = az + ((bz - az) * i) / adim;
+      if (!this.yurunebilir(x, z) || !this.yurunebilir(x + yx, z + yz) || !this.yurunebilir(x - yx, z - yz)) return false;
+    }
     return true;
   }
 

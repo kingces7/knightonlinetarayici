@@ -1,20 +1,21 @@
-// Bot skill'leri: sınıfa göre saldırı, kendini iyileştirme ve güçlendirme. Veri tarayıcı oyununun dosyalarından okunur
+// Bot skill'leri: sınıfa göre saldırı, kendini iyileştirme, güçlendirme ve koşu hızı. Veri tarayıcı oyununun dosyalarından okunur
 // (beceriler.json: ad, sayfa, gereken seviye/puan, silah şartı; oyuncu.json: sunucunun MAGIC tabloları).
 import fs from 'node:fs';
 import path from 'node:path';
 import { silahEngeli, yenidenAtisAraligi } from '../kopru/protokol/beceri.ts';
 import { DONUSTURULMUS } from './ortak.ts';
 
-export type BeceriTuru = 'saldiri' | 'iyilestirme' | 'guc';
+export type BeceriTuru = 'saldiri' | 'iyilestirme' | 'guc' | 'hiz';
 export interface BotBecerisi {
   no: number; ad: string; tur: BeceriTuru; sayfa: number; seviye: number; msp: number; silah?: string;
   tip: number; moral: number; hazirlik: number; yenidenKullanim: number; menzil: number;
   buffTuru: number; sure: number; // güçlendirme ve zamana yayılan iyileştirme süresi (sn)
+  hiz?: number; // koşu hızı skill'inde yüzde (150 = bir buçuk kat)
 }
 interface Kayit { no: number; ad: string; sayfa?: number; seviye: number; silah?: string; tuketim?: number }
 interface Kural {
   msp: number; tip: number; moral?: number; hazirlik?: number; yenidenKullanim: number; menzil?: number;
-  tip3?: { ilk: number; sureli: number; sure: number; yaricap: number }; tip4?: { turu: number; sure: number; yaricap?: number };
+  tip3?: { ilk: number; sureli: number; sure: number; yaricap: number }; tip4?: { turu: number; sure: number; yaricap?: number; hiz?: number };
 }
 
 /** Oyunda olmayan skill'ler (kullanıcı kararı). */
@@ -28,8 +29,8 @@ function turu(k: Kural): BeceriTuru | null {
     if (m === 7) return k.tip3.ilk < 0 || k.tip3.sureli < 0 ? 'saldiri' : null;
     return (m === 1 || m === 2) && (k.tip3.ilk > 0 || k.tip3.sureli > 0) ? 'iyilestirme' : null;
   }
-  // 6: koşu hızı (bot sabit hızda yürür)
-  return k.tip === 4 && k.tip4 && (m === 1 || m === 2) && k.tip4.turu !== 6 && k.tip4.sure > 0 ? 'guc' : null;
+  if (k.tip !== 4 || !k.tip4 || (m !== 1 && m !== 2) || !(k.tip4.sure > 0)) return null;
+  return k.tip4.turu !== 6 ? 'guc' : (k.tip4.hiz ?? 0) > 100 ? 'hiz' : null; // 6: koşu hızı
 }
 
 /** shortcut: ok/taş harcayan, alan, parti, ışınlanma ve gizlenme skill'leri botlarda yok; istenirse eklenir. */
@@ -38,13 +39,15 @@ export function becerileriHazirla(liste: readonly Kayit[], kurallar: Record<stri
   return liste.flatMap((b) => {
     const k = kurallar[String(b.no)];
     // no − 80000'i de olan satır sunucunun iç eşidir (client de göstermez)
-    if (!k || b.tuketim || YASAK.test(b.ad) || nolar.has(b.no - 80000)) return [];
+    // 300000 üstü: eşya (parşömen) skill'i
+    if (!k || b.no >= 300000 || b.tuketim || YASAK.test(b.ad) || nolar.has(b.no - 80000)) return [];
     const tur = turu(k);
     if (!tur) return [];
     return [{
       no: b.no, ad: b.ad, tur, sayfa: b.sayfa ?? 0, seviye: b.seviye, msp: k.msp, silah: b.silah,
       tip: k.tip, moral: k.moral ?? 0, hazirlik: k.hazirlik ?? 0, yenidenKullanim: k.yenidenKullanim, menzil: k.menzil ?? 0,
-      buffTuru: k.tip4?.turu ?? 0, sure: tur === 'guc' ? k.tip4!.sure : tur === 'iyilestirme' && k.tip3!.sureli > 0 ? k.tip3!.sure : 0,
+      buffTuru: k.tip4?.turu ?? 0, sure: tur === 'guc' || tur === 'hiz' ? k.tip4!.sure : tur === 'iyilestirme' && k.tip3!.sureli > 0 ? k.tip3!.sure : 0,
+      ...(tur === 'hiz' ? { hiz: k.tip4!.hiz } : {}),
     }];
   });
 }
@@ -59,7 +62,10 @@ export function becerileriOku(): BotBecerisi[] {
 /** Sınıfın skill sayfaları: sınıf kodu × 10 (temel); terfiliyse ağaçlar +5…+8. */
 export function sinifBecerileri(hepsi: readonly BotBecerisi[], sinif: number): BotBecerisi[] {
   const taban = sinif * 10;
-  return hepsi.filter((b) => b.sayfa === taban || (sinif % 100 > 4 && b.sayfa >= taban + 5 && b.sayfa <= taban + 8));
+  const liste = hepsi.filter((b) => b.sayfa === taban || (sinif % 100 > 4 && b.sayfa >= taban + 5 && b.sayfa <= taban + 8));
+  // Sprint herkesin (kullanıcı kararı): sayfasında hız skill'i olmayan sınıf ulusunun savaşçı Sprint'ini kullanır (sunucu yaması herkes-sprint.patch)
+  if (!liste.some((b) => b.tur === 'hiz')) liste.push(...hepsi.filter((b) => b.no === Math.floor(sinif / 100) * 100000 + 1002));
+  return liste;
 }
 
 export interface BeceriDurumu { seviye: number; puanlar: readonly number[]; mana: number; sag: number; sol: number } // sag/sol: eldeki eşya türü
