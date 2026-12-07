@@ -170,8 +170,8 @@ Mimari: [botlar/MIMARI.md](botlar/MIMARI.md). İlk deneme (2026-11-27, geri alı
 - [ ] **Botlar skill ve iksir kullansın** (kullanıcı isteği 2026-12-07: "oyundaki botların hepsi skill, can potu gibi özellikleri kullanmalı"): sınıfına ve seviyesine uygun saldırı/buff/iyileştirme skill'leri, can/mana iksirleri (bugger). Anger Explosion, Magic blade, saldırı hızı iksiri yok.
 - [ ] **Botlar parti davetini cevaplasın** (kullanıcı 2026-12-08, bugger): kullanıcı davet edince bazen evet bazen hayır; kabul olasılığı %50; kabul edince birlikte canavar keser (lidere yakın kalır, hedefine saldırır, skill/iksir/iyileştirme). Ek (2026-12-08): botlar kullanıcıya da parti daveti yollar (her bot en çok 3 dk'da bir; kullanıcı partideyse hiçbir davet ekranında görünmez, sessizce reddedilir), kendi aralarında parti kurar, zaman zaman partiden ayrılıp başka yere gider; KS yasak (kullanıcının ya da partisinin vurduğu canavara vurmaz).
 - [x] **Yeni düşük seviye botlar** (c7b84e2; 60 bot, 01:33 başladı) (kullanıcı 2026-12-08, bugger): seviye 1'den başlayan yeni botlar (varsayılan 10: 5 Karus + 5 El Morad), Moradon'da büyürler; düşük seviyeli kullanıcı karakterleri de parti bulsun.
-- [ ] El Morad'da ~10 bot kapalı cebe düşüp boşta kalıyor: neden yürüme hatası (fast, rapor güncelleme 3); düzeltme bugger'da (duzGorus ±0,7 m, ACIK_HUCRE 3000; kaleye geçiş sv 25).
-- [ ] **Botlar Sprint'i bittikçe yeniden bassın** (kullanıcı 2026-12-08, bugger).
+- [x] El Morad'da ~10 bot kapalı cebe düşüp boşta kalıyor: neden yürüme hatası (fast, rapor güncelleme 3); düzeltme bugger'da (duzGorus ±0,7 m, ACIK_HUCRE 3000; kaleye geçiş sv 25).
+- [x] **Botlar Sprint'i bittikçe yeniden bassın** (kullanıcı 2026-12-08, bugger; 8025f82, 01:49 yönetmen yeniden başladı; canlı doğrulama bugger'da).
 - [ ] **50 botun birlikte canlı çalıştırılması** ve 50 bot altında performans ölçümü (kullanıcıyla birlikte).
 - [ ] Doğrulanmadı: canlıda ölüp yeniden doğma; fast'in 60° duvar eşiği oyunda; `dunya.ts`'in fast'in `dunyaYolBul`'una geçişi (isteğe bağlı).
 - [ ] Kalıcı öğrenme eğrileri (1/6/24 sa) panele bağlı değil; `clientFps` null.
