@@ -14,6 +14,20 @@ bugger 1. ve 2. maddeyi yaptı: alt sınır (bot seviyesi - 5), "hedef-yok" olay
 - Buna rağmen 43 "boş nokta" olayının 41'i ilk 3 dakikada (bot seviyesi 1-4) oldu, sonra neredeyse sıfırlandı. Neden toplam sayı değil, botların aynı noktalara yığılması gibi görünüyor (tahmin; konum dağılımı ayrıca ölçülmedi).
 - 17-23 arası botlar yalnız Moradon'da (kalelerde en düşük canavar 24). Moradon bu aralıkta yaklaşık 55 kişi taşır (130 canavar): yeter ama bütün botlar aynı anda oradaysa sınırda. Bu seviyeye ulaşan koşu henüz yok.
 
+## Güncelleme 2: 2 saatlik koşu (2026-12-07 19:55-21:57, 50 bot)
+**Sonuç: Moradon'da canavar tükenmesi yok; veri değişikliği gerekmiyor. Kaleler ve üst haritalar hâlâ ölçülmedi.**
+
+| Saat | Orta seviye | Öldürme/dk (hepsi) | "Hedef yok" olayı |
+|---|---|---|---|
+| 19:55-20:15 | 6-7 | 120-170 | 255 (çoğu "av alanı yok") |
+| 20:15-20:35 | 7-8 | 110-120 | 5.383 (5.073'ü "yol yok") |
+| 20:35-21:57 | 8 → 17 | 125-250 | **3** ("nokta boş") |
+
+- 20:35 öncesindeki yığılma tükenme değil, botun hedefe yol bulamaması. Zamanı 20:41'de kaydedilen "bot takılma düzeltmesi" ile örtüşüyor (neden-sonuç ayrıca doğrulanmadı).
+- 17-23 seviye için duyulan "Moradon sınırda kalır" kaygısı görülmedi: botların çoğu 13-24 seviyeyken 80 dakikada 3 boş nokta.
+- Bot başına öldürme artık dakikada 4-5 (eskiden 2,3 varsayılmıştı). Aşağıdaki tablonun "Taşır (kişi)" sütunu yaklaşık **yarısı** olarak okunmalı.
+- Kaleye yalnız 2 bot geçti (21:53 Luferson, 21:55 El Morad; seviye 23-25) ve koşu 21:57'de bitti. En yüksek seviye 25.
+
 ## Ölçüm (gerçek koşu, 2026-11-28/29, 50 bot, Moradon)
 Kişi başı öldürme: 30-44 aktif botta dakikada 2,3; 45+ botta 1,8. En yoğun 10 dakikada kullanılan kapasite: Worm %87, Blood worm %83, Bandicoot %79; seviye 6-8 canavarlarda %30-45.
 
