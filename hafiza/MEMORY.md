@@ -6,7 +6,7 @@
 - [Oyun içi Türkçe](feedback_oyun_ici_turkce.md) — bizim icadımız metinler Türkçe; orijinalde karşılığı olan ileti orijinal İngilizce kalır
 - [Moradon adları](project_moradon_adlari.md) — "1098 Moradon" = 14th_oldmoradon (bölge 21); "yeni Moradon" = moradon haritası
 - [King sistemi](feedback_king_sistemi.md) — King'e dokunma, YAPILACAKLAR'a yazma; kullanıcı sonra konuşacak
-- [Kullanıcı hesapları](project_kullanici_hesaplari.md) — admin ve admin2 gerçek hesaplar; karakterlerine dokunma, şifreler yerel git dışı dosyada
+- [Kullanıcı hesapları](project_kullanici_hesaplari.md) — admin, admin2, batu, batu2 gerçek hesaplar; eşyalarına dokunma, şifreler yerel git dışı dosyada
 - [Zar gizli](feedback_zar_gizli.md) — drop zarı sonucu oyunda hiçbir yerde gösterilmez; bütün drop mekaniği için kalıcı
 - [Sandbox, 5'li gruplar](project_sandbox_bes_li_gruplar.md) — görev yok, skill açma ayrı mekanik olacak; haritada toplamı <5 canavar yok; Juraid/BDW çıkarıldı
 - [Saldırı hızı iksiri yok](project_saldiri_hizi_iksiri_yok.md) — saldırıyı hızlandıran iksir/parşömen oyunda olmayacak (2026-12-05)
