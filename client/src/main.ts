@@ -671,7 +671,9 @@ async function basla(): Promise<void> {
       if (yavas.turu === 47) { kalk(); hud.mesaj('Sersemledin!', 'sistem'); }
     } else if (p.hedef === benimSoketNo && v?.tip4) { // buff sunucuda kabul edildi (sunucu her hedefe ayrı yollar: başkasının bana yaptığı da)
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== p.no);
-      oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
+      // Sprint: etkiyi sunucunun "bitti" paketi kaldırır (±0,2 sn kayar); kendi sayacımız erken davranıp basışı reddettirmesin diye 0,5 sn pay.
+      const kilit = benim && v.moral === 1 && v.tip4.turu === 6;
+      oyuncu.buflar.push({ no: p.no, ad: v.ad || arayuz?.beceriAdi(p.no) || '', bitis: simdiSn() + v.tip4.sure + (kilit ? 0.5 : 0), hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure, kilit });
     }
     // Stealth / Hide / Cat's, Lupine Eyes: yalnız sağ üstteki simge. Lupine Eyes (4) parti üyesinden de gelir; diğerleri yalnız kendi attığımızda.
     if (p.hedef === benimSoketNo && v?.tip9 && tip9BitisTuru(v.tip9.turu) && (benim || v.tip9.turu === 4)) {
@@ -713,7 +715,7 @@ async function basla(): Promise<void> {
     if (!v && !oyuncu.olu) { hud.mesaj("Bu skill sunucuda henüz yok.", "sistem"); return; } // ör. Magic blade: sunucu veritabanında tanımı yok
     if (!v || oyuncu.olu) return;
     // Beklemedeyken ya da kendisi hazırlanırken basış hiçbir tepki vermez (kullanıcı kararı: ileti, ses, animasyon, sıraya alma yok)
-    if ((oyuncu.beceriBekleme.get(no) ?? 0) > simdiSn() || buyuHazirlik?.no === no) return;
+    if (oyuncu.beklemeSonu(no) > simdiSn() || buyuHazirlik?.no === no) return;
     const hizBuyusu = v.tip4?.turu === 6 && v.tip4.hiz > 100; // Sprint, Swift, Light feet, hız parşömeni
     // Orijinal: başka skill hazırlanıyor/kombosu sürüyor/ortak bekleme dolmadı → sessizce reddedilir. Hız skill'leri saldırırken de basılır (kullanıcı kararı).
     if (!hizBuyusu && (beceriKilidi > simdiSn() || (buyuHazirlik && buyuHazirlik.no !== no)) && beceriKilidiNo !== no && (arayuz?.beceriAnimNo(no) ?? 0) >= 0) return; // hazırlık sürerken kilit süresine bakmadan reddeder: mage'de kilit hazırlık bitişiyle aynı an bitiyor, zamanlayıcıdan önce basılan skill ilk atışı iptal ederdi
@@ -778,7 +780,7 @@ async function basla(): Promise<void> {
     } else if (v.tip4) {
       // Buff skill'lerinde (Sprint, Defense…) karakter animasyonu oynatılmaz (kullanıcı isteği); yalnız efekt çıkar.
       oyuncu.buflar = oyuncu.buflar.filter((b) => b.no !== no);
-      oyuncu.buflar.push({ no, ad: v.ad, bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure });
+      oyuncu.buflar.push({ no, ad: v.ad, bitis: simdiSn() + v.tip4.sure, hiz: v.tip4.turu === 6 ? v.tip4.hiz : 0, ac: v.tip4.ac, saldiriHizi: v.tip4.saldiriHizi, sure: v.tip4.sure, kilit: v.moral === 1 && v.tip4.turu === 6 });
       if (efektId?.hedef) void efektler.oynat(efektId.hedef, oyuncu.grup, { sure: 1.2 }); // buff'ta hedef efekti de kullanana uygulanır
     }
   };

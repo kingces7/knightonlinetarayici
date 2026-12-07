@@ -7,7 +7,7 @@ import type { Arazi } from '../dunya/arazi';
 import { YAMAC_HARITALARI, dikYokus } from '../dunya/yamac';
 import { type CanavarTuru, type EsyaTanimi, YENI_KARAKTER, esyaBul, kurallar, rastgele } from './veri';
 import { type SavasOyuncusu, toplamSavunma, toplamVurus } from './savas';
-import { hizCarpaniHesapla } from '../../../kopru/protokol/beceri.ts';
+import { beklemeSonu, hizCarpaniHesapla } from '../../../kopru/protokol/beceri.ts';
 import { KOSTUM_YUVALARI } from '../../../kopru/protokol/envanter.ts';
 import { KUTU_OMRU_SN, KUTU_UZAMA_SN } from '../../../kopru/protokol/ganimet.ts';
 
@@ -656,7 +656,8 @@ export class Oyuncu extends Varlik {
   /** Skill/büyü animasyonu sürerken (sn) boşta animasyonu araya girmez. */
   animKilidi = 0;
   beceriBekleme = new Map<number, number>();
-  buflar: { no: number; ad: string; bitis: number; hiz: number; ac: number; saldiriHizi?: number; /** toplam süre (sn): buff göstergesindeki geri sayım dairesi için */ sure?: number }[] = [];
+  buflar: { no: number; ad: string; bitis: number; hiz: number; ac: number; saldiriHizi?: number; /** toplam süre (sn): buff göstergesindeki geri sayım dairesi için */ sure?: number; /** etki sürerken kendi skill'i beklemede (Sprint) */ kilit?: boolean }[] = [];
+  beklemeSonu(no: number): number { return beklemeSonu(no, this.beceriBekleme.get(no), this.buflar); }
   /** Koşma/yürüme hız çarpanı (sunucu m_bSpeedAmount / 100); buff yoksa 1, yavaşlatılmışsa 1'den küçük. */
   get hizCarpani(): number { return hizCarpaniHesapla(this.buflar.map((b) => b.hiz)); }
   /** Saldırı hızı büyüsü (orijinal BUFFTYPE_ATTACKSPEED, m_fAttackDelta = yüzde / 100; ör. Slow 70): son uygulanan geçerli, yoksa 1. */

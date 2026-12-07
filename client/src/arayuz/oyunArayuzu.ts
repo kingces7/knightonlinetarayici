@@ -1622,7 +1622,7 @@ export class OyunArayuzu {
         alan.removeAttribute('title');
       }
       alan.style.boxShadow = no && this.cubukSecili === this.cubukSayfa * 8 + i ? 'inset 0 0 0 2px #3dff3d' : '';
-      const kalan = no ? (o.beceriBekleme.get(no) ?? 0) - simdi : 0;
+      const kalan = no ? o.beklemeSonu(no) - simdi : 0;
       const bek = alan.querySelector<HTMLElement>('.cubuk-bekleme');
       if (bek) {
         const goster = kalan > 0; bek.style.display = goster ? 'flex' : 'none';

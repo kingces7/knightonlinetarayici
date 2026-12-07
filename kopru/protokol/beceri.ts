@@ -87,6 +87,11 @@ export function tip9BitisTuru(durum: number): number | undefined {
   return durum === 1 || durum === 2 ? 91 : durum === 3 || durum === 4 ? 92 : undefined;
 }
 
+/** Skill'in yeniden basılabileceği an (sn): bekleme süresi; `kilit` buff'lı skill'de (kendine hız: Sprint) etki sürdükçe de beklemede, çünkü sunucu etki varken yeniden atışı reddeder. */
+export function beklemeSonu(no: number, bekleme: number | undefined, buflar: readonly { no: number; bitis: number; kilit?: boolean }[]): number {
+  return Math.max(bekleme ?? 0, buflar.find((b) => b.no === no && b.kilit)?.bitis ?? 0);
+}
+
 /** Aktif buff'ların hız yüzdelerinden yürüme/koşma çarpanı (0 = hıza etkisi yok). Yavaşlatma varsa o geçer (sunucu hızlanmanın üstüne yazar: m_bSpeedAmount), yoksa en hızlısı. */
 export function hizCarpaniHesapla(yuzdeler: Iterable<number>): number {
   let hizli = 100, yavas = 100;

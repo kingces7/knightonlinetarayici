@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beceriEfektiPaketi, beceriIstegi, beceriPaketi, bitenBuffTuru, hizCarpaniHesapla, manaDegisti, partiHedefi, silahEngeli, tip9BitisTuru, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
+import { beceriEfektiPaketi, beceriIstegi, beceriPaketi, bitenBuffTuru, beklemeSonu, hizCarpaniHesapla, manaDegisti, partiHedefi, silahEngeli, tip9BitisTuru, yenidenAtisAraligi, BECERI_KOMUTU } from './beceri.ts';
 
 test('silah şartı: silahsız ya da yalnız kalkanla silah isteyen skill kullanılamaz; uygun silahla kullanılır', () => {
   const KALKAN = 60;
@@ -75,4 +75,12 @@ test('hız çarpanı: en hızlı buff geçer, yavaşlatma varsa hızlanmayı eze
 
 test('WIZ_EFFECT: oyuncu ve skill numarası', () => {
   assert.deepEqual(beceriEfektiPaketi(new Uint8Array([0x2a, 0x00, 0x30, 0xa1, 0x01, 0x00])), { id: 42, no: 106800 });
+});
+
+test('Sprint: etki sürerken skill beklemede; etki bitince (ya da sunucu kaldırınca) kendi beklemesi geçerli', () => {
+  const sprint = { no: 101002, bitis: 10, kilit: true };
+  assert.equal(beklemeSonu(101002, 5.4, [sprint]), 10);
+  assert.equal(beklemeSonu(101002, 5.4, []), 5.4);
+  assert.equal(beklemeSonu(101003, undefined, [sprint]), 0); // başka skill etkilenmez
+  assert.equal(beklemeSonu(107010, 0, [{ no: 107010, bitis: 600 }]), 0); // kilitsiz buff (Swift: başkasına da atılır)
 });
