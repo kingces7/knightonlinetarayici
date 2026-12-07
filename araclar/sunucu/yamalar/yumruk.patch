@@ -1,0 +1,17 @@
+--- GameServer/Unit.cpp
++++ GameServer/Unit.cpp
+@@ -294,6 +294,14 @@
+ 	if (pTarget->m_bBlockPhysical)
+ 		return 0;
+ 
++	// KnightEmpire (kullanici karari 2026-12-07): seviye 1-10, elde silah yokken canavara R yumrugu hic Miss atmaz, 10-14 vurur. Oyunculara karsi degisiklik yok.
++	if (pSkill.isnull() && pTarget->isNPC() && TO_NPC(pTarget)->isMonster() && GetLevel() <= 10 && !isGM())
++	{
++		_ITEM_TABLE sagEl = GetItemPrototype(RIGHTHAND), solEl = GetItemPrototype(LEFTHAND);
++		if (sagEl.isnull() && (solEl.isnull() || solEl.isShield()))
++			return (short)myrand(10, 14);
++	}
++
+ 	temp_hit_B = (int)((temp_ap * 200 / 100) / (temp_ac + 240));
+ 
+ 	// Skill/arrow hit.    
