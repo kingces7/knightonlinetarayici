@@ -60,6 +60,45 @@ export class Zorlanma {
   }
 }
 
+/**
+ * Av hakkı: başkasının savaştığı canavara bot vurmaz. Korunan oyuncuda (kullanıcı ve partisi) kural kesindir:
+ * vurduğu ya da ona saldıran canavara kimse dokunmaz, avlandığı yerin çevresinden canavar seçilmez.
+ */
+export const AV_HAKKI = { baskasiMs: 10_000, korunanMs: 20_000, avMs: 60_000, yaricap: 20 } as const;
+
+export class AvHakki {
+  readonly #vurus = new Map<number, Map<number, number>>(); // canavar → (oyuncu → son savaş zamanı)
+  readonly #avci = new Map<number, number>(); // oyuncu → son savaş zamanı
+
+  kaydet(canavar: number, oyuncu: number, simdi: number): void {
+    let m = this.#vurus.get(canavar);
+    if (!m) this.#vurus.set(canavar, (m = new Map()));
+    m.set(oyuncu, simdi); this.#avci.set(oyuncu, simdi);
+  }
+  sil(canavar: number): void { this.#vurus.delete(canavar); }
+  temizle(): void { this.#vurus.clear(); this.#avci.clear(); }
+
+  /** Partimizden olmayan biri şu an bu canavarla savaşıyor mu. */
+  baskasinda(canavar: number, simdi: number, bizden: (oyuncu: number) => boolean): boolean {
+    for (const [o, t] of this.#vurus.get(canavar) ?? []) if (simdi - t < AV_HAKKI.baskasiMs && !bizden(o)) return true;
+    return false;
+  }
+  /** Korunan oyuncu bu canavarla savaşıyor mu. */
+  korunaninCanavari(canavar: number, simdi: number, korunan: (oyuncu: number) => boolean): boolean {
+    for (const [o, t] of this.#vurus.get(canavar) ?? []) if (simdi - t < AV_HAKKI.korunanMs && korunan(o)) return true;
+    return false;
+  }
+  /** Nokta, avlanmakta olan korunan bir oyuncunun yerinde mi. */
+  korunanYeri(x: number, z: number, simdi: number, korunan: (oyuncu: number) => boolean, konum: (oyuncu: number) => { x: number; z: number } | undefined, yaricap: number = AV_HAKKI.yaricap): boolean {
+    for (const [o, t] of this.#avci) {
+      if (simdi - t >= AV_HAKKI.avMs || !korunan(o)) continue;
+      const k = konum(o);
+      if (k && Math.hypot(k.x - x, k.z - z) < yaricap) return true;
+    }
+    return false;
+  }
+}
+
 const NOKTA_DOSYASI = path.join(BOT_KLASORU, 'av-noktalari.json');
 /** Botların gidebildiği bölgeler: Luferson, El Morad, Moradon. */
 export const AV_BOLGELERI = [1, 2, 21] as const;

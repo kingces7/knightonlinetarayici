@@ -2266,7 +2266,8 @@ async function basla(): Promise<void> {
           if (p.tur === 'davet') {
             // Biri bizi partiye çağırıyor: kabul/ret sunucuya bildirilir
             const cevapla = (kabul: boolean) => { sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul)); hud.mesaj(kabul ? `${p.ad} adlı oyuncunun parti davetini kabul ettin.` : 'The invitation to the party has been declined.', 'sistem'); };
-            if (arayuz?.partiEngelliMi()) cevapla(false); // Command > Party > Block party: davetler otomatik reddedilir
+            if (parti.partide) sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(false)); // partideyken davet hiç görünmez (kullanıcı kararı): sessizce reddedilir
+            else if (arayuz?.partiEngelliMi()) cevapla(false); // Command > Party > Block party: davetler otomatik reddedilir
             else if (takas.asama !== 'yok') { cevapla(false); hud.mesaj(`${p.ad} parti daveti gönderdi; takas sürerken reddedildi.`, 'sistem'); }
             else { void davetGoster(document.body, { baslik: '', mesaj: `${p.ad} has invited you to join the party. Will you join?`, sonuc: (k) => { partiDavetiAcik = false; partiDavetKapat = null; cevapla(k); } }).then((kapat) => { partiDavetKapat = kapat; }); partiDavetiAcik = true; } // bayrak çağrıdan SONRA: davetGoster eski kutuyu kapatırken onun sonuc() bayrağı indirir // oyunun kendi mesaj kutusu (Accept / Decline; Enter / Esc; süre sınırı yok)
           }

@@ -12,7 +12,8 @@ import { becerileriOku } from './beceri.ts';
 import { BotBeyni, type OrtakHedefler } from './durum-makinesi.ts';
 import { Telemetri, type PanelSatiri } from './telemetri.ts';
 import { botSec } from './dagilim.ts';
-import { BOT_KLASORU, DURDUR_DOSYASI, MESLEK_ADI, PID_DOSYASI, ULUS_ADI, bekle, hesaplariOku, saat, type BotHesabi } from './ortak.ts';
+import { DavetDefteri, takimSec, type Sosyal } from './parti.ts';
+import { BOT_KLASORU, DURDUR_DOSYASI, MESLEK_ADI, PID_DOSYASI, ULUS_ADI, bekle, hesaplariOku, hataYaz, saat, sqlCalistir, type BotHesabi } from './ortak.ts';
 
 function arguman(ad: string, varsayilan: number): number {
   const i = process.argv.indexOf(`--${ad}`);
@@ -29,7 +30,7 @@ if (!tumHesaplar.length) { console.error('Oluşturulmuş bot karakteri yok: önc
 const yuvalar: Yuva[] = botSec(tumHesaplar, ADET).map((h) => ({ h, beyin: null, baglaniyor: false, deneme: 0, sonrakiDeneme: 0, sonDurum: 'giris', sonSatir: null }));
 const telemetri = new Telemetri();
 
-// aynı canavara en çok 2 bot
+// partide olmayan botlar aynı canavara gitmesin
 const hedefler = new Map<string, Set<string>>();
 const ortak: OrtakHedefler = {
   kacBot: (bolge, id) => hedefler.get(`${bolge}:${id}`)?.size ?? 0,
@@ -51,6 +52,40 @@ console.log(`[esya] ${pazar.esyalar.size} eşya, ${pazar.saticilar.length} satı
 const beceriler = becerileriOku();
 console.log(`[beceri] ${beceriler.length} skill`);
 
+// kullanıcının karakterleri: botlar onlara arada parti daveti yollar ve avlarına dokunmaz (adlar veritabanından, 5 dk'da bir tazelenir)
+const KULLANICI_HESAPLARI = "'admin', 'admin2', 'batu', 'batu2'";
+let kullaniciAdlari = new Set<string>();
+function kullaniciAdlariniOku(): void {
+  try {
+    const s = sqlCalistir(`SET NOCOUNT ON; SELECT x.ad FROM ACCOUNT_CHAR a CROSS APPLY (VALUES (a.strCharID1), (a.strCharID2), (a.strCharID3), (a.strCharID4)) x(ad) WHERE a.strAccountID IN (${KULLANICI_HESAPLARI}) AND x.ad <> '';`);
+    kullaniciAdlari = new Set(s.map((ad) => ad.toLowerCase()));
+  } catch (e) { hataYaz('kullanici-adlari', `[parti] kullanıcı karakterleri okunamadı, özel koruma çalışmaz: ${(e as Error).message.slice(0, 200)}`); }
+}
+kullaniciAdlariniOku();
+setInterval(kullaniciAdlariniOku, 300_000);
+console.log(`[parti] ${kullaniciAdlari.size} kullanıcı karakteri korunuyor`);
+const beyinler = (): BotBeyni[] => yuvalar.flatMap((y) => (y.beyin ? [y.beyin] : []));
+// korunanlar: kullanıcı karakterleri ve onların partisindeki botlar (botlar tik başına çok sorar; saniyede bir hesaplanır)
+let korunanlar = new Set(kullaniciAdlari);
+setInterval(() => { korunanlar = new Set([...kullaniciAdlari, ...beyinler().filter((b) => kullaniciAdlari.has(b.izlenenAdi?.toLowerCase() ?? '')).map((b) => b.h.karakter.toLowerCase())]); }, 1000);
+const sosyal: Sosyal = {
+  kullanici: (ad) => kullaniciAdlari.has(ad.toLowerCase()),
+  korunan: (ad) => korunanlar.has(ad.toLowerCase()),
+  partideki: (ad) => beyinler().some((b) => b.izlenenAdi === ad),
+  defter: new DavetDefteri(),
+};
+// botlar kendi aralarında parti kurar; en çok üçte biri partideyken (kullanıcı davet edecek boş bot bulsun)
+setInterval(() => {
+  const hepsi = beyinler();
+  if (hepsi.filter((b) => b.parti.partide).length >= hepsi.length / 3) return;
+  const takim = takimSec(hepsi.filter((b) => b.partiyeUygun).map((b) => ({ b, bolge: b.dunya.bolge, ulus: b.h.ulus, seviye: b.seviye, x: b.x, z: b.z })));
+  if (!takim) return;
+  const [lider, ...uyeler] = takim.map((a) => a.b);
+  for (const u of uyeler) u.parti.bekle(lider.soketNo);
+  lider.partiKur(uyeler.map((u) => ({ ad: u.h.karakter, soket: u.soketNo })));
+  console.log(`[parti] ${lider.h.karakter} parti kuruyor: ${uyeler.map((u) => u.h.karakter).join(', ')}`);
+}, 45_000);
+
 let kapaniyor = false;
 
 async function baglan(y: Yuva): Promise<void> {
@@ -64,7 +99,7 @@ async function baglan(y: Yuva): Promise<void> {
     telemetri.olay(y.h.id, y.h.karakter, 'login', { hesapGirisi: true });
     const { benim, sec } = await oyunaGir(b, y.h.hesap, y.h.karakter);
     if (kapaniyor) { b.kapat(); return; }
-    const beyin = new BotBeyni(y.h, b, benim, sec.bolge ?? 21, (tur, bilgi) => telemetri.olay(y.h.id, y.h.karakter, tur, bilgi), ortak, av, pazar, beceriler);
+    const beyin = new BotBeyni(y.h, b, benim, sec.bolge ?? 21, (tur, bilgi) => telemetri.olay(y.h.id, y.h.karakter, tur, bilgi), ortak, av, pazar, beceriler, sosyal);
     beyin.baslat();
     y.beyin = beyin; y.deneme = 0;
     telemetri.olay(y.h.id, y.h.karakter, 'oturum-basladi', { bolge: sec.bolge, x: Math.round(benim.x), z: Math.round(benim.z), seviye: benim.seviye, coin: benim.altin, soket: benim.soketNo });
