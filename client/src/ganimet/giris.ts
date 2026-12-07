@@ -13,9 +13,9 @@ interface Detay { sid: number; ad: string; seviye: number; sIndex: number; model
 interface GrupBilgisi { no: number; ad: string; icerik: number[]; esyalar: Record<number, Esya>; salt: boolean; kullanan: { sid: number; ad: string }[] }
 
 const YUVA = 12, ZAR_ODUL = 8, ZAR_AZAMI = 8, GRUP_SINIRI = 100_000_000, GRUP_ESYA = 200, FIYAT_AZAMI = 2_100_000_000;
-const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (sunucu “Drop tabloları yeniden yüklendi.” diye yanıt verir) ya da sunucuyu yeniden başlatın.';
+const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (sunucu “Eşya, skill, drop ve takas tabloları yeniden yüklendi.” diye duyurur) ya da sunucuyu yeniden başlatın.';
 const BOS_GRUP = 'BOŞ kalacak: grubu kullanan canavarlar o yuvadan hiçbir şey düşürmez. Yine de kaydedilsin mi?';
-const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reload_item yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
 type Alan = 'alis' | 'satis';
 const ALAN_ADI: Record<Alan, string> = { alis: 'alış', satis: 'satış' };
 

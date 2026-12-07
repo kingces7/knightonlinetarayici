@@ -239,7 +239,7 @@ try {
   assert.equal(await fiyatOku(), eskiFiyat, 'onaysız fiyat yazıldı');
   assert.equal((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).length, 1, 'onaysız düşüş yazıldı');
   await alisDugme.click();
-  await s.locator('.kutu.tamam', { hasText: '+reload_item' }).waitFor({ timeout: 90000 });
+  await s.locator('.kutu.tamam', { hasText: 'yeni fiyat' }).waitFor({ timeout: 90000 });
   assert.equal(await fiyatOku(), eskiFiyat + 6000);
   assert.equal(await satisGirdi.inputValue(), String(Math.floor((eskiFiyat + 6000) / 6)), 'otomatik satış alışı izlemiyor');
   // satış fiyatı ayrı: sabitlenir, 0 yazılamaz, "otomatiğe döndür" ile hesaplanan hâle döner

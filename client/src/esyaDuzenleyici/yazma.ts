@@ -10,7 +10,7 @@ interface Ayrinti {
   bolumler: { ad: string; alanlar: [string, string][] }[]; fiyat: { alis: number; satis: number; kural: '' | 'tam' | 'npc' } | null; elde: boolean;
   durum: '' | 'yeni' | 'silme'; kaynak?: number; bekleyen: Record<string, Deger>; saltOkunur: string[]; riskli: string[];
 }
-interface Bekleyenler { ogeler: { no: number; ad: string; tur: Tur; kaynak?: number; alanlar: [string, Deger, Deger][] }[]; kuralDosyasi: boolean; oyundakiler: string[]; mesgul: boolean }
+interface Bekleyenler { ogeler: { no: number; ad: string; tur: Tur; kaynak?: number; alanlar: [string, Deger, Deger][] }[]; kuralDosyasi: boolean; mesgul: boolean }
 interface Gecmis { kayitlar: { no: string; zaman: string; ogeler: { esya: number; ad: string; tur: Tur; alanlar: Record<string, { once: Deger; sonra: Deger }> }[] }[]; bozuk: number }
 
 const SORU = 'Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?';
@@ -218,7 +218,6 @@ function sayacYaz(n: number): void {
   bekleyenDugme.classList.toggle('kirli', n > 0);
 }
 const bekleyenSayaci = () => istek<Bekleyenler>('bekleyen').then((b) => sayacYaz(b.ogeler.length), () => {});
-const oyuncuUyarisi = (l: string[]) => `Oyunda ${l.length} kişi var: ${l.join(', ')}. Yeniden başlatma onları oyundan atar.`;
 const TUR_ADI: Record<Tur, string> = { degisiklik: 'değişiklik', yeni: 'yeni eşya', silme: 'silinecek' };
 
 async function bekleyenPenceresi(mesaj = ''): Promise<void> {
@@ -231,7 +230,6 @@ async function bekleyenPenceresi(mesaj = ''): Promise<void> {
   pencereAc('Bekleyen değişiklikler (henüz oyunda değil)', ...dolu(
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
     b.mesgul ? el('div', { className: 'kutu' }, 'Şu an bir uygulama sürüyor; bitmesini bekle.') : null,
-    b.oyundakiler.length && b.ogeler.length ? el('div', { className: 'kutu' }, oyuncuUyarisi(b.oyundakiler)) : null,
     el('div', { className: 'sonuclar' }, ...(b.ogeler.length ? b.ogeler.map((o) => el('div', { className: 'kayit' },
       el('div', { className: 'dugmeler' }, el('strong', {}, `${o.ad} · ${o.no}`), el('small', {}, `${TUR_ADI[o.tur]}${o.kaynak ? ` (kaynak ${o.kaynak})` : ''}`),
         el('button', { type: 'button', className: 'sag ac', onclick: () => { if (o.tur === 'yeni') yeniEsyaPenceresi(o.no, o.ad); else bag.esyaAc(o.no); } }, 'Aç'),
@@ -239,7 +237,7 @@ async function bekleyenPenceresi(mesaj = ''): Promise<void> {
       ...o.alanlar.map(([s, once, sonra]) => el('div', { className: 'kucuk' }, `${s}: ${yazi(once)} → ${yazi(sonra)}`))))
       : [el('p', { className: 'kucuk' }, 'Bekleyen değişiklik yok.')])),
     b.ogeler.length ? el('div', { className: 'dugmeler' },
-      el('button', { type: 'button', className: 'ana', id: 'uygulaDugme', disabled: b.mesgul, onclick: () => void uygula() }, 'Uygula (veritabanına yaz, sunucuyu yeniden başlat)'),
+      el('button', { type: 'button', className: 'ana', id: 'uygulaDugme', disabled: b.mesgul, onclick: () => void uygula() }, 'Uygula (veritabanına yaz)'),
       el('button', { type: 'button', id: 'hepsiniGeriCek', className: 'sag', onclick: () => { if (confirm('Bütün bekleyen değişiklikler silinsin mi?')) void vazgec({}); } }, 'Hepsini geri çek')) : null,
   ));
 }
@@ -247,16 +245,15 @@ async function bekleyenPenceresi(mesaj = ''): Promise<void> {
 async function uygula(): Promise<void> {
   if (uygulaniyor) return;
   let b: Bekleyenler;
-  try { b = await istek('bekleyen'); } catch (e) { return hataGoster(e); } // oyundakiler listesi güncel olsun
+  try { b = await istek('bekleyen'); } catch (e) { return hataGoster(e); }
   if (b.mesgul) return alert('Şu an bir uygulama sürüyor; bitmesini bekle.');
   if (!b.ogeler.length) return bekleyenPenceresi();
-  const kim = b.oyundakiler.length ? oyuncuUyarisi(b.oyundakiler) : 'Şu an oyunda kimse yok.';
-  if (!confirm(`${b.ogeler.length} eşya veritabanına yazılacak ve oyun sunucusu yeniden başlatılacak.\n\n${kim}\n\nDevam edilsin mi?`)) return;
+  if (!confirm(`${b.ogeler.length} eşya veritabanına yazılacak. Sunucu yeniden başlamaz: oyuna gelmesi için sonra GM karakterle sohbete +reloaddrops yazın.\n\nDevam edilsin mi?`)) return;
   uygulaniyor = true;
   altAc('Uygulanıyor… 1-2 dakika sürebilir; sayfayı kapatma.');
   let baslik: string, sonuc: Node[];
   try {
-    const r = await istek<{ tamam: boolean; ozet: string; kayit: string }>('uygula', { oyunculariOnayla: b.oyundakiler.length > 0 });
+    const r = await istek<{ tamam: boolean; ozet: string; kayit: string }>('uygula', {});
     baslik = r.tamam ? 'Uygulandı' : 'Uygulama sorunlu';
     sonuc = [el('div', { className: r.tamam ? 'kutu tamam' : 'kutu' }, r.ozet), el('pre', {}, r.kayit)];
   } catch (e) { baslik = 'Uygulanamadı'; sonuc = [el('div', { className: 'kutu' }, (e as Error).message)]; }

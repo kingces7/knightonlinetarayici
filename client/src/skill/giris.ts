@@ -10,7 +10,7 @@ interface Beceri { no: number; ad: string; aciklama: string; seviye: number; say
 interface Skill { no: number; ad: string; b?: Beceri; s?: SkillBilgisi }
 
 const SAYFA_BOYU = 20, BECERI_EN_YUKSEK = 70;
-const UYGULA = 'Oyunda geçerli olması için GM karakterle sohbete +reloadmagics yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+const UYGULA = 'Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
 const SINIFLAR = ['Warrior', 'Rogue', 'Mage', 'Priest'];
 const KADEMELER = ['Temel', 'Novice', 'Master'];
 /** Skill penceresindeki sekme adları (co_skill_us): sayfanın son hanesi 5/6/7. */
@@ -205,11 +205,10 @@ async function kaydet(): Promise<void> {
   const x = secili;
   if (!x?.s || !degisti()) return;
   if (hatali.size) return alert('Önce kırmızı alanları düzeltin. Hiçbir şey kaydedilmedi.');
-  const yenidenBaslat = 't7Hasar' in taslak ? 'Dikkat: bu hasar değeri için sunucunun yeniden başlatılması gerekir.' : '';
   const digerleri = x.b && kopyaIsaretli ? kopyalar(x.b, beceriler).map((b) => b.no).filter((no) => skiller.some((y) => y.no === no && y.s)) : [];
   try {
     const r = await istek<{ kayit: { skiller: unknown[] } | null; uyari?: string }>('kaydet', { no: x.no, onceki: x.s.degerler, yeni: { ...x.s.degerler, ...taslak }, kopyalar: digerleri });
-    mesaj = [r.kayit ? `Kaydedildi (${r.kayit.skiller.length} skill).` : 'Değişen bir şey yok.', r.uyari, r.kayit ? UYGULA : '', yenidenBaslat].filter(Boolean).join(' ');
+    mesaj = [r.kayit ? `Kaydedildi (${r.kayit.skiller.length} skill).` : 'Değişen bir şey yok.', r.uyari, r.kayit ? UYGULA : ''].filter(Boolean).join(' ');
     taslak = {};
     await yukle();
   } catch (e) { hataGoster(e); }

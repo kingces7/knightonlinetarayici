@@ -35,7 +35,7 @@ export const ALANLAR = {
   t3User: hasar(3, 'AddDmgPercToUser', 'Oyuncuya anlık miktar çarpanı', 0, SAYI, '%', CARPAN_IPUCU),
   t3Npc: hasar(3, 'AddDmgPercToNpc', 'Canavara anlık miktar çarpanı', 0, SAYI, '%', CARPAN_IPUCU),
   t3Alan: hasar(3, 'Radius', 'Alan yarıçapı', 1, BAYT, 'm'),
-  t7Hasar: alan('hasar', 'MAGIC_TYPE7', 'shDamage', 'Hasar (düz can kaybı)', 0, SAYI, '', 'Bu değer +reloadmagics ile yenilenmez: sunucuyu yeniden başlatmak gerekir.'),
+  t7Hasar: alan('hasar', 'MAGIC_TYPE7', 'shDamage', 'Hasar (düz can kaybı)', 0, SAYI),
 
   t4Sure: buff('Duration', 'Etki süresi', 0, SAYI, 'sn'),
   t4Alan: buff('Radius', 'Etki alanı yarıçapı', 1, BAYT, 'm'),

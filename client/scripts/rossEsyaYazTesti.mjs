@@ -1,5 +1,5 @@
 // Item Editor'ün yazan tarafı (görünmez Edge): sütun düzenleme, riskli onay, aile, fiyat, yeni eşya, bekleyenler, geçmiş, Uygula.
-// VERİTABANINA YAZMAZ: yazmalar geçici bekleyen dosyasına gider; "Uygula" isteği tarayıcıda taklit edilir (gerçeği DB'ye yazar ve GameServer'ı yeniden başlatır).
+// VERİTABANINA YAZMAZ: yazmalar geçici bekleyen dosyasına gider; "Uygula" isteği tarayıcıda taklit edilir (gerçeği DB'ye yazar).
 //   cd client && KE_ESYA_BEKLEYEN=<geçici>/b.json KE_ESYA_GECMIS=<geçici>/g.jsonl npx vite --port 5193 --strictPort
 //   sonra aynı iki değişkenle: node scripts/rossEsyaYazTesti.mjs [görüntü klasörü]
 import assert from 'node:assert/strict';
@@ -213,12 +213,12 @@ try {
   assert.equal((await al('bekleyen')).ogeler.length, 0);
 
   // 10) Uygula (bekleyen listesi ve uygulama taklit)
-  await s.route('**/__esya/bekleyen', (r) => r.fulfill({ json: { ogeler: [{ no: KUPE, ad: 'Ruby Earring', tur: 'degisiklik', alanlar: [['Weight', kupeAgirlik, kupeAgirlik + 1]] }], kuralDosyasi: false, oyundakiler: ['Deneme'], mesgul: false } }));
+  await s.route('**/__esya/bekleyen', (r) => r.fulfill({ json: { ogeler: [{ no: KUPE, ad: 'Ruby Earring', tur: 'degisiklik', alanlar: [['Weight', kupeAgirlik, kupeAgirlik + 1]] }], kuralDosyasi: false, mesgul: false } }));
   await s.click('#bekleyenDugme');
-  await s.locator('#pencere .kutu', { hasText: 'Oyunda 1 kişi var: Deneme' }).waitFor();
+  await s.locator('#uygulaDugme').waitFor();
   cevap = false;
   await s.click('#uygulaDugme'); await bekle(500);
-  assert.match(uyarilar.at(-1), /oyun sunucusu yeniden başlatılacak[\s\S]*Deneme[\s\S]*oyundan atar/);
+  assert.match(uyarilar.at(-1), /veritabanına yazılacak[\s\S]*yeniden başlamaz[\s\S]*\+reloaddrops/);
   assert.equal(uygulamalar.length, 0, 'onaylanmadan uygulanmamalı');
   cevap = true;
   await s.click('#uygulaDugme');
@@ -227,11 +227,11 @@ try {
   await s.keyboard.press('Escape');
   assert.equal(await s.evaluate(() => document.getElementById('alt').open), true);
   await s.locator('#alt pre', { hasText: 'TAKLIT' }).waitFor();
-  assert.deepEqual(uygulamalar, [{ oyunculariOnayla: true }]);
+  assert.deepEqual(uygulamalar, [{}]);
   await goruntu('esya-uygula.png');
   await Promise.all([s.waitForEvent('load'), dugme('#alt', 'Kapat').click()]);
   await s.locator('#liste > .satir').first().waitFor();
-  gecti('Uygula: oyuncu uyarısı, onay, kilitli bekleme, kayıt; kapatınca sayfa yenilenir');
+  gecti('Uygula: onay (+reloaddrops notu), kilitli bekleme, kayıt; kapatınca sayfa yenilenir');
 
   assert.equal(db(), dbOnce, 'veritabanı değişmemeli');
   assert.deepEqual(hatalar, []);
