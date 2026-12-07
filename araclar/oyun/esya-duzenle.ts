@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { sqlSorguAsync } from '../tarama/sql.ts';
-import { CIKTI_DIZINI, DEPO_KOKU } from '../ortak/yollar.ts';
+import { CIKTI_DIZINI } from '../ortak/yollar.ts';
 import { esyaKataloguSifirla, esyaKataloguYukle, satisHesapla, type Esya, type Fiyat } from './ganimet-duzenle.ts';
 
 const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { kod });
@@ -109,9 +109,7 @@ export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 5)} FROM EVENT_CHAOS_REWARDS`));
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 3)} FROM LEVEL_REWARDS`));
   ekle(await sayilar('SELECT itemid, pre_itemid FROM ZONE_ONLINE_REWARD'));
-  // Görev betiklerinin doğrudan verdikleri (çalışan sunucunun klasörü).
-  const lua = path.join(DEPO_KOKU, 'oyun-dosyalari', 'derleme', 'calistir', 'Quests');
-  if (fs.existsSync(lua)) for (const f of fs.readdirSync(lua)) if (f.toLowerCase().endsWith('.lua')) for (const m of fs.readFileSync(path.join(lua, f), 'latin1').matchAll(/GiveItem\s*\(\s*\w+\s*,\s*(\d{6,})/g)) dogrudan.push(Number(m[1]));
+  // Görev betiklerinin (Lua GiveItem) verdikleri sayılmaz: oyunda görev yok (kullanıcı kararı 2026-12-07).
   // Tarifler: girdileri elde edilebiliyorsa çıktı da.
   const tarif = async (sorgu: string, girdiSayisi: number) => {
     for (const r of await sqlSorguAsync(sorgu)) { const n = r.map(Number), girdi = n.slice(0, girdiSayisi); for (const cikti of n.slice(girdiSayisi)) if (cikti) tarifler.push({ girdi, cikti }); }

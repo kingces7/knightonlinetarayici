@@ -53,4 +53,5 @@ test('veritabanı (yalnız okuma): liste, aileler, ayrıntı', async () => {
   const elde = (await katalog()).elde;
   console.log(`satır ${l.length}, elde edilebilir satır ${l.filter((s) => s.elde).length}, numara ${elde.size}/${toplam}`);
   assert.ok(l.some((s) => !s.elde), 'süzgeç hiçbir şeyi elemiyor');
+  assert.ok(!elde.has(900017000), 'yalnız görev betiğinin verdiği eşya (Certificate of Victory) elde edilebilir sayılmaz');
 });
