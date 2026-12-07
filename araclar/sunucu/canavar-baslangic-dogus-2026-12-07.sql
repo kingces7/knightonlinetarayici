@@ -1,4 +1,4 @@
--- ÖNERİ (fast, 2026-12-07): müdür/kullanıcı onayı olmadan ÇALIŞTIRILMAZ.
+-- UYGULANDI 2026-12-07 18:55 (fast önerisi, müdür onayı; GameServer 18:57'de yeniden başladı).
 -- Moradon başlangıç canavarları (seviye 1-4: Worm 750, Earth Worm 751, Blood worm 752, Bandicoot 850; 7 kayıt, 35 canavar)
 -- 20-30 sn yerine 15 sn'de doğsun: 50 bot ile yeni oyuncular aynı anda başlayınca tükenmesin. Sayı ve yer değişmez.
 -- Geçerli olması için GameServer yeniden başlatılır (önce botlar durdurulur).

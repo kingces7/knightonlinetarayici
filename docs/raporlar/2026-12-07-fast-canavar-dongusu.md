@@ -7,6 +7,13 @@
   2. **Botlar harita değiştiremiyor** (aşama 3 yapılmadı). Moradon'da seviye 30-34'e uygun yalnız 15 canavar var (Orc Watcher); 30 üstünde bot kasamaz. Luferson/El Morad 20 seviyede açılıyor.
   3. **Seviye 1-4:** 35 canavar, rahat taşıdığı kişi yaklaşık 17. 50 bot aynı anda başlarsa ilk dakikalarda bekleme olur. Kısa sürer: seviye 1'den 5'e toplam 91 deneyim, yani kişi başı yaklaşık 8 canavar.
 
+## Güncelleme: bot düzeltmesinden sonraki koşu (2026-12-07, 50 bot, ~7 dk)
+bugger 1. ve 2. maddeyi yaptı: alt sınır (bot seviyesi - 5), "hedef-yok" olayı, 23. seviyede kaleye geçiş.
+- 15 sn'lik doğuş **bu koşuda zaten geçerliydi** (SQL 18:55, sunucu 18:57, koşu 19:01; commit 6d13c54). Bu bölümün ilk hâlindeki "kapasite 75, %90 doluluk" yanlıştı.
+- Seviye 1-4 öldürmesi dakikada 66-73; 15 sn ile kapasite yaklaşık 110, yani %60-66 doluluk.
+- Buna rağmen 43 "boş nokta" olayının 41'i ilk 3 dakikada (bot seviyesi 1-4) oldu, sonra neredeyse sıfırlandı. Neden toplam sayı değil, botların aynı noktalara yığılması gibi görünüyor (tahmin; konum dağılımı ayrıca ölçülmedi).
+- 17-23 arası botlar yalnız Moradon'da (kalelerde en düşük canavar 24). Moradon bu aralıkta yaklaşık 55 kişi taşır (130 canavar): yeter ama bütün botlar aynı anda oradaysa sınırda. Bu seviyeye ulaşan koşu henüz yok.
+
 ## Ölçüm (gerçek koşu, 2026-11-28/29, 50 bot, Moradon)
 Kişi başı öldürme: 30-44 aktif botta dakikada 2,3; 45+ botta 1,8. En yoğun 10 dakikada kullanılan kapasite: Worm %87, Blood worm %83, Bandicoot %79; seviye 6-8 canavarlarda %30-45.
 
@@ -41,7 +48,7 @@ Abyss, Bifrost ve Krowaz sayılmadı: normal oyuncunun giriş yolu doğrulanmad�
 ## Öneriler
 1. **bugger:** `hedefSec`'e alt sınır (ör. canavar seviyesi >= bot seviyesi - 6; uygun yoksa en yakını). Veri değişikliği gerektirmez, asıl darlığı çözer. Ayrıca "hedef bulamadım" telemetri olayı: tükenme doğrudan ölçülür.
 2. **bugger:** botlar seviye 25 civarında kendi kalesine geçmeli.
-3. **Veri (onay bekliyor):** Moradon seviye 1-4 doğuş süresi 20-30 sn → 15 sn: `araclar/sunucu/canavar-baslangic-dogus-2026-12-07.sql` (7 kayıt, yedekli, GameServer yeniden başlatma ister). Taşıdığı kişi 17 → 24.
+3. **Veri (uygulandı, 2026-12-07):** Moradon seviye 1-4 doğuş süresi 20-30 sn → 15 sn: `araclar/sunucu/canavar-baslangic-dogus-2026-12-07.sql` (7 kayıt, yedekli). Taşıdığı kişi 17 → 24. Yukarıdaki "35 canavar, 17 kişi" tablosu değişiklikten önceki durumdur.
 4. Yeni grup eklemeyi şimdilik önermiyorum. 1. maddeden sonraki koşuda hâlâ tükenme görülürse başlangıç çevresine 5'li iki grup eklenir.
 
 ## Not (karar gerekebilir)
