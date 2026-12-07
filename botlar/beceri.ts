@@ -20,6 +20,8 @@ interface Kural {
 
 /** Oyunda olmayan skill'ler (kullanıcı kararı). */
 const YASAK = /^(anger explosion|magic blade)$/i;
+/** Sunucu çantada "Spell of … Blast" eşyası ister (MAGIC.UseItem 370001000-3; istemci tablosunda yok). Botlar bu eşyayı almaz. */
+const ESYA_ISTEYEN = /^(fire|ice|thunder) blast$/i;
 
 function turu(k: Kural): BeceriTuru | null {
   const m = k.moral ?? 0;
@@ -40,7 +42,7 @@ export function becerileriHazirla(liste: readonly Kayit[], kurallar: Record<stri
     const k = kurallar[String(b.no)];
     // no − 80000'i de olan satır sunucunun iç eşidir (client de göstermez)
     // 300000 üstü: eşya (parşömen) skill'i
-    if (!k || b.no >= 300000 || b.tuketim || YASAK.test(b.ad) || nolar.has(b.no - 80000)) return [];
+    if (!k || b.no >= 300000 || b.tuketim || YASAK.test(b.ad) || ESYA_ISTEYEN.test(b.ad) || nolar.has(b.no - 80000)) return [];
     const tur = turu(k);
     if (!tur) return [];
     return [{

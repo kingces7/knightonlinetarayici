@@ -11,12 +11,12 @@ test('bot skill\'leri: türler ayrılır; yasaklı, eşya harcayan ve alan skill
   const l = becerileriHazirla([
     kayit(111005, 'Light healing', 1110, 5), kayit(111004, 'Strength', 1110, 4), kayit(111003, 'Light strike', 1110, 2),
     kayit(111505, 'Healing', 1115, 9), kayit(107005, 'Stab', 1070, 5, { silah: 'grup:1' }), kayit(111265, 'Anger Explosion', 1110, 50),
-    kayit(111900, 'Magic blade', 1110, 9), kayit(111901, 'Arrow', 1110, 1, { tuketim: 391010000 }), kayit(111902, 'Nova', 1110, 1),
+    kayit(111900, 'Magic blade', 1110, 9), kayit(111901, 'Arrow', 1110, 1, { tuketim: 391010000 }), kayit(111902, 'Nova', 1110, 1), kayit(111903, 'Fire blast', 1110, 1),
   ], {
     111005: kural(3, 2, { tip3: { ilk: 30, sureli: 0, sure: 0, yaricap: 0 } }), 111505: kural(3, 2, { tip3: { ilk: 120, sureli: 0, sure: 0, yaricap: 0 } }),
     111004: kural(4, 2, { tip4: { turu: 3, sure: 600 } }), 111003: kural(3, 7, { tip3: { ilk: -29, sureli: 0, sure: 0, yaricap: 0 } }),
     107005: kural(1, 7), 111265: kural(3, 10), 111900: kural(4, 1, { tip4: { turu: 9, sure: 60 } }), 111901: kural(1, 7),
-    111902: kural(3, 7, { tip3: { ilk: -100, sureli: 0, sure: 0, yaricap: 10 } }),
+    111902: kural(3, 7, { tip3: { ilk: -100, sureli: 0, sure: 0, yaricap: 10 } }), 111903: kural(3, 7, { tip3: { ilk: -280, sureli: 0, sure: 0, yaricap: 0 } }),
   });
   assert.deepEqual(l.map((b) => [b.ad, b.tur]), [['Light healing', 'iyilestirme'], ['Strength', 'guc'], ['Light strike', 'saldiri'], ['Healing', 'iyilestirme'], ['Stab', 'saldiri']]);
   const rahip = sinifBecerileri(l, 111);
