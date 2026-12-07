@@ -9,7 +9,7 @@ import { esyaKataloguSifirla, esyaKataloguYukle, satisHesapla, type Esya, type F
 
 const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { kod });
 
-export interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean }
+export interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean; gorev: boolean }
 export interface Numara { no: number; arti: number; ad: string; tur: number; ozet: string; simge: string; elde: boolean }
 export interface Aile { kok: number; etiket: string; numaralar: Numara[] }
 /** katalogda eksik olan tür (Kind) ve oyunda görünen ad ile. */
@@ -74,10 +74,10 @@ export function adGruplari(kalemler: Iterable<{ no: number; gorunen: string }>):
   return g;
 }
 
-export function satirlariKur(kalemler: Map<number, Kalem>, elde: Set<number>): Satir[] {
+export function satirlariKur(kalemler: Map<number, Kalem>, elde: Set<number>, gorev: Set<number> = new Set()): Satir[] {
   return [...adGruplari(kalemler.values()).values()].map((nolar) => {
     const k = kalemler.get(temsilci(nolar))!;
-    return { ad: adKoku(k.gorunen), no: k.no, kind: k.kind, simge: k.simge, aile: new Set(nolar.map((n) => Math.floor(n / 1000))).size, adet: nolar.length, elde: nolar.some((n) => elde.has(n)) };
+    return { ad: adKoku(k.gorunen), no: k.no, kind: k.kind, simge: k.simge, aile: new Set(nolar.map((n) => Math.floor(n / 1000))).size, adet: nolar.length, elde: nolar.some((n) => elde.has(n)), gorev: nolar.some((n) => gorev.has(n)) };
   }).sort((a, b) => a.no - b.no);
 }
 
@@ -88,7 +88,7 @@ const IKI = (i: number) => String(i).padStart(2, '0');
 const tabloVar = async (ad: string) => (await sqlSorguAsync(`SELECT 1 WHERE OBJECT_ID('${ad}') IS NOT NULL`)).length > 0;
 
 /** Doğrudan kaynaklar ve tarifler (kaynak listesi: bugger, 2026-12-06). GM Market (999000) yalnız GM'e açıktır, sayılmaz. */
-async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif[] }> {
+export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif[] }> {
   const dogrudan: number[] = [], tarifler: Tarif[] = [];
   const ekle = (l: Iterable<number>) => { for (const n of l) dogrudan.push(n); };
   // Sahada doğan (ya da bizim eklediğimiz, 32600+) canavarların düşüşleri; küçük numara = grup (önce RANDOM tablosu, yoksa MAKE_ITEM_GROUP).
@@ -125,7 +125,7 @@ async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif[] }> {
   return { dogrudan, tarifler };
 }
 
-interface Katalog { kalemler: Map<number, Kalem>; gruplar: Map<string, number[]>; elde: Set<number> }
+interface Katalog { kalemler: Map<number, Kalem>; gruplar: Map<string, number[]>; elde: Set<number>; gorev: Set<number> }
 let bellek: { zaman: number; soz: Promise<Katalog> } | null = null;
 function oku<T>(dosya: string, yoksa: T): T { try { return JSON.parse(fs.readFileSync(path.join(CIKTI_DIZINI, 'web', 'esya', dosya), 'utf8')) as T; } catch { return yoksa; } }
 
@@ -136,7 +136,9 @@ async function katalogKur(): Promise<Katalog> {
   const kalemler = new Map<number, Kalem>();
   for (const [no, e] of await esyaKataloguYukle()) kalemler.set(no, { ...e, kind: kind.get(no) ?? 0, gorunen: gorunenAd(no, e.ad, tum, ekAd) });
   const { dogrudan, tarifler } = await kaynaklar();
-  return { kalemler, gruplar: adGruplari(kalemler.values()), elde: eldeKapanisi(dogrudan, tarifler) };
+  // Açıklaması "Quest Item" ile başlayanlar (Item Editor'deki Quest Item düğmesi)
+  const gorev = new Set((await sqlSorguAsync("SELECT Num FROM ITEM WHERE LTRIM(Description) LIKE 'Quest Item%'")).map((r) => Number(r[0])));
+  return { kalemler, gruplar: adGruplari(kalemler.values()), elde: eldeKapanisi(dogrudan, tarifler), gorev };
 }
 
 export function katalog(): Promise<Katalog> {
@@ -148,7 +150,7 @@ export function katalog(): Promise<Katalog> {
 /** Eşya yazıldıktan sonra: liste ve adlar (Drop/Exchange editörününkiler dahil) yeniden okunsun. */
 export const katalogSifirla = (): void => { bellek = null; esyaKataloguSifirla(); };
 
-export const liste = async (): Promise<Satir[]> => { const k = await katalog(); return satirlariKur(k.kalemler, k.elde); };
+export const liste = async (): Promise<Satir[]> => { const k = await katalog(); return satirlariKur(k.kalemler, k.elde, k.gorev); };
 
 function noDenetle(v: unknown): number {
   const n = Number(v);
