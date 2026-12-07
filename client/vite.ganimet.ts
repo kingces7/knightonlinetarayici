@@ -1,5 +1,5 @@
 // Ganimet düzenleyicisi uç noktası (yalnız Vite GELİŞTİRME sunucusunda). Sayfa: /drop-editor.html. Veri işi: araclar/oyun/ganimet-duzenle.ts
-//   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&hepsi=, fiyatlar?nolar=, gruplar, ozel-gruplar, grup?no=, gecmis, csv}
+//   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&turler=, fiyatlar?nolar=, gruplar, ozel-gruplar, grup?no=, gecmis, csv}
 //   POST /__ganimet/{dusus, fiyat, satis-fiyati, grup-kaydet, geri-al, gorunum-yenile}   (JSON)   — güvenlik kuralları: vite.yerel.ts
 // Veri modülü istek anında yüklenir: oradaki bir hata oyunun geliştirme sunucusunu düşürmez.
 import { spawn } from 'node:child_process';
@@ -51,7 +51,7 @@ export function ganimetUcNoktasi(kok: string): Plugin {
         // Eşya kataloğu (~1 sn) liste gönderildikten sonra hazırlanır: ilk canavar seçimi beklemesin. Hata olursa seçim sırasında görünür.
         if (yol === '/liste') { setImmediate(() => { try { m.esyaKatalogu(); } catch { /* seçimde yeniden denenir */ } }); return m.canavarListesi(); }
         if (yol === '/canavar') return m.canavarOku(Number(p.get('sid')));
-        if (yol === '/esya-ara') { const arti = p.get('arti'); return m.esyaAra((p.get('q') ?? '').slice(0, 60), arti ? Number(arti) : null, p.get('hepsi') === '1'); }
+        if (yol === '/esya-ara') { const arti = p.get('arti'); return m.esyaAra((p.get('q') ?? '').slice(0, 60), arti ? Number(arti) : null, (p.get('turler') ?? '').split(',').filter(Boolean).map(Number)); }
         if (yol === '/fiyatlar') return m.fiyatlar((p.get('nolar') ?? '').split(',').slice(0, 500).map(Number));
         if (yol === '/gruplar') return m.gruplar();
         if (yol === '/ozel-gruplar') return m.ozelGruplar();

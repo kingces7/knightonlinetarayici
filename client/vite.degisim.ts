@@ -1,5 +1,5 @@
 // Exchange Editor uç noktası (yalnız Vite GELİŞTİRME sunucusunda). Sayfa: /exchange-editor.html. Veri işi: araclar/oyun/degisim-duzenle.ts
-//   GET  /__degisim/{liste, esya-ara?q=&arti=&hepsi=, gecmis}
+//   GET  /__degisim/{liste, esya-ara?q=&arti=&turler=, gecmis}
 //   POST /__degisim/{kaydet, geri-al}   (JSON)   — güvenlik kuralları: vite.yerel.ts
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,7 +17,7 @@ export function degisimUcNoktasi(kok: string): Plugin {
       yerelJsonUcu(sunucu, '/__degisim', async (yol, p) => {
         const m = await modul();
         if (yol === '/liste') return m.liste();
-        if (yol === '/esya-ara') { const arti = p.get('arti'); return m.ara((p.get('q') ?? '').slice(0, 60), arti ? Number(arti) : null, p.get('hepsi') === '1'); }
+        if (yol === '/esya-ara') { const arti = p.get('arti'); return m.ara((p.get('q') ?? '').slice(0, 60), arti ? Number(arti) : null, (p.get('turler') ?? '').split(',').filter(Boolean).map(Number)); }
         if (yol === '/gecmis') return m.gecmisOzet();
       }, async (yol, b) => {
         const m = await modul();

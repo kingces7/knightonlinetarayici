@@ -107,11 +107,22 @@ export function kaydetDugmesiKur(bekleyen: () => boolean, kaydet: () => Promise<
   return guncelle;
 }
 
+/** Tür düğmeleri (ITEM.ItemType): tikli varsa ad araması yalnız onları getirir, hiçbiri tikli değilse hepsini. Seçim tarayıcıda hatırlanır. */
+const TURLER: [string, number[]][] = [['Rare item', [2]], ['Magic item', [1]], ['Upgrade item', [5, 11, 12]], ['Unique item', [4]]];
+const TUR_ANAHTARI = 'ke.editor.turler';
+
 /** Eşya arama alanı: sonuçlarda ad, simge ve numara; tıklanınca (uyarılıysa onaydan sonra) secildi. goruldu: her sonuç (adını saklamak için). */
 export function aramaAlani<E extends Esya>(ara: (sorgu: string) => Promise<{ toplam: number; sonuc: E[] }>, goruldu: (e: E) => void, secildi: (e: E) => void): { kutular: HTMLElement[]; odak: () => void } {
   const yazi = el('input', { placeholder: 'Eşya adı ya da numarası', size: 36, className: 'esya-ara' });
   const arti = el('select', {}, el('option', { value: '' }, '+N: hepsi'), ...Array.from({ length: 11 }, (_, i) => el('option', { value: String(i) }, i ? `+${i}` : 'artısız')));
-  const hepsi = el('input', { type: 'checkbox', checked: true }); // kullanıcı 2026-12-07: büyülü/nadir/unique (1298 listesinin yarısı) varsayılan olarak görünsün
+  const tikli = new Set(localStorage.getItem(TUR_ANAHTARI)?.split(','));
+  const turDugmeleri = TURLER.map(([ad]) => {
+    const d = el('button', { type: 'button' });
+    const ciz = () => { const acik = tikli.has(ad); d.className = acik ? 'secili' : ''; d.ariaPressed = String(acik); d.textContent = acik ? `✓ ${ad}` : ad; };
+    d.onclick = () => { if (!tikli.delete(ad)) tikli.add(ad); localStorage.setItem(TUR_ANAHTARI, [...tikli].join(',')); ciz(); if (yazi.value.trim()) calis(); };
+    ciz();
+    return d;
+  });
   const sonuc = el('div', { className: 'sonuclar' });
   let sira = 0, bekle = 0;
   const calis = () => {
@@ -119,7 +130,7 @@ export function aramaAlani<E extends Esya>(ara: (sorgu: string) => Promise<{ top
     bekle = window.setTimeout(async () => {
       const bu = ++sira;
       try {
-        const c = await ara(`q=${encodeURIComponent(yazi.value)}&arti=${arti.value}&hepsi=${hepsi.checked ? 1 : 0}`);
+        const c = await ara(`q=${encodeURIComponent(yazi.value)}&arti=${arti.value}&turler=${TURLER.flatMap(([ad, nolar]) => (tikli.has(ad) ? nolar : [])).join(',')}`);
         if (bu !== sira) return;
         sonuc.replaceChildren(el('small', {}, `${c.toplam} sonuç${c.toplam > c.sonuc.length ? ` (ilk ${c.sonuc.length})` : ''}`), ...c.sonuc.map((e) => {
           goruldu(e);
@@ -128,6 +139,6 @@ export function aramaAlani<E extends Esya>(ara: (sorgu: string) => Promise<{ top
       } catch (e) { hataGoster(e); }
     }, 300);
   };
-  yazi.oninput = calis; arti.onchange = calis; hepsi.onchange = calis;
-  return { kutular: [el('div', { className: 'dugmeler' }, yazi, arti, el('label', {}, hepsi, ' büyülü / nadir / unique çeşitleri de')), sonuc], odak: () => yazi.focus() };
+  yazi.oninput = calis; arti.onchange = calis;
+  return { kutular: [el('div', { className: 'dugmeler tur-dugmeleri' }, ...turDugmeleri), el('div', { className: 'dugmeler' }, yazi, arti), sonuc], odak: () => yazi.focus() };
 }

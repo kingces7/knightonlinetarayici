@@ -14,11 +14,12 @@ const E1 = 379110000, E2 = 379006000, E3 = 379048000;
 const esyalar = { [E1]: esya(E1, 'Bronze Coin', false), [E2]: esya(E2, 'Scroll A'), [E3]: esya(E3, 'Scroll B') };
 const kayitlar = [{ no: 1, istenen: E1, istenenAdet: 10, verilen: E2, verilenAdet: 3 }, { no: 2, istenen: E1, istenenAdet: 2, verilen: E3, verilenAdet: 1 }];
 const fiyat = { [E1]: { alis: 600, satis: 100, kural: '' }, [E2]: { alis: 1000, satis: 166, kural: '' }, [E3]: { alis: 50, satis: 40, kural: 'npc' } };
-const gecmis = [], istekler = [];
+const gecmis = [], istekler = [], aramalar = [];
 const yanit = (kok, yol, p, govde) => {
   if (kok === 'degisim') {
     if (yol === 'liste') return { kayitlar, esyalar };
     if (yol === 'gecmis') return [];
+    if (yol === 'esya-ara') { aramalar.push(p.get('turler')); return { toplam: 2, sonuc: [esyalar[E2], esyalar[E3]] }; }
     if (yol === 'kaydet') { istekler.push([yol, govde]); Object.assign(kayitlar.find((k) => k.no === govde.no), govde.yeni); return {}; }
   } else {
     if (yol === 'fiyatlar') return Object.fromEntries(p.get('nolar').split(',').map((n) => [n, fiyat[n]]));
@@ -107,6 +108,31 @@ try {
   assert.deepEqual(istekler.at(-1), ['geri-al', { no: 'g0' }]);
   assert.equal(await toplam(1, 'istenen'), 'Toplam alış: 6.000 | Toplam satış: 1.000');
   gecti('geçmişte fiyat kayıtları; geri al fiyatı ve toplamı eski hâline döndürdü');
+  // eşya aramasındaki tür düğmeleri (Drop Editor ile ortak): tikli türler isteğe gider, seçim sayfa yenilenince de durur
+  await s.click('#pencere button.sag');
+  await s.evaluate(() => localStorage.removeItem('ke.editor.turler'));
+  const aramaAc = async () => { await satir(1).locator('button', { hasText: 'Değiştir' }).first().click(); await s.waitForSelector('#pencere[open] input.esya-ara'); };
+  const tur = (ad) => s.locator('#pencere .tur-dugmeleri button', { hasText: ad });
+  const aranan = async (beklenen) => { for (let i = 0; i < 50 && aramalar.at(-1) !== beklenen; i++) await bekle(100); assert.equal(aramalar.at(-1), beklenen); };
+  await aramaAc();
+  assert.deepEqual(await s.locator('#pencere .tur-dugmeleri button').allInnerTexts(), ['Rare item', 'Magic item', 'Upgrade item', 'Unique item']);
+  assert.equal(await s.locator('#pencere input[type=checkbox]').count(), 0);
+  await s.fill('#pencere input.esya-ara', 'scroll'); await aranan('');
+  await tur('Magic item').click(); await aranan('1');
+  await tur('Rare item').click(); await aranan('2,1');
+  await tur('Upgrade item').click(); await aranan('2,1,5,11,12');
+  await tur('Magic item').click(); await aranan('2,5,11,12');
+  assert.equal(await tur('Rare item').innerText(), '✓ Rare item');
+  assert.equal(await tur('Rare item').getAttribute('aria-pressed'), 'true');
+  assert.equal(await tur('Magic item').innerText(), 'Magic item');
+  await s.locator('#pencere .sonuclar .satir').first().waitFor();
+  await s.screenshot({ path: path.join(KLASOR, 'tur-dugmeleri.png') });
+  await s.reload(); await satir(1).locator('input.alis').first().waitFor();
+  await aramaAc();
+  assert.deepEqual(await s.locator('#pencere .tur-dugmeleri button[aria-pressed=true]').allInnerTexts(), ['✓ Rare item', '✓ Upgrade item']);
+  await tur('Unique item').click(); await s.fill('#pencere input.esya-ara', 'scroll b'); await aranan('2,5,11,12,4');
+  await s.evaluate(() => localStorage.removeItem('ke.editor.turler'));
+  gecti('tür düğmeleri: sıra, tik, isteğe giden türler, hatırlama');
   assert.deepEqual(hatalar, []);
 } catch (e) { console.log('KALDI', String(e.message).slice(0, 900), JSON.stringify(hatalar.slice(0, 3))); process.exitCode = 1; }
 finally { await bekle(100); await kapat(); }

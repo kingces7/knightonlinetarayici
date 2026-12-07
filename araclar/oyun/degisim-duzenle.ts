@@ -30,8 +30,8 @@ const yiginTuru: YiginTuru = (no) => (yiginlar ??= new Map(sqlSorgu('SELECT Num,
 /** Sayfaya giden eşya bilgisi; `uyari` düşüş kurallarıdır, değişimde geçerli değil. */
 const gorunum = (e: Esya) => ({ ...e, uyari: [] as string[], yigin: yiginTuru(e.no) === 1 });
 
-export function ara(q: string, arti: number | null, hepsi: boolean) {
-  const r = esyaAra(q, arti, hepsi);
+export function ara(q: string, arti: number | null, turler: number[]) {
+  const r = esyaAra(q, arti, turler);
   return { toplam: r.toplam, sonuc: r.sonuc.filter((e) => yiginTuru(e.no) !== 2).map(gorunum) };
 }
 

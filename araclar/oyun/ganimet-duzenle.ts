@@ -91,14 +91,15 @@ function katalogKur(satirlar: string[][]): Map<number, Esya> {
   return k;
 }
 
-export function esyaAra(aranan: string, arti: number | null, hepsi: boolean, azami = 100): { toplam: number; sonuc: Esya[] } {
+/** turler: yalnız bu ITEM.ItemType'lar (boş = hepsi). Numarayla arama kesin aramadır, tür süzgecine bakmaz. */
+export function esyaAra(aranan: string, arti: number | null, turler: number[], azami = 100): { toplam: number; sonuc: Esya[] } {
   const q = aranan.trim().toLowerCase(), kelimeler = q.split(/\s+/).filter(Boolean);
   if (q.length < 2) return { toplam: 0, sonuc: [] };
   const sayi = /^\d+$/.test(q);
   const bulunan = [...esyaKatalogu().values()].filter((e) => {
     if (arti !== null && e.arti !== arti) return false;
     if (sayi) return String(e.no).startsWith(q);
-    if (!hepsi && (e.tur === 1 || e.tur === 2 || e.tur === 4)) return false;
+    if (turler.length && !turler.includes(e.tur)) return false;
     const ad = e.ad.toLowerCase();
     return kelimeler.every((w) => ad.includes(w));
   });
