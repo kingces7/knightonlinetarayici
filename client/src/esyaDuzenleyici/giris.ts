@@ -6,7 +6,7 @@ import { esyaBulSunucu } from '../oyun/veri';
 import { ayrintiPaneli, gecilebilir, istek, kapatirkenSor, yazmaKur } from './yazma';
 
 // Uç noktanın cevapları (araclar/oyun/esya-duzenle.ts; o dosya Node'a bağlı olduğundan buradan alınamaz)
-interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean; gorev: boolean }
+interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean; gorev: boolean; pus: boolean }
 interface Numara { no: number; arti: number; ad: string; tur: number; ozet: string; simge: string; elde: boolean }
 interface Aile { kok: number; etiket: string; numaralar: Numara[] }
 
@@ -15,8 +15,8 @@ const SAYFA_BOYU = 100;
 const TURLER: Record<number, string> = { ...TUR_YAZISI, 120: 'Arrow', 181: 'Priest Mace' };
 const sayi = (n: number) => n.toLocaleString('tr-TR');
 
-let satirlar: Satir[] = [], sayfa = 1, yalnizElde = false, yalnizGorev = false;
-const ara = bul<HTMLInputElement>('ara'), tur = bul<HTMLSelectElement>('tur'), eldeDugmesi = bul<HTMLButtonElement>('elde'), gorevDugmesi = bul<HTMLButtonElement>('gorev'), sayac = bul('sayac');
+let satirlar: Satir[] = [], sayfa = 1, yalnizElde = false, yalnizGorev = false, yalnizPus = false;
+const ara = bul<HTMLInputElement>('ara'), tur = bul<HTMLSelectElement>('tur'), eldeDugmesi = bul<HTMLButtonElement>('elde'), gorevDugmesi = bul<HTMLButtonElement>('gorev'), pusDugmesi = bul<HTMLButtonElement>('pus'), sayac = bul('sayac');
 const ipucuHazir = ipucuVerisiYukle();
 
 function kopyalaDugmesi(no: number): HTMLButtonElement {
@@ -38,7 +38,7 @@ function satir(sec: () => void, ...icerik: Node[]): HTMLElement {
 // ---- Liste ----
 function uygunlar(): Satir[] {
   const q = ara.value.trim().toLowerCase(), t = tur.value;
-  return satirlar.filter((s) => (!yalnizElde || s.elde) && (!yalnizGorev || s.gorev) && (!t || (t === 'diger' ? !TURLER[s.kind] : s.kind === Number(t))) && (!q || s.ad.toLowerCase().includes(q) || String(s.no).startsWith(q)));
+  return satirlar.filter((s) => (!yalnizElde || s.elde) && (!yalnizGorev || s.gorev) && (!yalnizPus || s.pus) &&(!t || (t === 'diger' ? !TURLER[s.kind] : s.kind === Number(t))) && (!q || s.ad.toLowerCase().includes(q) || String(s.no).startsWith(q)));
 }
 
 function listeCiz(): void {
@@ -145,11 +145,17 @@ gorevDugmesi.onclick = () => {
   gorevDugmesi.classList.toggle('secili', yalnizGorev); gorevDugmesi.setAttribute('aria-pressed', String(yalnizGorev));
   suz();
 };
+pusDugmesi.onclick = () => {
+  yalnizPus = !yalnizPus;
+  pusDugmesi.classList.toggle('secili', yalnizPus); pusDugmesi.setAttribute('aria-pressed', String(yalnizPus));
+  suz();
+};
 
 yazmaKur({ esyaAc: (no) => void ac(no), idDugmesi: kopyalaDugmesi });
 void (async () => {
   try {
     satirlar = await istek<Satir[]>('liste');
+    pusDugmesi.hidden = !satirlar.some((s) => s.pus); // liste tablosu henüz yoksa boş süzgeç gösterme
     turleriKur(); listeCiz();
     await ipucuHazir;
   } catch (e) {

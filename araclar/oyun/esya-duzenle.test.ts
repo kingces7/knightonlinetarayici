@@ -2,7 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sqlSayi, sqlSorgu } from '../tarama/sql.ts';
-import { adGruplari, adKoku, aileEtiketi, ayrinti, betikVerisleri, eldeKapanisi,gorunenAd, grup, katalog, liste, seviye } from './esya-duzenle.ts';
+import { adGruplari, adKoku, aileEtiketi, ayrinti, betikVerisleri, eldeKapanisi, gorunenAd, grup, katalog, liste, satirlariKur, seviye, suz1098, type Kalem } from './esya-duzenle.ts';
+
+test('1098 süzgeci ve Power Up Store bayrağı', () => {
+  const k = new Map([1000000, 2000000, 3000000].map((no) => [no, { no, gorunen: `E${no}`, kind: 0, simge: '' } as Kalem]));
+  assert.equal(suz1098(k, [], [2000000]), k, 'liste boşsa hiçbir şey gizlenmez');
+  const g = suz1098(k, [1000000], [3000000]);
+  assert.deepEqual([...g.keys()], [1000000, 3000000]);
+  assert.deepEqual(satirlariKur(g, new Set(), new Set(), new Set([3000000])).map((s) => s.pus), [false, true]);
+});
 
 test('ad kökü ve görünen ad: +N atılır, client adı önce gelir', () => {
   assert.equal(adKoku('Raptor(+10)'), 'Raptor');
@@ -59,13 +67,14 @@ if (EVENT == 999) then GiveItem(UID, 333333000, 1) end -- menüde yok
 
 test('veritabanı (yalnız okuma): liste, aileler, ayrıntı', async () => {
   const l = await liste(), toplam = sqlSayi('SELECT COUNT(*) FROM ITEM');
-  assert.equal(l.reduce((t, s) => t + s.adet, 0), toplam, 'her numara tam bir satırda');
-  assert.ok(l.length > 2000 && l.length < 5000, `satır sayısı ${l.length}`);
+  const gorunen = (await katalog()).gorunur.size, suzgecli = gorunen < toplam; // 1098 listeleri kuruluysa bir kısmı gizli
+  assert.equal(l.reduce((t, s) => t + s.adet, 0), gorunen, 'her görünen numara tam bir satırda');
+  assert.ok(l.length > 1000 && l.length < 5000, `satır sayısı ${l.length}`);
   assert.equal(new Set(l.map((s) => s.ad.toLowerCase())).size, l.length, 'aynı ad iki satır olmuş');
   const raptor = l.find((s) => s.ad === 'Raptor')!;
-  assert.ok(raptor && raptor.aile >= 2 && raptor.simge && raptor.elde, JSON.stringify(raptor));
+  assert.ok(raptor && (suzgecli || raptor.aile >= 2) && raptor.simge && raptor.elde, JSON.stringify(raptor));
   const g = await grup(raptor.no);
-  assert.ok(g.aileler.some((a) => a.etiket === 'Reverse'), 'Reverse ailesi aynı satırda: ' + g.aileler.map((a) => `${a.kok}:${a.etiket}`));
+  assert.ok(suzgecli || g.aileler.some((a) => a.etiket === 'Reverse'),'Reverse ailesi aynı satırda: ' + g.aileler.map((a) => `${a.kok}:${a.etiket}`));
   assert.ok(g.aileler.flatMap((a) => a.numaralar).some((n) => n.arti === 7));
   assert.equal((await grup(310110010)).aileler.flatMap((a) => a.numaralar).find((n) => n.no === 310110010)!.arti, 10);
   const a = await ayrinti(156210007);

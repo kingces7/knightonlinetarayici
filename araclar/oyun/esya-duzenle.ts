@@ -9,7 +9,7 @@ import { esyaKataloguSifirla, esyaKataloguYukle, satisHesapla, type Esya, type F
 
 const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { kod });
 
-export interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean; gorev: boolean }
+export interface Satir { ad: string; no: number; kind: number; simge: string; aile: number; adet: number; elde: boolean; gorev: boolean; pus: boolean }
 export interface Numara { no: number; arti: number; ad: string; tur: number; ozet: string; simge: string; elde: boolean }
 export interface Aile { kok: number; etiket: string; numaralar: Numara[] }
 /** katalogda eksik olan tür (Kind) ve oyunda görünen ad ile. */
@@ -104,10 +104,17 @@ export function adGruplari(kalemler: Iterable<{ no: number; gorunen: string }>):
   return g;
 }
 
-export function satirlariKur(kalemler: Map<number, Kalem>, elde: Set<number>, gorev: Set<number> = new Set()): Satir[] {
+/** "Yalnız 1098 eşyaları": liste (KE_1098) doluysa yalnız o ve ayrıca izinli numaralar gösterilir; boşsa hiçbir şey gizlenmez. */
+export function suz1098(kalemler: Map<number, Kalem>, liste1098: number[], izinli: number[]): Map<number, Kalem> {
+  if (!liste1098.length) return kalemler;
+  const g = new Set([...liste1098, ...izinli]);
+  return new Map([...kalemler].filter(([no]) => g.has(no)));
+}
+
+export function satirlariKur(kalemler: Map<number, Kalem>, elde: Set<number>, gorev: Set<number> = new Set(), pus: Set<number> = new Set()): Satir[] {
   return [...adGruplari(kalemler.values()).values()].map((nolar) => {
     const k = kalemler.get(temsilci(nolar))!;
-    return { ad: adKoku(k.gorunen), no: k.no, kind: k.kind, simge: k.simge, aile: new Set(nolar.map((n) => Math.floor(n / 1000))).size, adet: nolar.length, elde: nolar.some((n) => elde.has(n)), gorev: nolar.some((n) => gorev.has(n)) };
+    return { ad: adKoku(k.gorunen), no: k.no, kind: k.kind, simge: k.simge, aile: new Set(nolar.map((n) => Math.floor(n / 1000))).size, adet: nolar.length, elde: nolar.some((n) => elde.has(n)), gorev: nolar.some((n) => gorev.has(n)), pus: nolar.some((n) => pus.has(n)) };
   }).sort((a, b) => a.no - b.no);
 }
 
@@ -170,7 +177,9 @@ export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif
   return { dogrudan, tarifler };
 }
 
-interface Katalog { kalemler: Map<number, Kalem>; gruplar: Map<string, number[]>; elde: Set<number>; gorev: Set<number> }
+/** kalemler: bütün eşyalar; gorunur: listede gösterilenler (gruplar bundan). */
+interface Katalog { kalemler: Map<number, Kalem>; gorunur: Map<number, Kalem>; gruplar: Map<string, number[]>; elde: Set<number>; gorev: Set<number>; pus: Set<number> }
+const tablodaki = async (tablo: string, sutun = 'nNum'): Promise<number[]> => ((await tabloVar(tablo)) ? sayilar(`SELECT ${sutun} FROM ${tablo}`) : []);
 let bellek: { zaman: number; soz: Promise<Katalog> } | null = null;
 function oku<T>(dosya: string, yoksa: T): T { try { return JSON.parse(fs.readFileSync(path.join(CIKTI_DIZINI, 'web', 'esya', dosya), 'utf8')) as T; } catch { return yoksa; } }
 
@@ -183,7 +192,10 @@ async function katalogKur(): Promise<Katalog> {
   const { dogrudan, tarifler } = await kaynaklar();
   // Açıklaması "Quest Item" ile başlayanlar (Item Editor'deki Quest Item düğmesi)
   const gorev = new Set((await sqlSorguAsync("SELECT Num FROM ITEM WHERE LTRIM(Description) LIKE 'Quest Item%'")).map((r) => Number(r[0])));
-  return { kalemler, gruplar: adGruplari(kalemler.values()), elde: eldeKapanisi(dogrudan, tarifler), gorev };
+  // 1098 listeleri ve Power Up Store ekipmanı (araclar/sunucu/ke-1098-listeler-2026-12-07.sql); editörün açtığı numaralar hep görünür
+  const pus = await tablodaki('KE_PUS_EKIPMAN');
+  const gorunur = suz1098(kalemler, await tablodaki('KE_1098'), [...await tablodaki('KE_IZINLI'), ...pus, ...await tablodaki('ITEM_EDITOR_YENI', 'Num')]);
+  return { kalemler, gorunur, gruplar: adGruplari(gorunur.values()), elde: eldeKapanisi(dogrudan, tarifler), gorev, pus: new Set(pus) };
 }
 
 export function katalog(): Promise<Katalog> {
@@ -195,7 +207,7 @@ export function katalog(): Promise<Katalog> {
 /** Eşya yazıldıktan sonra: liste ve adlar (Drop/Exchange editörününkiler dahil) yeniden okunsun. */
 export const katalogSifirla = (): void => { bellek = null; esyaKataloguSifirla(); };
 
-export const liste = async (): Promise<Satir[]> => { const k = await katalog(); return satirlariKur(k.kalemler, k.elde, k.gorev); };
+export const liste = async (): Promise<Satir[]> => { const k = await katalog(); return satirlariKur(k.gorunur, k.elde, k.gorev, k.pus); };
 
 function noDenetle(v: unknown): number {
   const n = Number(v);
@@ -207,7 +219,8 @@ function noDenetle(v: unknown): number {
 export async function grup(v: unknown): Promise<{ ad: string; aileler: Aile[] }> {
   const no = noDenetle(v), k = await katalog(), e = k.kalemler.get(no);
   if (!e) throw hata(404, `${no}: eşya tablosunda yok`);
-  const nolar = (k.gruplar.get(adKoku(e.gorunen).toLowerCase()) ?? [no]).slice().sort((a, b) => a - b);
+  if (!k.gorunur.has(no)) throw hata(404, `${no}: 1098 eşyası olmadığı için gizli`);
+  const nolar =(k.gruplar.get(adKoku(e.gorunen).toLowerCase()) ?? [no]).slice().sort((a, b) => a - b);
   const aileler = new Map<number, Numara[]>();
   for (const n of nolar) {
     const x = k.kalemler.get(n)!, kok = Math.floor(n / 1000), l = aileler.get(kok) ?? [];
