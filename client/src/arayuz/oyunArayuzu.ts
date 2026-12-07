@@ -389,7 +389,7 @@ export class OyunArayuzu {
     this.genel.yukleyici.set('re_powerupstore', () => pusPenceresiYukle(this.b.pus?.().kategoriler.filter((k) => k.acik).length ?? 0));
     this.genel.davranis.set('re_powerupstore', (p) => {
       this.pusEkrani = pusKur(p, { veri: () => this.b.pus?.(), satinAl: (kimlik) => this.b.pusSatinAl?.(kimlik, 1), ipucu: (el, e) => this.yuvaIpucu(el, e) });
-      for (const id of ['btn_reseller', 'btn_refund', 'btn_useesn', 'btn_search']) p.tikla.set(id, () => this.yok());
+      for (const id of ['btn_reseller', 'btn_useesn', 'btn_search']) p.tikla.set(id, () => this.yok());
     });
     this.genel.acilista.set('re_powerupstore', () => this.pusEkrani?.ciz());
     this.genel.davranis.set('usko_co_help_us', (p) => this.yardimKur(p));

@@ -58,6 +58,7 @@ try {
   await tikla(() => window.ke.arayuz().genel.pencere('re_powerupstore').bul('btn_tab6')[0]); await bekle(300);
   m = await magaza(); assert.equal(m.sayfa, '1 / 1'); assert.equal(m.kartlar.length, 3);
   assert.match(m.kartlar[0].ad, /Valkyrie/);
+  assert.ok(await s.evaluate(() => { const p = window.ke.arayuz().genel.pencere('re_powerupstore'); return !p.el.innerText.includes('Refund') && p.bul('btn_refund').every((d) => !d.getClientRects().length); }), 'iade düğmesi görünüyor');
   await s.screenshot({ path: path.join(KLASOR, 'pus-ekipman.png') });
   const simge = await s.evaluateHandle(() => window.ke.arayuz().genel.pencere('re_powerupstore').el.querySelector('[data-id=item_icon]'));
   await simge.asElement().hover(); await bekle(500);

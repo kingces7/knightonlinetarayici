@@ -334,7 +334,7 @@ function aileBolumu(): { kutu: HTMLElement; kareler: HTMLCanvasElement[] } | nul
 
 function dususBolumu(): HTMLElement {
   const dolu = yuvalar.map((y, i) => ({ y, i })).filter(({ y }) => y.no);
-  const ekle = (no: number) => { const i = yuvalar.findIndex((y) => !y.no); if (i >= 0) { yuvalar[i] = { no, oran: 100 }; detayCiz(); } };
+  const ekle = (no: number, oran = 100) => { const i = yuvalar.findIndex((y) => !y.no); if (i >= 0) { yuvalar[i] = { no, oran }; detayCiz(); } };
   return el('div', {},
     el('h3', {}, `Normal droplar (${dolu.length}/${YUVA} yuva)`),
     el('table', { id: 'dususTablosu' }, el('tr', {}, el('th', {}, 'Eşya ya da grup ', el('small', {}, '(sürükleyip yer değiştirin)')), el('th', {}, 'Yüzde'), el('th', {}, 'Fiyat (alış / satış)'), el('th', {}, 'Ortalama'), el('th', {})),
@@ -475,23 +475,39 @@ function esyaPenceresi(secildi: (e: Esya) => void): void {
   a.odak();
 }
 
-async function grupPenceresi(secildi: (no: number) => void): Promise<void> {
+async function grupPenceresi(secildi: (no: number, oran?: number) => void): Promise<void> {
   let liste: { no: number; ad: string; adet: number; ornek: string }[];
   try { liste = await istek('gruplar'); } catch (e) { return hataGoster(e); }
+  const sec = async (no: number, oran?: number) => {
+    try { // satır içeriğiyle çizilsin
+      const c = await istek<GrupBilgisi>(`grup?no=${no}`);
+      gruplar[no] = c.icerik; if (c.ad) grupAdlari[no] = c.ad; Object.assign(bilinen, c.esyalar); pencere.close(); secildi(no, oran);
+    } catch (e) { hataGoster(e); }
+  };
+  const duzenle = (no: number) => el('button', { onclick: (o) => { o.stopPropagation(); void grupDuzenle(no); } }, 'Düzenle');
+  // Bizim adlandırdığımız gruplar üstte: yüzdesi yazılıp canavara eklenir.
+  const ozel = liste.filter((g) => g.ad).map((g) => {
+    let oran = 100;
+    const yuzde = yuzdeKutusu(oran, (v) => { oran = v; });
+    const engel = !g.adet ? 'Boş grup' : yuvalar.some((y) => y.no === g.no) ? 'Listede var' : '';
+    return el('div', { className: 'grup-satiri ozel-ekle' },
+      el('div', { className: 'ad' }, el('strong', {}, g.ad), ' ', el('small', {}, `Grup ${g.no} · ${g.adet} girdi${g.ornek ? ` · ${g.ornek}` : ''}`)),
+      el('span', { className: 'dugmeler' }, el('label', {}, '% ', yuzde),
+        el('button', { className: 'ana', disabled: !!engel, onclick: () => { if (!yuzde.classList.contains('hatali')) void sec(g.no, oran); } }, engel || 'Ekle'),
+        duzenle(g.no)));
+  });
   const ara = el('input', { placeholder: 'Grup adı, numarası ya da içindeki eşya', size: 36 });
   const sonuc = el('div', { className: 'sonuclar' });
   const ciz = () => {
     const q = ara.value.trim().toLocaleLowerCase('tr');
-    sonuc.replaceChildren(...liste.filter((g) => !q || String(g.no).startsWith(q) || g.ad.toLocaleLowerCase('tr').includes(q) || g.ornek.toLowerCase().includes(q)).map((g) => el('div', { className: 'satir', onclick: async () => {
-      try { // satır içeriğiyle çizilsin
-        const c = await istek<GrupBilgisi>(`grup?no=${g.no}`);
-        gruplar[g.no] = c.icerik; if (c.ad) grupAdlari[g.no] = c.ad; Object.assign(bilinen, c.esyalar); pencere.close(); secildi(g.no);
-      } catch (e) { hataGoster(e); }
-    } }, `Grup ${g.no}${g.ad ? ` · ${g.ad}` : ''} `, el('small', {}, `${g.adet} girdi · ${g.ornek}`), ' ',
-      el('button', { onclick: (o) => { o.stopPropagation(); void grupDuzenle(g.no); } }, 'Düzenle'))));
+    sonuc.replaceChildren(...liste.filter((g) => !q || String(g.no).startsWith(q) || g.ad.toLocaleLowerCase('tr').includes(q) || g.ornek.toLowerCase().includes(q)).map((g) =>
+      el('div', { className: 'satir', onclick: () => void sec(g.no) }, `Grup ${g.no}${g.ad ? ` · ${g.ad}` : ''} `, el('small', {}, `${g.adet} girdi · ${g.ornek}`), ' ', duzenle(g.no))));
   };
   ara.oninput = ciz; ciz();
-  pencereAc('Eşya grubu seç', ara, sonuc);
+  pencereAc('Eşya grubu seç',
+    el('div', {}, el('strong', {}, 'Özel eşya gruplarım'), ' ', el('small', {}, ozel.length ? 'Yüzdeyi yazıp “Ekle”ye basın; sonra sayfadaki “Kaydet” ile yazılır.' : 'Henüz adlandırılmış grup yok.')),
+    el('div', { className: 'sonuclar ozel-liste' }, ...ozel),
+    el('div', {}, el('strong', {}, 'Bütün gruplar'), ' ', ara), sonuc);
 }
 
 // ---- Eşya grupları: yeni grup ve içerik düzenleme ----

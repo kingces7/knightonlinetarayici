@@ -30,7 +30,7 @@ const simgeCiz = (el: HTMLElement, e: EsyaTanimi) => Object.assign(el.style, { b
 
 /** Pencereyi bir kez kurar. ciz: her açılışta; yenile: açıkken, bakiye ya da liste değiştiyse. */
 export function pusKur(p: UiPencere, b: PusBaglami): { ciz: () => void; yenile: () => void } {
-  p.gizleDesen(/^(purchase_list[0-9]|Basket_confirm|shopping_confirm|base_refund|text_basket_total_price|btn_buyall|btn_clearall)$/);
+  p.gizleDesen(/^(purchase_list[0-9]|Basket_confirm|shopping_confirm|base_refund|btn_refund|text_basket_total_price|btn_buyall|btn_clearall)$/); // iade yok (sunucuda kapalı)
   const kartlar = [1, 2, 3].flatMap((s) => [1, 2, 3].map((k) => ic(p.bul(`items${s}`)[0], `item${k}`)));
   const fiyatYazilari: HTMLElement[][] = [], yakindalar: HTMLElement[] = [];
   for (const kart of kartlar) {

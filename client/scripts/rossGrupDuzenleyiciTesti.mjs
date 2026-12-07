@@ -27,7 +27,8 @@ const yanit = (yol, p, govde) => {
   if (yol === 'dusus') { istekler.push([yol, govde]); canavarlar[govde.sid] = govde.yeni; return { kayit: {} }; }
   if (yol === 'fiyat') { istekler.push([yol, govde]); fiyat[govde.esya] = { alis: govde.yeni, satis: Math.floor(govde.yeni / 6), kural: '' }; return { fiyat: fiyat[govde.esya] }; }
   if (yol === 'ozel-gruplar') return Object.entries(gruplar).filter(([, g]) => g.ad).map(([no, g]) => ({ no: Number(no), ad: g.ad, adet: new Set(g.icerik).size, kullanan: g.kullanan }));
-  if (yol === 'grup') { const no = Number(p.get('no')), g = gruplar[no]; return { no, ...g, salt: false, esyalar: { [E1]: esya(E1, 'Iron Bow'), [E2]: esya(E2, 'Short Sword') } }; }
+  if (yol === 'gruplar') return Object.entries(gruplar).map(([no, g]) => ({ no: Number(no), ad: g.ad, adet: g.icerik.length, ornek: g.icerik.length ? 'Iron Bow' : '' }));
+  if (yol === 'grup') {const no = Number(p.get('no')), g = gruplar[no]; return { no, ...g, salt: false, esyalar: { [E1]: esya(E1, 'Iron Bow'), [E2]: esya(E2, 'Short Sword') } }; }
   if (yol === 'grup-kaydet') {
     yazilan.push(govde);
     const no = govde.no || 20004;
@@ -133,6 +134,29 @@ try {
   await s.locator('#dususTablosu td.tek input').first().fill('40');
   assert.match(await sayfa(), /düşme %20 · ortalama 5 kesimde bir/);
   gecti('canavar sayfasında da gerçek yüzde, yazarken yenileniyor');
+
+  // "+ Grup ekle": adlı gruplar üstte, yüzdesiyle canavara eklenir ve sayfadaki Kaydet ile yazılır
+  gruplar[20003] = { ad: 'warrior sets', icerik: [E2, E2], kullanan: [] };
+  await s.click('#detay button:has-text("+ Grup ekle")');
+  await s.waitForSelector('#pencere .ozel-ekle');
+  const ozel = (adi) => s.locator('#pencere .ozel-ekle', { hasText: adi });
+  assert.equal(await s.locator('#pencere .ozel-ekle').count(), 4);
+  for (const [adi, yazi, kapali] of [['Yaşam taşları', 'Listede var', true], ['FP SETS', 'Boş grup', true], ['warrior sets', 'Ekle', false]]) {
+    assert.equal(await ozel(adi).locator('button.ana').innerText(), yazi);
+    assert.equal(await ozel(adi).locator('button.ana').isDisabled(), kapali);
+  }
+  await ozel('warrior sets').locator('input').fill('abc');
+  await ozel('warrior sets').locator('button.ana').click(); await bekle(200);
+  assert.ok(await s.locator('#pencere').evaluate((p) => p.open), 'hatalı yüzdeyle eklendi');
+  await ozel('warrior sets').locator('input').fill('7,5');
+  await s.screenshot({ path: path.join(KLASOR, 'grup-ekle.png') });
+  await ozel('warrior sets').locator('button.ana').click();
+  await s.waitForSelector('#detay details summary:has-text("warrior sets")');
+  assert.equal(await s.locator('#dususTablosu td.tek input').nth(1).inputValue(), '7,5');
+  await s.click('#dususKaydet');
+  await s.waitForFunction(() => document.querySelector('#dususKaydet')?.disabled);
+  assert.deepEqual(istekler.at(-1), ['dusus', { sid: 350, onceki: yuvalar({ no: 140, oran: 1000 }), yeni: yuvalar({ no: 140, oran: 4000 }, { no: 20003, oran: 750 }) }]);
+  gecti('+ Grup ekle: adlı grup yüzdesiyle canavara eklendi ve kaydedildi');
   assert.deepEqual(hatalar, []);
 } catch (e) { console.log('KALDI', String(e.message).slice(0, 900), JSON.stringify(hatalar.slice(0, 3))); process.exitCode = 1; }
 finally { await bekle(100); await kapat(); }
