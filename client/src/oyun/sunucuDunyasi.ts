@@ -32,6 +32,7 @@ import { gorevPaketi, type GorevPaketi } from '../../../kopru/protokol/gorev.ts'
 import { dostPaketi, type DostPaketi } from '../../../kopru/protokol/dost.ts';
 import { mektupPaketi, type MektupPaketi } from '../../../kopru/protokol/mektup.ts';
 import { pazarPaketi, pazarYenilenecekler, type PazarPaketi } from '../../../kopru/protokol/pazar.ts';
+import { pusPaketi } from '../../../kopru/protokol/pus.ts';
 import { degisimPaketi, type DegisimPaketi } from '../../../kopru/protokol/degisim.ts';
 import { panoListesi, type PanoListesi } from '../../../kopru/protokol/partiPanosu.ts';
 import { KLAN_LIDER, klanKurmaPaketi, klanPaketi, pelerinCevabi, yetkiDegisti, type KlanKurmaPaketi, type KlanPaketi } from '../../../kopru/protokol/klan.ts';
@@ -127,6 +128,8 @@ export interface SavasKancalari {
   pazar?: (p: PazarPaketi) => void;
   /** Bu satıcıların tabelası (yeniden) istenmeli (0x69). */
   pazarYenile?: (kimlikler: number[]) => void;
+  /** Power Up Store listesi ve kategorileri (0xE9; oyuna girişte bir kez). */
+  pus?: (p: NonNullable<ReturnType<typeof pusPaketi>>) => void;
   /** "Traveller" eşya değişimi: liste ve sonuç (0xF1). */
   degisim?: (p: DegisimPaketi) => void;
   /** Klan üyeliği: liste, davet, katılma, ayrılma, görev, retler. */
@@ -287,7 +290,8 @@ export class SunucuDunyasi {
       case WIZ.PARTI_PANOSU: { const l = panoListesi(p.govde); if (l) this.kancalar.partiPanosu?.(l); break; }
       case WIZ.DOST: { const d = dostPaketi(p.govde);if (d) this.kancalar.dost?.(d); break; }
       case WIZ.ETKINLIK: { const e = etkinlikPaketi(p.govde); if (e) this.kancalar.etkinlik?.(e.ad, e.kalanSn); break; }
-      case WIZ.KARSILAMA: case WIZ.ARAZI_ETKILERI: case WIZ.OZEL_XSAFE: case WIZ.HIKAYE: case WIZ.BASARIM: break; // karşılama girişte gösterildi; arazi efekti ve XSafe (Windows hile koruması) tarayıcıda kullanılmaz; 0x81/0x99: docs/protokol.md
+      case WIZ.OZEL_XSAFE: { const m = pusPaketi(p.govde); if (m) this.kancalar.pus?.(m); break; } // XSafe'in hile koruması kısmı kullanılmaz; yalnız Power Up Store listesi
+      case WIZ.KARSILAMA: case WIZ.ARAZI_ETKILERI: case WIZ.HIKAYE: case WIZ.BASARIM: break; // karşılama girişte gösterildi; arazi efekti tarayıcıda kullanılmaz; 0x81/0x99: docs/protokol.md
       default: { const g = ((window as unknown as { __op?: string[] }).__op ??= []); if (g.length < 500) g.push(`${p.opcode.toString(16)}:${Array.from(p.govde.slice(0, 16)).map((x) => x.toString(16)).join(" ")}`); break; } // diğer paketler sonraki adımlarda; günlük 500 kayıtla sınırlı (uzun oturumda sınırsız büyümesin — bold)
     }
   }

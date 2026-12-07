@@ -8,6 +8,7 @@ import { YAMAC_HARITALARI, dikYokus } from '../dunya/yamac';
 import { type CanavarTuru, type EsyaTanimi, YENI_KARAKTER, esyaBul, kurallar, rastgele } from './veri';
 import { type SavasOyuncusu, toplamSavunma, toplamVurus } from './savas';
 import { hizCarpaniHesapla } from '../../../kopru/protokol/beceri.ts';
+import { KOSTUM_YUVALARI } from '../../../kopru/protokol/envanter.ts';
 
 /** Modellerin "ileri" yönü için düzeltme (radyan). Knight Online modelleri sahnede -z'ye bakıyor. */
 export const YON_OFSET = Math.PI;
@@ -24,8 +25,8 @@ const BASAMAK = 0.7;
 /** Kare başı hareket hesabı için tekrar kullanılan geçici vektör (her adımda yeni nesne üretilmesin); hareketEt onu saklamaz. */
 const GECICI = new THREE.Vector2();
 
-/** Envanter penceresindeki bir yuva: 'c' = çanta, 'e' = ekipman (Knight Online yuva numarası). */
-export interface YuvaKonumu { tur: 'c' | 'e'; i: number }
+/** Envanter penceresindeki bir yuva: 'c' = çanta, 'e' = ekipman (Knight Online yuva numarası), 'k' = kostüm (sunucu COSP yuvası 0–8). */
+export interface YuvaKonumu { tur: 'c' | 'e' | 'k'; i: number }
 
 export abstract class Varlik {
   /** Çarpışma ve zemin için kullanılan harita (main.ts atar). */
@@ -500,6 +501,9 @@ export class Oyuncu extends Varlik {
    * 9 sağ yüzük, 10 bacak, 11 sol yüzük, 12 eldiven, 13 bot, 14 pelerin). Arayüzdeki ızgarayla aynı sıra.
    */
   ekipman: (EsyaTanimi | null)[] = new Array(15).fill(null);
+  /** Kostüm yuvaları (protokol/envanter.ts KOSTUM_DIZINI sırası). */
+  kostum: (EsyaTanimi | null)[] = new Array(9).fill(null);
+  yuvadaki(x: YuvaKonumu): EsyaTanimi | null { return (x.tur === 'c' ? this.envanter : x.tur === 'e' ? this.ekipman : this.kostum)[x.i] ?? null; }
   get silah(): EsyaTanimi | null { return this.ekipman[6]; }
   get zirh(): EsyaTanimi | null { return this.ekipman[4]; }
   /** Eşya tablosundaki yuva kodu → ekipman yuvası (sunucu ItemSlot sırası). */
@@ -528,12 +532,18 @@ export class Oyuncu extends Varlik {
    */
   esyaTasi(k: YuvaKonumu, h: YuvaKonumu): boolean {
     if (k.tur === h.tur && k.i === h.i) return false;
-    const gecerli = (x: YuvaKonumu) => x.i >= 0 && x.i < (x.tur === 'c' ? this.envanter.length : this.ekipman.length);
+    const dizi = (x: YuvaKonumu) => (x.tur === 'c' ? this.envanter : x.tur === 'e' ? this.ekipman : this.kostum);
+    const gecerli = (x: YuvaKonumu) => x.i >= 0 && x.i < dizi(x).length;
     if (!gecerli(k) || !gecerli(h)) return false;
-    const al = (x: YuvaKonumu): EsyaTanimi | null => (x.tur === 'c' ? this.envanter[x.i] : this.ekipman[x.i]) ?? null;
-    const koy = (x: YuvaKonumu, e: EsyaTanimi | null) => { if (x.tur === 'c') this.envanter[x.i] = e; else this.ekipman[x.i] = e; };
-    const a = al(k); if (!a) return false;
-    const b = al(h);
+    const koy = (x: YuvaKonumu, e: EsyaTanimi | null) => { dizi(x)[x.i] = e; };
+    const a = this.yuvadaki(k); if (!a) return false;
+    const b = this.yuvadaki(h);
+    // Kostüm yalnız çantayla alışveriş eder; eşya o yuvaya uymalı (yer değiştirmede karşıdaki de)
+    if (k.tur === 'k' || h.tur === 'k') {
+      if (k.tur !== 'c' && h.tur !== 'c') return false;
+      const [giren, yuva] = h.tur === 'k' ? [a, h.i] : [b, k.i];
+      if (giren && !KOSTUM_YUVALARI[giren.yuva]?.includes(yuva)) return false;
+    }
     if (h.tur === 'e' && !this.uygunYuvalarBen(a).includes(h.i)) return false;
     if (k.tur === 'e' && b && !this.uygunYuvalarBen(b).includes(k.i)) return false;
     if (h.tur === 'e' && this.elCakismasi(a, h.i, k.tur === 'e' ? k.i : -1)) return false;

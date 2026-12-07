@@ -1,6 +1,7 @@
 // Sunucudan gelen karakter verisini (WIZ_MYINFO) tek oyunculu moddaki `Oyuncu` nesnesine uygular.
 // Yalnızca `window.ke.sunucuyaBaglan()` çağrılınca devreye girer; varsayılan tek oyunculu mod değişmez.
 import type { BenimBilgim } from '../../../kopru/protokol/paketler.ts';
+import { KOSTUM_DIZINI } from '../../../kopru/protokol/envanter.ts';
 import type { Arazi } from '../dunya/arazi';
 import { type EsyaTanimi, esyaBulSunucu, kendiAdiAyarla } from './veri';
 import type { Oyuncu } from './varliklar';
@@ -30,18 +31,19 @@ export function sunucuVerisiniUygula(o: Oyuncu, m: BenimBilgim, arazi: Arazi, bo
   o.enCok = m.azamiCan; o.can = m.can;
   o.enCokMana = m.azamiMana; o.mana = m.mana;
 
-  // Envanter: 0–13 giyili (istemci ekipman yuvalarıyla aynı KO sırası), 14–41 sırt çantası.
+  // Envanter: 0–13 giyili (istemci ekipman yuvalarıyla aynı KO sırası), 14–41 sırt çantası, 42–50 kostüm (KOSTUM_DIZINI).
   const esyaEslesmeyen: number[] = [];
   let esyaEslesen = 0;
-  o.ekipman.fill(null); o.envanter.fill(null);
+  o.ekipman.fill(null); o.envanter.fill(null); o.kostum.fill(null);
   m.envanter.forEach((e, i) => {
-    if (!e.no || i >= 14 + o.envanter.length) return;
+    const kostumYuvasi = (KOSTUM_DIZINI as readonly number[]).indexOf(i);
+    if (!e.no || (i >= 14 + o.envanter.length && kostumYuvasi < 0)) return;
     const t = esyaBulSunucu(e.no);
     if (!t.ad || t.ad.startsWith('Item ')) esyaEslesmeyen.push(e.no); // tabloda yok: yer tutucu yuvada durur
     esyaEslesen++;
     const kopya: EsyaTanimi = t.sayilabilir ? { ...t, adet: e.adet } : { ...t, suru: e.dayaniklilik };
     if (e.bayrak) kopya.bayrak = e.bayrak;
-    if (i < 14) o.ekipman[i] = kopya; else o.envanter[i - 14] = kopya;
+    if (kostumYuvasi >= 0) o.kostum[kostumYuvasi] = kopya; else if (i < 14) o.ekipman[i] = kopya; else o.envanter[i - 14] = kopya;
   });
 
   // Konum: sunucu Moradon (21) bölgesinde ve istemcide Moradon haritası yüklüyse oraya yerleştir.

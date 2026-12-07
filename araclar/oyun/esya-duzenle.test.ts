@@ -69,7 +69,7 @@ test('veritabanı (yalnız okuma): liste, aileler, ayrıntı', async () => {
   const l = await liste(), toplam = sqlSayi('SELECT COUNT(*) FROM ITEM');
   const gorunen = (await katalog()).gorunur.size, suzgecli = gorunen < toplam; // 1098 listeleri kuruluysa bir kısmı gizli
   assert.equal(l.reduce((t, s) => t + s.adet, 0), gorunen, 'her görünen numara tam bir satırda');
-  assert.ok(l.length > 1000 && l.length < 5000, `satır sayısı ${l.length}`);
+  assert.ok(l.length > 500 && l.length < 5000, `satır sayısı ${l.length}`); // 1098 süzgeciyle ~870, süzgeçsiz ~3160
   assert.equal(new Set(l.map((s) => s.ad.toLowerCase())).size, l.length, 'aynı ad iki satır olmuş');
   const raptor = l.find((s) => s.ad === 'Raptor')!;
   assert.ok(raptor && (suzgecli || raptor.aile >= 2) && raptor.simge && raptor.elde, JSON.stringify(raptor));

@@ -18,12 +18,17 @@ export function takasSql(elde: Iterable<number>): string {
   for (let i = 0; i < nolar.length; i += 1000) ekle.push(`INSERT INTO #e VALUES ${nolar.slice(i, i + 1000).map((n) => `(${n})`).join(',')};`);
   return `SET XACT_ABORT ON;
 IF OBJECT_ID('dbo.KE_TAKAS_ACIK') IS NULL CREATE TABLE dbo.KE_TAKAS_ACIK (nNum int NOT NULL PRIMARY KEY);
+IF OBJECT_ID('dbo.KE_TAKAS_SURELI') IS NULL CREATE TABLE dbo.KE_TAKAS_SURELI (nNum int NOT NULL PRIMARY KEY);
 CREATE TABLE #e (no int NOT NULL);
 ${ekle.join('\n')}
 BEGIN TRAN;
 DELETE FROM dbo.KE_TAKAS_ACIK;
 INSERT INTO dbo.KE_TAKAS_ACIK (nNum) SELECT DISTINCT Num FROM ITEM
   WHERE (Race = 20 OR Num BETWEEN 900000001 AND 999999999) AND Num IN (SELECT no FROM #e) AND NOT (${KAPALI});
+-- Süreli hâliyle de takas ve pazara açık olanlar: yalnız Power Up Store ekipmanı (kullanıcı kararı 2026-12-07)
+DELETE FROM dbo.KE_TAKAS_SURELI;
+IF OBJECT_ID('dbo.KE_PUS_EKIPMAN') IS NOT NULL
+  INSERT INTO dbo.KE_TAKAS_SURELI (nNum) SELECT nNum FROM dbo.KE_TAKAS_ACIK WHERE nNum IN (SELECT nNum FROM dbo.KE_PUS_EKIPMAN);
 COMMIT;
 SELECT COUNT(*) FROM dbo.KE_TAKAS_ACIK;`;
 }

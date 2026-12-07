@@ -41,6 +41,7 @@ import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
 import { alisAcIstegi, alisKapatIstegi, alisKurIstegi, alisListeIstegi, alisSatIstegi, pazarAcIstegi, pazarAlIstegi, pazarBirakIstegi, pazarCikarIstegi, pazarEkleIstegi, pazarKapatIstegi, pazarKurIstegi, pazarMalIstegi, pazarTabelaIstegi, type PazarPaketi } from '../../kopru/protokol/pazar.ts';
+import type { PusKategorisi, PusUrunu } from '../../kopru/protokol/pus.ts';
 import { degisimListesiIstegi, degisimUygulaIstegi, GEZGIN_SSID } from '../../kopru/protokol/degisim.ts';
 import { orsEfekti, orsMu } from '../../kopru/protokol/yukseltme.ts';
 import { orsSistemi } from './oyun/yukseltme';
@@ -244,6 +245,8 @@ async function basla(): Promise<void> {
   /** Eşya listesine baktığım satıcı (-1: yok). */
   let bakilanPazar = -1;
   const tabela = (esyalar: number[], premium: boolean, alis = false) => ({ alis, premium, esyalar: esyalar.filter(Boolean) });
+  /** Power Up Store: sunucunun girişte yolladığı liste (pencere buradan okur). */
+  const pusVerisi: { kategoriler: PusKategorisi[]; urunler: PusUrunu[] } = { kategoriler: [], urunler: [] };
   const pazarSunucudan = (p: PazarPaketi) => {
     switch (p.tur) {
       case 'ac': arayuz?.pazarAcSonucu(p.kod); return;
@@ -816,7 +819,7 @@ async function basla(): Promise<void> {
         return true;
       }, sohbetGonder: (mod, m) => sohbetGonder(mod, m),
       esyaTasi: (k, h) => {
-        const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i];
+        const e = oyuncu.yuvadaki(k);
         if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i)) { const neden = giyilemezNedeni(e); if (neden) { hud.mesaj(neden, 'sistem'); return; } }
         if (e && k.tur === 'c' && h.tur === 'e' && oyuncu.uygunYuvalarBen(e).includes(h.i) && !eliHazirla(e, h.i)) return; // iki elli silah: öbür el önce boşaltılır
         if (sunucuOturumu) {
@@ -924,23 +927,25 @@ async function basla(): Promise<void> {
    * Sunucu modunda eşya taşıma/giyme/çıkarma: yerel kurallarla hemen uygulanır (akıcı), istek sunucuya gider; sunucu reddederse (0x1F "01 00") önceki hal geri yüklenir.
    * Cevaplar sırayla geldiği için bekleyen istekler kuyrukta tutulur.
    */
-  const tasimaBekleyen: { env: (EsyaTanimi | null)[]; ekp: (EsyaTanimi | null)[]; geri?: () => void }[] = [];
+  const tasimaBekleyen: { env: (EsyaTanimi | null)[]; ekp: (EsyaTanimi | null)[]; kst: (EsyaTanimi | null)[]; geri?: () => void }[] = [];
   /** `eliHazirla` öbür eldeki eşyayı sunucuda gerçekten çıkarır; asıl giyme reddedilirse (ya da yerelde yapılamazsa) o eşya geri giydirilir. */
   let hazirlikGeri: (() => void) | null = null;
   const sunucuTasi = (k: YuvaKonumu, h: YuvaKonumu): boolean => {
     const geri = hazirlikGeri; hazirlikGeri = null;
-    const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) { geri?.(); return false; }
-    const once = { env: oyuncu.envanter.map((x) => (x ? { ...x } : null)), ekp: oyuncu.ekipman.map((x) => (x ? { ...x } : null)) };
+    const e = oyuncu.yuvadaki(k); if (!e) { geri?.(); return false; }
+    const kopya = (l: (EsyaTanimi | null)[]) => l.map((x) => (x ? { ...x } : null));
+    const once = { env: kopya(oyuncu.envanter), ekp: kopya(oyuncu.ekipman), kst: kopya(oyuncu.kostum) };
     if (!oyuncu.esyaTasi(k, h)) { geri?.(); return false; }
     tasimaBekleyen.push({ ...once, geri: geri ?? undefined });
-    const yon = k.tur === 'c' ? (h.tur === 'c' ? ESYA_YONU.CANTADAN_CANTAYA : ESYA_YONU.CANTADAN_YUVAYA) : (h.tur === 'c' ? ESYA_YONU.YUVADAN_CANTAYA : ESYA_YONU.YUVADAN_YUVAYA);
+    const yon = k.tur === 'k' ? ESYA_YONU.KOSTUMDEN_CANTAYA : h.tur === 'k' ? ESYA_YONU.CANTADAN_KOSTUME
+      : k.tur === 'c' ? (h.tur === 'c' ? ESYA_YONU.CANTADAN_CANTAYA : ESYA_YONU.CANTADAN_YUVAYA) : (h.tur === 'c' ? ESYA_YONU.YUVADAN_CANTAYA : ESYA_YONU.YUVADAN_YUVAYA);
     sunucuOturumu?.gonder(WIZ.ESYA_TASI, esyaTasimaIstegi(yon, e.sunucuNo ?? e.no, k.i, h.i));
     return true;
   };
   const tasimaCevabiSunucudan = (c: TasimaCevabi) => {
     const once = c.yenileme ? undefined : tasimaBekleyen.shift(); // yenileme (buff, seviye…) bekleyen taşımayı onaylamaz
     if (!c.basarili) {
-      if (once) { oyuncu.envanter.splice(0, oyuncu.envanter.length, ...once.env); oyuncu.ekipman.splice(0, oyuncu.ekipman.length, ...once.ekp); tasimaBekleyen.length = 0; }
+      if (once) { oyuncu.envanter.splice(0, oyuncu.envanter.length, ...once.env); oyuncu.ekipman.splice(0, oyuncu.ekipman.length, ...once.ekp); oyuncu.kostum.splice(0, oyuncu.kostum.length, ...once.kst); tasimaBekleyen.length = 0; }
       hud.mesaj('Eşyayı oraya taşıyamazsın.', 'sistem'); envanterYenile(); once?.geri?.(); return;
     }
     if (c.azamiCan) oyuncu.enCok = c.azamiCan; if (c.azamiMana) oyuncu.enCokMana = c.azamiMana;
@@ -1082,7 +1087,8 @@ async function basla(): Promise<void> {
   /** Çöp kutusu: sunucu modunda sunucu onayıyla, yerelde hemen. */
   const silmeBekleyen: { k: YuvaKonumu; e: EsyaTanimi }[] = [];
   const esyaAt = (k: YuvaKonumu) => {
-    const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) return;
+    const e = oyuncu.yuvadaki(k); if (!e) return;
+    if (k.tur === 'k') { hud.mesaj('Kostümü yok etmek için önce çantana al.', 'sistem'); envanterYenile(); return; } // sunucu yalnız çanta ve giyiliden siler
     if (sunucuOturumu) { silmeBekleyen.push({ k, e }); sunucuOturumu.gonder(WIZ.ESYA_SIL, esyaSilmeIstegi(k.tur === 'e', k.i, e.sunucuNo ?? e.no)); return; }
     if (k.tur === 'c') oyuncu.envanter[k.i] = null; else oyuncu.ekipman[k.i] = null;
     hud.mesaj(`${e.ad} yok edildi.`, 'sistem'); envanterYenile();
@@ -1332,7 +1338,7 @@ async function basla(): Promise<void> {
   /** Tamir (sunucu ItemRepair): istek yollanır, sonuç 0x3B ile gelir. Eşya yalnızca tamirci NPC'nin (Blacksmith/Armor/Weapon/Sundries) mağazası açıkken tamir edilir. */
   const tamirBekleyen: { k: YuvaKonumu; e: EsyaTanimi }[] = [];
   const tamirEt = (k: YuvaKonumu) => {
-    const e = k.tur === 'c' ? oyuncu.envanter[k.i] : oyuncu.ekipman[k.i]; if (!e) return;
+    const e = oyuncu.yuvadaki(k); if (!e || k.tur === 'k') return;
     if (!sunucuOturumu) { hud.mesaj('Tamir için sunucu bağlantısı gerekiyor.', 'sistem'); return; }
     const azami = esyaDegeriUygula(e).dayanim ?? 0, simdiki = e.suru ?? azami; // +N eşyanın azami dayanıklılığı tabanınkinden büyüktür
     if (azami <= 1) { hud.mesaj('You cannot repair this item.', 'sistem'); return; }
@@ -2237,6 +2243,7 @@ async function basla(): Promise<void> {
         pazarYenile: (idler) => { for (const id of idler) pazarGonder(pazarTabelaIstegi(id)); },
         partiPanosu: (l) => arayuz?.partiPanosuGoster(l),
         klan: klanSunucudan,
+        pus: (p) => { Object.assign(pusVerisi, p); },
         klanKuruldu: (p) => {
           if (p.kod === 3) { arayuz?.klanAdiSor(KLAN_KURMA_ILETI[3]); return; } // ad kullanılıyor: yeniden sorulur (orijinal)
           if (p.kod === 1) { oyuncu.altin = p.altin!; klanim = { no: p.klanNo!, ad: p.ad!, derece: p.derece!, gorev: KLAN_LIDER }; arayuz?.klanDegisti(); klanGiydir(); }

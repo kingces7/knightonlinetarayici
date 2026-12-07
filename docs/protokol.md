@@ -482,6 +482,13 @@ Dört normal parşömen (379221000, 379205000, 379016000, 379021000), isteğe ba
 - **Duyuru** (`WIZ_LOGOSSHOUT` 0x7D, herkese): `u8 2, u8 5, u8 sonuç, u8 uzunluk + ad, u32 eşya no, i8 rütbe simgesi`. Yalnız `ITEM.UpgradeNotice` bayraklı eşyada; GM'in yükseltmesi duyurulmaz.
 - Kurallar client'ta `donusturulmus/web/oyun/ors.json` ile aynalanır (`oyuncu-disa-aktar.ps1`); `NEW_UPGRADE` ya da `ITEM_UPGRADE_SETTINGS` değişirse yeniden dışa aktarılır.
 
+## Power Up Store listesi (XSafe 0xE9; `kopru/protokol/pus.ts`, `XGuard.cpp XSafe_SendPUS`)
+Sunucu oyuna girişte bir kez yollar (yeniden istenemez; `+reloadpus` sonrası yeniden giriş gerekir). XSafe'in geri kalanı (Windows hile koruması) kullanılmaz.
+- Ürünler: `u8 0xA8, u32 adet`, her ürün: `u32 kimlik, u32 eşya no, u32 fiyat, u8 kategori, u32 adet, u8 birim` (0 Knight Cash, 1 TL).
+- Kategoriler: `u8 0xD6, u32 adet`, her biri: `u32 kimlik, yazı ad, u8 açık`.
+- Satın alma istemcide yok, sunucuda kapalı (`pus-magaza.patch`; para birimi ileride "Manner Point").
+- Kostüm takma/çıkarma `WIZ_ITEM_MOVE` yön 7 (çanta → kostüm) ve 8 (kostüm → çanta); kostüm yuvası 0–8 (`envanter.ts KOSTUM_DIZINI`).
+
 ## Bilerek yok sayılan paketler (`WIZ_STORY` 0x81, `WIZ_USER_ACHIEVE` 0x99, `WIZ_CAPTCHA` 0xC0)
 
 - `0x81`: sunucu yalnız oyuna girişte, sabit `u32 0, u16 0` yollar (`CharacterSelectionHandler.cpp`). İçinde bilgi yok.

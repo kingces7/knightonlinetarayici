@@ -149,6 +149,8 @@ export async function kaynaklar(): Promise<{ dogrudan: number[]; tarifler: Tarif
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 5)} FROM EVENT_CHAOS_REWARDS`));
   ekle(await sayilar(`SELECT ${sutunlar('itemid', 3)} FROM LEVEL_REWARDS`));
   ekle(await sayilar('SELECT itemid, pre_itemid FROM ZONE_ONLINE_REWARD'));
+  // Power Up Store ekipmanı yalnız mağazadan alınır (kullanıcı kararı 2026-12-07; satış Manner Point gelince açılacak)
+  if (await tabloVar('KE_PUS_EKIPMAN')) ekle(await sayilar('SELECT nNum FROM KE_PUS_EKIPMAN'));
   // Tarifler: girdileri elde edilebiliyorsa çıktı da.
   const tarif = async (sorgu: string, girdiSayisi: number) => {
     for (const r of await sqlSorguAsync(sorgu)) { const n = r.map(Number), girdi = n.slice(0, girdiSayisi); for (const cikti of n.slice(girdiSayisi)) if (cikti) tarifler.push({ girdi, cikti }); }

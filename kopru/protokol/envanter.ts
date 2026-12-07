@@ -3,7 +3,12 @@
 import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 
 /** Taşıma yönü (`ItemMovementType`). Çanta yuvası 0–27, giyili yuva 0–13 (sunucudaki konum − 14 / doğrudan). */
-export const ESYA_YONU = { CANTADAN_YUVAYA: 1, YUVADAN_CANTAYA: 2, CANTADAN_CANTAYA: 3, YUVADAN_YUVAYA: 4 } as const;
+export const ESYA_YONU = { CANTADAN_YUVAYA: 1, YUVADAN_CANTAYA: 2, CANTADAN_CANTAYA: 3, YUVADAN_YUVAYA: 4, CANTADAN_KOSTUME: 7, KOSTUMDEN_CANTAYA: 8 } as const;
+
+/** Kostüm yuvası (sunucu COSP_*): 0 kanat, 1 kask, 2-3 eldiven, 4 omuzluk, 5-6 sihirli çanta, 7 peri, 8 dövme. Değer: giriş paketindeki 75'lik envanterde yeri. */
+export const KOSTUM_DIZINI = [42, 43, 44, 45, 46, 49, 50, 47, 48] as const;
+/** ITEM.Slot → takılabildiği kostüm yuvaları (ItemHandler IsValidSlotPos). Sihirli çanta (25) henüz yok. */
+export const KOSTUM_YUVALARI: Record<number, number[]> = { 100: [2, 3], 105: [4], 107: [1], 110: [0], 111: [7], 112: [8] };
 
 /** İstek (client → sunucu): `u8 1, u8 yön, u32 eşya no (yuvadaki eşyanın TAM numarası), u8 kaynak yuva, u8 hedef yuva`. */
 export function esyaTasimaIstegi(yon: number, no: number, kaynak: number, hedef: number): Uint8Array {

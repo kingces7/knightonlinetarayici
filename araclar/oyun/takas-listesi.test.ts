@@ -9,4 +9,5 @@ test('takas listesi SQL: yalnız tam sayılar, 1000\'lik parçalar, boş kümede
   assert.equal(sql.match(/INSERT INTO #e/g)?.length, 2);
   assert.equal(sql.match(/\(900000001\)/g)?.length, 1);
   assert.doesNotMatch(sql, /DROP/);
+  assert.match(sql, /INSERT INTO dbo\.KE_TAKAS_SURELI[^;]*KE_PUS_EKIPMAN/, 'süreli takas yalnız mağaza ekipmanına');
 });

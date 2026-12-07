@@ -1,0 +1,129 @@
+--- GameServer/GameServerDlg.h.orig
++++ GameServer/GameServerDlg.h
+@@ -125,6 +125,7 @@
+ 	bool LoadTakasAcik();
+ 	bool KeEsyaYenile();
+ 	bool KeTakasKapali(uint32 nItemID);
++	bool KeSureliKapali(_ITEM_DATA * pItem);
+ 	std::vector<_ZAR_DUSUSU> GetZarDususu(uint16 sSid);	// kopya dondurur: yeniden yukleme ile yarismaz
+ 	bool LoadMakeItemGroupRandomTable();
+ 	bool LoadMakeWeaponItemTableData();
+@@ -913,6 +914,7 @@
+ 	std::map<uint32, _DEGISIM>			m_DegisimListesi;	// m_DegisimKilidi altinda
+ 	std::mutex							m_DegisimKilidi;
+ 	std::set<uint32>					m_TakasAcik;		// KE_TAKAS_ACIK; m_DegisimKilidi altinda
++	std::set<uint32>					m_TakasSureli;		// KE_TAKAS_SURELI; m_DegisimKilidi altinda
+ 	MakeItemGroupRandomArray			m_MakeItemGroupRandomArray;
+ 	MakeWeaponItemTableArray			m_MakeWeaponItemArray;
+ 	MakeWeaponItemTableArray			m_MakeDefensiveItemArray;
+--- GameServer/LoadServerData.cpp.orig
++++ GameServer/LoadServerData.cpp
+@@ -298,6 +298,14 @@
+ 	std::set<uint32> * m_pSet;
+ };
+ 
++// KnightEmpire: sureli haliyle de takas/pazara acik olanlar (Power Up Store ekipmani; takas-listesi.ts yazar).
++class CTakasSureliSet : public CTakasAcikSet
++{
++public:
++	CTakasSureliSet(OdbcConnection * dbConnection, std::set<uint32> * pSet) : CTakasAcikSet(dbConnection, pSet) {}
++	virtual tstring GetTableName() { return _T("KE_TAKAS_SURELI"); }
++};
++
+ bool CGameServerDlg::LoadTakasAcik()
+ {
+ 	std::set<uint32> yeni;
+@@ -306,11 +314,25 @@
+ 		_tprintf(_T("KE_TAKAS_ACIK okunamadi: %s\n"), _szErrorCTakasAcikSet);
+ 		return false; // eldeki liste korunur
+ 	}
++	std::set<uint32> sureli;
++	_LOAD_TABLE(CTakasSureliSet, g_DBAgent.m_GameDB, &sureli, true, false);
++	if (_szErrorCTakasSureliSet != nullptr)
++		_tprintf(_T("KE_TAKAS_SURELI okunamadi (sureli esya takasi kapali kalir): %s\n"), _szErrorCTakasSureliSet);
+ 	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
+ 	m_TakasAcik.swap(yeni);
++	m_TakasSureli.swap(sureli);
+ 	return true;
+ }
+ 
++// Sureli esya takas edilemez; istisna KE_TAKAS_SURELI. Tasiyan yerler suresini de tasir (kaliciya donmesin).
++bool CGameServerDlg::KeSureliKapali(_ITEM_DATA * pItem)
++{
++	if (!pItem->isExpirationTime())
++		return false;
++	std::lock_guard<std::mutex> kilit(m_DegisimKilidi);
++	return m_TakasSureli.count(pItem->nNum) == 0;
++}
++
+ bool CGameServerDlg::KeTakasKapali(uint32 nItemID)
+ {
+ 	_ITEM_TABLE pTable = GetItemPtr(nItemID);
+--- GameServer/TradeHandler.cpp.orig
++++ GameServer/TradeHandler.cpp
+@@ -316,7 +316,7 @@
+ 			|| pSrcItem->isSealed()
+ 			|| pSrcItem->isBound()
+ 			|| pSrcItem->isDuplicate()
+-			|| pSrcItem->isExpirationTime())
++			|| g_pMain->KeSureliKapali(pSrcItem))
+ 			goto add_fail;
+ 
+ 		duration = pSrcItem->sDuration;
+@@ -785,6 +785,8 @@
+ 
+ 			pDstItem->sDuration = pSrcItem->sDuration;
+ 			pDstItem->nNum = pSrcItem->nNum;
++			if (!pTable.isStackable())
++				pDstItem->nExpirationTime = pSrcItem->nExpirationTime; // KnightEmpire: sureli esya takasta kaliciya donmesin
+ 
+ 			if (pTable.m_bKind == 255 && pDstItem->sCount != 1 && pTable.m_bCountable == 0) {
+ 				pDstItem->sCount = 1;
+--- GameServer/MerchantHandler.cpp.orig
++++ GameServer/MerchantHandler.cpp
+@@ -197,7 +197,7 @@
+ 		|| pSrcItem->isSealed()
+ 		|| pSrcItem->isBound()
+ 		|| pSrcItem->isDuplicate()
+-		|| pSrcItem->isExpirationTime())
++		|| g_pMain->KeSureliKapali(pSrcItem))
+ 		goto fail_return;
+ 
+ 	_MERCH_DATA * pMerch = &m_arMerchantItems[bDstPos];
+@@ -942,10 +942,12 @@
+ 	pBuyerItem->nNum = pMerch->nNum;
+ 	pBuyerItem->sDuration = pMerch->sDuration;
+ 
++	if (!pSellingItem.isStackable())
++		pBuyerItem->nExpirationTime = pSellerItem->nExpirationTime; // KnightEmpire: sureli esya pazarda kaliciya donmesin
+ 	if (!pSellingItem.isStackable() || item_count == pMerch->sCount) pBuyerItem->nSerialNum = pSellerItem->nSerialNum;
+ 	if (!pSellingItem.isStackable() && pBuyerItem->nSerialNum == 0) pBuyerItem->nSerialNum = g_pMain->GenerateItemSerial();
+ 	pBuyerItem->MerchItem = false;
+-	SendStackChange(itemid, pBuyerItem->sCount, pBuyerItem->sDuration, dest_slot, (pBuyerItem->sCount == item_count)); // is it a new item?
++	SendStackChange(itemid, pBuyerItem->sCount, pBuyerItem->sDuration, dest_slot, (pBuyerItem->sCount == item_count), pBuyerItem->nExpirationTime); // is it a new item?
+ 
+ 	MerchantShoppingDetailInsertLog(false, 1, itemid, item_count, pMerch->nPrice, pMerchUser);
+ 
+--- GameServer/XGuard.cpp.orig
++++ GameServer/XGuard.cpp
+@@ -1017,7 +1017,7 @@
+ 			|| pSrcItem->isSealed()
+ 			|| pSrcItem->isBound()
+ 			|| pSrcItem->isDuplicate()
+-			|| pSrcItem->isExpirationTime())
++			|| g_pMain->KeSureliKapali(pSrcItem))
+ 			goto fail_return;
+ 
+ 		_MERCH_DATA* pMerch = &m_arMerchantItems[bDstPos];
+@@ -1279,6 +1279,11 @@
+ 
+ void CUser::XSafe_PUSPurchase(Packet & pkt) 
+ {
++	// KnightEmpire (kullanici karari 2026-12-07): satin alma "Manner Point" gelene kadar KAPALI. Ekipman satirlari fiyatsiz (0):
++	// bu donus kalkarsa bedava satilir. Acilinca ekipman 30 gunluk verilir (GiveItem sure parametresi 30).
++	g_pMain->SendHelpDescription(this, "Power Up Store sat\xFDn alma yak\xFDnda a\xE7\xFDlacak.");
++	return;
++
+ 	if (pCindWar.isEventUser() && g_pMain->isCindirellaZone(GetZoneID())) {
+ 		g_pMain->SendHelpDescription(this, "You can't use power-up-store while Fun Class Event.");
+ 		return;
