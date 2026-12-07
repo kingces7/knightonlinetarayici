@@ -205,8 +205,8 @@ async function kopyaPenceresi(kaynak: number, kaynakAdi: string): Promise<void> 
     } catch (e) { hataGoster(e); yap.disabled = false; }
   };
   altAc(`Yeni eşya: ${kaynakAdi} · ${kaynak} kopyası`,
-    el('p', {}, el('label', {}, 'Yeni numara ', numara), el('br'), el('small', {}, `9 hane; ${String(kaynak).slice(0, 3)} ile başlamalı.`)),
-    el('p', {}, el('label', {}, 'Ad (boşsa aynı kalır) ', ad), el('br'), el('small', {}, 'Veritabanı ş, ğ, ı, İ harflerini saklayamaz.')),
+    el('p', { title: `9 hane; ${String(kaynak).slice(0, 3)} ile başlamalı` }, el('label', {}, 'Yeni numara ', numara)),
+    el('p', { title: 'Veritabanı ş, ğ, ı, İ harflerini saklayamaz' }, el('label', {}, 'Ad (boşsa aynı kalır) ', ad)),
     el('p', {}, kutucuk(aile, 'bütün aileyi kopyala', 'Numaralar otomatik verilir; her kopya kendi (+N) ekini korur.')),
     el('div', { className: 'dugmeler' }, yap));
 }

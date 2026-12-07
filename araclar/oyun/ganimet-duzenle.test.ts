@@ -71,19 +71,14 @@ test('veritabanı: kaydet, bayat kayıt reddi, geri al', { skip: !sql && 'SQL Se
     const k2 = zarKaydet(sid, [], [zar])!;
     assert.deepEqual(canavarOku(sid).zarlar, [zar]);
     assert.throws(() => zarKaydet(sid, [], [zar2]), { kod: 409 });
-    const k2b = zarKaydet(sid, [zar], [zar, zar2])!;
-    assert.deepEqual(canavarOku(sid).zarlar, [zar, zar2]);
-    geriAl(k2b.no);
-    assert.deepEqual(canavarOku(sid).zarlar, [zar]);
-    // tek zarlı dönemden kalan geçmiş kaydı (once/sonra tek nesne ya da null) hâlâ geri alınabilir
-    const { sira: _, ...eskiZar } = zar;
-    fs.appendFileSync(ayar.gecmis, JSON.stringify({ ...k2, no: 'eski-1', once: null, sonra: eskiZar }) + '\n');
-    geriAl('eski-1');
+    // zar mekaniği kapalı: zar kaydı geri alınmaz
+    assert.throws(() => geriAl(k2.no), { kod: 409 });
+    zarKaydet(sid, [zar], []);
     assert.deepEqual(canavarOku(sid).zarlar, []);
     geriAl(k1.no);
     assert.equal(canavarOku(sid).yuvalar, null);
     assert.throws(() => geriAl(k1.no), { kod: 409 });
-    assert.equal(gecmisOku().length, 7);
+    assert.equal(gecmisOku().length, 4);
 
     // aynı sIndex'li iki FARKLI satır: geri alma ikisini de kendi eski içeriğine döndürür
     const sutun = 'sIndex, iItem01, sPersent01';

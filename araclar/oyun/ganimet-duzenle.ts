@@ -511,9 +511,11 @@ export function geriAl(no: unknown): Kayit {
     if (!k.once && grupKullananlar([k.sid]).get(k.sid)!.length) throw hata(409, 'Bu grup canavarların drop listelerinde kullanılıyor: önce oralardan çıkarın.');
     return kaydet('grup', k, simdikiGrup, k.once, { geriAlinan: k.no });
   }
-  const dusus = k.tur === 'dusus' ? dususOku(k.sIndex) : null, simdiki = dusus ? dusus.yuvalar : zarOku(k.sid);
-  if (!ayni(simdiki, dusus ? k.sonra : zarNormal(k.sonra))) throw hata(409, 'Bu kayıttan sonra aynı liste yeniden değişmiş: önce daha yeni değişikliği geri alın.');
-  return kaydet(k.tur, k, simdiki, dusus ? k.once : zarNormal(k.once), { geriAlinan: k.no, onceSatirlar: dusus?.satirlar, geriYazilacak: k.onceSatirlar });
+  // Zar mekaniği kapatıldı (kullanıcı kararı 2026-12-08): eski kaydın geri alınması ZAR_DUSUSU'na satır döndürürdü.
+  if (k.tur !== 'dusus') throw hata(409, 'Zar mekaniği kapatıldı: zar kaydı geri alınamaz.');
+  const dusus = dususOku(k.sIndex);
+  if (!ayni(dusus.yuvalar, k.sonra)) throw hata(409, 'Bu kayıttan sonra aynı liste yeniden değişmiş: önce daha yeni değişikliği geri alın.');
+  return kaydet('dusus', k, dusus.yuvalar, k.once, { geriAlinan: k.no, onceSatirlar: dusus.satirlar, geriYazilacak: k.onceSatirlar });
 }
 
 // ---- CSV ----

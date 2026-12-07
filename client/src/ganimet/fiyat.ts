@@ -5,7 +5,7 @@ import { el, hataGoster, istekci } from './ortak';
 export interface Fiyat { alis: number; satis: number; kural: '' | 'tam' | 'npc' }
 export type Alan = 'alis' | 'satis';
 const ALAN_ADI: Record<Alan, string> = { alis: 'alış', satis: 'satış' };
-export const FIYAT_UYGULA = 'Oyunda yeni fiyat için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+export const FIYAT_UYGULA = 'Oyunda yeni fiyat: “Oyunda uygula”, sonra oyunda F5.';
 const FIYAT_AZAMI = 2_100_000_000;
 const istek = istekci('/__ganimet');
 
@@ -32,13 +32,13 @@ export async function fiyatOku(nolar: number[], hedef: Record<number, Fiyat>): P
 
 /**
  * Alış (NPC'den satın alma) ve satış (NPC'ye satma) fiyatı ayrı ayrı. Fiyat eşyanın geneline aittir; sayfanın listesinden bağımsız kaydedilir.
- * Satış normalde alıştan hesaplanır ("otomatik"); elle yazılırsa sabit kalır. yalnizAlis: zar ödülü tablosunda yalnız alış gösterilir.
+ * Satış normalde alıştan hesaplanır ("otomatik"); elle yazılırsa sabit kalır. Açıklaması kutunun ipucunda.
  */
-export function fiyatCiz(kutu: HTMLElement, no: number, yer: FiyatYeri, yalnizAlis = false): void {
+export function fiyatCiz(kutu: HTMLElement, no: number, yer: FiyatYeri): void {
   const f = yer.d.fiyatlar[no];
   if (!f) return kutu.replaceChildren(el('small', {}, '—'));
   const alanKutusu = (alan: Alan, ad: string, not: string, uyari: string) => {
-    const girdi = el('input', { className: alan, inputMode: 'numeric', value: yer.taslak[alan].get(no) ?? String(f[alan]), title: `${ad} fiyatı (Coin)`, ariaLabel: `${ad} fiyatı` });
+    const girdi = el('input', { className: alan, inputMode: 'numeric', value: yer.taslak[alan].get(no) ?? String(f[alan]), title: `${ad} fiyatı (Coin): ${not}`, ariaLabel: `${ad} fiyatı` });
     const dugme = el('button', { className: `ana ${alan}Kaydet` }, `${ad} fiyatını kaydet`);
     const alt = el('div', {}, el('div', { className: 'uyari' }, uyari), dugme);
     const durum = () => {
@@ -53,16 +53,15 @@ export function fiyatCiz(kutu: HTMLElement, no: number, yer: FiyatYeri, yalnizAl
     girdi.onkeydown = (o) => { if (o.key === 'Enter' && !alt.hidden && !dugme.disabled) dugme.click(); };
     dugme.onclick = () => void fiyatKaydet(yer, alan, no, Number(girdi.value.trim()), dugme);
     durum();
-    return el('div', { className: 'fiyat-alani' }, el('label', {}, el('span', {}, ad), girdi), el('div', {}, el('small', {}, not)), alt);
+    return el('div', { className: 'fiyat-alani' }, el('label', {}, el('span', {}, ad), girdi), alt);
   };
   const otomatik = el('button', {}, 'Satışı otomatiğe döndür');
   otomatik.onclick = () => void fiyatKaydet(yer, 'satis', no, null, otomatik);
   kutu.replaceChildren(
-    alanKutusu('alis', 'Alış', 'NPC’den satın alma', 'Genel fiyattır: bütün mağazalar, otomatik satış ve tamir ücreti de değişir.'),
-    ...(yalnizAlis ? [] : [
-      alanKutusu('satis', 'Satış', f.kural === 'npc' ? 'sabit (alışla değişmez)' : f.kural === 'tam' ? 'otomatik: alışın tamamı' : 'otomatik: alış ÷ 6',
-        'Genel fiyattır: NPC’ye her satışta bu ödenir; premium farkı uygulanmaz.'),
-      ...(f.kural === 'npc' ? [otomatik] : [])]));
+    alanKutusu('alis', 'Alış', 'NPC’den satın alma', 'Genel fiyattır: bütün mağazalar ve tamir de değişir.'),
+    alanKutusu('satis', 'Satış', f.kural === 'npc' ? 'sabit (alışla değişmez)' : f.kural === 'tam' ? 'otomatik: alışın tamamı' : 'otomatik: alış ÷ 6',
+      'Genel fiyattır: NPC’ye satışta bu ödenir.'),
+    ...(f.kural === 'npc' ? [otomatik] : []));
 }
 
 /** Tek fiyatı yazar; sayfadaki fiyatı ve taslağı günceller. yeni = null yalnız satışta: otomatiğe döner. */

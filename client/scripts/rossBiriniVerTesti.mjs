@@ -48,7 +48,7 @@ try {
   await s.goto(`${ADRES}/drop-editor.html`);
   await s.locator('#liste .satir').first().click();
   const satir = (ad) => s.locator('#dususTablosu tr', { hasText: ad }), isaret = (ad) => satir(ad).locator('button.birini');
-  const baslik = () => s.locator('#detay h3').first().innerText(), ozet = () => s.locator('.birini-ozeti').innerText();
+  const baslik = () => s.locator('#dususTablosu th').first().innerText(), ozet = () => s.locator('.birini-ozeti').innerText();
   const kaydet = async () => { await s.click('#dususKaydet'); await s.waitForFunction(() => document.querySelector('#dususKaydet')?.disabled && document.querySelector('.kutu.tamam')); };
   await isaret('Iron Bow').waitFor();
   assert.equal(await s.locator('#dususTablosu button.birini').count(), 4);
@@ -57,9 +57,9 @@ try {
   assert.match(await baslik(), /4\/12/);
 
   await isaret('Iron Bow').click();
-  assert.match(await ozet(), /en az iki farklı eşya/);
+  assert.match(await ozet(), /En az iki eşya/);
   await isaret('Short Sword').click();
-  assert.match(await ozet(), /Birini ver: Iron Bow %2, Short Sword %1 → toplam %3 \(ortalama 33 kesimde bir\)/);
+  assert.match(await ozet(), /Birini ver: Iron Bow %2, Short Sword %1 → toplam %3$/);
   assert.match(await baslik(), /3\/12/);
   await s.screenshot({ path: path.join(KLASOR, 'birini-ver.png') });
   gecti('işaretleme: özet, yuva sayısı; ok işaretlenemiyor');
@@ -70,7 +70,7 @@ try {
   assert.equal(await satir('Iron Bow').locator('input.kisa').inputValue(), '2');
   assert.equal(await satir('Short Sword').locator('input.kisa').inputValue(), '1');
   assert.equal(await isaret('Short Sword').getAttribute('aria-pressed'), 'true');
-  assert.equal(await s.locator('#dususTablosu details').count(), 0, 'birleşik grup ayrıca grup kutusu olarak görünüyor');
+  assert.equal(await s.locator('#dususTablosu button.grup-dugme').count(), 0, 'birleşik grup ayrıca grup satırı olarak görünüyor');
   assert.ok(await s.locator('#dususKaydet').isDisabled());
   gecti('kaydedince tek grup yuvası (%3, paylar 2:1); sayfada yine ayrı satırlar');
 

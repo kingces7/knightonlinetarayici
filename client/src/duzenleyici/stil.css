@@ -55,7 +55,6 @@
 .dz-satir-ayrinti { color: #b9ab84; font-size: 11px; flex: none; }
 .dz-ekle { width: 100%; }
 .dz-sayac { color: #b9ab84; font-size: 12px; }
-.dz-ipucu { color: #f0d48a; font-size: 12px; line-height: 1.35; border-top: 1px solid #8f612866; padding-top: 4px; }
 
 .dz-ozet { display: flex; flex-direction: column; gap: 2px; }
 .dz-tur { color: #b9ab84; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }

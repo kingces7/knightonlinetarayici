@@ -1,4 +1,4 @@
-// Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya ve birden çok zar ekle, katla, eşya ipucu, kaydet, fiyat değiştir, iki canavara kopyala,
+// Ganimet düzenleyici sayfası (görünmez Edge): canavar seç, eşya ekle, eşya grubu penceresi, eşya ipucu, kaydet, fiyat değiştir, iki canavara kopyala,
 // geçmiş satırından sayfaya git, geri al, aile kartları.
 // Yazma yalnız sahada olmayan, düşüşü olmayan üç canavarda ve bir +7 stiletto fiyatında yapılır; sonunda geri alınır.
 // Test sunucusu kullanıcının geçmişine yazmasın diye ayrı dosyalarla başlatılır (başlatılmadıysa test çalışmayı reddeder):
@@ -20,7 +20,7 @@ const yolla = async (yol, govde) => (await getir(`${ADRES}/__ganimet/${yol}`, { 
 
 assert.equal((await al('gecmis')).length, 0, 'test sunucusu ayrı ve boş geçmiş dosyasıyla başlatılmalı (dosyanın başındaki komut)');
 
-// sahada olmayan, düşüşü ve zarı olmayan, listesini kimseyle paylaşmayan AYNI ADLI üç canavar ("copy drops" boş aramada aynı adlıları önerir)
+// sahada olmayan, düşüşü (ve eski zar satırı) olmayan, listesini kimseyle paylaşmayan AYNI ADLI üç canavar ("copy drops" boş aramada aynı adlıları önerir)
 const [A, B, C] = sqlSorgu(`SELECT TOP 3 sSid FROM (SELECT m.sSid, m.strName, COUNT(*) OVER (PARTITION BY m.strName) AS n FROM K_MONSTER m
   WHERE m.sItem > 0 AND NOT EXISTS (SELECT 1 FROM K_MONSTER_ITEM i WHERE i.sIndex = m.sItem)
   AND NOT EXISTS (SELECT 1 FROM ZAR_DUSUSU z WHERE z.sSid = m.sSid) AND NOT EXISTS (SELECT 1 FROM K_NPCPOS1098 p WHERE p.NpcID = m.sSid AND p.ActType < 100)
@@ -118,9 +118,8 @@ try {
   assert.match(await s.locator('#detay h3', { hasText: 'family' }).innerText(), /^family \(\d+\)/);
   await s.uncheck('#sahada');
   assert.equal(await s.locator('.aile button.kart').count(), slot.length);
-  const tumu = Number(/^\d+/.exec(await s.locator('#sayac').innerText())[0]);
-  await s.check('#sahada'); // kutu açıkken az doğanlar gizlenir ve sayılır
-  assert.equal(await s.locator('#sayac').innerText(), `1 canavar · az doğan ${tumu - 1} tanesi gizli`);
+  await s.check('#sahada'); // kutu açıkken az doğanlar gizlenir
+  assert.equal(await s.locator('#sayac').innerText(), '1 canavar');
   // aynı adlılara kopyalama: pencere onlar seçili açılır (yazılmaz). Canavar veriden seçilir (doğuş satırları değişebiliyor).
   const doguslu = liste.filter((c) => c.saha.reduce((t, x) => t + x.adet, 0) >= 5);
   const adaslari = (c) => doguslu.filter((x) => x.sid !== c.sid && x.model === c.model && x.ad === c.ad);
@@ -173,7 +172,7 @@ try {
   const g = await al(`grup?no=${grupNo}`);
   assert.deepEqual([g.ad, g.icerik.length, new Set(g.icerik).size], ['Deneme grubu çğış', 2, 1]);
   await s.locator('#pencere button', { hasText: 'drop listesine ekle' }).click();
-  await s.locator('#detay summary', { hasText: 'Deneme grubu' }).waitFor({ timeout: 30000 });
+  await s.locator('#dususTablosu button.grup-dugme', { hasText: 'Deneme grubu' }).waitFor({ timeout: 30000 });
   await dugme('Vazgeç').click();
   // başlıktaki "Değişiklikleri kaydet": bekleyen yokken pasif; kırmızı alan varken hiçbir şey yazmaz; Ctrl+S kaydeder
   const ust = s.locator('#kaydetDugme');
@@ -191,36 +190,12 @@ try {
   await s.locator('.kutu.tamam').waitFor({ timeout: 30000 }); await kayitli();
   assert.equal((await al(`canavar?sid=${A}`)).yuvalar[0].oran, 250);
 
-  const zarlar = async (sid) => (await al(`canavar?sid=${sid}`)).zarlar;
-  const sonZar = s.locator('#detay details.katlanir details.katlanir').last();
-  const zarKaydet = async () => { await s.locator('#zarKaydet').click(); await s.waitForFunction(() => !!document.querySelector('.kutu.tamam') && document.getElementById('zarKaydet')?.disabled, null, { timeout: 30000 }); };
-  const zarEkle = async (esik, arti) => {
-    await dugme('+ Zar ekle').click();
-    assert.ok(await s.locator('#zarKaydet').isDisabled(), 'ödülsüz zar kaydedilebiliyor');
-    await sonZar.locator('input[type=number]').fill(String(esik));
-    await sonZar.locator('button', { hasText: '+ Ödül ekle' }).click(); await esyaSec('stiletto', arti);
-    await s.locator('#pencere .sonuclar .satir').first().click();
-    await zarKaydet();
-  };
-  await zarEkle(5, 6); await zarEkle(20, 5);
-  assert.deepEqual((await zarlar(A)).map((z) => [z.sira, z.esik]), [[1, 5], [2, 20]]);
-  // katlama: bölüm ve tek zar ayrı ayrı daralıp açılır; yeniden çizimde durum korunur
-  const ekleDugmesi = dugme('+ Zar ekle'), bolumBasligi = s.locator('#detay details.katlanir > summary').first();
-  await bolumBasligi.click(); assert.ok(!(await ekleDugmesi.isVisible()), 'zar bölümü daralmadı');
-  await dugme('+ Eşya ekle').click(); await esyaSec('upgrade scroll'); await s.locator('#pencere .sonuclar .satir').first().click();
-  assert.ok(!(await ekleDugmesi.isVisible()), 'yeniden çizimde daraltılmış bölüm açıldı');
-  await bolumBasligi.click(); await ekleDugmesi.waitFor();
-  await dugme('Vazgeç').click();
-  await sonZar.locator('summary').click(); assert.ok(!(await sonZar.locator('input[type=number]').isVisible()), 'zar satırı daralmadı');
-  await sonZar.locator('summary').click(); await sonZar.locator('input[type=number]').waitFor();
-  await sonZar.locator('.esya .ikon').first().hover(); await s.locator('#ipucu .esya-bilgi').waitFor({ timeout: 15000 });
-  await goruntu('ganimet-zar-ipucu.png');
   await dugme('+ Grup ekle').click();
   await s.locator('#pencere .sonuclar .satir').first().click();
-  await s.locator('#detay details:not(.katlanir) summary').first().waitFor({ timeout: 30000 });
-  await s.locator('#detay details:not(.katlanir) summary').first().click();
-  await s.locator('.grup-esyasi .fiyat input').first().waitFor({ timeout: 30000 }); // grup satırında fiyat yok, açınca eşya başına
+  await s.locator('#dususTablosu button.grup-dugme').first().click();
+  await s.locator('#pencere .grup-satiri .fiyat input').first().waitFor({ timeout: 30000 }); // grup satırında fiyat yok, penceresinde eşya başına
   await goruntu('ganimet-duzenleme.png');
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
   await dugme('Vazgeç').click();
 
   // fiyat: yeni eklenen eşyada alanı dolar; geçersiz değer reddedilir; kaydedince veritabanı değişir ve düşüş taslağı durur
@@ -304,20 +279,20 @@ try {
   await s.locator('#kopyaIleri').click();
   await s.locator('#kopyaOnayla').waitFor({ timeout: 90000 });
   const ozet = await s.locator('#pencere').innerText();
-  assert.match(ozet, new RegExp(`#${B}\\b`)); assert.match(ozet, new RegExp(`#${C}\\b`)); assert.match(ozet, /1 satır; liste boş/); assert.match(ozet, /2 zar; zarı yok/);
+  assert.match(ozet, new RegExp(`#${B}\\b`)); assert.match(ozet, new RegExp(`#${C}\\b`)); assert.match(ozet, /1 satır; liste boş/);
   await goruntu('ganimet-kopya-ozet.png');
-  assert.deepEqual((await al(`canavar?sid=${B}`)).zarlar, [], 'onaydan önce yazıldı');
+  assert.equal((await al(`canavar?sid=${B}`)).yuvalar, null, 'onaydan önce yazıldı');
   await s.locator('#kopyaOnayla').click();
   await s.locator('.kutu.tamam', { hasText: '2 canavara kopyalandı' }).waitFor({ timeout: 90000 });
   const a = await al(`canavar?sid=${A}`);
-  for (const sid of [B, C]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [a.yuvalar, a.zarlar], `${sid} kopyası farklı`); }
+  for (const sid of [B, C]) assert.deepEqual((await al(`canavar?sid=${sid}`)).yuvalar, a.yuvalar, `${sid} kopyası farklı`);
 
   await s.locator('#gecmisDugme').click();
-  await s.locator('#pencere .satir').nth(6).waitFor({ timeout: 30000 });
+  await s.locator('#pencere .satir').nth(2).waitFor({ timeout: 30000 });
   await goruntu('ganimet-gecmis.png');
-  // Yedi düşüş/zar kaydı (A: düşüş + 2 zar, B ve C: düşüş + zar) en yeniden eskiye geri alınır; fiyat ve geri alma satırları atlanır.
-  const asil = (await al('gecmis')).filter((k) => (k.tur === 'dusus' || k.tur === 'zar') && !k.geriAlma).map((k) => k.no);
-  assert.equal(asil.length, 7);
+  // Üç düşüş kaydı (A, B, C) en yeniden eskiye geri alınır; fiyat ve geri alma satırları atlanır.
+  const asil = (await al('gecmis')).filter((k) => k.tur === 'dusus' && !k.geriAlma).map((k) => k.no);
+  assert.equal(asil.length, 3);
   for (const no of asil) {
     const sira = (await al('gecmis')).findIndex((k) => k.no === no); // her geri alma üste yeni satır ekler
     // geri alma bitince sayfa geçmişi yeniden ister (satır sayısı liste sınırında büyümeyebilir)
@@ -325,7 +300,7 @@ try {
     await s.locator('#pencere .satir').nth(sira).locator('button', { hasText: 'Geri al' }).click();
     await yenilendi; await s.waitForTimeout(500);
   }
-  for (const sid of [A, B, C]) { const d = await al(`canavar?sid=${sid}`); assert.deepEqual([d.yuvalar, d.zarlar], [null, []], `${sid} eski hâline dönmedi`); }
+  for (const sid of [A, B, C]) assert.equal((await al(`canavar?sid=${sid}`)).yuvalar, null, `${sid} eski hâline dönmedi`);
   // başlıktaki düğme: düşüş taslağı ile yazılmış fiyat tek seferde kaydedilir (finally ikisini de geri alır)
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
   await sec(B); await sec(A);
@@ -336,29 +311,29 @@ try {
   assert.match(sonSoru, /alış:.*\n.*satış:/);
   assert.equal(await fiyatOku(), eskiFiyat + 100); assert.deepEqual(await satisOku(), [50, 'npc']);
   assert.deepEqual((await al(`canavar?sid=${A}`)).yuvalar.filter((y) => y.no).map((y) => y.no), [fiyatEsyasi]);
-  // gruptan eşya silme: açılan gruptaki "Sil" taslaktır; boşalan grup onaysız kaydedilmez; geçmişten geri alınır
+  // gruptan eşya silme: penceredeki "Çıkar" taslaktır; boşalan grup onaysız kaydedilmez; geçmişten geri alınır
   await sec(B);
   await dugme('+ Grup ekle').click();
   await s.locator('#pencere .sonuclar .satir', { hasText: `Grup ${grupNo} ` }).click({ position: { x: 20, y: 8 } }); // satırın ortasında 'Düzenle' düğmesi olabilir
-  const grupAlani = s.locator('#detay details', { hasText: `Eşya grubu ${grupNo} ` }).first();
-  await grupAlani.locator('summary').click();
-  await grupAlani.locator('button.gruptanSil').click();
-  await s.locator('.grup-taslagi', { hasText: 'BOŞ' }).waitFor({ timeout: 30000 });
-  assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'kaydetmeden silindi');
-  await goruntu('ganimet-grup-sil.png');
-  reddet = true; await ust.click(); await s.waitForTimeout(300); reddet = false;
-  assert.match(sonSoru, /BOŞ kalacak/);
-  assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'onaysız boşaltıldı');
-  await ust.click(); await kayitli();
-  assert.deepEqual((await al(`grup?no=${grupNo}`)).icerik, []);
-  await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma).no });
-  assert.equal((await al(`grup?no=${grupNo}`)).icerik.length, 2, 'silme geri alınamadı');
-  // gruptaki eşyalar sürüklenince yer değiştirir: pencerede "Grubu kaydet", sayfadaki açık grupta "Değişiklikleri kaydet"; geçmişten geri alınır
-  await sec(B);
+  await ust.click(); await kayitli(); // listeye eklenen grup da kaydedilir
+  const grupDugmesi = s.locator('#dususTablosu button.grup-dugme', { hasText: 'Deneme grubu' });
   const grupIci = async () => (await al(`grup?no=${grupNo}`)).icerik;
-  const grubuAc = async () => { await grupAlani.waitFor(); if (!(await grupAlani.evaluate((d) => d.open))) await grupAlani.locator('summary').click(); };
+  const grubuAc = async () => { await grupDugmesi.click(); await s.locator('#pencere input.esya-ara').waitFor({ timeout: 30000 }); };
   const pencereKaydet = async () => { await s.locator('#grupKaydet').click(); await s.locator('#pencere small', { hasText: 'Kaydedildi' }).waitFor({ timeout: 30000 }); };
-  await grubuAc(); await dugme('Grubu düzenle').click(); await s.locator('#pencere input.esya-ara').waitFor({ timeout: 30000 });
+  await grubuAc();
+  await s.locator('#pencere .grup-satiri button', { hasText: 'Çıkar' }).click();
+  assert.equal((await grupIci()).length, 2, 'kaydetmeden silindi');
+  await goruntu('ganimet-grup-sil.png');
+  reddet = true; await s.locator('#grupKaydet').click(); await s.waitForTimeout(300); reddet = false;
+  assert.match(sonSoru, /BOŞ kalacak/);
+  assert.equal((await grupIci()).length, 2, 'onaysız boşaltıldı');
+  await pencereKaydet();
+  assert.deepEqual(await grupIci(), []);
+  await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma).no });
+  assert.equal((await grupIci()).length, 2, 'silme geri alınamadı');
+  await s.locator('#pencere button', { hasText: 'Kapat' }).click();
+  // gruptaki eşyalar pencerede sürüklenince yer değiştirir; "Grubu kaydet" ile yazılır; geçmişten geri alınır
+  await grubuAc();
   await ara('stiletto'); await s.locator('#pencere .sonuclar:not(.grup-icerik) .satir').first().click(); await pencereKaydet();
   const [ayniIki, , tek] = await grupIci(), sira = [ayniIki, ayniIki, tek], ters = [tek, ayniIki, ayniIki];
   assert.deepEqual(await grupIci(), sira);
@@ -368,42 +343,25 @@ try {
   await goruntu('ganimet-grup-surukle.png');
   await pencereKaydet(); assert.deepEqual(await grupIci(), ters, 'pencerede yer değişmedi');
   await s.locator('#pencere button', { hasText: 'Kapat' }).click();
-  await grubuAc(); await grupAlani.locator('.grup-esyasi .surukle').nth(1).dragTo(grupAlani.locator('.grup-esyasi').nth(0));
-  await s.locator('.grup-taslagi', { hasText: 'Sıra değişecek' }).waitFor({ timeout: 30000 });
-  assert.deepEqual(await grupIci(), ters, 'sayfada kaydetmeden yazıldı');
-  await goruntu('ganimet-grup-surukle-sayfa.png');
-  await ust.click(); await kayitli();
-  assert.deepEqual(await grupIci(), sira, 'sayfada yer değişmedi');
   await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.tur === 'grup' && k.sid === grupNo && !k.geriAlma).no });
-  assert.deepEqual(await grupIci(), ters, 'grup yer değişimi geri alınamadı');
-  // zar ödülü satırında Yüzde | Fiyat (alış) | Ortalama; eşya sürüklenince iki yuva yer değiştirir (normal liste ve zar)
+  assert.deepEqual(await grupIci(), sira, 'grup yer değişimi geri alınamadı');
+  // listede eşya sürüklenince iki yuva yer değiştirir
   await sec(C);
   const eklenen = async (aranan, arti) => { await esyaSec(aranan, arti); await s.locator('#pencere .sonuclar .satir').first().click(); };
   await dugme('+ Eşya ekle').click(); await eklenen('stiletto', 7);
   await dugme('+ Eşya ekle').click(); await eklenen('upgrade scroll');
   await s.locator('#dususTablosu input.kisa').first().fill('2');
-  await dugme('+ Zar ekle').click(); await sonZar.locator('input[type=number]').fill('3');
-  for (const arti of [6, 5]) { await sonZar.locator('button', { hasText: '+ Ödül ekle' }).click(); await eklenen('stiletto', arti); }
-  const odul = sonZar.locator('table.zarOdulleri');
-  assert.deepEqual((await odul.locator('th').allInnerTexts()).slice(1, 4), ['Yüzde', 'Fiyat (alış)', 'Ortalama']);
-  assert.match(await odul.locator('tr').nth(1).innerText(), /% 0,5\b[\s\S]*ortalama 600 kesimde bir/);
-  await odul.locator('input.alis').nth(1).waitFor({ timeout: 30000 });
-  assert.equal(await odul.locator('input.satis').count(), 0);
-  await goruntu('ganimet-zar-sutun.png');
   await ust.click(); await kayitli();
   const once = await al(`canavar?sid=${C}`);
   await s.locator('#dususTablosu .surukle').nth(1).dragTo(s.locator('#dususTablosu tr').nth(1).locator('td').first());
-  await odul.locator('.surukle').nth(0).dragTo(odul.locator('tr').nth(2).locator('td').first());
   assert.ok(await ust.isEnabled(), 'sürükleme taslağa düşmedi');
   assert.deepEqual((await al(`canavar?sid=${C}`)).yuvalar, once.yuvalar, 'kaydetmeden yazıldı');
   await ust.click(); await kayitli();
   const takas = ([a, b, ...kalan]) => [b, a, ...kalan];
   const sonraki = await al(`canavar?sid=${C}`);
   assert.deepEqual(sonraki.yuvalar, takas(once.yuvalar), 'normal listede yuvalar yer değiştirmedi');
-  assert.deepEqual(sonraki.zarlar[0].esyalar, takas(once.zarlar[0].esyalar), 'zar ödülleri yer değiştirmedi');
-  for (const tur of ['dusus', 'zar']) await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.sid === C && k.tur === tur && !k.geriAlma).no });
-  const geri = await al(`canavar?sid=${C}`);
-  assert.deepEqual([geri.yuvalar, geri.zarlar], [once.yuvalar, once.zarlar], 'yer değişimi geri alınamadı');
+  await yolla('geri-al', { no: (await al('gecmis')).find((k) => k.sid === C && k.tur === 'dusus' && !k.geriAlma).no });
+  assert.deepEqual((await al(`canavar?sid=${C}`)).yuvalar, once.yuvalar, 'yer değişimi geri alınamadı');
   assert.deepEqual(hatalar, []);
   console.log(`GECTI (deneme canavarları ${A}, ${B}, ${C}); görüntüler: ${KLASOR}`);
 } catch (e) {
@@ -419,7 +377,6 @@ try {
   if (!yedekVardi && (await fiyatOku()) === eskiFiyat && yedekSayisi()) sqlSorgu(`DELETE FROM ITEM_EDITOR_YEDEK WHERE Num = ${fiyatEsyasi}`);
   for (const sid of [A, B, C]) {
     const d = await al(`canavar?sid=${sid}`);
-    if (d.zarlar.length) await yolla('zar', { sid, onceki: d.zarlar, yeni: [] });
     if (d.yuvalar) { for (const k of (await al('gecmis')).filter((k) => k.sid === sid && k.tur === 'dusus' && k.once === 'yok')) { await yolla('geri-al', { no: k.no }); break; } }
   }
   // deneme grubu: kayıtları en yeniden geri alınır (sonuncusu grubu siler)

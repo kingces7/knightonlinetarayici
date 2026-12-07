@@ -1,6 +1,6 @@
 // Ganimet düzenleyicisi uç noktası (yalnız Vite GELİŞTİRME sunucusunda). Sayfa: /drop-editor.html. Veri işi: araclar/oyun/ganimet-duzenle.ts
 //   GET  /__ganimet/{liste, canavar?sid=, esya-ara?q=&arti=&hepsi=, fiyatlar?nolar=, gruplar, ozel-gruplar, grup?no=, gecmis, csv}
-//   POST /__ganimet/{dusus, zar, fiyat, satis-fiyati, grup-kaydet, geri-al, gorunum-yenile}   (JSON)   — güvenlik kuralları: vite.yerel.ts
+//   POST /__ganimet/{dusus, fiyat, satis-fiyati, grup-kaydet, geri-al, gorunum-yenile}   (JSON)   — güvenlik kuralları: vite.yerel.ts
 // Veri modülü istek anında yüklenir: oradaki bir hata oyunun geliştirme sunucusunu düşürmez.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -32,7 +32,6 @@ export function ganimetUcNoktasi(kok: string): Plugin {
     // Fiyat ITEM tablosuna yazar: Item Editor / Map Editor "Uygula" sürerken araya girmesin (ortak kilit).
     if (kilit.mesgul && ['/fiyat', '/satis-fiyati', '/geri-al'].includes(yol)) throw Object.assign(new Error('Şu an bir uygulama sürüyor; bitmesini bekle.'), { kod: 409 });
     if (yol === '/dusus') return { kayit: m.dususKaydet(b.sid, b.onceki, b.yeni) };
-    if (yol === '/zar') return { kayit: m.zarKaydet(b.sid, b.onceki, b.yeni) };
     if (yol === '/grup-kaydet') return m.grupKaydet(b.no, b.onceki, b.yeni);
     if (yol === '/fiyat' || yol === '/satis-fiyati') { const r = (yol === '/fiyat' ? m.fiyatKaydet : m.satisKaydet)(b.sid, b.esya, b.onceki, b.yeni); return { ...r, uyari: r.kayit ? await fiyatYansit() : undefined }; }
     if (yol === '/geri-al') { const kayit = m.geriAl(b.no); return { kayit, uyari: kayit.tur === 'fiyat' || kayit.tur === 'satis' ? await fiyatYansit() : undefined }; }

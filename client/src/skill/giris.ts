@@ -10,7 +10,7 @@ interface Beceri { no: number; ad: string; aciklama: string; seviye: number; say
 interface Skill { no: number; ad: string; b?: Beceri; s?: SkillBilgisi }
 
 const SAYFA_BOYU = 20, BECERI_EN_YUKSEK = 70;
-const UYGULA = 'Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın) ve açık oyun sayfasını F5 ile yenileyin.';
+const UYGULA = '“Oyunda uygula” ile oyuna geçer; sonra oyunda F5.';
 const SINIFLAR = ['Warrior', 'Rogue', 'Mage', 'Priest'];
 const KADEMELER = ['Temel', 'Novice', 'Master'];
 /** Skill penceresindeki sekme adları (co_skill_us): sayfanın son hanesi 5/6/7. */
@@ -151,7 +151,7 @@ function alanSatiri(alan: Alan, durum: () => void): HTMLElement {
     ipucu += secili!.no < 400000 ? ' Hasar oyunda karakterin gücü ve hedefin direnciyle değişir.' : ' Sayı olduğu gibi uygulanır.';
     if (s.mana) ipucu += ' Bu skill canı değil manayı değiştirir.';
   }
-  return el('tr', {}, el('td', {}, t.ad, ipucu ? el('div', { className: 'kucuk' }, ipucu) : null), el('td', { className: 'tek' }, girdi, ` ${t.birim}`, eski));
+  return el('tr', { title: ipucu ?? '' }, el('td', {}, t.ad, ipucu ? el('span', { className: 'kucuk' }, ' ⓘ') : null), el('td', { className: 'tek' }, girdi, ` ${t.birim}`, eski));
 }
 
 /** "Diğer kopyalara da uygula": aynı skill'in Karus/El Morad × kademe kopyaları, şimdiki farklarıyla. */
@@ -164,9 +164,9 @@ function kopyaBolumu(): HTMLElement | null {
   kutu.onchange = () => { kopyaIsaretli = kutu.checked; };
   const farklar = (y: Skill) => ALAN_SIRASI.filter((a) => a in x.s!.degerler && a in y.s!.degerler && y.s!.degerler[a] !== x.s!.degerler[a]).map((a) => `${ALANLAR[a].ad}: ${yaziDegeri(a, y.s!.degerler[a])}`).join(', ');
   return el('div', {},
-    el('label', {}, kutu, ` Değişiklik diğer ${digerleri.length} kopyaya da uygulansın`),
-    el('div', { className: 'kucuk' }, 'Yalnız burada değiştirdiğiniz alanlar yazılır.'),
-    el('div', { className: 'kopya-listesi' }, ...digerleri.map((y) => el('div', { className: 'satir kucuk', onclick: () => sec(y) }, `${yer(y.b!)} · ${gereken(y.b!)} #${y.no} · ${farklar(y) ? `farklı → ${farklar(y)}` : 'aynı değerler'}`))));
+    el('label', { title: 'Yalnız burada değiştirdiğiniz alanlar yazılır' }, kutu, ` Diğer ${digerleri.length} kopyaya da uygula`),
+    el('details', { className: 'katlanir' }, el('summary', {}, 'Kopyalar'),
+      el('div', { className: 'kopya-listesi' }, ...digerleri.map((y) => el('div', { className: 'satir kucuk', onclick: () => sec(y) }, `${yer(y.b!)} · ${gereken(y.b!)} #${y.no} · ${farklar(y) ? `farklı → ${farklar(y)}` : 'aynı değerler'}`)))));
 }
 
 function detayCiz(): void {
@@ -180,7 +180,7 @@ function detayCiz(): void {
     const alanlar = ALAN_SIRASI.filter((a) => a in s.degerler && ALANLAR[a].bolum === bolum);
     return alanlar.length ? [el('tr', { className: 'bolum' }, el('th', { colSpan: 2 }, BOLUM_ADI[bolum])), ...alanlar.map((a) => alanSatiri(a, durum))] : [];
   }) : [];
-  const etkisizler = s?.etkisiz.map(([ad, neden]) => el('tr', { className: 'etkisiz' }, el('td', {}, ad), el('td', {}, `oyunda etkisi yok: ${neden}`))) ?? [];
+  const etkisizler = s?.etkisiz.map(([ad, neden]) => el('tr', { className: 'etkisiz', title: `Oyunda etkisi yok: ${neden}` }, el('td', {}, ad), el('td', {}, 'etkisiz ⓘ'))) ?? [];
   const aciklama = x.b?.aciklama ?? (s?.onizleme?.aciklama as string | undefined);
   if (!onizleme.kap.isConnected) bul('onSutun').append(onizleme.kap);
   bul('ayrinti').replaceChildren(...[
@@ -190,10 +190,10 @@ function detayCiz(): void {
       s?.kullanan ? el('div', { className: 'kucuk' }, `${s.grup === 'esya' ? 'Eşyalar' : 'Kullananlar'}: ${s.kullanan.join(', ')}${s.kullananAdedi! > s.kullanan.length ? ` … (toplam ${s.kullananAdedi})` : ''}`) : null)),
     aciklama ? el('p', { className: 'aciklama-yazisi' }, aciklama) : null,
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
-    s?.grup === 'canavar' && s.kullananAdedi! > 1 ? el('div', { className: 'kutu' }, `Bu skill’i ${s.kullananAdedi} farklı adda canavar/NPC kullanıyor: değişiklik hepsini etkiler.`) : null,
-    x.b && x.b.seviye > BECERI_EN_YUKSEK ? el('div', { className: 'kutu' }, `Bu skill oyunda kapalı: skill’ler en çok ${BECERI_EN_YUKSEK}’e kadar açılır.`) : null,
+    s?.grup === 'canavar' && s.kullananAdedi! > 1 ? el('div', { className: 'kutu' }, `⚠ ${s.kullananAdedi} canavarda ortak: değişiklik hepsini etkiler`) : null,
+    x.b && x.b.seviye > BECERI_EN_YUKSEK ? el('div', { className: 'kutu' }, `Oyunda kapalı (en çok ${BECERI_EN_YUKSEK})`) : null,
     el('div', { className: 'alanlar' },
-      s ? el('table', {}, ...satirlar, ...etkisizler) : el('div', { className: 'kutu' }, 'Bu skill sunucunun veritabanında yok: ayarlanamaz.'),
+      s ? el('table', {}, ...satirlar, ...etkisizler) : el('div', { className: 'kutu' }, 'Veritabanında yok: ayarlanamaz'),
       satirlar.length ? kopyaBolumu() : null,
       satirlar.length ? el('div', { className: 'dugmeler' }, kaydetDugmesi, vazgec) : null),
   ].filter((c) => c !== null) as Node[]);
@@ -220,7 +220,7 @@ async function gecmisPenceresi(): Promise<void> {
   let kayitlar: GecmisSatiri[];
   try { kayitlar = await istek('gecmis'); } catch (e) { return hataGoster(e); }
   const git = (k: GecmisSatiri) => { const x = skiller.find((y) => y.no === k.skill); if (x) { pencereKapat(); sec(x); } };
-  pencereAc('Değişiklik geçmişi (en yeni üstte; satıra tıklayınca skill açılır)', el('div', { className: 'sonuclar' }, ...(kayitlar.length ? kayitlar.map((k) => (k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`)
+  pencereAc('Değişiklik geçmişi', el('div', { className: 'sonuclar' }, ...(kayitlar.length ? kayitlar.map((k) => (k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`)
     : el('div', { className: 'satir', tabIndex: 0, onclick: () => git(k), onkeydown: (o) => { if (o.key === 'Enter' && o.target === o.currentTarget) git(k); } },
       el('div', {}, `${new Date(k.zaman).toLocaleString('tr-TR')} · ${k.ad} #${k.skill}${k.diger ? ` (+${k.diger} kopya)` : ''}${k.geriAlma ? ' (geri alma)' : ''} `,
         el('button', { onclick: async (o) => {

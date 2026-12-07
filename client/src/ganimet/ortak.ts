@@ -76,6 +76,7 @@ window.addEventListener('beforeunload', (o) => { if (pencere.open && kirliSorusu
 export function pencereAc(baslik: string, ...icerik: Node[]): void {
   ipucuGizle();
   kirliSorusu = null;
+  pencere.classList.remove('genis'); // geniş görünümü isteyen pencere kendisi ekler
   pencere.replaceChildren(el('div', { className: 'dugmeler' }, el('strong', {}, baslik), el('button', { className: 'sag', onclick: pencereKapat }, 'Kapat')), ...icerik);
   if (!pencere.open) pencere.showModal();
 }
@@ -108,7 +109,7 @@ export function kaydetDugmesiKur(bekleyen: () => boolean, kaydet: () => Promise<
 
 /** Eşya arama alanı: sonuçlarda ad, simge ve numara; tıklanınca (uyarılıysa onaydan sonra) secildi. goruldu: her sonuç (adını saklamak için). */
 export function aramaAlani<E extends Esya>(ara: (sorgu: string) => Promise<{ toplam: number; sonuc: E[] }>, goruldu: (e: E) => void, secildi: (e: E) => void): { kutular: HTMLElement[]; odak: () => void } {
-  const yazi = el('input', { placeholder: 'Eşya adı ya da numarası (en az 2 harf)', size: 36, className: 'esya-ara' });
+  const yazi = el('input', { placeholder: 'Eşya adı ya da numarası', size: 36, className: 'esya-ara' });
   const arti = el('select', {}, el('option', { value: '' }, '+N: hepsi'), ...Array.from({ length: 11 }, (_, i) => el('option', { value: String(i) }, i ? `+${i}` : 'artısız')));
   const hepsi = el('input', { type: 'checkbox', checked: true }); // kullanıcı 2026-12-07: büyülü/nadir/unique (1298 listesinin yarısı) varsayılan olarak görünsün
   const sonuc = el('div', { className: 'sonuclar' });

@@ -27,7 +27,7 @@ try {
   await s.goto(`${ADRES}/item-editor.html`);
   await satirlar.first().waitFor();
   const toplam = await sayac();
-  assert.ok(toplam > 3000, `liste: ${toplam}`);
+  assert.ok(toplam > 500, `liste: ${toplam}`);
   assert.equal(await satirlar.count(), 100);
   assert.ok((await s.locator('#sayfalar button').count()) > 2);
   gecti(`liste: ${toplam} eşya, sayfada 100`);

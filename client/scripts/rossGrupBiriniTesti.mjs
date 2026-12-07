@@ -51,27 +51,29 @@ try {
   await s.goto(`${ADRES}/drop-editor.html`);
   await s.locator('#liste .satir').first().click();
   const tablo = s.locator('#dususTablosu');
-  const grupSatiri = () => tablo.locator('tr', { has: s.locator('details') }).first(), grupDugmesi = () => grupSatiri().locator('button.birini').last();
-  const satir = (ad) => tablo.locator('tr', { hasNot: s.locator('details'), hasText: ad });
+  const grupSatiri = () => tablo.locator('tr', { has: s.locator('button.grup-dugme') }).first(), grupDugmesi = () => grupSatiri().locator('button.birini');
+  const satir = (ad) => tablo.locator('tr', { hasNot: s.locator('button.grup-dugme'), hasText: ad });
   const yuzde = (kap) => kap.locator('td.tek input').inputValue();
-  const baslik = () => s.locator('#detay h3').first().innerText();
-  const ozetYazisi = () => grupSatiri().locator('summary').innerText();
+  const baslik = () => s.locator('#dususTablosu th').first().innerText();
+  const grupAdi = () => grupSatiri().locator('button.grup-dugme'), ozetYazisi = () => grupAdi().innerText();
+  const penceredeAyir = async (ad) => { await grupAdi().click(); await s.locator('#pencere .grup-satiri', { hasText: ad }).locator('button.birini').click(); };
   const kaydet = async () => { await s.click('#dususKaydet'); await s.waitForFunction(() => document.querySelector('#dususKaydet')?.disabled && document.querySelector('.kutu.tamam')); };
 
   await grupDugmesi().waitFor();
   assert.equal(await grupDugmesi().getAttribute('aria-pressed'), 'true');
-  await grupSatiri().locator('summary').click();
-  await grupSatiri().locator('.grup-esyasi').first().waitFor(); // içerik açılınca çizilir
-  assert.equal(await grupSatiri().locator('.grup-esyasi button.birini[aria-pressed=true]').count(), 3);
-  gecti('grubun yanında ve her eşyanın altında açık düğme');
+  await grupAdi().click();
+  await s.locator('#pencere .grup-satiri').first().waitFor();
+  assert.equal(await s.locator('#pencere .grup-satiri button.birini[aria-pressed=true]').count(), 3);
+  gecti('grubun yanında ve penceredeki her eşyada açık düğme');
+  await s.click('#pencere button.sag');
 
-  await grupSatiri().locator('.grup-esyasi', { hasText: 'Raptor' }).locator('button.birini').click();
+  await penceredeAyir('Raptor');
   await satir('Raptor').waitFor();
-  assert.match(await ozetYazisi(), /Yeni grup · FP SETS \(2 girdi; biri rastgele düşer; 2 girdi ayrıldı\)/);
+  assert.match(await ozetYazisi(), /^FP SETS\s+2 eşya · 1 ayrıldı$/);
+  assert.ok(await grupAdi().isDisabled(), 'yazılmamış kopyanın penceresi açılabiliyor');
   assert.deepEqual([await yuzde(grupSatiri()), await yuzde(satir('Raptor'))], ['5', '5']);
   assert.match(await baslik(), /3\/12/);
   assert.equal(await satir('Raptor').locator('button.birini').getAttribute('aria-pressed'), 'false');
-  assert.equal(await grupSatiri().locator('.grup-esyasi').count(), 2, 'açık grup kapandı');
   await s.screenshot({ path: path.join(KLASOR, 'grup-esya-ayrildi.png') });
   await kaydet();
   assert.deepEqual(yazilan, [['grup-kaydet', { ad: 'Ayrık 20002: FP SETS', icerik: [B, C] }], ['dusus', yuvalar({ no: 20003, oran: 500 }, { no: A, oran: 200 }, { no: D, oran: 500 })]]);
@@ -79,7 +81,8 @@ try {
   gecti('eşya ayrıldı: kalanlar yeni kopyada, oranlar korundu, asıl grup değişmedi');
 
   yazilan.length = 0;
-  assert.match(await ozetYazisi(), /Eşya grubu 20003 · FP SETS/);
+  assert.match(await ozetYazisi(), /^FP SETS\s+2 eşya · 1 ayrıldı$/);
+  assert.ok(await grupAdi().isEnabled());
   await satir('Raptor').locator('button.birini').click();
   assert.equal(await satir('Raptor').count(), 0);
   assert.equal(await yuzde(grupSatiri()), '10');
@@ -113,9 +116,7 @@ try {
   assert.ok(await s.locator('#dususKaydet').isDisabled());
   gecti('40 eşyalık grubu tümden açmak reddedildi, açıklamayla');
 
-  await grupSatiri().locator('summary').click();
-  await grupSatiri().locator('button', { hasText: 'Grubu düzenle' }).click();
-  await s.locator('#pencere .grup-satiri', { hasText: 'Takı 7' }).locator('button.birini').click();
+  await penceredeAyir('Takı 7');
   await satir('Takı 7').waitFor();
   assert.ok(await s.locator('#pencere').isHidden());
   assert.deepEqual([await yuzde(grupSatiri()), await yuzde(satir('Takı 7'))], ['3,9', '0,1']);

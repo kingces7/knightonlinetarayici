@@ -10,7 +10,7 @@ interface Degisim { istenen: number; istenenAdet: number; verilen: number; veril
 interface Satir { no: number; kayitli: Degisim | null; taslak: Degisim }
 
 const ENVANTER = 28, ADET_AZAMI = 9999; // sunucu tarafı aynı sınırları denetler
-const UYGULA = 'Kaydedildi. Oyunda geçerli olması için GM karakterle sohbete +reloaddrops yazın (ya da sunucuyu yeniden başlatın).';
+const UYGULA = 'Kaydedildi. “Oyunda uygula” ile oyuna geçer.';
 const istek = istekci('/__degisim'), fiyatIstegi = istekci('/__ganimet');
 const esyalar: Record<number, DegisimEsyasi> = {};
 let satirlar: Satir[] = [];
@@ -121,8 +121,6 @@ function ciz(): void {
   for (const no of sayfada) { const f = yer.d.fiyatlar[no]; if (f) { esyaFiyatiAyarla(no, f.alis); esyaSatisAyarla(no, f.kural === 'npc' ? f.satis : null); } } // ipucundaki fiyat
   toplamlar = [];
   bul('detay').replaceChildren(el('div', {},
-    el('p', {}, 'Moradon’daki “Traveller” oyuncudan soldaki eşyayı alır, karşılığında sağdakini verir. Her değişim kesindir (%100).'),
-    el('p', { className: 'kucuk' }, 'Eşyanın altından alış ve satış fiyatını değiştirebilirsiniz (genel fiyattır, bütün mağazaları etkiler). Adedin altındaki toplam = adet × fiyat (Coin).'),
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
     el('table', {}, el('tr', {}, el('th', {}, 'Oyuncudan istenen'), el('th', {}, 'Adet'), el('th', {}), el('th', {}, 'Karşılığında verilen'), el('th', {}, 'Adet'), el('th', {})), ...satirlar.map(satirCiz)),
     satirlar.length ? null : el('p', { className: 'kucuk' }, 'Henüz değişim yok.'),
@@ -164,7 +162,7 @@ async function gecmisPenceresi(): Promise<void> {
         } catch (e) { hataGoster(e); }
       } }, 'Geri al')),
     el('small', {}, `Önce: ${k.once} · Sonra: ${k.sonra}`));
-  pencereAc('Değişiklik geçmişi (en yeni üstte)', el('strong', {}, 'Değişim listesi'), el('div', { className: 'sonuclar yarim' }, ...(kayitlar.length ? kayitlar.map((k) => k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`) : el('div', { className: 'satir' },
+  pencereAc('Değişiklik geçmişi', el('strong', {}, 'Değişim listesi'), el('div', { className: 'sonuclar yarim' }, ...(kayitlar.length ? kayitlar.map((k) => k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`) : el('div', { className: 'satir' },
     el('div', {}, `${new Date(k.zaman).toLocaleString('tr-TR')} · ${k.kayitNo} numaralı değişim${k.geriAlma ? ' (geri alma)' : ''} `,
       el('button', { onclick: async () => {
         try { await istek('geri-al', { no: k.no }); mesaj = 'Geri alındı.'; await yukle(); await gecmisPenceresi(); } catch (e) { hataGoster(e); }

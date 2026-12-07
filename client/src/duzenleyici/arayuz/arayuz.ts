@@ -106,7 +106,6 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const bolgeFormu = h('div', 'dz-bolge-formu'); sol.appendChild(bolgeFormu);
   const eylemD = h('button', 'dz-dugme dz-ekle', '', { type: 'button' }); sol.appendChild(eylemD);
   const sayac = h('div', 'dz-sayac'); sol.appendChild(sayac);
-  const ipucu = h('div', 'dz-ipucu'); sol.appendChild(ipucu); // sürükle-bırak keşfedilsin diye sekmeye göre tek satır
 
   type Sekme = 'kutuphane' | 'npc' | 'canavar';
   type Gorunum = 'tur' | 'harita';
@@ -161,7 +160,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     onizleme.style.display = sekme === 'kutuphane' ? '' : 'none';
     bolgeFormu.style.display = sekme === 'canavar' && gorunum === 'tur' ? '' : 'none';
     eylemD.textContent = eylemYazisi();
-    ipucu.textContent = !turMu() ? 'Tıkla: seçip yanına git. Haritadan bu panele sürüklersen silinir.' : sekme === 'canavar' ? 'Bir türü haritaya sürükle: formdaki boyutta bölge eklenir.' : 'Haritaya sürükle ya da çift tıkla.';
+    liste.title = !turMu() ? 'Tıkla: seçip yanına git. Haritadan bu panele sürüklersen silinir.' : sekme === 'canavar' ? 'Bir türü haritaya sürükle: formdaki boyutta bölge eklenir.' : 'Haritaya sürükle ya da çift tıkla.';
     onizlemeyiCiz(); isaretle();
   }
   function isaretle(): void {
@@ -171,7 +170,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   }
   function onizlemeyiCiz(): void {
     onizleme.replaceChildren();
-    if (!secilenId) { onizleme.appendChild(h('span', 'dz-onizleme-bos', 'Önizleme için listeden bir nesne seç')); return; }
+    if (!secilenId) return;
     const url = c.onizlemeUrl?.(secilenId);
     onizleme.appendChild(url ? h('img', '', '', { src: url, alt: secilenId }) : h('span', 'dz-onizleme-bos', 'Önizleme yok'));
     onizleme.appendChild(h('div', 'dz-onizleme-ad', secilenId));
@@ -269,7 +268,6 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     et.appendChild(k); bolgeSecIzgara.appendChild(et); bolgeSecili.set(alan, k);
   }
   alanlar.appendChild(bolgeGrubu);
-  const yonNotu = h('div', 'dz-bos', 'Dolaşan canavar yürümeye başlayınca yürüdüğü yöne döner.'); grupSatirlari.get('donus')!.appendChild(yonNotu);
   // Seçili NPC/canavarın türü: ad ve boy bütün haritalardaki eşlerini etkiler
   const turGrubu = h('div', 'dz-grup'); turGrubu.appendChild(h('div', 'dz-grup-baslik', 'Tür (bütün haritalar)'));
   const turKutusu = (ad: string, ozellik: Partial<HTMLInputElement>, yolla: (k: HTMLInputElement) => void) => {
@@ -286,7 +284,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
   const duvarAdi = h('div', 'dz-duvar-ad'); const duvarYuzu = h('span');
   const duvarSayilari = h('div', 'dz-duvar-sayi'); duvarSayilari.append(h('i', 'dz-cizgi'), duvarYuzu); // yalnız client duvarı: sunucu çarpışmayı kullanmıyor
   duvarGrubu.append(duvarAdi, duvarSayilari);
-  const bos = h('div', 'dz-bos', 'Hiçbir şey seçili değil. Haritada ya da listede bir öğeye tıkla.'); sag.appendChild(bos);
+  const bos = h('div', 'dz-bos', 'Seçili öğe yok'); sag.appendChild(bos);
   if (c.kameraHiziAyarla && c.kameraHizi !== undefined) {
     const satir = h('label', 'dz-hiz', 'Kamera hızı');
     const k = h('input', '', '', { type: 'range', min: '5', max: '200', step: '5', value: String(c.kameraHizi) });
@@ -308,11 +306,11 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
       turBoyu.et.style.display = t.boyut === undefined ? 'none' : '';
       if (t.boyut !== undefined && document.activeElement !== turBoyu.k) turBoyu.k.value = String(t.boyut);
       turAdi.k.disabled = turBoyu.k.disabled = !!t.cift;
-      turEtkisi.textContent = t.cift ? `sid ${t.sid} veritabanında iki ayrı kayıtta duruyor: önce veritabanı düzeltilmeli, adı ve boyu buradan değiştirilemez.` : [
-        `${t.boyut === undefined ? 'Bu ad' : 'Bu ad ve boy'} ${!t.yer ? 'bu türün bütün doğuşlarında' : `bütün haritalardaki ${t.yer} doğuş noktasında${t.adet ? ` (${t.adet} canavar)` : ''}`} değişir (sid ${t.sid}).`,
-        t.ayniAdli ? `Aynı adlı ${t.ayniAdli} başka tür var; onlar değişmez.` : '',
-        t.degisti ? 'Henüz oyunda değil: Kaydet, sonra Oyuna uygula.' : '',
-      ].filter(Boolean).join(' ');
+      turEtkisi.textContent = t.cift ? `⚠ sid ${t.sid} iki kayıtta: değiştirilemez` : [
+        `${t.yer ? `${t.yer} doğuş noktasında${t.adet ? ` (${t.adet} canavar)` : ''}` : 'Bütün doğuşlarda'} değişir`,
+        t.degisti ? 'henüz oyunda değil' : '',
+      ].filter(Boolean).join(' · ');
+      turEtkisi.title = t.cift ? 'Önce veritabanı düzeltilmeli; adı ve boyu buradan değiştirilemez' : `sid ${t.sid}${t.ayniAdli ? ` · aynı adlı ${t.ayniAdli} başka tür değişmez` : ''}`;
     }
     duvarGrubu.style.display = s.duvar ? '' : 'none';
     if (s.duvar) {
@@ -331,7 +329,7 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
       // NPC ve canavarda yalnız yön (y dönüşü) anlamlı; canavar bölgesinde konum/ölçek yerine bölge alanları var
       const bolgeMi = s.tur === 'canavar';
       grupSatirlari.get('konum')!.style.display = bolgeMi ? 'none' : '';
-      yonNotu.style.display = bolgeMi ? '' : 'none';
+      grupSatirlari.get('donus')!.title = bolgeMi ? 'Dolaşan canavar yürümeye başlayınca yürüdüğü yöne döner' : '';
       grupSatirlari.get('olcek')!.style.display = s.tur === 'nesne' ? '' : 'none';
       bolgeGrubu.style.display = bolgeMi ? '' : 'none';
       kutular.get('donus')!.forEach((k, i) => { k.parentElement!.style.display = s.tur !== 'nesne' && i !== 1 ? 'none' : ''; });
@@ -360,8 +358,9 @@ export function arayuzKur(kok: HTMLElement, c: DuzenleyiciCekirdegi, harita: str
     sahipsizD.classList.toggle('secili', !!c.sahipsizAcik); sahipsizD.setAttribute('aria-pressed', String(!!c.sahipsizAcik));
     durum.textContent = kirli ? '● Kaydedilmemiş değişiklik var' : 'Kayıtlı';
     const b = c.bekleyen;
+    bilgi.title = YANSIMA.join('\n');
     bilgi.textContent = hataMetni || geciciMetin || [
-      kayitYapildi && !kirli ? `Kaydedildi. ${YANSIMA.join(' ')}` : '',
+      kayitYapildi && !kirli ? 'Kaydedildi.' : '',
       b && b.npc + b.canavar + (b.tur ?? 0) > 0 ? `Oyuna uygulanmayı bekleyen: ${b.npc} NPC, ${b.canavar} canavar işlemi${b.tur ? `, ${b.tur} ad/boy değişikliği` : ''}.` : '',
     ].filter(Boolean).join('\n');
     bilgi.hidden = !bilgi.textContent; bilgi.classList.toggle('hata', hataMetni !== '');

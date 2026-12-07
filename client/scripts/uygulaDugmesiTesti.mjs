@@ -11,7 +11,7 @@ const KLASOR = process.argv[2] ?? os.tmpdir();
 // gerçek uç yalnız okunur: biçim ve ad denetimi
 const gercek = await (await fetch(`${ADRES}/__uygula/14th_oldmoradon`)).json();
 console.log('gerçek durum:', JSON.stringify(gercek));
-assert.deepEqual(Object.keys(gercek).sort(), ['canavar', 'duvar', 'mesgul', 'npc', 'oyundakiler', 'uyarilar']);
+assert.deepEqual(Object.keys(gercek).sort(), ['canavar', 'duvar', 'mesgul', 'npc', 'oyundakiler', 'tur', 'uyarilar']);
 for (const ad of ['yok_boyle_harita', 'Moradon;x']) assert.equal((await fetch(`${ADRES}/__uygula/${ad}`)).status, 400, 'geçersiz harita adı');
 assert.equal((await fetch(`${ADRES}/__uygula/14th_oldmoradon`, { method: 'POST', body: '{}' })).status, 415, 'JSON olmayan istek');
 assert.equal((await fetch(`${ADRES}/__uygula/14th_oldmoradon`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://baska.site' }, body: '{}' })).status, 403, 'yabancı kaynak');

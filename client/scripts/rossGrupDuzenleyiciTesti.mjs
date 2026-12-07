@@ -57,8 +57,8 @@ try {
   await s.waitForSelector('#pencere .ozel-grup');
   const satirlar = await s.locator('#pencere .ozel-grup').allInnerTexts();
   assert.equal(satirlar.length, 2);
-  assert.match(satirlar[0], /stone of life\s+Grup 140 · 2 eşya\s+Kullanan 2 canavar: Gavolt #350, Giant gavolt #351/);
-  assert.match(satirlar[1], /FP SETS\s+Grup 20002 · 0 eşya\s+Hiçbir canavarın drop listesinde değil/);
+  assert.match(satirlar[0], /stone of life\s+Grup 140 · 2 eşya\s+2 canavarda/);
+  assert.match(satirlar[1], /FP SETS\s+Grup 20002 · 0 eşya\s+kullanılmıyor/);
   await s.screenshot({ path: path.join(KLASOR, 'grup-listesi.png') });
   gecti('liste: ad, numara, eşya sayısı, kullanan canavarlar');
 
@@ -88,17 +88,16 @@ try {
   gecti('yeni grup adıyla oluşturuldu ve listede');
 
   // grup penceresi: canavar seçimi, grubun yüzdesi, eşya başına gerçek yüzde
-  const kutular = () => s.locator('#pencere .bilgi-kutulari').allInnerTexts();
+  const kutular = () => s.locator('#pencere .bilgi-kutulari span').evaluateAll((l) => l.map((e) => `${e.textContent} | ${e.title}`));
   await s.locator('#pencere .ozel-grup', { hasText: 'Yaşam taşları' }).click();
   const yuzde = s.locator('#pencere .grup-oran input.kisa');
   await yuzde.first().waitFor();
   assert.equal(await yuzde.count(), 1); assert.equal(await yuzde.inputValue(), '29');
-  assert.match((await kutular())[0], /gruptan %75,0\s+düşme %21,8 · ortalama 4,6 kesimde bir/);
-  assert.match((await kutular())[1], /gruptan %25,0\s+düşme %7,25 · ortalama 14 kesimde bir/);
-  assert.match(await s.locator('#pencere .grup-oran').innerText(), /100 kesimde ortalama 29 eşya/);
+  assert.equal((await kutular())[0], 'düşme %21,8 | gruptan %75,0 · ortalama 4,6 kesimde bir');
+  assert.equal((await kutular())[1], 'düşme %7,25 | gruptan %25,0 · ortalama 14 kesimde bir');
   assert.ok(await s.locator('#oranKaydet').isDisabled());
   await yuzde.fill('10');
-  assert.match((await kutular())[0], /düşme %7,5 · ortalama 13 kesimde bir/);
+  assert.match((await kutular())[0], /^düşme %7,5 \|.*ortalama 13 kesimde bir/);
   await s.screenshot({ path: path.join(KLASOR, 'grup-penceresi.png') });
   await s.click('#oranKaydet');
   await s.waitForFunction(() => document.querySelector('#pencere').textContent.includes('Kaydedildi'));
@@ -106,7 +105,7 @@ try {
   gecti('gerçek düşme yüzdesi; grubun yüzdesi yazılıp kaydedildi');
 
   await s.locator('#pencere input.pay').nth(1).fill('3'); await s.locator('#pencere input.pay').nth(1).press('Tab');
-  assert.match((await kutular())[1], /gruptan %50,0\s+düşme %5 · ortalama 20 kesimde bir/);
+  assert.equal((await kutular())[1], 'düşme %5 | gruptan %50,0 · ortalama 20 kesimde bir');
   await s.click('#grupKaydet');
   await s.waitForFunction(() => document.querySelector('#grupKaydet').disabled);
   assert.deepEqual(yazilan.at(-1).yeni.icerik, [E1, E1, E1, E2, E2, E2]);
@@ -121,19 +120,19 @@ try {
 
   await s.selectOption('#pencere select.hedef', '351');
   await s.waitForFunction(() => document.querySelectorAll('#pencere .grup-oran input.kisa').length === 2);
-  assert.match((await kutular())[0], /düşme %5 · ortalama 20 kesimde bir/);
+  assert.match((await kutular())[0], /^düşme %5 \|.*ortalama 20 kesimde bir/);
   gecti('başka canavar: iki yuvanın toplamı');
 
-  // canavar sayfasındaki grup bölümü
+  // canavar sayfası: grup adı düğmedir, tıklayınca geniş düzenleme penceresi açılır
   await s.click('#pencere button.sag');
   await s.locator('#liste .satir').first().click();
-  await s.locator('#detay details summary', { hasText: 'Eşya grubu 140' }).click();
-  await s.waitForSelector('#detay .grup-esyasi input.alis');
-  const sayfa = () => s.locator('#detay .grup-esyasi .bilgi-kutulari').first().innerText();
-  assert.match(await sayfa(), /grup içinde %50,0\s+düşme %5 · ortalama 20 kesimde bir/);
+  await s.locator('#dususTablosu button.grup-dugme', { hasText: 'Yaşam taşları' }).click();
+  await s.locator('#pencere.genis .grup-satiri input.alis').first().waitFor();
+  assert.match((await kutular())[0], /^düşme %5 \|/);
+  await s.screenshot({ path: path.join(KLASOR, 'grup-penceresi-sayfadan.png') });
+  await s.click('#pencere button.sag');
   await s.locator('#dususTablosu td.tek input').first().fill('40');
-  assert.match(await sayfa(), /düşme %20 · ortalama 5 kesimde bir/);
-  gecti('canavar sayfasında da gerçek yüzde, yazarken yenileniyor');
+  gecti('canavar sayfasındaki grup düğmesi pencereyi açıyor');
 
   // "+ Grup ekle": adlı gruplar üstte, yüzdesiyle canavara eklenir ve sayfadaki Kaydet ile yazılır
   gruplar[20003] = { ad: 'warrior sets', icerik: [E2, E2], kullanan: [] };
@@ -151,7 +150,7 @@ try {
   await ozel('warrior sets').locator('input').fill('7,5');
   await s.screenshot({ path: path.join(KLASOR, 'grup-ekle.png') });
   await ozel('warrior sets').locator('button.ana').click();
-  await s.waitForSelector('#detay details summary:has-text("warrior sets")');
+  await s.waitForSelector('#dususTablosu button.grup-dugme:has-text("warrior sets")');
   assert.equal(await s.locator('#dususTablosu td.tek input').nth(1).inputValue(), '7,5');
   await s.click('#dususKaydet');
   await s.waitForFunction(() => document.querySelector('#dususKaydet')?.disabled);
