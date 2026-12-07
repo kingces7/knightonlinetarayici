@@ -8,7 +8,7 @@
     html, body { margin: 0; height: 100%; background: #20262e; color: #eee; font: 13px 'Segoe UI', Tahoma, sans-serif; }
     body { display: flex; flex-direction: column; overflow: hidden; }
     nav { display: flex; gap: 4px; padding: 4px 6px; align-items: center; }
-    nav a { margin-left: auto; color: #e4ded0; }
+    nav a { margin-left: auto; color: #e4ded0; padding: 0 8px; }
     main { flex: 1; min-height: 0; }
     iframe { display: block; width: 100%; height: 100%; border: 0; }
     iframe[hidden] { display: none; }
@@ -30,7 +30,7 @@
     <button data-sekme="skill">Skill Editor</button>
     <button id="oyundaUygula" type="button" class="ana" title="Kaydedilen değişiklikleri oyuna uygular; oyundakiler düşer, sunucu yeniden başlar">Oyunda uygula</button>
     <span id="uyari" role="status"></span>
-    <a href="/botlar.html" target="_blank" rel="noopener">Bot paneli</a>
+    <a class="dugme" href="/botlar.html" target="_blank" rel="noopener">Bot paneli</a>
   </nav>
   <main></main>
   <dialog><h3></h3><pre></pre><button type="button">Kapat</button></dialog>

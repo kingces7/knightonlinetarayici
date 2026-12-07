@@ -8,11 +8,18 @@
   <style>
     #detay td.ok { font-size: 22px; color: #ffe9a8; vertical-align: middle; }
     #detay input.kisa { width: 70px; }
-    #detay .fiyat { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin-top: 8px; }
-    #detay .fiyat input { width: 110px; }
+    /* iki taraf aynı genişlikte: eşya | adet | ok | eşya | adet | düğmeler */
+    #detay table { table-layout: fixed; }
+    #detay th:nth-child(2), #detay th:nth-child(5) { width: 150px; }
+    #detay th:nth-child(3) { width: 40px; }
+    #detay th:nth-child(6) { width: 230px; }
+    #detay td .dugmeler { margin-top: 8px; }
+    #detay td:last-child .dugmeler { margin-top: 0; }
+    #detay .fiyat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    #detay .fiyat > button { grid-column: 1 / -1; justify-self: start; }
+    #detay .fiyat input { width: 90px; }
     #detay .toplam { margin-top: 10px; white-space: nowrap; color: #ffe9a8; }
     .sonuclar.yarim { max-height: 34vh; margin-bottom: 10px; }
-    #detay table { max-width: 1400px; }
   </style>
   <script type="module" src="/src/arayuz/editorTema.ts"></script>
 </head>

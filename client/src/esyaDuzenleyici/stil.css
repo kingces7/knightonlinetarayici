@@ -6,7 +6,7 @@ button[aria-pressed='true'] { background: #3a4a62; border-color: #c9a74a; }
 #liste > .satir > .esya, .cesitler > .satir > div { flex: 1; min-width: 0; }
 #sayfalar { padding: 4px; }
 button.kopyala { flex: none; font-size: 11px; padding: 1px 8px; }
-dialog { width: min(1100px, 96vw); }
+dialog { width: min(1180px, 96vw); }
 /* sabit yükseklik: aile/+ değişince pencere yeniden ortalanıp düğmeler farenin altından kaymasın */
 .pencere-govde { display: flex; gap: 14px; margin-top: 10px; height: 72vh; }
 .pencere-sol { width: 380px; flex: none; display: flex; flex-direction: column; gap: 8px; overflow: auto; }

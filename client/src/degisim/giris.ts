@@ -120,7 +120,7 @@ function ciz(): void {
   for (const m of Object.values(fiyatTaslak)) for (const no of m.keys()) if (!sayfada.includes(no)) m.delete(no); // ekranda olmayan fiyat yazılmasın
   for (const no of sayfada) { const f = yer.d.fiyatlar[no]; if (f) { esyaFiyatiAyarla(no, f.alis); esyaSatisAyarla(no, f.kural === 'npc' ? f.satis : null); } } // ipucundaki fiyat
   toplamlar = [];
-  bul('detay').replaceChildren(el('div', {},
+  bul('detay').replaceChildren(el('div', { className: 'sayfa' },
     mesaj ? el('div', { className: 'kutu tamam' }, mesaj) : null,
     el('table', {}, el('tr', {}, el('th', {}, 'Oyuncudan istenen'), el('th', {}, 'Adet'), el('th', {}), el('th', {}, 'Karşılığında verilen'), el('th', {}, 'Adet'), el('th', {})), ...satirlar.map(satirCiz)),
     satirlar.length ? null : el('p', { className: 'kucuk' }, 'Henüz değişim yok.'),

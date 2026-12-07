@@ -10,11 +10,15 @@
     img.beceri-simge { width: 44px; height: 44px; flex: none; }
     span.beceri-simge { display: inline-block; width: 44px; height: 44px; flex: none; border: 1px dashed #46515f; }
     .ust img.beceri-simge, .ust span.beceri-simge { width: 64px; height: 64px; }
+    /* eşya skill'inde simge eşyanınki: aynı 45×45 kırpma (ganimet/stil.css img.ikon); skill simgeleri zaten tam dolu */
+    img.beceri-simge[src^='/esya/'] { width: 45px; height: 45px; zoom: .9778; object-fit: none; object-position: 0 0; }
+    .ust img.beceri-simge[src^='/esya/'] { width: 45px; height: 45px; zoom: 1.4222; }
     /* ortada seçili skill'in alanları, sağda: sınıf düğmeleri, skill ağacı düğmeleri, hemen altında önizleme */
     #detay { display: flex; gap: 16px; align-items: flex-start; scrollbar-gutter: stable; } /* çubuk belirince sağdaki düğmeler kaymasın */
     #ayrinti { flex: 1; min-width: 0; }
     #onSutun { flex: none; width: clamp(360px, 32vw, 560px); position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
     #sinifSecimi .dugmeler { margin: 0 0 4px; gap: 4px; }
+    #suzgec .dugmeler button, #sinifSecimi .dugmeler button { flex: 1 1 auto; padding-inline: 2px; } /* her sıra iki kenara dayanır, ağaç sırası bölünmez */
     .alanlar { margin-top: 12px; }
     @media (max-width: 1150px) { #detay { flex-direction: column; align-items: stretch; } #onSutun { order: -1; position: static; width: 100%; max-width: 440px; } }
     tr.etkisiz { opacity: .55; }

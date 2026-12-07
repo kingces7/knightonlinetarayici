@@ -198,7 +198,7 @@ function detayCiz(): void {
   const sayfada = new Set(yuvalar.map((y) => y.no));
   for (const taslak of Object.values(fiyatTaslak)) for (const no of taslak.keys()) if (!sayfada.has(no)) taslak.delete(no);
   const aile = aileBolumu();
-  bul('detay').replaceChildren(...[
+  bul('detay').replaceChildren(el('div', { className: 'sayfa' },
     el('div', { className: 'ust' }, onizleme.kap, el('div', {},
       el('h2', {}, d.ad, ' ', el('small', {}, `#${d.sid} · seviye ${d.seviye}`)),
       el('div', { id: 'dogusYeri', title: yeri(d.sid) === 'sahada yok' ? SAHADA_YOK_NOTU : '' }, yeri(d.sid)),
@@ -207,7 +207,7 @@ function detayCiz(): void {
     d.paylasan.length ? el('div', { className: 'kutu' }, `⚠ Ortak liste, hepsi değişir: ${d.paylasan.map((p) => `${p.ad} #${p.sid}`).join(', ')}`) : null,
     d.satir > 1 ? el('div', { className: 'kutu' }, `⚠ Bu listeden ${d.satir} satır var; kaydedince hepsi aynı olur.`) : null,
     d.gorunumEksik.length ? el('div', { className: 'kutu' }, `⚠ ${d.gorunumEksik.length} yükseltmeli eşyanın oyun görünümü eksik. `, el('button', { onclick: (o) => void gorunumYenile(o.target as HTMLButtonElement) }, 'Görünümleri yenile (1-2 dk)')) : null,
-    dususBolumu(), aile?.kutu].filter((c): c is HTMLElement => !!c));
+    dususBolumu(), aile?.kutu));
   onizleme.kartlariAyarla(aile?.kareler ?? []);
   const serit = document.querySelector<HTMLElement>('.aile'), secili = serit?.querySelector<HTMLElement>('.secili');
   if (serit && secili) serit.scrollTop = Math.max(0, secili.offsetTop - 8);
