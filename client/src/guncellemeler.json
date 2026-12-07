@@ -1,12 +1,12 @@
 [
-  { "tarih": "2026-12-07", "metin": "Ganimet kutuları kimse açmazsa 10 saniye, açılırsa 15 saniye yerde kalır." },
-  { "tarih": "2026-12-07", "metin": "Oyunda yalnız 1298 eşyaları kaldı; sonradan gelen kanat, kostüm, Krowaz, Reverse ve Exceptional eşyalar kaldırıldı." },
-  { "tarih": "2026-12-07", "metin": "Power Up Store açıldı: Knight Cash ile alışveriş, envanterde kostüm paneli." },
-  { "tarih": "2026-12-07", "metin": "Power Up Store ekipmanları 30 günlüktür ve süresiyle birlikte takas edilebilir." },
-  { "tarih": "2026-12-07", "metin": "Oyunda elde edilebilen 55 eşya türü takasa, pazara ve bankaya açıldı." },
-  { "tarih": "2026-12-07", "metin": "Yükseltme ücretleri yenilendi. Low class eşyalar en az +6, middle class en az +3, high class +1 olarak çıkar." },
-  { "tarih": "2026-12-07", "metin": "Seviye 1-10 arası karakterlerin yumruğu (R) 10-14 hasar vurur ve hiç ıskalamaz." },
-  { "tarih": "2026-12-07", "metin": "Blessed yükseltme oranları yenilendi." },
-  { "tarih": "2026-12-07", "metin": "Blink süresi 3 saniye oldu." },
-  { "tarih": "2026-12-07", "metin": "Canavarlardan düşen coin %20 arttı." }
+  { "tarih": "2026-12-07", "metin": "Ganimet kutularının yerde kalma süresi fixlendi." },
+  { "tarih": "2026-12-07", "metin": "Oyundaki eşyalar 1298 sürümüne göre düzenlendi." },
+  { "tarih": "2026-12-07", "metin": "Power Up Store açıldı." },
+  { "tarih": "2026-12-07", "metin": "Power Up Store ekipmanları takasa açıldı." },
+  { "tarih": "2026-12-07", "metin": "Bazı eşyalar takasa açıldı." },
+  { "tarih": "2026-12-07", "metin": "Yükseltme ücretleri fixlendi." },
+  { "tarih": "2026-12-07", "metin": "Yeni karakterlerin yumruk hasarı güçlendirildi." },
+  { "tarih": "2026-12-07", "metin": "Bazı parşömenlerin yükseltme oranları dengelendi." },
+  { "tarih": "2026-12-07", "metin": "Blink süresi fixlendi." },
+  { "tarih": "2026-12-07", "metin": "Coin kazancı artırıldı." }
 ]
