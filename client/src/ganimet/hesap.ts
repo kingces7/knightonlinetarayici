@@ -47,6 +47,21 @@ export function birlestirme(oranlar: number[], azami = 200): { oran: number; ade
   return { oran, adetler: en, paylar: en.map((c) => Math.round((oran * c) / n)) };
 }
 
+// ---- Grupta eşya ayırma: kalanlar o canavara özel bir kopya grupta toplanır ----
+/** Kopyanın adı "Ayrık <asıl grup>: <ad>": ayrılan eşya geri konabilsin diye asıl grup addan bulunur. */
+export const AYRIK = /^Ayrık (\d+): */;
+export const ayrikAdi = (asil: number, ad: string): string => `Ayrık ${asil}: ${ad || `grup ${asil}`}`.slice(0, 60).trim();
+/** oran'ı adetlerle orantılı tam sayılara böler (toplam korunur, her biri en az 1); bölünemeyecek kadar küçükse null. */
+export function paylastir(oran: number, adetler: number[]): number[] | null {
+  if (oran < adetler.length) return null;
+  const toplam = adetler.reduce((a, b) => a + b, 0), pay = adetler.map((a) => Math.max(1, Math.floor((oran * a) / toplam)));
+  const sira = adetler.map((a, i) => ({ i, kalan: (oran * a) / toplam - pay[i] })).sort((x, y) => y.kalan - x.kalan);
+  let eksik = oran - pay.reduce((a, b) => a + b, 0);
+  for (let k = 0; eksik > 0; k++, eksik--) pay[sira[k % sira.length].i]++;
+  for (let k = sira.length - 1; eksik < 0; k = (k || sira.length) - 1) if (pay[sira[k].i] > 1) { pay[sira[k].i]--; eksik++; }
+  return pay;
+}
+
 /** esik = her kaç kesimde bir deneme yapıldığı (normal düşüşte 1). */
 export function ortalama(oran: number, esik = 1): string {
   if (!oran) return 'hiç düşmez';
