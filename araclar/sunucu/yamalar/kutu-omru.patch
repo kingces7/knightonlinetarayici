@@ -1,0 +1,64 @@
+--- GameServer/Map.h.orig
++++ GameServer/Map.h
+@@ -42,6 +42,7 @@
+ 	bool CheckEvent( float x, float z, CUser* pUser = nullptr );
+ 	void RegionItemRemove(_LOOT_BUNDLE * pBundle, uint16 slotid);
+ 	bool RegionItemAdd(_LOOT_BUNDLE * pBundle);
++	_LOOT_BUNDLE * RegionItemGet(uint32 nBundleID);	// suresi dolan kutu yok sayilir
+ 	ZoneItemArray	m_RegionItemArray;
+ 	virtual ~C3DMap();
+ 
+--- GameServer/Map.cpp.orig
++++ GameServer/Map.cpp
+@@ -113,11 +113,31 @@
+ 	return &m_ppRegion[regionX][regionZ];
+ }
+ 
++// KnightEmpire: ganimet kutusu bos ya da dolu 8 sn yerde kalir (istemci: kopru/protokol/ganimet.ts KUTU_OMRU_SN).
++#define KE_KUTU_OMRU 8
++// Suresi dolan kutu hemen yok sayilir ama bellekten cok sonra silinir: o an elinde gosterici tutan bir alma islemi kalmasin.
++#define KE_KUTU_SILME 60
++
++_LOOT_BUNDLE * C3DMap::RegionItemGet(uint32 nBundleID)
++{
++	Guard lock(m_RegionItemArray.m_lock);
++	_LOOT_BUNDLE * pBundle = m_RegionItemArray.GetData(nBundleID);
++	// +1: saat tam saniye; istemcideki 8 sn dolmadan sunucu reddetmesin
++	return pBundle != nullptr && UNIXTIME - pBundle->tDropTime <= KE_KUTU_OMRU + 1 ? pBundle : nullptr;
++}
++
+ bool C3DMap::RegionItemAdd(_LOOT_BUNDLE * pBundle)
+ {
+ 	if (pBundle == nullptr)
+ 		return false;
+ 
++	Guard lock(m_RegionItemArray.m_lock);
++	for (auto itr = m_RegionItemArray.m_UserTypeMap.begin(); itr != m_RegionItemArray.m_UserTypeMap.end();)
++	{
++		if (UNIXTIME - itr->second->tDropTime > KE_KUTU_SILME) { delete itr->second; itr = m_RegionItemArray.m_UserTypeMap.erase(itr); }
++		else ++itr;
++	}
++
+ 	m_wBundle++;
+ 
+ 	if (m_RegionItemArray.IsExist(m_wBundle))
+--- GameServer/BundleSystem.cpp.orig
++++ GameServer/BundleSystem.cpp
+@@ -27,7 +27,7 @@
+ 
+ 	result << bundle_index;
+ 
+-	_LOOT_BUNDLE* pBundle = pMap->m_RegionItemArray.GetData(bundle_index);
++	_LOOT_BUNDLE* pBundle = pMap->RegionItemGet(bundle_index);
+ 	if (pBundle == nullptr || !isInRange(pBundle->x, pBundle->z, RANGE_50M))
+ 		return;
+ 
+@@ -318,7 +318,7 @@
+ 		|| isFishing() || SlotID >= NPC_HAVE_ITEM_LIST)
+ 		goto failed;
+ 
+-	_LOOT_BUNDLE* pBundle = pMap->m_RegionItemArray.GetData(nBundleID, false);
++	_LOOT_BUNDLE* pBundle = pMap->RegionItemGet(nBundleID);
+ 	if (pBundle == nullptr || !pBundle->ItemsCount || !pBundle->Items[SlotID].nItemID || !pBundle->Items[SlotID].sCount) 
+ 		goto failed;
+ 
