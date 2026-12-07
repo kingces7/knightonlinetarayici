@@ -1,0 +1,22 @@
+--- GameServer/ChatHandler.cpp.orig
++++ GameServer/ChatHandler.cpp
+@@ -264,7 +264,7 @@
+ 
+ void CUser::Chat(Packet & pkt)
+ {
+-	if (!isInGame() || UNIXTIME2 - m_tLastChatUseTime < 300)
++	if (!isInGame() || (!isGM() && UNIXTIME2 - m_tLastChatUseTime < 300)) // GM komutu sel korumasina takilmaz
+ 		return;
+ 
+ 	Packet result;
+--- GameServer/GMCommandsHandler.cpp.orig
++++ GameServer/GMCommandsHandler.cpp
+@@ -2292,7 +2292,7 @@
+ 	if (!m_GameMastersReloadTable) { g_pMain->SendHelpDescription(this, "Unauthorized attempt! Authorization is required to use commands. Please talk to Admin for Limitation of Authority."); return false; }
+ 	if (!isGM()) return false;
+ 	g_pMain->HandleReloadDropsCommand(vargs, args, description);
+-	g_pMain->SendHelpDescription(this, "Drop tablolar\xFD yeniden y\xFCklendi."); // istemci cp1254 okur
++	g_pMain->SendNotice("Drop tablolar\xFD yeniden y\xFCklendi."); // herkese duyuru; istemci cp1254 okur
+ 	return true;
+ }
+ 

@@ -251,6 +251,7 @@ Hepsi **derleme kopyasına** (`oyun-dosyalari/derleme/LILITH_Game-Server/GameSer
 | `iksir-ortak` (5 Ara) | User.h, User.cpp, MagicInstance.cpp | `iksir-ayri` geri alındı (kullanıcı kararı: orijinal gibi can ve mana iksiri tek 2,4 sn bekleme); damga ilkleme kaldı | Yama hazır (kuru deneme ve derleme denetimi temiz); müdür derleyecek |
 | `parti-isinlanma-konum` (5 Ara) | MagicInstance.cpp | Üyeye ışınlanma (Descent, Type8 WarpType 25 ve 27) üyenin sunucudaki geçerli konumunu kullanır (`curX1`/`m_oldwill*` yalnız yürüyünce yazılıyordu); `patch -p0 --binary` | Uygulandı (06:07 exe) ve canlı denendi (WarpType 25) |
 | `parti-yalniz-ceza` (5 Ara) | User.cpp | Partide canavarın 50 m içinde başka üye yoksa exp/NP tek başına kuralıyla (`GetRewardModifier`; parti çarpanı ve bonusu uygulanmaz). Kullanıcı kararı; `patch -p0 --binary` | Uygulandı (06:29 exe) ve canlı denendi |
+| `reloaddrops-duyuru` (7 Ara) | ChatHandler.cpp, GMCommandsHandler.cpp | `+reloaddrops` sonucu bütün oyunculara duyuru (`SendNotice`); GM sohbet sel korumasına (300 ms) takılmaz; `patch -p0 --binary` | Yama hazır (kuru deneme ve iki dosya derlemesi temiz); müdür kuracak, canlı denenmedi |
 
 Not: `docs/` içinde "yamalar derlendi" yazısı (`sunucu-guncelle.ps1` başlığı) bu son yama için doğru olmayabilir. Yedek yama alanı: `oyun-dosyalari/yedek/kapi-hedef-yama/` (içeriği ayrıca bakılmadı).
 
