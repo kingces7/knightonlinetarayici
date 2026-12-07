@@ -83,7 +83,7 @@ export class SecimEkrani {
     p.tikla.set('bt_right', () => this.tikla.right());
     this.yerler = ['bt_delete', 'bt_left', 'bt_right', 'bt_exit', 'text00'].flatMap((id) => p.bul(id).map((el) => ({ id, el, x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: parseFloat(el.style.width), h: parseFloat(el.style.height) })));
     // CN3UIString: ortalama yalnız tek satırda geçerlidir; çok satırlı yazı sola ve üste yaslanır. Boyut: Arial 10 punto (96 dpi'da 13,3 px)
-    for (const e of p.bul('text00')) Object.assign(e.style, { whiteSpace: 'pre', overflow: 'visible', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', fontSize: '13.33px', lineHeight: '16px', visibility: 'hidden' });
+    for (const e of p.bul('text00')) Object.assign(e.style, { whiteSpace: 'pre', overflow: 'visible', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', lineHeight: '16px', visibility: 'hidden' });
     this.uiKatman.replaceChildren(p.el); this.bilgiYaz(); this.yerlestir();
   }
   private yerler: { id: string; el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];

@@ -1,5 +1,5 @@
-/* Orijinal pencere yazısı: .uif boyu b nokta birimidir, px = b × 96/72 = b × 4/3 (OpenKO DFont.cpp:91). Şimdilik 1,15: 1,333'te Myko etiketlerinin ~%28'i kutuya sığmıyor; karar: docs/raporlar/2026-12-06-ross-yazi-tipleri.md bölüm 6. UiPencere (orijinal.ts yaziCiz) bunu okur. */
-:root { --yazi-olcek: 1.15; }
+/* Orijinal pencere yazısı: .uif boyu b nokta birimidir, px = b × 96/72 = b × 4/3 (OpenKO DFont.cpp:91). Kullanıcı kararı 2026-12-06: orijinal çarpan; kutusuna sığmayan etiket küçülür (orijinal.ts sigdir). Rapor: docs/raporlar/2026-12-06-ross-yazi-tipleri.md. */
+:root { --yazi-olcek: 1.3333333; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; font-family: Verdana, 'Segoe UI', Tahoma, sans-serif; /* orijinal exe, MG Basic dışındaki her yazı tipi adını Verdana'ya çevirir (CDFont) */ color: #eee; user-select: none; }
 #oyun { display: block; width: 100vw; height: 100vh; }
 #arayuz { position: fixed; inset: 0; pointer-events: none; font-size: 13px; }

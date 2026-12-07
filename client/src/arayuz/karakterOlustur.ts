@@ -145,7 +145,7 @@ export class KarakterOlustur {
     this.onizleme = new KarakterOnizleme(kap, IRK_MODELLERI[this.irk] ?? 931137, 323, 573);
     this.onizleme.kameraAyarla(5.0, 0.95); // iri modeller (Karus, Barbarian) kırpılmasın
     const aciklama = p.alan('text_desc');
-    if (aciklama) Object.assign(aciklama.style, { textAlign: 'left', justifyContent: 'flex-start', alignItems: 'flex-start', fontSize: '14px', lineHeight: '1.35', color: '#f4ecd2' });
+    if (aciklama) Object.assign(aciklama.style, { textAlign: 'left', justifyContent: 'flex-start', alignItems: 'flex-start', lineHeight: '1.35', color: '#f4ecd2' });
     let son = performance.now();
     const dongu = () => { const t = performance.now(); this.onizleme?.ciz(Math.min(0.1, (t - son) / 1000)); son = t; this.kare = requestAnimationFrame(dongu); };
     this.kare = requestAnimationFrame(dongu);

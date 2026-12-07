@@ -64,6 +64,46 @@ export function girdiYerlestir(alan: HTMLElement, g: HTMLInputElement, esc: () =
   g.onpointerdown = (e) => e.stopPropagation();
 }
 
+/**
+ * Yazıyı kutusuna sığdırma (kullanıcı kararı 2026-12-06): boy orijinal gibi b × çarpan; kutusuna sığmayan yazı yalnız o etikette küçülür
+ * (en çok SIGDIR_TABAN kadar), kesilen yazı kalmasın. Ölçü tuvalle yapılır, öğenin sayfaya bağlı olması gerekmez.
+ * shortcut: çarpan çalışma anında değişirse sığdırma yeniden hesaplanmaz; tuval ölçüsü sayfa ölçüsünden ~0,5 px sapabilir.
+ */
+const SIGDIR_TABAN = 0.6;
+interface YaziKutusu { b: number; w: number; h: number; kalin: boolean; italik: boolean; tek: boolean }
+const yaziKutulari = new WeakMap<HTMLElement, Omit<YaziKutusu, 'tek'>>(); // tek satır mı: her seferinde stilden okunur
+let olcuTuval: CanvasRenderingContext2D | null = null;
+let yaziCarpani = 0;
+function sigdirOrani(metin: string, g: YaziKutusu, satirPx: number): number {
+  yaziCarpani ||= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--yazi-olcek')) || 4 / 3;
+  const c = (olcuTuval ??= document.createElement('canvas').getContext('2d')!);
+  const genislik = (m: string, px: number): number => { c.font = `${g.italik ? 'italic ' : ''}${g.kalin ? 'bold ' : ''}${px}px Verdana, 'Segoe UI', Tahoma, sans-serif`; return c.measureText(m).width; };
+  const sigar = (px: number): boolean => {
+    if (g.tek) return metin.split('\n').every((s) => genislik(s, px) <= g.w + 0.5);
+    let satir = 0;
+    for (const par of metin.split('\n')) {
+      let cur = ''; satir++;
+      for (const s of par.split(' ')) {
+        const dene = cur ? `${cur} ${s}` : s;
+        if (cur && genislik(dene, px) > g.w) { satir++; cur = s; } else cur = dene;
+        if (!cur.includes(' ') && genislik(cur, px) > g.w + 0.5) return false; // tek sözcük kutudan geniş
+      }
+    }
+    return satir <= 1 || satir * (satirPx || px * 1.1) <= g.h + 1; // 1,1 = .ui-yazi satır yüksekliği (stil.css); pencere kodu px verdiyse o
+  };
+  const px = g.b * yaziCarpani;
+  for (let f = 1; f > SIGDIR_TABAN; f = +(f - 0.02).toFixed(2)) if (sigar(px * f)) return f;
+  return SIGDIR_TABAN;
+}
+/** `.ui-yazi` öğesinin boyunu b × çarpan yapar; şu anki metin kutusuna sığmıyorsa o etikette küçültür. Metin değişince pencerenin gözlemcisi kendisi çağırır; genişlik, dolgu ya da satır yüksekliği (px) değiştiren kod `yaziYenile()` çağırır. */
+function sigdir(el: HTMLElement): void {
+  const g = yaziKutulari.get(el); if (!g) return;
+  const m = el.style.overflow === 'visible' || el.dataset.kayan ? '' : el.querySelector('span')?.textContent ?? ''; // taşması bilerek olan yazı (overflow: visible, kayan şerit) küçültülmez
+  const w = (parseFloat(el.style.width) || g.w) - (parseFloat(el.style.paddingLeft) || 0) - (parseFloat(el.style.paddingRight) || 0); // pencere kodu genişlik/dolgu verdiyse kullanılabilir genişlik değişir
+  const f = m.trim() && w > 0 ? sigdirOrani(m, { ...g, w, h: parseFloat(el.style.height) || g.h, tek: /^(nowrap|pre)$/.test(el.style.whiteSpace) }, /px$/.test(el.style.lineHeight) ? parseFloat(el.style.lineHeight) : 0) : 1;
+  el.style.fontSize = `calc(${g.b}px * var(--yazi-olcek)${f < 1 ? ` * ${f}` : ''})`; // çarpan tek yerde: stil.css :root --yazi-olcek
+}
+
 export class UiPencere {
   readonly el = document.createElement('div');
   readonly ad: string;
@@ -162,6 +202,9 @@ export class UiPencere {
     this.el.style.width = `${this.boyut[0]}px`; this.el.style.height = `${this.boyut[1]}px`;
     this.cocuklariKur(veri.kok, this.el, [k[0], k[1]]);
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation()); // pencereye tıklayınca oyun tıklaması tetiklenmesin
+    // yazıyı kim değiştirirse değiştirsin (metin() ya da doğrudan span.textContent) etiket çizimden önce yeniden sığdırılır
+    new MutationObserver((l) => { for (const m of l) { const e = (m.target instanceof Element ? m.target : m.target.parentElement)?.closest<HTMLElement>('.ui-yazi'); if (e) sigdir(e); } })
+      .observe(this.el, { subtree: true, childList: true, characterData: true });
   }
 
   static async yukle(ad: string, klasor = '/arayuz'): Promise<UiPencere> {
@@ -225,7 +268,7 @@ export class UiPencere {
   private yaziCiz(el: HTMLElement, n: Sade): void {
     const y = n.y!, st = n.st ?? 0;
     el.classList.add('ui-yazi');
-    el.style.fontSize = `calc(${y.b}px * var(--yazi-olcek))`; // çarpan tek yerde: stil.css :root --yazi-olcek (orijinal formül 4/3, bkz. docs/raporlar/2026-12-06-ross-yazi-tipleri.md). Yazı tipi .ui-yazi (Verdana): orijinal exe pencerenin yazdığı adı yok sayar
+    yaziKutulari.set(el, { b: y.b, w: n.k[2] - n.k[0], h: n.k[3] - n.k[1], kalin: !!(y.f & 1), italik: !!(y.f & 2) }); // boy: sigdir() (b × çarpan, sığmazsa küçülür). Yazı tipi .ui-yazi (Verdana): orijinal exe pencerenin yazdığı adı yok sayar
     el.style.color = renk(y.c);
     el.style.fontWeight = y.f & 1 ? 'bold' : 'normal';
     if (y.f & 2) el.style.fontStyle = 'italic';
@@ -235,6 +278,7 @@ export class UiPencere {
     el.style.justifyContent = st & STIL.ortala ? 'center' : st & STIL.sagaYasla ? 'flex-end' : 'flex-start';
     el.style.whiteSpace = st & STIL.tekSatir ? 'nowrap' : 'pre-wrap';
     const ic = document.createElement('span'); ic.textContent = temizYazi(y.s); el.appendChild(ic);
+    sigdir(el);
   }
 
   private dugmeKur(el: HTMLElement, n: Sade, kendi: [number, number]): void {
@@ -299,6 +343,8 @@ export class UiPencere {
       const s = el.querySelector('span'); if (s && s.textContent !== deger) s.textContent = deger;
     }
   }
+  /** Pencere kodu etiket genişliğini/dolgusunu/satır yüksekliğini değiştirdiyse, kimlikli bütün yazıları yeniden kutusuna sığdırır. */
+  yaziYenile(): void { for (const l of this.idler.values()) for (const el of l) sigdir(el); }
   goster(id: string, acik = true): void { for (const el of this.bul(id)) el.style.display = acik ? '' : 'none'; }
   gizle(id: string): void { this.goster(id, false); }
   /** Kimliği düzenli ifadeyle eşleşen düğümleri gizler/gösterir. */

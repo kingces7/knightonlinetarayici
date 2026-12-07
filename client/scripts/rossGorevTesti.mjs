@@ -43,9 +43,12 @@ try {
     assert.ok(x.durum.kutu[2] <= FRAME && x.kutu[2] <= FRAME, `satır pencere dışına taşıyor: ${JSON.stringify(x)}`);
   }
   for (const b of r.baslik) assert.ok(b.kutu[2] <= FRAME, `başlık pencere dışına taşıyor: ${JSON.stringify(b)}`);
+  // uzun ad küçülerek sığar (kullanıcı kararı 2026-12-06: kesilen yazı olmasın); tabanda hâlâ sığmayan kalırsa "…"
+  const oranlar = await s.evaluate(() => [...window.ke.arayuz().genel.pencere('re_el_page_quest').el.querySelectorAll('[data-id=txt_quest_title]')].map((e) => +(/\* (0\.\d+)\)$/.exec(e.style.fontSize)?.[1] ?? 1)));
   const kisalan = r.satir.filter((x) => x.baslik.tasma);
-  assert.ok(kisalan.length > 0 && kisalan.every((x) => x.baslik.ellipsis === 'ellipsis'), 'uzun adlar "…" ile kısalmalı');
-  gecti(`${r.satir.length} satır pencere içinde; ad durum sütunundan önce bitiyor (${kisalan.length} uzun ad "…" ile kısalıyor)`);
+  assert.ok(Math.min(...oranlar) < 1, 'uzun adlar küçülmeli');
+  assert.ok(kisalan.every((x) => x.baslik.ellipsis === 'ellipsis'), 'sığmayan ad kalırsa "…" ile kısalmalı');
+  gecti(`${r.satir.length} satır pencere içinde; ad durum sütunundan önce bitiyor (${oranlar.filter((o) => o < 1).length} uzun ad küçüldü, en küçük oran ${Math.min(...oranlar)}; ${kisalan.length} tanesi "…" ile kısalıyor)`);
   const a2 = await s.evaluate(() => { const b = window.ke.arayuz().genel.pencere('re_el_page_quest').bul('btn_selectquest00')[0]; return b.getAttribute('title'); });
   assert.match(a2, /Great Battle|Descendant|Regained|Hunt|hunting/);
   await s.evaluate(() => window.ke.arayuz().genel.pencere('re_el_page_quest').bul('btn_selectquest03')[0].click()); await bekle(1200);

@@ -134,8 +134,6 @@ export class KlanPenceresi {
     p.tikla.set('btn_clan_appoint', () => this.uyeIslemi((i, ad) => this.b.onayla(`${ad} yardımcı lider yapılsın mı?`, () => i.yardimci(ad))));
     p.tikla.set('btn_clan_transfer', () => this.uyeIslemi((i, ad) => this.b.onayla(`Would you like to pass leadership to ${ad}?`, () => i.devret(ad))));
     for (const id of ['btn_bank', 'btn_clan_save', 'btn_clan_ladder_point', 'btn_clan_point', 'btn_clan_union', 'btn_force']) p.tikla.set(id, () => this.b.yok());
-    // dar yerler: görev sütunu 42 px, bağlı sayısı sağdaki düğmelerin altına giriyor
-    for (const id of ['text_duty', 'text_current_member_count']) for (const e of p.bul(id)) Object.assign(e.style, { fontSize: '9px', letterSpacing: '-0.2px' });
     this.ciz();
   }
 

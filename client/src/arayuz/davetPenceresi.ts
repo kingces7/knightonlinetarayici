@@ -40,7 +40,7 @@ export async function davetGoster(ust: HTMLElement, s: DavetSecenek): Promise<()
   // tam ortada (CSS ile: ekran boyutu değişse de kaymaz), oyun pencerelerinin üstünde; zoom: scale dokuz parçalı çerçevede ince dikiş çizgisi bırakıyordu
   Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' });
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
-  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', font: '14.5px/19px Verdana, sans-serif' });
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', fontWeight: 'normal', lineHeight: '19px' }); // boy .uif'ten (b=11 → 14,7 px); kalın değil (kullanıcının orijinal görüntüsü)
   ust.appendChild(p.el); addEventListener('keydown', tus, true);
   aktif = { kapat: kapatDis };
   return () => kapat(null);
@@ -119,8 +119,8 @@ export async function tamamKutusu(ust: HTMLElement, baslik: string, mesaj: strin
   p.tikla.set('btn_ok', onayla);
   Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: '1.3', zIndex: '8500', pointerEvents: 'auto' }); // zoom: scale dokuz parçalı çerçevede ince dikiş çizgisi bırakıyordu; tam ortada: pencere boyutu/ölçek değişse de kayma yok (CSS ile ortalanır, sürüklenmez)
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
-  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', font: '15px/18px Verdana, sans-serif' }); // uzun iletiler (giriş hataları) satıra sığar
-  for (const sp of p.el.querySelectorAll<HTMLElement>('[data-id="btn_ok"] span')) Object.assign(sp.style, { whiteSpace: 'pre' }), Object.assign(sp.parentElement!.style, { color: '#f0f0f0', fontSize: '15px' }); // orijinal görüntüde "O  K" beyaz
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'flex-start', alignItems: 'flex-start', textAlign: 'left', fontWeight: 'normal', lineHeight: '18px' }); // boy .uif'ten; uzun iletiler (giriş hataları) satıra sığar
+  for (const sp of p.el.querySelectorAll<HTMLElement>('[data-id="btn_ok"] span')) Object.assign(sp.style, { whiteSpace: 'pre' }), Object.assign(sp.parentElement!.style, { color: '#f0f0f0' }); // orijinal görüntüde "O  K" beyaz; boy .uif'ten (b=12 → 16 px)
   ust.appendChild(p.el); addEventListener('keydown', tus, true);
   return () => { birak(); p.el.remove(); };
 }
@@ -139,7 +139,7 @@ export async function onayKutusu(ust: HTMLElement, mesaj: string, evet: string, 
   p.tikla.set('btn_yes', () => cevap(true)); p.tikla.set('btn_no', () => cevap(false));
   Object.assign(p.el.style, { position: 'fixed', left: '50%', top: '50%', translate: '-50% -50%', zoom: String(olcek), zIndex: '8500', pointerEvents: 'auto' });
   for (const y of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (!y.closest('.ui-t1')) y.style.pointerEvents = 'none';
-  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'center', font: '14.5px/19px Verdana, sans-serif' });
+  const alan = p.alan('Text_Message'); if (alan) Object.assign(alan.style, { whiteSpace: 'pre-wrap', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'center', fontWeight: 'normal', lineHeight: '19px' }); // boy .uif'ten (b=11 → 14,7 px)
   ust.appendChild(p.el); addEventListener('keydown', tus, true);
   return kapat;
 }

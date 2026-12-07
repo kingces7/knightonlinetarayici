@@ -116,6 +116,8 @@ Not: kodda Karus (`re_ka_*`) varyantı yalnız seçim/oluşturma/ışınlanma i�
 - **Oyun içi yazılar İngilizce**, kullanıcıyla konuşma Türkçe. Eşya/harita/NPC adları çevrilmez.
 - **Para birimi "Coin"** (hiçbir yerde "Noah"); `paraBirimi.ts` güvenlik ağıdır.
 - **Yazı tipleri orijinalle aynı** (2026-12-05, `KnightOnline.exe` incelemesi): kafa üstü oyuncu/canavar/NPC/klan adları **MG Basic**, kalın değil (`Option.ini [FontState] State=1`; 0 olsaydı Verdana); diğer **her yazı Verdana** (exe `CDFont`, "MG Basic" dışındaki her adı Verdana yapar; `.uif` içindeki Gulim/Arial adları yok sayılır). Yeni yazıda `Segoe UI`/`Arial` kullanma.
+- **Yazı boyu** (2026-12-06): pencere yazısı orijinal `b × 4/3` px (`stil.css --yazi-olcek`); kutusuna sığmayan etiket kendiliğinden küçülür (`orijinal.ts sigdir`, taban 0,6). Pencere koduna elle `fontSize` yazma; genişlik/dolgu değiştirirsen sonra `p.yaziYenile()` çağır. Denetim: `client/scripts/rossYaziSigdirTesti.mjs`.
+- **Örs/yüzük Yes/No kutusu orijinal boyutta** (2026-12-06, `onayKutusu(..., 1)`); takas/parti davet kutuları 1,3 kat kalır.
 - Orijinal oyuna sadık kal: yeri, boyutu, dokusu orijinal pencerenin JSON'undaki gibi; orijinalde olmayan öğede mevcut görsel dili kullan (koyu kahve zemin, altın çerçeve `#8f6128`, açık sarı yazı `#ffe9a8`).
 - Kullanıcı "client" der ("istemci" demez). Kullanıcı kod yazmaz; "tam yetki": işi kendin yap.
 - Oyun içi kabul testini **kullanıcı** yapar; ajan yalnız tsc + kısa headless kontrol yapar.

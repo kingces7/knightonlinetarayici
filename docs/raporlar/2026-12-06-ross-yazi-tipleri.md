@@ -85,6 +85,10 @@ Boyut sütunu: şimdiki → orijinal (`b` → `b × 1,333`). "?" = o öğenin `.
 4. **Sohbet ve Information:** 13,33 px.
 5. **Çarpan kararı (kullanıcı):** 1,15 → 1,333 geçişi. Tam orijinal boyut, ama Myko pencerelerinde etiketlerin ~%28'i kesilir (orijinal gibi). Seçenekler: (a) 1,333 ve kesilmeyi kabul; (b) 1,333 ve yalnız sığmayanlara pencere başına küçültme; (c) 1,15'te kal. **Önerim (b)**; ama bunun için kullanıcının orijinal oyundan 2-3 pencerenin ekran görüntüsünü (Character, Inventory, Skill) görmem gerekir: etiketler orijinalde gerçekten kesiliyor mu, hangi boyda?
 
+## Sonuç (2026-12-07, uygulandı)
+
+Kullanıcı (b)'yi seçti. `--yazi-olcek` = 4/3; sığmayan etiket `orijinal.ts sigdir()` ile kendiliğinden küçülür (en çok 0,6 katına). Bölüm 5'teki `.uif` öğelerine elle verilen boyutlar silindi. Ölçüm (68 pencere şablonu, 1.254 sabit yazı): kutuya sığmayan 0, küçültülen 155. Bilerek dokunulmayanlar: kafa üstü adlar, hedef çerçevesi adı (17 px), eşya adedi/Coin yazısı, bizim eklediğimiz (orijinalde olmayan) denetimler. Aşağıdaki sorular ekran görüntüsü beklenmeden kapandı.
+
 ## 7. Karar/bilgi bekleyen sorular
 
 - Kullanıcıdan: orijinal oyunda (Myko ya da resmî) Character ve Skill penceresinin ekran görüntüsü (1024x768 ya da 1280x720, Windows ölçeği %100), mümkünse yazılar kalın mı seçilebilsin diye yakın.

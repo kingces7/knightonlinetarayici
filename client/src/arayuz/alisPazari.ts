@@ -173,8 +173,6 @@ class EsyaArama {
     this.p = p; p.el.style.zIndex = '7600'; p.el.dataset.esyaarama = '1';
     yaziGecirgen(p);
     p.gizleDesen(/^(base_find|base_upgrade|btn_find_list|btn_nomal|btn_affect|btn_reverse|img_select)$/);
-    // uzun başlıklar kutusuna sığsın ("Wish Noah Amount to Purcahse" sonradan Coin'e çevrilir: burada henüz Noah yazar)
-    p.el.querySelectorAll<HTMLElement>('.ui-yazi span').forEach((s) => { const m = s.textContent ?? ''; if (/Possession|Amount to/.test(m)) s.style.fontSize = /Amount to/.test(m) ? '8px' : '9px'; });
     const yerlestir = (id: string, g: HTMLInputElement, enter: () => void) => { const a = p.alan(id); if (a) girdiYerlestir(a, g, () => this.kapat(), enter); };
     yerlestir('edit_name', this.aranan, () => this.araBas());
     yerlestir('edit_num', this.adet, () => this.ekleBas());

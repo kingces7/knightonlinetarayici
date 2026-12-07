@@ -23,7 +23,7 @@ export function yamaSeridi(ust: HTMLElement, yanPay: number): Promise<void> | nu
     p.olcekAyarla(ol); p.el.classList.add('yama-seridi');
     Object.assign(p.el.style, { left: `${(innerWidth - p.boyut[0] * ol) / 2}px`, top: '2px', pointerEvents: 'none', zIndex: '2' });
     const kutu = p.alan('text_notice')!, yazi = kutu.querySelector('span')!; // yazı tipi ve rengi pencere dosyasından
-    kutu.style.justifyContent = 'flex-start'; kutu.style.whiteSpace = 'nowrap';
+    kutu.style.justifyContent = 'flex-start'; kutu.style.whiteSpace = 'nowrap'; kutu.dataset.kayan = '1'; // kayan şerit: kutuya sığdırılmaz
     yazi.style.display = 'inline-block'; yazi.textContent = son.maddeler.join('  •  ');
     ust.appendChild(p.el);
     const genislik = parseFloat(kutu.style.width);

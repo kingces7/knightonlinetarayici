@@ -56,7 +56,7 @@ export class MagazaPenceresi {
       else if (y(el) >= 500) { this.cantaAdet[i] = el; el.classList.add('ui-adet'); }
     }
     for (let i = 0; i < 24; i++) this.fiyat[i] = p.bul(String(100 + i))[0];
-    for (const t of p.bul('text_title')) Object.assign(t.style, { fontSize: '17px', fontWeight: '700', color: '#ffe9a8', textShadow: '0 1px 3px #000' }); // başlık "Store": daha büyük ve okunaklı
+    for (const t of p.bul('text_title')) Object.assign(t.style, { color: '#ffe9a8', textShadow: '0 1px 3px #000' }); // başlık "Store": boy ve kalınlık orijinal (.uif); renk bizim
     p.gizle('img_title_realmpoint'); // başlığın iki yanındaki kırmızı rozet simgeleri (kullanıcı isteği)
     for (let i = 200; i < 214; i++) for (const el of p.bul(String(i))) el.style.display = 'none';
     for (const id of ['base_tab_itembuy', 'base_tab_itemsell']) for (const el of p.bul(id)) el.style.display = 'none'; // alış/satış sepeti bölümü: bu sürümde yok

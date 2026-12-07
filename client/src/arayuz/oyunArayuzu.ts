@@ -286,7 +286,6 @@ export class OyunArayuzu {
     for (const [k, ad] of [[this.sohbetKucuk, 'sohbet'], [this.bilgiKucuk, 'bilgi']] as const) {
       k.el.style.display = 'none'; k.el.style.zIndex = '1';
       k.tikla.set('btn_on', () => this.katla(ad, false));
-      for (const y of k.el.querySelectorAll<HTMLElement>('.ui-yazi')) y.style.overflow = 'visible'; // Karus'ta "Information" dosyadaki kutusundan 1 px geniş
       this.b.kok.appendChild(k.el);
     }
     this.hpbar.el.style.left = '0px'; this.hpbar.el.style.top = '0px';
@@ -310,7 +309,7 @@ export class OyunArayuzu {
     });
     this.genel.acildi.set('re_mailsystem', () => this.mektupPenceresi().acildi());
     this.genel.davranis.set('re_mailsystem_read', (p) => this.mektupPenceresi().okumaBagla(p));
-    this.genel.davranis.set('re_mailsystem_alarm', (p) => { p.gizle('group_Mail'); for (const e of p.el.querySelectorAll<HTMLElement>('.ui-yazi')) if (e.textContent?.startsWith('Press L')) e.style.fontSize = '9px'; }); // gönderen adı bildirimde yok; uzun satır kırpılıyordu
+    this.genel.davranis.set('re_mailsystem_alarm', (p) => p.gizle('group_Mail')); // gönderen adı bildirimde yok; uzun satır kutusuna sığacak kadar küçülür (orijinal.ts sigdir)
     // Mini harita (re_minimap): oyunun kendi mini harita resmi (Zones/<harita>.dxt → harita/<ad>/minimap.png), oyuncu noktası, koordinat ve yakınlaştırma
     this.genel.davranis.set('re_minimap', (p) => {
       p.gizleDesen(/^(Group_NpcList|Group_Battle|Group_Toggle|Group_Note|Group_WarMap|scroll_Alpah_line|btn_battle_[apn]|Btn_WarMap|btn_paper|Btn_globalmap|area_note)$/);
@@ -2237,12 +2236,11 @@ export class OyunArayuzu {
     for (const id of ['Text_Exp', 'Text_RealmPoint', 'Text_Cash', 'Text_tl_Cash']) { const e = p.alan(id); if (e) { e.style.left = '103px'; e.style.width = '181px'; e.style.justifyContent = 'center'; } }
     for (const id of ['text_06', 'Title_RealmPoint']) { const e = p.alan(id); if (e) e.style.paddingLeft = '6px'; }
     for (const e of nakit) if (e) e.style.paddingLeft = '6px';
-    // Direnç satırları: uzun adlar hücreye sığsın, kenara yapışmasın
-    for (let i = 18; i <= 23; i++) { const e = p.alan(`text_${i}`); if (e) { e.style.paddingLeft = '4px'; e.style.fontSize = '8.6px'; e.querySelectorAll<HTMLElement>('*').forEach((k) => { k.style.fontSize = '8.6px'; k.style.whiteSpace = 'nowrap'; }); } }
     // Weight satırı kalktığı için sol hücredeki boş simge kutusu zemin rengiyle kapatılır
     const dolgu = document.createElement('div');
     Object.assign(dolgu.style, { position: 'absolute', left: '7px', top: '266px', width: '46px', height: '17px', background: 'rgba(16,11,7,0.94)', pointerEvents: 'none', zIndex: '1' });
     p.el.appendChild(dolgu);
+    p.yaziYenile(); // yukarıda genişlik/dolgu değişti
   }
 
   // ---------------------------------------------------------------- skill (K)
@@ -2282,7 +2280,7 @@ export class OyunArayuzu {
         const x = i % 2 ? 184 : 14, y = 193 + Math.floor(i / 2) * 68, cerceve = document.createElement('div');
         cerceve.className = 'ke-yuva'; yer(cerceve, x, y, 60.2, 58.8);
         const simge = p.alan(String(i)); if (simge) yer(simge, x + 7, y + 7, 44.8, 44.8);
-        for (const ad of p.bul(`string_list_${i}`)) { yer(ad, x + 66, y, 104, 58.8); Object.assign(ad.style, { whiteSpace: 'pre-line', alignItems: 'center', fontSize: '11.5px', lineHeight: '15px' }); }
+        for (const ad of p.bul(`string_list_${i}`)) { yer(ad, x + 66, y, 104, 58.8); Object.assign(ad.style, { whiteSpace: 'pre-line', alignItems: 'center', lineHeight: '15px' }); }
         return cerceve;
       });
       alt.after(zemin, ...this.beceriCerceveleri);
