@@ -66,20 +66,23 @@ $parsomen += $enchant + @(379019000, 379024000, 379213000, 379228000) # son dord
 $parsomen += $taki
 $trina = @(0, 700002000, 352900000, 353000000, 354000000) # 0 = Trina'siz satir; 354000000 = Accessory Trina
 $ayar = New-Object System.Collections.ArrayList
-foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemReqCoins FROM ITEM_UPGRADE_SETTINGS')) {
+foreach ($s in (Sorgu 'SELECT ReqItemID1, ReqItemID2, ItemType, ItemGrade, ItemReqCoins, keGrup FROM ITEM_UPGRADE_SETTINGS')) {
   $p = [int]$s.ReqItemID1; $t = [int]$s.ReqItemID2
   if ($parsomen -contains $t) { $p, $t = $t, $p }
-  if ($parsomen -contains $p -and $trina -contains $t) { [void]$ayar.Add(@($p, [int]$s.ItemType, [int]$s.ItemGrade, [int]$s.ItemReqCoins, $t)) }
+  if ($parsomen -contains $p -and $trina -contains $t) { [void]$ayar.Add(@($p, [int]$s.ItemType, [int]$s.ItemGrade, [int]$s.ItemReqCoins, $t, [int]$s.keGrup)) }
 }
 # sunucu gibi: normal pencerede taki (Kind 91-94) yok, yalniz taki parsomenleriyle
 $q = $c.CreateCommand(); $q.CommandTimeout = 300
-$q.CommandText = "SELECT i.Num, i.ItemType, i.byGrade, i.ItemClass, x.s, y.Num FROM (SELECT nOriginNumber o, nNewNumber n, nReqItem s, ROW_NUMBER() OVER (PARTITION BY nOriginNumber, nReqItem ORDER BY nIndex) r FROM NEW_UPGRADE WHERE nReqItem IN ($($parsomen -join ','))) x JOIN ITEM i ON i.Num = x.o JOIN ITEM y ON y.Num = x.n WHERE x.r = 1 AND i.ItemType IN (SELECT ItemType FROM ITEM_UPGRADE_SETTINGS) AND (x.s NOT IN ($($enchant -join ',')) OR (i.StrB = 0 AND i.StaB = 0 AND i.DexB = 0 AND i.IntelB = 0 AND i.ChaB = 0 AND i.MaxHpB = 0 AND i.MaxMpB = 0 AND i.Kind IN (60, 210, 220, 230, 240))) AND (x.s IN ($($taki -join ',')) OR i.Kind NOT BETWEEN 91 AND 94) ORDER BY i.Num, x.s"
+# aile sinifi (+0 esya, Num - Num % 10) ve keGrup sunucudaki AileSinifi / KeGrubu ile ayni
+$aile = 'ISNULL(f.ItemClass, i.ItemClass)'
+$keGrup = "CASE WHEN i.ItemType = 5 AND $aile IN (1, 2) THEN 1 WHEN i.ItemType = 5 AND $aile = 3 THEN 3 WHEN i.ItemType = 4 AND i.Kind NOT BETWEEN 91 AND 94 THEN 4 ELSE 2 END"
+$q.CommandText = "SELECT i.Num, i.ItemType, i.byGrade, $aile, x.s, y.Num, $keGrup FROM (SELECT nOriginNumber o, nNewNumber n, nReqItem s, ROW_NUMBER() OVER (PARTITION BY nOriginNumber, nReqItem ORDER BY nIndex) r FROM NEW_UPGRADE WHERE nReqItem IN ($($parsomen -join ','))) x JOIN ITEM i ON i.Num = x.o JOIN ITEM y ON y.Num = x.n LEFT JOIN ITEM f ON f.Num = i.Num - (i.Num % 10) WHERE x.r = 1 AND i.ItemType IN (SELECT ItemType FROM ITEM_UPGRADE_SETTINGS) AND (x.s NOT IN ($($enchant -join ',')) OR (i.StrB = 0 AND i.StaB = 0 AND i.DexB = 0 AND i.IntelB = 0 AND i.ChaB = 0 AND i.MaxHpB = 0 AND i.MaxMpB = 0 AND i.Kind IN (60, 210, 220, 230, 240))) AND (x.s IN ($($taki -join ',')) OR i.Kind NOT BETWEEN 91 AND 94) ORDER BY i.Num, x.s"
 $grup = @{}; $no = 0; $ozellik = ''; $farklar = New-Object System.Collections.Generic.List[string]
 function GrubaEkle { if ($no) { $a = "$ozellik|$($farklar -join ' ')"; if (-not $grup.ContainsKey($a)) { $grup[$a] = New-Object System.Collections.Generic.List[int] }; $grup[$a].Add($no) } }
 $r = $q.ExecuteReader()
 while ($r.Read()) {
   $o = [int]$r[0]
-  if ($o -ne $no) { GrubaEkle; $no = $o; $ozellik = "$($r[1]),$($r[2]),$($r[3])"; $farklar.Clear() }
+  if ($o -ne $no) { GrubaEkle; $no = $o; $ozellik = "$($r[1]),$($r[2]),$($r[3]),$($r[6])"; $farklar.Clear() }
   $farklar.Add("$($r[4] - 379000000):$([int]$r[5] - $o)")
 }
 GrubaEkle; $r.Close()

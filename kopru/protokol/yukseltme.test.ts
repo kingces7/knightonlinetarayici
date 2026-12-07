@@ -74,8 +74,8 @@ test('kural: Trina kendi ayar satırını ister, Trina\'sız satır onun yerine 
 });
 
 test('element, dispel, enchant ve Reduce parşömenleri: listede (Reverse değil), ItemClass sınıf kısıtı onlara da uygulanır', () => {
-  assert.equal(ORS_PARSOMENLERI.length, 50);
-  assert.equal(new Set(ORS_PARSOMENLERI).size, 50);
+  assert.equal(ORS_PARSOMENLERI.length, 51);
+  assert.equal(new Set(ORS_PARSOMENLERI).size, 51);
   assert.ok(!ORS_PARSOMENLERI.includes(ORS_REVERSE));
   const hepsi = [379025000, 379214000, 379229000, 379138000, 379215000, 379235000, 379017000, 379206000, 379222000];
   const k = orsKurali({
@@ -141,6 +141,20 @@ test('2. ve 3. bonus: bonuslu takı ilk bonusun parşömeniyle +1 → +2 → +3;
   assert.equal(k(310110693, 379163000), null); // en fazla 3 bonus
   assert.equal(k(310110691, 379159000), null); // Compound bonuslu takıya basmaz
   assert.equal(k(310110691, 379161000), null); // bu parşömenin tarifi yok
+});
+
+test('Blessed: 379152000 takma ad (tarif, ücret, Trina), satır eşyanın grubuna göre; orta/düşükte Trina\'lı satır yok', () => {
+  const k = orsKurali({
+    ayar: [[379021000, 5, 1, 10, 0, 1], [379021000, 5, 1, 30, 0, 3], [379021000, 5, 1, 20, 0, 2], [379021000, 5, 1, 31, 700002000, 3], [379205000, 5, 1, 50, 0, 0]],
+    grup: [['5,1,2,1', '21000:1 205000:1', '100000001'], ['5,1,3,3', '21000:1', '200000001']],
+  });
+  for (const p of [379021000, 379152000]) {
+    assert.deepEqual(k(100000001, p), { yeni: 100000002, ucret: 10 });
+    assert.deepEqual(k(200000001, p), { yeni: 200000002, ucret: 30 });
+    assert.deepEqual(k(200000001, p, 700002000), { yeni: 200000002, ucret: 31 });
+    assert.equal(k(100000001, p, 700002000), null);
+  }
+  assert.deepEqual(k(100000001, 379205000), { yeni: 100000002, ucret: 50 }); // grubu 0 olan satır her eşyaya
 });
 
 test('cevabın çantaya uygulanması: başarı, yanma, ret', () => {

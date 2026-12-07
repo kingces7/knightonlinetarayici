@@ -5,8 +5,8 @@ import { PaketOkuyucu, PaketYazici } from './ikili.ts';
 /** Sunucu kodları (UpgradeErrorCodes). */
 export const ORS_KODU = { YANDI: 0, BASARILI: 1, MESGUL: 2, PARA_YOK: 3, UYMUYOR: 4, KIRALIK_MUHURLU: 5 } as const;
 const aralik = (ilk: number, son: number) => Array.from({ length: (son - ilk) / 1000 + 1 }, (_, i) => ilk + i * 1000);
-/** Sunucunun normal pencerede kabul ettiği parşömenler: 4 yükseltme, 4 element (silaha element ekler), 18 dispel, 20 enchant (zırha ve kalkana stat), 4 Reduce (giyme şartını düşürür). */
-export const ORS_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016000, 379021000,
+/** Sunucunun normal pencerede kabul ettiği parşömenler: 4 yükseltme + Blessed Item Upgrade (379152000, Blessed Upgrade 379021000'in takma adı), 4 element (silaha element ekler), 18 dispel, 20 enchant (zırha ve kalkana stat), 4 Reduce (giyme şartını düşürür). */
+export const ORS_PARSOMENLERI: readonly number[] = [379221000, 379205000, 379016000, 379021000, 379152000,
   379020000, 379025000, 379214000, 379229000,
   379034000, 379035000, ...aralik(379138000, 379141000), ...aralik(379215000, 379220000), ...aralik(379230000, 379235000),
   379017000, 379022000, ...aralik(379026000, 379033000), 379206000, ...aralik(379208000, 379211000), ...aralik(379222000, 379226000),
@@ -82,31 +82,35 @@ export function orsDuyurusu(govde: Uint8Array): { basarili: boolean; ad: string;
 
 /** donusturulmus/web/oyun/ors.json (araclar/sunucu/oyuncu-disa-aktar.ps1). */
 export interface OrsVerisi {
-  /** [parşömen, ItemType, derece (99 = hepsi), ücret, Trina (0/yok = Trina'sız)] — sunucunun okuma sırasıyla. */
-  ayar: [number, number, number, number, number?][];
-  /** ["ItemType,derece,ItemClass", "parşömen−379000000:yeni−eşya …", "eşya numaraları (ilki tam, sonrakiler fark)"] */
+  /** [parşömen, ItemType, derece (99 = hepsi), ücret, Trina (0/yok = Trina'sız), keGrup (0/yok = her eşya)] — sunucunun okuma sırasıyla. */
+  ayar: [number, number, number, number, number?, number?][];
+  /** ["ItemType,derece,AİLE sınıfı,keGrup", "parşömen−379000000:yeni−eşya …", "eşya numaraları (ilki tam, sonrakiler fark)"]. Aile sınıfı = +0 eşyanın ItemClass'ı (sunucu AileSinifi); keGrup sunucu KeGrubu'yla aynı (1 orta/düşük, 3 yüksek, 4 unique silah/kalkan, 2 diğer). */
   grup: [string, string, string][];
 }
 
+/** Blessed Item Upgrade (379152000) tarif, oran ve ücret aramasında Blessed Upgrade (379021000) sayılır (sunucu AsilParsomen). */
+const asilParsomen = (no: number): number => (no === 379152000 ? 379021000 : no);
+
 /** Sunucunun eşleştirme kuralı: bu eşya bu parşömenle (ve varsa Trina'yla) neye dönüşür, kaça? null = "uymuyor". Trina hedefi değiştirmez, yalnız ayar satırını. */
 export function orsKurali(veri: OrsVerisi): (esyaNo: number, parsomenNo: number, trinaNo?: number) => { yeni: number; ucret: number } | null {
-  const dizin = new Map<number, { tur: number; derece: number; sinif: number; farklar: Map<number, number> }>();
+  const dizin = new Map<number, { tur: number; derece: number; sinif: number; grup: number; farklar: Map<number, number> }>();
   for (const [ozellik, hedefler, esyalar] of veri.grup) {
-    const [tur, derece, sinif] = ozellik.split(',').map(Number);
+    const [tur, derece, sinif, grup = 0] = ozellik.split(',').map(Number);
     const farklar = new Map(hedefler.split(' ').map((h) => { const [p, f] = h.split(':').map(Number); return [379000000 + p, f] as const; }));
     let no = 0;
-    for (const f of esyalar.split(',')) { no += Number(f); dizin.set(no, { tur, derece, sinif, farklar }); }
+    for (const f of esyalar.split(',')) { no += Number(f); dizin.set(no, { tur, derece, sinif, grup, farklar }); }
   }
   return (esyaNo, parsomenNo, trinaNo = 0) => {
-    const e = dizin.get(esyaNo), fark = e?.farklar.get(parsomenNo);
+    const asil = asilParsomen(parsomenNo);
+    const e = dizin.get(esyaNo), fark = e?.farklar.get(asil);
     if (!e || fark === undefined || e.tur === 11 || e.tur === 12) return null; // 11/12 = rebirth eşyası: yükseltilemez (kullanıcı kararı)
     // takı (sunucuyla aynı, ItemClass 1-4 değil): birleştirme +0 ya da stat takısı (ItemType 5) +6..+9; bonus +10 stat takısı (1.) ve bonuslu takı (derece 1-2: 2. ve 3.). Diğerleri: eşyanın sınıfı yetmeli.
     if (ORS_TAKI_PARSOMENLERI.includes(parsomenNo)) {
       const uyar = parsomenNo === ORS_TAKI_PARSOMENI ? e.derece === 0 || (e.tur === 5 && e.derece >= 6 && e.derece <= 9) : e.tur === 5 && [10, 1, 2].includes(e.derece);
       if (!uyar || (e.sinif >= 1 && e.sinif <= 4)) return null;
     } else if (parsomenSinifi(parsomenNo) < (EN_DUSUK_SINIF[e.sinif] ?? 1)) return null;
-    let ucret: number | undefined; // eşleşen SON ayar satırı geçer
-    for (const [p, tur, derece, c, trina = 0] of veri.ayar) if (p === parsomenNo && trina === trinaNo && tur === e.tur && (derece === e.derece || derece === 99)) ucret = c;
+    let ucret: number | undefined; // eşleşen SON ayar satırı geçer; keGrup 0 her eşyaya, yoksa yalnız eşyanın grubuna
+    for (const [p, tur, derece, c, trina = 0, kg = 0] of veri.ayar) if (p === asil && trina === trinaNo && tur === e.tur && (derece === e.derece || derece === 99) && (kg === 0 || kg === e.grup)) ucret = c;
     return ucret === undefined ? null : { yeni: esyaNo + fark, ucret };
   };
 }
