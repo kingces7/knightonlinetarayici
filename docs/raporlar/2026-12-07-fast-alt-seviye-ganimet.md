@@ -1,9 +1,11 @@
 # Alt seviye kuralı: ganimet ve dükkanlar (fast, 2026-12-07)
 
 Kural: low class en az +6, middle en az +3, high en az +1. Unique ve takılar değişmez.
-SQL: `araclar/sunucu/alt-seviye-ganimet-dukkan-2026-12-07.sql` (**henüz uygulanmadı**). Eşleme tablosu bugger'ın `KE_ALT_SEVIYE`'si.
+SQL: `araclar/sunucu/alt-seviye-ganimet-dukkan-2026-12-07.sql` (**uygulandı, 2026-12-07 20:42**). Eşleme tablosu bugger'ın `KE_ALT_SEVIYE`'si.
 
-## Değişecek yerler (tempdb kopyasında ölçüldü)
+Kurulum sonrası: mağaza ve Moradon ganimeti dışa aktarıldı, fiyat uyuşmayan 0. "Sunucu ITEM'inde olmayan 26" eski bir durum (değişiklikten önceki yedekte aynı 26 yuva): 101000, 101001 ve 201000 dükkan grupları; oyunda bunları açan NPC yok.
+
+## Değişen yerler
 | Yer | Tablo | Değişen yuva |
 |---|---|---|
 | Doğrudan canavar düşüşü | K_MONSTER_ITEM | 9 |
@@ -21,7 +23,7 @@ Grup 8888'den çıkar (10468 → 10440 girdi): Combined Blade, Bastard Sword, Tw
 Yerine satır eklenmez. Gruptan seçim eşit olduğu için kalan her satırın şansı kendiliğinden binde 3 kadar artar.
 
 ## Karşılığı olmayan, dokunulmayan eşyalar
-- **GM Market'te (dükkan grubu 999000) hâlâ satılan 9 artısız low class silah:** iki Dagger, iki Short Sword, iki Priest Mace, üç boss/deneme silahı. **Karar bekliyor.** Düşüş ve kutu listelerinde +6'sız low silah kalmaz.
+- **GM Market'te (dükkan grubu 999000) satılmaya devam eden 9 artısız low class silah:** iki Dagger, iki Short Sword, iki Priest Mace, üç boss/deneme silahı. Kalacaklar (kullanıcı kararı, 2026-12-07). Düşüş ve kutu listelerinde +6'sız low silah kalmaz.
 - Dükkanda ayrıca (low class dışı ya da süs): Matchlock, Halloween Cane, Karus Guardian's Weapon, Tooth of Smilodon, süs eşyaları.
 - Değişim listesinde: süs eşyaları.
 

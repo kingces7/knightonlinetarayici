@@ -1,3 +1,4 @@
+-- UYGULANDI 2026-12-07 20:42 (müdür; sayılar tempdb denemesiyle aynı).
 -- Alt seviye kuralı, ganimet + dükkan tarafı (kullanıcı isteği 2026-12-07; fast): low class en az +6, middle en az +3, high en az +1.
 -- Önce ke-alt-seviye-2026-12-07.sql (bugger; KE_ALT_SEVIYE eşleme tablosu) çalışmış olmalı. Unique ve takılar tabloda yoktur; karşılığı olmayan (yeni NULL) eşyaya dokunulmaz.
 -- Değişen yerler: canavar düşüşleri (K_MONSTER_ITEM, K_NPC_ITEM), eşya grupları (MAKE_ITEM_GROUP, MAKE_ITEM_GROUP_RANDOM), zar ödülleri (ZAR_DUSUSU),
