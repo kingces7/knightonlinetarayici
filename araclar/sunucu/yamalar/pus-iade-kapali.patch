@@ -1,0 +1,71 @@
+--- GameServer/PusRefund.cpp.orig
++++ GameServer/PusRefund.cpp
+@@ -34,67 +34,7 @@
+ 
+ #pragma region CUser::HandleItemReturn(Packet &pkt)
+ void CUser::HandleItemReturn(Packet &pkt) {
+-	uint8 opcode = pkt.read<uint8>();
+-	if ((pusrefunopcode)opcode != pusrefunopcode::ireturn) 
+-		return;
+-
+-	// KnightEmpire: takas/pazardaki esya iade edilirse para doner ama esya karsiya da gidebilir.
+-	if (isTrading() || isMerchanting() || isSellingMerchantingPreparing() || isBuyingMerchantingPreparing() || isDead())
+-		return;
+-
+-	uint64 serial = pkt.read<uint64>();
+-	uint8 slotid = pkt.read<uint8>();
+-
+-	if (m_pusrefundtime > UNIXTIME) 
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::procestime);
+-
+-	m_pusrefundtime = UNIXTIME + 5;
+-
+-	auto *pre = m_PusRefundMap.GetData(serial);
+-	if (!pre)
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::itemnotfound);
+-	
+-	if (UNIXTIME > pre->expiredtime)
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::timeexpired);
+-
+-	_ITEM_DATA *pItem = nullptr; int8 pos = -1;
+-	for (int i = SLOT_MAX; i < SLOT_MAX + HAVE_MAX; i++) {
+-		if (auto *pitem = GetItem(i)) {
+-			if (pitem->nSerialNum == serial && pitem->nNum == pre->itemid) { pos = i; pItem = pitem; break; }
+-		}
+-	}
+-
+-	if (!pItem)
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::notinventory);
+-
+-	auto  getitem = g_pMain->GetItemPtr(pItem->nNum);
+-	if (getitem.isnull()) 
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::itemnotfound);
+-	
+-	bool scralable = getitem.GetKind() == 255 && !getitem.m_bCountable;
+-	if (pItem->sCount != pre->itemcount || (scralable && pItem->sDuration != pre->itemduration))
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::itemused);
+-	
+-	pItem = GetItem(pos);
+-	if (pItem == nullptr)
+-		return ItemReturnSendErrorOpcode(pusrefunopcode::itemnotfound);
+-
+-	pItem->sCount = 0; pItem->sDuration = 0;
+-
+-	SendStackChange(getitem.m_iNum, pItem->sCount, pItem->sDuration, pos - SLOT_MAX, false, pItem->nExpirationTime);
+-
+-	memset(pItem, 0, sizeof(_ITEM_DATA));
+-
+-	/*int tax = (pre->itemprice * 10) / 100;
+-	int finalprice = pre->itemprice - tax;
+-	if (finalprice > 0)GiveBalance(finalprice);*/
+-
+-	if (pre->itemprice > 0) GiveBalance(!pre->buytype ? pre->itemprice : 0, pre->buytype ? pre->itemprice : 0);
+-	Packet newpkt(XSafe, uint8(XSafeOpCodes::PusRefund));
+-	newpkt << (uint8)pusrefunopcode::itemreurnsucces << serial << pre->itemid;
+-	Send(&newpkt);
+-	g_pMain->AddDatabaseRequest(newpkt, this);
+-	m_PusRefundMap.DeleteData(serial);
++	// KnightEmpire: iade kapali (kullanici karari 2026-12-07). Alinan urun geri verilip para istenemez.
+ }
+ #pragma endregion
+ 
