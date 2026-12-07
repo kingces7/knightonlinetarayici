@@ -15,3 +15,4 @@
 - [Editör linki](feedback_editor_linki.md) — editör linki gerekince yalnız editor.html (tek çatı) verilir
 - [Sürüm adları](project_surum_adlari.md) — '1298' = oyunda kalan eşya seti; '1098' yerine 'klasik eşyalar' (2026-12-07)
 - [Güncelleme notları](feedback_guncelleme_notlari.md) — her kurulumda client/src/guncellemeler.json'a Türkçe not (en çok 10, eskisi düşer)
+- [Zar kaldırıldı](project_zar_kaldirildi.md) — zar mekaniği kullanılmayacak; oyunda tablo boş, geri alınabilir (2026-12-08)
