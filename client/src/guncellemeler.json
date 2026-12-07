@@ -1,4 +1,5 @@
 [
+  { "tarih": "2026-12-08", "metin": "Sprint skill'inin bekleme süresi fixlendi." },
   { "tarih": "2026-12-07", "metin": "Ganimet kutularının yerde kalma süresi fixlendi." },
   { "tarih": "2026-12-07", "metin": "Oyundaki eşyalar 1298 sürümüne göre düzenlendi." },
   { "tarih": "2026-12-07", "metin": "Power Up Store açıldı." },
@@ -7,6 +8,5 @@
   { "tarih": "2026-12-07", "metin": "Yükseltme ücretleri fixlendi." },
   { "tarih": "2026-12-07", "metin": "Yeni karakterlerin yumruk hasarı güçlendirildi." },
   { "tarih": "2026-12-07", "metin": "Bazı parşömenlerin yükseltme oranları dengelendi." },
-  { "tarih": "2026-12-07", "metin": "Blink süresi fixlendi." },
-  { "tarih": "2026-12-07", "metin": "Coin kazancı artırıldı." }
+  { "tarih": "2026-12-07", "metin": "Blink süresi fixlendi." }
 ]
