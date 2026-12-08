@@ -16,7 +16,8 @@ export interface EsyaBilgisi {
 }
 export interface Urun { no: number; sayfa: number; sira: number }
 export interface Satici { bolge: number; sid: number; x: number; z: number; grup: number; urunler: Urun[] }
-export interface PazarVerisi { esyalar: Map<number, EsyaBilgisi>; saticilar: Satici[] }
+export type Banka = Pick<Satici, 'bolge' | 'sid' | 'x' | 'z'>;
+export interface PazarVerisi { esyalar: Map<number, EsyaBilgisi>; saticilar: Satici[]; bankalar?: Banka[] }
 export interface Giyen { sinif: number; meslek: Meslek; yol?: 'int' | 'str'; seviye: number; str: number; sta: number; dex: number; int: number; cha: number }
 export type Yigin = { no: number; adet: number } | null;
 
@@ -101,6 +102,20 @@ export function satilacak(canta: readonly Yigin[], atla: ReadonlySet<number>, es
   return i < 0 ? null : { yuva: i, no: canta[i]!.no, adet: canta[i]!.adet };
 }
 
+/** Bankaya konacak çanta yuvaları: değerli eşyadan şu an giyilince kazandırmayanlar. */
+export function bankalik(canta: readonly Yigin[], ustunde: readonly Yigin[], g: Giyen, esyalar: Map<number, EsyaBilgisi>, atla: ReadonlySet<number>): number[] {
+  return canta.flatMap((y, i) => (y && !atla.has(y.no) && esyalar.get(y.no)?.degerli && !kusanmaPlani([y], ustunde, g, esyalar) ? [i] : []));
+}
+
+/** Bankada sıradaki iş: önce şimdi giyilince kazandıranı çeker, sonra değerli eşyayı boş yuvaya yatırır. `banka` ve `canta` dizin numarasıdır. */
+export function bankaPlani(banka: readonly Yigin[], canta: readonly Yigin[], ustunde: readonly Yigin[], g: Giyen, esyalar: Map<number, EsyaBilgisi>, atla: ReadonlySet<number>):
+{ tur: 'cek' | 'yatir'; banka: number; canta: number; no: number; adet: number } | null {
+  const al = kusanmaPlani(banka.map((y) => (y && !atla.has(y.no) ? y : null)), ustunde, g, esyalar), bos = canta.findIndex((y) => !y);
+  if (al && bos >= 0 && !canta.some((y) => y?.no === al.no)) return { tur: 'cek', banka: al.canta, canta: bos, no: al.no, adet: banka[al.canta]!.adet };
+  const i = bankalik(canta, ustunde, g, esyalar, atla)[0], j = banka.findIndex((y) => !y);
+  return i !== undefined && j >= 0 ? { tur: 'yatir', banka: j, canta: i, no: canta[i]!.no, adet: canta[i]!.adet } : null;
+}
+
 const say = (canta: readonly Yigin[], nolar: readonly number[]): number => canta.reduce((n, y) => n + (y && nolar.includes(y.no) ? y.adet : 0), 0);
 export const iksirSayisi = (canta: readonly Yigin[]): number => say(canta, CAN_IKSIRLERI.map((i) => i.no));
 export const manaIksiriSayisi = (canta: readonly Yigin[]): number => say(canta, [MANA_IKSIRI.no]);
@@ -157,13 +172,17 @@ export function pazarVerisiOku(): PazarVerisi {
       for (let sira = 0; sira < 24; sira++) if (a[sira] && sayfa < 12) (urunler.get(grup) ?? urunler.set(grup, []).get(grup)!).push({ no: a[sira], sayfa, sira });
     }
     for (const s of saticilar) s.urunler = urunler.get(s.grup) ?? [];
+    // Inn Hostess (byType 31); 19999 klan bankası
+    const bankalar: Banka[] = sayilar(sqlCalistir(`SET NOCOUNT ON; SELECT p.ZoneID, p.NpcID, p.LeftX, p.TopZ FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid = p.NpcID
+      WHERE p.ZoneID IN (${bolgeler}) AND p.ActType >= 100 AND n.byType = 31 AND n.sSid <> 19999;`))
+      .map(([bolge, sid, x, z]) => ({ bolge, sid, x, z }));
     if (esyalar.length && saticilar.length) {
-      dosyaYazAtomik(VERI_DOSYASI, JSON.stringify({ esyalar, saticilar }));
-      return { esyalar: new Map(esyalar.map((e) => [e.no, e])), saticilar };
+      dosyaYazAtomik(VERI_DOSYASI, JSON.stringify({ esyalar, saticilar, bankalar }));
+      return { esyalar: new Map(esyalar.map((e) => [e.no, e])), saticilar, bankalar };
     }
   } catch (e) { console.error(`[esya] eşya/dükkân verisi veritabanından okunamadı: ${(e as Error).message.slice(0, 200)}`); }
   try {
-    const j = JSON.parse(fs.readFileSync(VERI_DOSYASI, 'utf8')) as { esyalar: EsyaBilgisi[]; saticilar: Satici[] };
-    return { esyalar: new Map(j.esyalar.map((e) => [e.no, e])), saticilar: j.saticilar };
+    const j = JSON.parse(fs.readFileSync(VERI_DOSYASI, 'utf8')) as { esyalar: EsyaBilgisi[]; saticilar: Satici[]; bankalar?: Banka[] };
+    return { esyalar: new Map(j.esyalar.map((e) => [e.no, e])), saticilar: j.saticilar, bankalar: j.bankalar };
   } catch { return { esyalar: new Map(), saticilar: [] }; }
 }

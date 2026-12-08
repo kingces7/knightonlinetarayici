@@ -287,3 +287,29 @@ test('skill: hazırlıklı büyüyü sırayla atar (hazırlık, uçuş, etki) ve
   beyin.paketIsle({ opcode: WIZ.OLUM, govde: new PaketYazici().u16(5001).baytlar() });
   assert.equal(beyin.oldurme, 1);
 });
+
+test('banka: 3 değerli eşya birikince Inn Hostess\'e gider, açar ve tek tek yatırır', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 });
+  const d = Dunya.yukle(21), s = sahteBaglanti();
+  const npc = d.enYakinYurunebilir(348, 295)!, bas = d.enYakinYurunebilir(345, 295)!;
+  const esya = (no: number) => [no, { no, tur: 11, yuva: 0, sinif: 2, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, gecikme: 150, menzil: 8, dayanim: 5000, degerli: true }] as const;
+  const pazar = { esyalar: new Map([esya(111), esya(222), esya(333)]), saticilar: [], bankalar: [{ bolge: 21, sid: 16096, x: npc.x, z: npc.z }] };
+  const envanter = Array.from({ length: 75 }, (_, i) => ({ no: i === 14 ? 111 : i === 15 ? 222 : i === 16 ? 333 : 0, adet: 1 }));
+  const beyin = new BotBeyni(hesap, s.b, { ...benim(bas.x, bas.z), envanter } as unknown as BenimBilgim, 21, () => {}, ortak, undefined, pazar);
+  beyin.dostlar.set(9002, { id: 9002, protoNo: 16096, x: npc.x, z: npc.z });
+  const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); beyin.tik(); } };
+  const giden = () => s.giden.filter((g) => g.op === WIZ.BANKA).map((g) => [...g.govde]);
+  ilerlet(3000);
+  assert.deepEqual(giden()[0], [1]); // önce açılış
+  const ac = new PaketYazici().u8(1).u8(1).u32(0);
+  for (let i = 0; i < 192; i++) ac.u32(0).u16(0).u16(0).u8(0).u32(0).u32(0);
+  beyin.paketIsle({ opcode: WIZ.BANKA, govde: ac.baytlar() });
+  for (const [sira, no] of [111, 222, 333].entries()) {
+    ilerlet(1500);
+    const g = giden().at(-1)!;
+    assert.deepEqual(g, [...new PaketYazici().u8(2).u16(9002).u32(no).u8(0).u8(sira).u8(sira).u32(1).baytlar()]);
+    beyin.paketIsle({ opcode: WIZ.BANKA, govde: Uint8Array.of(2, 1) });
+  }
+  ilerlet(3000);
+  assert.equal(giden().length, 4); // açılış + 3 yatırma, sonra biter
+});

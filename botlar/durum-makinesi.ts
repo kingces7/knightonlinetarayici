@@ -30,7 +30,8 @@ import { AvHakki, Zorlanma, altSeviye, noktaSec, type AvNoktasi, type AvOrtak } 
 import { Dunya } from './dunya.ts';
 import { KALE, KALE_SEVIYESI, KALE_UCRETI, KUNABARL, siradakiStat, skillAgaci, terfiGerekli, terfiliMi } from './gelisim.ts';
 import { beceriBeklemesi, beceriSec, sinifBecerileri, type BeceriTuru, type BotBecerisi } from './beceri.ts';
-import { CAN_IKSIRLERI, MANA_IKSIRI, YUVA, alinacak, iksirSayisi, manaIksiriSayisi, kusanmaPlani, satilacak, type Giyen, type PazarVerisi, type Satici, type Yigin } from './esya.ts';
+import { CAN_IKSIRLERI, MANA_IKSIRI, YUVA, alinacak, bankaPlani, bankalik, iksirSayisi, manaIksiriSayisi, kusanmaPlani, satilacak, type Banka, type Giyen, type PazarVerisi, type Satici, type Yigin } from './esya.ts';
+import { BANKA_ISLEMI, SAYFA_YUVASI, bankaAcIstegi, bankaCevabi, bankaIslemIstegi } from '../kopru/protokol/banka.ts';
 import { MESLEK_ADI, ULUS_ADI, hataYaz, type BotHesabi } from './ortak.ts';
 import type { OlayTuru, PanelSatiri } from './telemetri.ts';
 
@@ -136,6 +137,10 @@ export class BotBeyni<B extends BeyinBaglantisi = BotBaglantisi> {
   #sonPuan = 0;
   #duraklar: Durak[] = [];
   #isSure = 0; #isSonIslem = 0; #sonrakiPlan = 0; #alisverisSeviyesi = 0;
+  // Inn Hostess: açılınca dolan banka kopyası, cevap beklenen taşıma, sunucunun almadığı eşyalar
+  #banka: Yigin[] | null = null; #bankaSeviyesi = 0;
+  #bankaBekleyen: { tur: 'cek' | 'yatir'; banka: number; canta: number; no: number; zaman: number } | null = null;
+  readonly #bankaRed = new Set<number>();
   // eşya: çanta (28), giyili (14), temel statlar
   #pazar: PazarVerisi | undefined;
   readonly #canta: Yigin[];
@@ -369,6 +374,18 @@ export class BotBeyni<B extends BeyinBaglantisi = BotBaglantisi> {
         this.altin = c.altin!;
         this.#canta[t.yuva] = t.tur === 'sat' ? null : { no: t.no, adet: (this.#canta[t.yuva]?.adet ?? 0) + t.adet };
         this.#olay('alisveris', { tur: t.tur, no: t.no, adet: t.adet, tutar: c.fiyat }, t.tur === 'sat' ? 'eşya sattı' : 'alışveriş');
+        break;
+      }
+      case WIZ.BANKA: {
+        const c = bankaCevabi(p.govde);
+        if (c.islem === BANKA_ISLEMI.AC) { if (c.yuvalar) this.#banka = c.yuvalar; break; }
+        const i = this.#bankaBekleyen;
+        if (!i || !this.#banka) break;
+        this.#bankaBekleyen = null;
+        if (!c.basarili) { this.#bankaRed.add(i.no); break; }
+        [this.#canta[i.canta], this.#banka[i.banka]] = [this.#banka[i.banka], this.#canta[i.canta]];
+        this.sonOlay = i.tur === 'yatir' ? 'bankaya koydu' : 'bankadan aldı'; this.sonOlayZamani = Date.now();
+        console.log(`[banka] [${this.h.karakter}] ${this.sonOlay}: ${i.no}`);
         break;
       }
       case WIZ.BECERI: this.#beceriCevabi(p.govde); break;
@@ -913,13 +930,39 @@ export class BotBeyni<B extends BeyinBaglantisi = BotBaglantisi> {
       return !!al && !this.#reddedilen.has(al.urun.no) && (p.esyalar.get(al.urun.no)?.yuva ?? 99) <= 4;
     });
     const bakim = this.#yipranan() >= 0 || (this.altin >= 1500 && (iksirSayisi(this.#canta) < 5 || (this.#manaIster() && manaIksiriSayisi(this.#canta) < 5))); // tamir, iksir
-    if (!(bakim || (!this.otopilot && (dolu || silahsiz || (this.seviye >= this.#alisverisSeviyesi + 3 && this.altin >= 3000))))) return;
+    const uzaklik = (s: { x: number; z: number }) => Math.hypot(s.x - this.x, s.z - this.z);
+    // Inn Hostess: 3 değerli eşya birikince ya da başka iş için uğrarken
+    const banka = this.otopilot ? undefined : p.bankalar?.filter((b) => b.bolge === this.dunya.bolge).sort((a, b) => uzaklik(a) - uzaklik(b))[0];
+    const bankaya = banka ? bankalik(this.#canta, this.#ustunde, this.#giyen(), p.esyalar, this.#bankaRed).length : 0;
+    if (!(bakim || (!this.otopilot && (dolu || silahsiz || bankaya >= 3 || (this.seviye >= this.#alisverisSeviyesi + 3 && this.altin >= 3000))))) return;
     this.#alisverisSeviyesi = this.seviye;
-    const uzaklik = (s: Satici) => Math.hypot(s.x - this.x, s.z - this.z);
+    if (banka && (bankaya > 0 || this.seviye >= this.#bankaSeviyesi + 3)) this.#duraklar.push(this.#bankaDuragi(banka)); // satıştan önce: çanta boşalsın
     for (const grup of this.otopilot ? [253000] : [253000, 201001, 202001]) {
       const s = p.saticilar.filter((s) => s.bolge === this.dunya.bolge && s.grup === grup).sort((a, b) => uzaklik(a) - uzaklik(b))[0];
       if (s) this.#duraklar.push(this.#saticiDuragi(s));
     }
+  }
+
+  /** Inn Hostess durağı: bankayı açar, giyilince kazandıranı çeker, değerli eşyayı yatırır; her adımda tek istek. */
+  #bankaDuragi(yer: Banka): Durak {
+    let adim = 0, istendi = false;
+    this.#banka = null;
+    return {
+      sid: yer.sid, x: yer.x, z: yer.z,
+      islem: (npcId) => {
+        const simdi = Date.now();
+        if (adim++ > 60) return false;
+        if ((this.#bankaBekleyen && simdi - this.#bankaBekleyen.zaman < 5000) || this.#bekleyenGiyme) return true;
+        this.b.gonder(WIZ.HEDEF_CAN, hedefCanIstegi(npcId)); // sunucu bankayı yalnız hedefteki NPC'de işletir
+        if (!this.#banka) { if (!istendi) { istendi = true; this.b.gonder(WIZ.BANKA, bankaAcIstegi()); } return adim <= 8; }
+        const i = bankaPlani(this.#banka, this.#canta, this.#ustunde, this.#giyen(), this.#pazar!.esyalar, new Set([...this.#bankaRed, ...this.#reddedilen]));
+        if (!i) { this.#bankaSeviyesi = this.seviye; return false; }
+        this.#bankaBekleyen = { ...i, zaman: simdi };
+        const yatir = i.tur === 'yatir', sira = i.banka % SAYFA_YUVASI;
+        this.b.gonder(WIZ.BANKA, bankaIslemIstegi(yatir ? BANKA_ISLEMI.YATIR : BANKA_ISLEMI.CEK, npcId, i.no, Math.floor(i.banka / SAYFA_YUVASI), yatir ? i.canta : sira, yatir ? sira : i.canta, i.adet));
+        return true;
+      },
+    };
   }
 
   /** Dükkânda harcayabileceği: kale ücreti dükkâna gitmesin. */

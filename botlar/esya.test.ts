@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { YUVA, alinacak, iksirSec, kusanmaPlani, puan, satilacak, sinifUygun, SAKLAMA_SINIRI, type EsyaBilgisi, type Satici, type Yigin } from './esya.ts';
+import { YUVA, alinacak, bankaPlani, bankalik, iksirSec, kusanmaPlani, puan, satilacak, sinifUygun, SAKLAMA_SINIRI, type EsyaBilgisi, type Satici, type Yigin } from './esya.ts';
 import { priestSilahi } from '../client/src/oyun/silahKurali.ts';
 
 const e = (no: number, ozellik: Partial<EsyaBilgisi>): EsyaBilgisi => ({ no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, gecikme: 110, menzil: 10, dayanim: 5000, ...ozellik });
@@ -61,4 +61,16 @@ test('giyim puanı sınıfın baskın statını sayar', () => {
   assert.ok(puan(str, 1) > puan(dex, 1) && puan(dex, 2) > puan(str, 2));
   const int = e(12, { yuva: 5, savunma: 20, bonus: [0, 0, 0, 5, 0, 0, 0] });
   assert.ok(puan(str, 4) > puan(int, 4) && puan(int, 4, 'int') > puan(str, 4, 'int'));
+});
+
+test('banka: giyilince kazandıranı çeker, giyemediği değerliyi yatırır', () => {
+  const t = new Map(tablo);
+  t.set(50, e(50, { vurus: 50, degerli: true })); // warrior silahı
+  t.set(51, e(51, { sinif: 2, degerli: true })); // başka sınıfın
+  const bos: Yigin[] = Array.from({ length: 192 }, () => null);
+  assert.deepEqual(bankalik(canta(50, 51, 1), ustunde(), g, t, new Set()), [1]); // 50 giyilecek, 1 değerli değil
+  assert.deepEqual(bankaPlani(bos, canta(51), ustunde(), g, t, new Set()), { tur: 'yatir', banka: 0, canta: 0, no: 51, adet: 1 });
+  const dolu = bos.slice(); dolu[30] = { no: 50, adet: 1 };
+  assert.deepEqual(bankaPlani(dolu, canta(51), ustunde(), g, t, new Set()), { tur: 'cek', banka: 30, canta: 1, no: 50, adet: 1 });
+  assert.equal(bankaPlani(dolu, canta(), ustunde({ [YUVA.SAG_EL]: 50 }), g, t, new Set()), null);
 });
