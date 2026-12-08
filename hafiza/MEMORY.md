@@ -17,3 +17,4 @@
 - [Güncelleme notları](feedback_guncelleme_notlari.md) — her kurulumda client/src/guncellemeler.json'a Türkçe not (en çok 10, eskisi düşer)
 - [Zar kaldırıldı](project_zar_kaldirildi.md) — zar mekaniği kullanılmayacak; oyunda tablo boş, geri alınabilir (2026-12-08)
 - [GM test karakterleri görünmez](project_gm_test_karakterleri_gorunmez.md) — tanrı adlı karakterler görünmez; testte geçici normal karakter aç, tetikleyiciyi kapatma
+- [Restart sormadan](feedback_restart_sormadan.md) — kontrol edilmiş kurulumda sunucuyu sormadan yeniden başlat; kullanıcı oyundan düşebilir (2026-12-08)
