@@ -19,6 +19,12 @@ function Baslat([string]$exe, [string]$log) {
 try { & node (Join-Path (Split-Path $PSScriptRoot -Parent) 'araclar\oyun\takas-listesi.ts') } catch { "Takas listesi hesaplanamadi: $_" }
 Baslat 'LogInServer.exe' 'login.log'; Start-Sleep 4
 Baslat 'GameServer.exe' 'game.log'
+# Otopilot (arka plandaki sekmeyi botlar gibi oynatır): ayrı süreç; açılamazsa ya da çökerse oyun ve sunucu etkilenmez
+if (-not (Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'otopilot\.ts' })) {
+  $bilgi = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd.exe /c node kopru\src\otopilot.ts > `"$run\otopilot.log`" 2>&1"; CurrentDirectory = (Split-Path $PSScriptRoot -Parent); ProcessStartupInformation = $bilgi }
+  if ($r.ReturnValue -ne 0) { "otopilot başlatılamadı (kod $($r.ReturnValue)); oyun etkilenmez" }
+}
 "GameServer açılıyor (NPC'ler yükleniyor, ~20 sn)..."
 Start-Sleep 22
 $portlar = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { 15100, 15001 -contains $_.LocalPort } | Sort-Object LocalPort | ForEach-Object { $_.LocalPort }

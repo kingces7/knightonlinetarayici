@@ -38,6 +38,7 @@ import { TakasDurumu, takasUygula } from '../../kopru/protokol/takasDurumu.ts';
 import { tarayiciKilidiniKur } from './arayuz/tarayiciKilidi';
 import { sunucuVerisiniUygula } from './oyun/sunucuVerisi';
 import { SunucuDunyasi } from './oyun/sunucuDunyasi';
+import { Otopilot, otopilotAcikMi, type OtopilotKancalari } from './oyun/otopilot';
 import { DURUM, DURUM_METNI } from '../../kopru/protokol/duyuru.ts';
 import { dostEkleIstegi, dostListesiIstegi, dostSilIstegi } from '../../kopru/protokol/dost.ts';
 import { mektupEsyaIstegi, mektupGonderIstegi, mektupListesiIstegi, mektupOkuIstegi, mektupSayisiIstegi, mektupSilIstegi, type MektupPaketi } from '../../kopru/protokol/mektup.ts';
@@ -207,6 +208,7 @@ async function basla(): Promise<void> {
   const oyuncu = new Oyuncu();
   let sunucuOturumu: SunucuOturumu | null = null;
   let sunucuDunyasi: SunucuDunyasi | null = null;
+  let otopilot: Otopilot | null = null; // arka plandaki sekmeyi oynatır (yalnız kullanıcının hesapları)
   let pvpSaldiriyor = false; // R ile seçili oyuncuya sürekli temel saldırı
   let pvpSonCanSn = 0;
   let secilenOyuncu: DigerOyuncu | null = null; // tıklanarak seçilen diğer oyuncu (parti daveti için)
@@ -2180,6 +2182,38 @@ async function basla(): Promise<void> {
   };
   try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = arkaPlanAdimi; }
   catch { setInterval(arkaPlanAdimi, 100); } // Worker kurulamazsa (kısıtlı ortam) ana iş parçacığı zamanlayıcısı
+  /** Otopilot (oyun/otopilot.ts) devri: sekme durumunu verir, geri alırken konum ve çantayı yazar. */
+  const otopilotKancalari = (yeniGonderici: () => HareketGonderici): OtopilotKancalari => ({
+    anlik: () => {
+      if (pazarda() || takas.asama !== 'yok' || document.body.dataset.girisAcik === '1') return null;
+      const yigin = (e: EsyaTanimi | null) => (e ? { no: e.sunucuNo ?? e.no, adet: e.adet ?? 1 } : null);
+      const giyili = oyuncu.ekipman.slice(0, 14);
+      return {
+        x: oyuncu.konum.x, z: oyuncu.konum.y, can: oyuncu.can, canMax: oyuncu.enCok, mana: oyuncu.mana, manaMax: oyuncu.enCokMana, seviye: oyuncu.seviye, altin: oyuncu.altin, sinif: oyuncu.sinif, olu: oyuncu.olu,
+        canta: oyuncu.envanter.map(yigin), ustunde: giyili.map(yigin), dayanim: giyili.map((e) => e?.suru ?? 0xffff), skill: [...oyuncu.skillPuanlari],
+        parti: parti.uyeSayisi >= 2 ? partiListesi() : [], partiKapali: !!arayuz?.partiEngelliMi(),
+      };
+    },
+    birak: () => {
+      kalk(); hareketGonderici?.durdur(oyuncu.konum.x, oyuncu.konum.y, oyuncu.yuksek ?? 0);
+      oyuncu.hedef = null; oyuncu.saldiriyor = false; oyuncu.yuruHedef = null; acilacakKapi = null; secilenOyuncu = null; pvpSaldiriyor = false;
+    },
+    uygula: (d) => {
+      oyuncu.isinla(d.x, d.z, arazi); oyuncu.yuruHedef = null; oyuncu.altin = d.altin;
+      let degisti = false;
+      d.canta.forEach((y, i) => { // otopilotun aldığı iksirler sekmeye yalnız buradan gelir
+        const e = oyuncu.envanter[i];
+        if (!y) { if (e) { oyuncu.envanter[i] = null; degisti = true; } return; }
+        if (e && (e.sunucuNo ?? e.no) === y.no) { if (e.adet !== undefined && e.adet !== y.adet) { e.adet = y.adet; degisti = true; } return; }
+        const t = esyaBulSunucu(y.no);
+        oyuncu.envanter[i] = t.sayilabilir ? { ...t, adet: y.adet } : { ...t, suru: esyaDegeriUygula(t).dayanim }; degisti = true;
+      });
+      d.dayanim.forEach((v, i) => { const e = oyuncu.ekipman[i]; if (e?.suru !== undefined && v !== 0xffff && e.suru !== v) { e.suru = v; degisti = true; } });
+      if (degisti) envanterYenile();
+    },
+    geriAlindi: () => { oyuncu.yuruHedef = null; hareketGonderici = yeniGonderici(); },
+    mesaj: (m) => hud.mesaj(m, 'sistem'),
+  });
   (window as unknown as { ke: unknown }).ke = { dostNpclar: () => [...(sunucuDunyasi?.dostNpclar.values() ?? [])], cizici, kapilar, kapiyaGit, partiUyeleri: () => partiListesi(), oldurmeSayaci, efektler, gorevDurumlari, secilenAyarla: (d: DigerOyuncu | null) => { secilenOyuncu = d; }, npcler, sahne, kamera, oyuncu, canavarlar, digerOyuncular, kutular, arazi, hud, savas, yonetici, ses, npcTikla: npcEtkilesim, arayuz: () => arayuz, deneyimKaybet, ganimetUret,
     // DENEYSEL: .fxb tahmini efekt denemesi, oyuncunun önünde oynatır. Gerçek bir skill'e bağlı değildir (bkz. dunya/efektDeneme.ts).
     efektDene: () => { if (!efektDeneme) return; const k = oyuncu.grup.position.clone(); k.y += 0.3; efektTanecikleri.push(...efektDeneme.oynat(sahne, k)); },
@@ -2279,7 +2313,7 @@ async function basla(): Promise<void> {
           else if (o.olay === 'liderDegisti') hud.mesaj(`${o.ad} is Party Leader`, 'sistem');
           if (p.tur === 'dagildi' && partiDavetiAcik && !parti.partide) { partiDavetKapat?.(); partiDavetKapat = null; partiDavetiAcik = false; hud.mesaj('Parti daveti iptal edildi.', 'sistem'); } // bekleyen davet geçersiz oldu: kutu Accept'e basılmadan kapanır
           if (p.tur === 'uye' && parti.uyeSayisi >= 2 && arayuz && !arayuz.genel.acik('re_el_party')) void arayuz.genel.ac('re_el_party'); // parti kurulunca pencere iki tarafta da (lider dahil) kendiliğinden açılır
-          if (p.tur === 'davet') {
+          if (p.tur === 'davet' && !otopilot?.etkin) { // otopilot sürerken davete o cevap verir
             // Biri bizi partiye çağırıyor: kabul/ret sunucuya bildirilir
             const cevapla = (kabul: boolean) => { sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(kabul)); hud.mesaj(kabul ? `${p.ad} adlı oyuncunun parti davetini kabul ettin.` : 'The invitation to the party has been declined.', 'sistem'); };
             if (parti.partide) sunucuOturumu?.gonder(WIZ.PARTI, partiDavetCevabi(false)); // partideyken davet hiç görünmez (kullanıcı kararı): sessizce reddedilir
@@ -2322,11 +2356,13 @@ async function basla(): Promise<void> {
       });
       const dunya = sunucuDunyasi;
       girisSessizSonu = performance.now() + 5000; // biriken giriş paketleri akisaGec içinde işlenir: süre ondan önce başlar
-      s.akisaGec((p) => dunya.paketIsle(p));
+      // Hareket bildirimi. Sunucu hız sınırı (User.cpp SpeedHackUser): haydut 9,0 m/sn, savaşçı/büyücü/rahip 6,7; sınır yalnız hız buff'ında (Sprint) dolar. GM: sınır yok.
+      const yeniGonderici = () => new HareketGonderici((govde) => s.gonder(WIZ.HAREKET, govde), oyuncu.gm ? 400 : [2, 7, 8].includes(oyuncu.sinif % 100) ? 90 : 67);
+      otopilot = otopilotAcikMi(hesap) ? new Otopilot(s, otopilotKancalari(yeniGonderici)) : null;
+      s.akisaGec((p) => { otopilot?.paket(p); dunya.paketIsle(p); });
       mektupSayisiBekleniyor = true; mektupGonder(mektupSayisiIstegi()); // okunmamış mektup varsa zarf simgesi
       partiyiGeriCagir(s.benim.ad);
-      // Hareketi sunucuya bildir. Sunucu hız sınırı (User.cpp SpeedHackUser): haydut 9,0 m/sn, savaşçı/büyücü/rahip 6,7; sınır yalnız hız buff'ında (Sprint) dolar.
-      hareketGonderici = new HareketGonderici((govde) => s.gonder(WIZ.HAREKET, govde), oyuncu.gm ? 400 : [2, 7, 8].includes(oyuncu.sinif % 100) ? 90 : 67); // GM: sunucu hız sınırı uygulamaz
+      hareketGonderici = yeniGonderici();
       if (ozet.esyaEslesmeyen.length) hud.mesaj(`${ozet.esyaEslesmeyen.length} eşya henüz client eşya listesinde yok.`, 'sistem');
       return { ad: s.benim.ad, seviye: s.benim.seviye, altin: s.benim.altin, can: s.benim.can, bolge: s.bolge, ...ozet };
     },

@@ -13,7 +13,7 @@ import { BotBeyni, type OrtakHedefler } from './durum-makinesi.ts';
 import { Telemetri, type PanelSatiri } from './telemetri.ts';
 import { botSec } from './dagilim.ts';
 import { DavetDefteri, takimSec, toplanma, type Sosyal } from './parti.ts';
-import { BOT_KLASORU, DURDUR_DOSYASI, MESLEK_ADI, PID_DOSYASI, ULUS_ADI, bekle, hesaplariOku, hataYaz, saat, sqlCalistir, type BotHesabi } from './ortak.ts';
+import { BOT_KLASORU, DURDUR_DOSYASI, MESLEK_ADI, PID_DOSYASI, ULUS_ADI, bekle, hesaplariOku, hataYaz, saat, sqlCalistir, kullaniciKarakterleri, KULLANICI_HESAPLARI, type BotHesabi } from './ortak.ts';
 
 function arguman(ad: string, varsayilan: number): number {
   const i = process.argv.indexOf(`--${ad}`);
@@ -53,12 +53,10 @@ const beceriler = becerileriOku();
 console.log(`[beceri] ${beceriler.length} skill`);
 
 // kullanıcının karakterleri: botlar onlara arada parti daveti yollar ve avlarına dokunmaz (adlar veritabanından, 5 dk'da bir tazelenir)
-const KULLANICI_HESAPLARI = "'admin', 'admin2', 'batu', 'batu2'";
 let kullaniciAdlari = new Set<string>();
 function kullaniciAdlariniOku(): void {
   try {
-    const s = sqlCalistir(`SET NOCOUNT ON; SELECT x.ad FROM ACCOUNT_CHAR a CROSS APPLY (VALUES (a.strCharID1), (a.strCharID2), (a.strCharID3), (a.strCharID4)) x(ad) WHERE a.strAccountID IN (${KULLANICI_HESAPLARI}) AND x.ad <> '';`);
-    kullaniciAdlari = new Set(s.map((ad) => ad.toLowerCase()));
+    kullaniciAdlari = new Set(kullaniciKarakterleri());
   } catch (e) { hataYaz('kullanici-adlari', `[parti] kullanıcı karakterleri okunamadı, özel koruma çalışmaz: ${(e as Error).message.slice(0, 200)}`); }
 }
 kullaniciAdlariniOku();

@@ -111,7 +111,7 @@ function kur(t: import('node:test').TestContext, sosyal?: Sosyal) {
   const b = { ad: 't', kapandi: false, dinleyici: null, gonder: (op: number, govde = new Uint8Array(0)) => { giden.push({ op, govde }); }, kuyruguBosalt: () => [], kapat: () => {} } as unknown as BotBaglantisi;
   const benim = { soketNo: BEN, x: bas.x, z: bas.z, y: 0, can: 100, azamiCan: 100, mana: 10, azamiMana: 10, seviye: 1, deneyim: 0n, altin: 0 } as unknown as BenimBilgim;
   const beyin = new BotBeyni(hesap, b, benim, 21, () => {}, { kacBot: () => 0, al: () => {}, birak: () => {} }, undefined, undefined, [], sosyal);
-  const oyuncu = (id: number, ad: string, k: { x: number; z: number }) => beyin.oyuncular.set(id, { ad, x: k.x, z: k.z, seviye: 1, ulus: 1, zaman: Date.now() });
+  const oyuncu = (id: number, ad: string, k: { x: number; z: number }) => beyin.oyuncular.set(id, { ad, x: k.x, z: k.z, seviye: 1, ulus: 1, bolge: 21, zaman: Date.now() });
   const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); const o = beyin.oyuncular.get(KULLANICI); if (o) o.zaman = Date.now(); beyin.tik(); } };
   const saldirilar = () => giden.filter((g) => g.op === WIZ.SALDIRI).map((g) => { const o = new PaketOkuyucu(g.govde); o.u8(); o.u8(); return o.i16(); });
   return { beyin, giden, sosyal, bas, uzakta, oyuncu, ilerlet, saldirilar, isle: (op: number, govde: Uint8Array) => beyin.paketIsle({ opcode: op, govde }) };

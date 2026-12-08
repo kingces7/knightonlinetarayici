@@ -91,12 +91,12 @@ const say = (canta: readonly Yigin[], nolar: readonly number[]): number => canta
 export const iksirSayisi = (canta: readonly Yigin[]): number => say(canta, CAN_IKSIRLERI.map((i) => i.no));
 export const manaIksiriSayisi = (canta: readonly Yigin[]): number => say(canta, [MANA_IKSIRI.no]);
 
-/** Bu satıcıdan sıradaki alım: önce iksir, sonra boş ya da belirgin zayıf yuvaya parası yeten en iyi eşya. Coin'in 2.000'i iksire ayrılır. */
+/** Bu satıcıdan sıradaki alım: önce iksir, sonra boş ya da belirgin zayıf yuvaya parası yeten en iyi eşya. Coin'in 2.000'i iksire ayrılır. `yalnizIksir`: kullanıcının karakteri (otopilot). */
 export function alinacak(
-  s: Satici, canta: readonly Yigin[], ustunde: readonly Yigin[], g: Giyen & { altin: number; canMax: number; manaIster?: boolean }, esyalar: Map<number, EsyaBilgisi>,
+  s: Satici, canta: readonly Yigin[], ustunde: readonly Yigin[], g: Giyen & { altin: number; canMax: number; manaIster?: boolean }, esyalar: Map<number, EsyaBilgisi>, yalnizIksir = false,
 ): { urun: Urun; adet: number; yuva: number } | null {
   const bos = canta.findIndex((y) => !y);
-  const silahsiz = !ustunde[YUVA.SAG_EL]; // yumrukla kesim çok yavaş: önce silah; iksir ve 2.000 payı sonra
+  const silahsiz = !yalnizIksir && !ustunde[YUVA.SAG_EL]; // yumrukla kesim çok yavaş: önce silah; iksir ve 2.000 payı sonra
   const iksirler = [{ no: iksirSec(g.canMax).no, var_: iksirSayisi(canta) }, ...(g.manaIster ? [{ no: MANA_IKSIRI.no, var_: manaIksiriSayisi(canta) }] : [])];
   for (const { no, var_ } of silahsiz ? [] : iksirler) {
     const urun = s.urunler.find((u) => u.no === no);
@@ -105,7 +105,7 @@ export function alinacak(
     const adet = Math.min(IKSIR_HEDEFI - var_, Math.floor((g.altin * 0.5) / Math.max(1, esyalar.get(no)?.fiyat ?? 100)));
     if (adet > 0 && (yuva >= 0 || bos >= 0)) return { urun, adet, yuva: yuva >= 0 ? yuva : bos };
   }
-  if (bos < 0) return null;
+  if (yalnizIksir || bos < 0) return null;
   let en: Urun | null = null, enK = 0;
   for (const u of s.urunler) {
     const e = esyalar.get(u.no);

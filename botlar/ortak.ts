@@ -113,6 +113,13 @@ export function sqlCalistir(sql: string, veritabani = 'LILITH_MYKO'): string[] {
   }
 }
 
+/** Kullanıcının kendi hesapları: botlar bunların karakterlerine özel davranır, otopilot yalnız bunlarda çalışır. */
+export const KULLANICI_HESAPLARI = "'admin', 'admin2', 'batu', 'batu2'";
+/** Kullanıcının karakter adları (küçük harfle). */
+export function kullaniciKarakterleri(): string[] {
+  return sqlCalistir(`SET NOCOUNT ON; SELECT x.ad FROM ACCOUNT_CHAR a CROSS APPLY (VALUES (a.strCharID1), (a.strCharID2), (a.strCharID3), (a.strCharID4)) x(ad) WHERE a.strAccountID IN (${KULLANICI_HESAPLARI}) AND x.ad <> '';`).map((ad) => ad.toLowerCase());
+}
+
 /** SQL metin sabiti: yalnız [A-Za-z0-9_] kabul edilir (adlar ve şifreler bu kümeden üretilir); başka karakter varsa hata. */
 export function sqlMetin(s: string): string {
   if (!/^[A-Za-z0-9_]+$/.test(s)) throw new Error(`SQL'e güvensiz değer: ${JSON.stringify(s.slice(0, 30))}`);
