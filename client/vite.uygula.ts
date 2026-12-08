@@ -32,7 +32,7 @@ export function calistir(dosya: string, arg: string[], cwd: string): Promise<{ t
 }
 
 let takasSira: Promise<unknown> = Promise.resolve();
-/** Düzenleyici yazdıktan sonra: takasa açılan eşyalar (KE_TAKAS_ACIK) yeniden hesaplanır; sunucu +reloaddrops ile okur. */
+/** Düzenleyici yazdıktan sonra: takasa açılan eşyalar (KE_TAKAS_ACIK) yeniden hesaplanır; sunucu +res ile okur. */
 export function takasListesiYenile(kok: string): void {
   // shortcut: yanıt beklenmez (~4 sn); hata yalnız geliştirme sunucusu penceresinde görünür, sonraki kayıt ya da sunucu açılışı yeniden dener.
   takasSira = takasSira.then(async () => {

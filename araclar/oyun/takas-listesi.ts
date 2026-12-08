@@ -1,5 +1,5 @@
 // Takasa, pazara, bankaya ve NPC'ye satışa AÇILAN eşyalar (kullanıcı kararı 2026-12-07): eskiden takas dışı olup oyunda elde edilebilenler.
-// "Elde edilebilir" tanımı Item Editor'ünkidir (esya-duzenle.ts). Sonuç KE_TAKAS_ACIK'a yazılır; sunucu açılışta ve +reloaddrops ile okur.
+// "Elde edilebilir" tanımı Item Editor'ünkidir (esya-duzenle.ts). Sonuç KE_TAKAS_ACIK'a yazılır; sunucu açılışta ve +res ile okur.
 // Çalıştır: node araclar/oyun/takas-listesi.ts   (sunucu başlatma betiği ve düzenleyiciler kendiliğinden çalıştırır)
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

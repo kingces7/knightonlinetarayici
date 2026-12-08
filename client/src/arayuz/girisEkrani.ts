@@ -17,7 +17,7 @@ import { IRK_MESLEKLERI, YENI_KARAKTER_MESAJLARI, sinifKodu } from '../../../kop
 export const SWAP_ANAHTARI = 'ke_swap_karakter';
 /** Oyundan çıkış (Exit): yeniden açılan giriş ekranı bir kez kayıtlı şifreyle kendiliğinden giriş YAPMAZ (alanlar dolu gelir). */
 export const CIKIS_ANAHTARI = 'ke_cikis';
-/** Yönetici karakterin adı: hesapta yoksa `/swap admin` onu hesabın ulusunda oluşturur; GM yetkilerini veritabanı (USERDATA tetikleyicisi) verir. */
+/** Yönetici karakterin adı: hesapta yoksa `/swapadmin` onu hesabın ulusunda oluşturur; GM yetkilerini veritabanı (USERDATA tetikleyicisi) verir. */
 export const YONETICI_ADI = 'admin';
 
 /** Karakter seçim ekranında gösterilecek özet (sunucu karakter listesinden). */

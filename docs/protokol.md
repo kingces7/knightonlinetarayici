@@ -447,7 +447,7 @@ Aşağıdaki sunucu kuralları `alis-pazari.patch` ile; gerçek sunucuda doğrul
 
 ## Eşya değişimi, "Traveller" (KnightEmpire'ın kendi paketi, 0xF1)
 
-Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo `DEGISIM_LISTESI` (`araclar/sunucu/degisim-listesi.sql`, `+reloaddrops` yeniden yükler). Kodlayıcı: `kopru/protokol/degisim.ts`.
+Orijinalde yoktur; sunucu yaması `araclar/sunucu/yamalar/degisim.patch`, tablo `DEGISIM_LISTESI` (`araclar/sunucu/degisim-listesi.sql`, `+res` yeniden yükler). Kodlayıcı: `kopru/protokol/degisim.ts`.
 
 | Yön | Gövde |
 |---|---|

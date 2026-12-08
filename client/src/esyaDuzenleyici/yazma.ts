@@ -248,7 +248,7 @@ async function uygula(): Promise<void> {
   try { b = await istek('bekleyen'); } catch (e) { return hataGoster(e); }
   if (b.mesgul) return alert('Şu an bir uygulama sürüyor; bitmesini bekle.');
   if (!b.ogeler.length) return bekleyenPenceresi();
-  if (!confirm(`${b.ogeler.length} eşya veritabanına yazılacak. Sunucu yeniden başlamaz: oyuna gelmesi için sonra GM karakterle sohbete +reloaddrops yazın.\n\nDevam edilsin mi?`)) return;
+  if (!confirm(`${b.ogeler.length} eşya veritabanına yazılacak. Sunucu yeniden başlamaz: oyuna gelmesi için sonra GM karakterle sohbete +res yazın.\n\nDevam edilsin mi?`)) return;
   uygulaniyor = true;
   altAc('Uygulanıyor… 1-2 dakika sürebilir; sayfayı kapatma.');
   let baslik: string, sonuc: Node[];

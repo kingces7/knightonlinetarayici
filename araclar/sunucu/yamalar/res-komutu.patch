@@ -1,0 +1,20 @@
+--- GameServer/ChatHandler.cpp
++++ GameServer/ChatHandler.cpp
+@@ -46,7 +46,7 @@
+ 		{ "reloadmagics",		&CGameServerDlg::HandleReloadMagicsCommand,			"Reloads the in-game magic tables." },
+ 		{ "reloadquests",		&CGameServerDlg::HandleReloadQuestCommand,			"Reloads the in-game quest tables." },
+ 		{ "reloadranks",		&CGameServerDlg::HandleReloadRanksCommand,			"Reloads the in-game rank tables." },
+-		{ "reloaddrops",		&CGameServerDlg::HandleReloadDropsCommand,			"Reloads the in-game drops tables." },
++		{ "res",				&CGameServerDlg::HandleReloadDropsCommand,			"Reloads the in-game drops tables." },
+ 		{ "reloaddrops2",		&CGameServerDlg::HandleReloadDropsRandomCommand,		"Reloads the in-game drops tables." },
+ 		{ "reloadkings",		&CGameServerDlg::HandleReloadKingsCommand,			"Reloads the in-game King tables." },
+ 		{ "reloadtitle",		&CGameServerDlg::HandleReloadRightTopTitleCommand,	"Reloads the in-game Right Top Title tables." }, 
+@@ -211,7 +211,7 @@
+ 		{ "reloadmagics",		&CUser::HandleReloadMagicsCommand,				"Reloads the in-game magic tables." },
+ 		{ "reloadquests",		&CUser::HandleReloadQuestCommand,				"Reloads the in-game quest tables." },
+ 		{ "reloadranks",		&CUser::HandleReloadRanksCommand,				"Reloads the in-game rank tables." },
+-		{ "reloaddrops",		&CUser::HandleReloadDropsCommand,				"Reloads the in-game drops tables." },
++		{ "res",				&CUser::HandleReloadDropsCommand,				"Reloads the in-game drops tables." },
+ 		{ "reloaddrops2",		&CUser::HandleReloadDropsRandomCommand,			"Reloads the in-game drops tables." },
+ 		{ "reloadkings",		&CUser::HandleReloadKingsCommand,				"Reloads the in-game King tables." },
+ 		{ "reloadtitle",		&CUser::HandleReloadRightTopTitleCommand,		"Reloads the in-game Right Top Title tables." }, 

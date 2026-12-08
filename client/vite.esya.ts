@@ -9,7 +9,7 @@
 //   POST /__esya/yeni      { kaynak, no?, ad?, aile?: true }   -> { numaralar }      (yalnız bekleyene)
 //   POST /__esya/vazgec    { no? }                             -> { tamam }          (no yoksa bütün bekleyenler)
 //   POST /__esya/geri-al   { no: geçmiş kaydı }                -> { adet }           (tersini bekleyene ekler)
-//   POST /__esya/uygula    {}                                  -> { tamam, ozet, kayit }  (veritabanı + ek.json; oyuna GM'in +reloaddrops'u ile gelir, sunucu yeniden başlamaz)
+//   POST /__esya/uygula    {}                                  -> { tamam, ozet, kayit }  (veritabanı + ek.json; oyuna GM'in +res'u ile gelir, sunucu yeniden başlamaz)
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
@@ -44,7 +44,7 @@ export function esyaUcNoktasi(kok: string): Plugin {
     const silme = kayit.ogeler.some((o) => o.tur === 'silme') ? ' Silinen eşya sunucu yeniden başlayana kadar oyunda kalır.' : '';
     return {
       tamam: !sorunlar.length,
-      ozet: sorunlar.length ? `Veritabanı yazıldı, ama şu adım hata verdi: ${sorunlar.join(', ')}. Müdür'e aşağıdaki kaydı ilet.` : `Veritabanına yazıldı. Oyuna gelmesi için GM karakterle sohbete +reloaddrops yazın, sonra oyun sayfasını yenileyin (F5).${silme}`,
+      ozet: sorunlar.length ? `Veritabanı yazıldı, ama şu adım hata verdi: ${sorunlar.join(', ')}. Müdür'e aşağıdaki kaydı ilet.` : `Veritabanına yazıldı. Oyuna gelmesi için GM karakterle sohbete +res yazın, sonra oyun sayfasını yenileyin (F5).${silme}`,
       kayit: satirlar.join('\n'),
     };
   }

@@ -1,5 +1,5 @@
 // Item Editor veri tarafı, YAZMA (client/vite.esya.ts çağırır). Değişiklikler önce bekleyen dosyasında birikir; "Uygula" hepsini TEK veritabanı işleminde yazar
-// (ya hep ya hiç), yedek alır, geçmişe ekler. Yeni eşya = var olan bir eşyanın yeni numarayla kopyası. ek.json'u yenilemek çağıranın işidir; sunucu +reloaddrops ile yükler.
+// (ya hep ya hiç), yedek alır, geçmişe ekler. Yeni eşya = var olan bir eşyanın yeni numarayla kopyası. ek.json'u yenilemek çağıranın işidir; sunucu +res ile yükler.
 // SQL'e yalnız denetlenmiş sütun adları, tam sayılar ve onaltılık (hex) yazılmış metinler girer.
 // Yedekler: ITEM_EDITOR_TAM_YEDEK (değiştirilen satırın İLK hâli), ITEM_EDITOR_YEDEK / ITEM_EDITOR_SATIS_YEDEK (fiyat; Drop Editor ile ortak), ITEM_EDITOR_YENI (editörün açtığı numaralar).
 import fs from 'node:fs';

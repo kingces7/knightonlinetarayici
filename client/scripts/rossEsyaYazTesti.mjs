@@ -218,7 +218,7 @@ try {
   await s.locator('#uygulaDugme').waitFor();
   cevap = false;
   await s.click('#uygulaDugme'); await bekle(500);
-  assert.match(uyarilar.at(-1), /veritabanına yazılacak[\s\S]*yeniden başlamaz[\s\S]*\+reloaddrops/);
+  assert.match(uyarilar.at(-1), /veritabanına yazılacak[\s\S]*yeniden başlamaz[\s\S]*\+res/);
   assert.equal(uygulamalar.length, 0, 'onaylanmadan uygulanmamalı');
   cevap = true;
   await s.click('#uygulaDugme');
@@ -231,7 +231,7 @@ try {
   await goruntu('esya-uygula.png');
   await Promise.all([s.waitForEvent('load'), dugme('#alt', 'Kapat').click()]);
   await s.locator('#liste > .satir').first().waitFor();
-  gecti('Uygula: onay (+reloaddrops notu), kilitli bekleme, kayıt; kapatınca sayfa yenilenir');
+  gecti('Uygula: onay (+res notu), kilitli bekleme, kayıt; kapatınca sayfa yenilenir');
 
   assert.equal(db(), dbOnce, 'veritabanı değişmemeli');
   assert.deepEqual(hatalar, []);

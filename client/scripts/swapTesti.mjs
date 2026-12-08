@@ -1,4 +1,4 @@
-// Geliştirme aracı: yeni karakterin sıfır başlangıcı + "/swap admin" (yönetici karakteri oluşturma, GM yetkisi, geri dönüş).
+// Geliştirme aracı: yeni karakterin sıfır başlangıcı + "/swapadmin" (yönetici karakteri oluşturma, GM yetkisi, geri dönüş).
 // NOT: "admin" adı gerçek kullanıcı hesabında varsa bu test çalışmaz (karakter adı çakışır); genel test için gmTesti.mjs kullanın.
 // Kullanım (köprü, oyun sunucusu ve `npm run dev` açıkken): KO_HESAP=.. KO_SIFRE=.. node scripts/swapTesti.mjs <klasör>
 // Yalnız TEST hesabıyla çalıştırın: sonunda "admin" ve "KoTestA" karakterlerini veritabanından silmek gerekir (araclar/sunucu/test-karakter-sil.sql örneği).
@@ -32,7 +32,7 @@ const hatalar = [];
   await s.close(); await new Promise((r) => setTimeout(r, 6000)); // sunucu kaydedip bağlantıyı bıraksın
 }
 
-// 2) Gerçek giriş ekranı → oyun → "/swap admin"
+// 2) Gerçek giriş ekranı → oyun → "/swapadmin"
 const s = await yeniSayfa({ width: 1366, height: 768 }); s.on('pageerror', (e) => hatalar.push(e.message));
 await s.goto('http://localhost:5173/?giris=1&harita=14th_oldmoradon');
 await s.waitForSelector('input[type=password]', { timeout: 120000 }); await s.waitForTimeout(1000);
@@ -42,15 +42,15 @@ await s.waitForFunction(() => window.ke?.oyuncu?.ad, null, { timeout: 90000 }); 
 const kim = () => s.evaluate(() => ({ ad: window.ke.oyuncu.ad, seviye: window.ke.oyuncu.seviye, altin: window.ke.oyuncu.altin, envanterDolu: window.ke.oyuncu.envanter.filter(Boolean).length }));
 console.log('2) giriş yapıldı:', JSON.stringify(await kim()));
 const yaz = async (m) => { await s.evaluate(() => document.querySelector('[data-id=edit0] input').focus()); await s.keyboard.type(m); await s.keyboard.press('Enter'); await s.waitForTimeout(700); };
-await yaz('/swap admin');
+await yaz('/swapadmin');
 // sayfa yenilenir: yeni bağlamda ke ve oyuncu.ad = admin beklenir
 await s.waitForTimeout(9000);
 await s.waitForFunction(() => window.ke?.oyuncu?.ad === 'admin', null, { timeout: 120000 }).catch(() => {});
 await s.waitForTimeout(3000);
-console.log('3) /swap admin sonrası:', JSON.stringify(await kim().catch((e) => ({ hata: e.message }))));
+console.log('3) /swapadmin sonrası:', JSON.stringify(await kim().catch((e) => ({ hata: e.message }))));
 await s.screenshot({ path: `${klasor}/swap_admin.png` });
-await yaz('/swap admin'); await s.waitForTimeout(1500);
-console.log('   (admin iken /swap admin) sohbet:', await s.evaluate(() => [...document.querySelectorAll('.ui-gunluk')].map((k) => k.innerText.trim().split('\n').slice(-2).join(' | ')).join(' || ')));
+await yaz('/swapadmin'); await s.waitForTimeout(1500);
+console.log('   (admin iken /swapadmin) sohbet:', await s.evaluate(() => [...document.querySelectorAll('.ui-gunluk')].map((k) => k.innerText.trim().split('\n').slice(-2).join(' | ')).join(' || ')));
 await yaz('/swap KoTestA');
 await s.waitForTimeout(9000);
 await s.waitForFunction(() => window.ke?.oyuncu?.ad === 'KoTestA', null, { timeout: 120000 }).catch(() => {});
