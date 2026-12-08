@@ -1,0 +1,11 @@
+--- GameServer/UserAbilityHandler.cpp
++++ GameServer/UserAbilityHandler.cpp
+@@ -136,7 +136,7 @@
+ 		totaldex = maindex + GetStatBonusTotal(StatType::STAT_DEX);
+ 
+ 	uint32 tempMaxWeight = m_sMaxWeight; uint16 maxweightbonus = m_sMaxWeightBonus;
+-	m_sMaxWeight = (((GetStatWithItemBonus(StatType::STAT_STR) + GetLevel()) * 50) + maxweightbonus);
++	m_sMaxWeight = (((GetStatWithItemBonus(StatType::STAT_STR) + GetLevel()) * 50) + maxweightbonus + 5000); // KE: herkese +500 agirlik (degerler 10 kat tutulur; kullanici karari 2026-12-08)
+ 
+ 	if (pPerks.perkType[(int)perks::weight] > 0) {
+ 		auto* perks = g_pMain->m_PerksArray.GetData((int)perks::weight);
