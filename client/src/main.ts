@@ -1653,6 +1653,7 @@ async function basla(): Promise<void> {
     })));
   };
   const ISINLANMA_HATALARI: Record<number, string> = { 0: 'Bu kapıyı şu an kullanamazsın.', 3: 'You cannot enter during the Castle Siege War.', 4: 'You cannot enter during the Lunar War.', 5: 'You cannot enter when you have 0 national points.', 255: 'Bu kapıyı kullanamazsın.' };
+  let ayniBolgeGecisi = false; // aynı haritadaki geçitte sunucu 1'den (oldu) hemen sonra 255 de yollar: ZoneChange false döner
   let bekleyenBolge: { harita: string } | null = null;
   /** `karakter` verilirse (girişte karakter başka bölgedeyse) yeni sayfa o karakterle girer; verilmezse `/swap` hedefi korunur, yoksa mevcut karakter. */
   const haritayaGec = (harita: string, gecikmeMs: number, karakter?: string) => {
@@ -2288,9 +2289,11 @@ async function basla(): Promise<void> {
           }
         },
         isinlanma: (p) => {
-          if (p.tur === 'liste') kapiListesiGoster(p.kapilar);
+          if (p.tur === 'liste') { ayniBolgeGecisi = false; kapiListesiGoster(p.kapilar); }
+          else if (p.kod === 1) ayniBolgeGecisi = true;
+          else if (p.kod === 255 && ayniBolgeGecisi) ayniBolgeGecisi = false;
           else if (p.kod === 2) hud.mesaj(`You need to be at least level ${p.enDusukSeviye ?? '?'}.`, 'sistem');
-          else if (p.kod !== 1) hud.mesaj(ISINLANMA_HATALARI[p.kod] ?? 'Bu kapıyı kullanamazsın.', 'sistem');
+          else hud.mesaj(ISINLANMA_HATALARI[p.kod] ?? 'Bu kapıyı kullanamazsın.', 'sistem');
         },
         nesneOlayi: (govde) => {
           const e = orsEfekti(govde); // bölgedeki herkese gelir: yükseltme efekti örsün üstünde
