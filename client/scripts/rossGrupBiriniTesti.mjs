@@ -21,6 +21,7 @@ let liste = ILK;
 const yazilan = [];
 const yanit = (yol, p, govde) => {
   if (yol === 'liste') return [{ sid: 350, ad: 'Gavolt', seviye: 30, saha: [{ bolge: 1, ad: 'Moradon', adet: 10 }] }];
+  if (yol === 'coin') return { money: 200, sonraki: { 5: 215, 10: 230 } };
   if (yol === 'canavar') {
     const g = liste.filter((y) => y.no && y.no < 1e8).map((y) => y.no);
     return { sid: 350, ad: 'Gavolt', seviye: 30, sIndex: 350, yuvalar: structuredClone(liste), satir: 1, zarlar: [], paylasan: [], esyalar, gruplar: Object.fromEntries(g.map((n) => [n, gruplar[n].icerik])), grupAdlari: Object.fromEntries(g.map((n) => [n, gruplar[n].ad])), gorunumEksik: [], fiyatlar: {} };

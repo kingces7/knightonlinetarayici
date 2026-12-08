@@ -762,6 +762,36 @@ function kopyaOzeti(kaynak: Detay, hedefler: Detay[], secili: Set<number>): void
   pencereKirliAyarla(() => calisiyor, 'Kopyalama sürüyor; pencere kapansa da devam eder. Kapatılsın mı?');
 }
 
+// ---- Coin düşüşü (bütün oyun): +5 / +10 seçilir (yüzde), "coinarttır" uygular ----
+let coin: { money: number; sonraki: Record<number, number> } | null = null, coinYuzde = 5;
+const kat = (money: number) => `${((100 + money) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}x`;
+function coinCiz(): void {
+  for (const y of [5, 10]) {
+    const d = bul(`coin${y}`), secili = y === coinYuzde;
+    d.className = secili ? 'secili' : ''; d.ariaPressed = String(secili); d.textContent = secili ? `✓ +${y}` : `+${y}`;
+  }
+  const d = bul<HTMLButtonElement>('coinDugme');
+  d.disabled = !coin || coin.sonraki[coinYuzde] === coin.money;
+  if (!coin) return;
+  d.title = `Oyundaki bütün coin düşüşünü %${coinYuzde} artırır: ${kat(coin.money)} → ${kat(coin.sonraki[coinYuzde])}`;
+  bul('coinBilgi').textContent = `Coin: ${kat(coin.money)}`;
+}
+const coinOku = () => istek<NonNullable<typeof coin>>('coin').then((c) => { coin = c; coinCiz(); })
+  .catch((e: Error) => { coin = null; coinCiz(); Object.assign(bul('coinBilgi'), { textContent: 'Coin: okunamadı', title: e.message }); });
+for (const y of [5, 10]) bul(`coin${y}`).onclick = () => { coinYuzde = y; coinCiz(); };
+bul('coinDugme').onclick = async () => {
+  if (!coin || !confirm(`Oyundaki BÜTÜN coin düşüşü %${coinYuzde} artacak: ${kat(coin.money)} → ${kat(coin.sonraki[coinYuzde])}. Devam?`)) return;
+  bul<HTMLButtonElement>('coinDugme').disabled = true;
+  const once = coin.money;
+  try {
+    await istek('coin', { yuzde: coinYuzde, onceki: once });
+    await coinOku();
+    mesaj = `Coin düşüşü ${kat(once)} → ${coin ? kat(coin.money) : '?'}. ${UYGULA}`;
+    if (detay) detayCiz(); else bul('detay').replaceChildren(el('div', { className: 'kutu tamam' }, mesaj));
+  } catch (e) { hataGoster(e); await coinOku(); }
+};
+void coinOku();
+
 // ---- Değişiklik geçmişi ----
 interface GecmisSatiri { no: string; zaman: string; sid: number; ad: string; tur: string; esyaAdi?: string; geriAlma: boolean; once: string; sonra: string; bozuk?: number }
 async function gecmisPenceresi(): Promise<void> {
@@ -774,11 +804,11 @@ async function gecmisPenceresi(): Promise<void> {
     if (bekleyen() && !confirm('Açık canavardaki kaydedilmemiş değişiklikler silinecek. Devam?')) return;
     pencere.close(); mesaj = ''; await sec(k.sid, true);
   };
-  const baslik = (k: GecmisSatiri) => (k.tur === 'grup' ? `Eşya grubu ${k.sid} ${k.ad}`
+  const baslik = (k: GecmisSatiri) => (k.tur === 'coin' ? 'Coin düşüşü (bütün oyun)' : k.tur === 'grup' ? `Eşya grubu ${k.sid} ${k.ad}`
     : k.tur === 'fiyat' || k.tur === 'satis' ? `Eşya ${k.tur === 'satis' ? 'satış ' : ''}fiyatı: ${k.esyaAdi} (${k.sid ? `${k.ad} #${k.sid} sayfasından` : 'eşya grubu penceresinden ya da Traveller’dan'})`
     : `${k.ad} #${k.sid} · ${k.tur === 'zar' ? 'zar mekaniği' : 'normal drop'}`);
   const satir = (k: GecmisSatiri) => (k.bozuk ? el('div', { className: 'uyari' }, `Geçmiş dosyasında ${k.bozuk} satır okunamadı; atlandı.`)
-    : el('div', { className: 'satir', tabIndex: 0, title: k.tur === 'grup' ? 'Grubu aç' : 'Canavarın sayfasına git', onclick: () => void git(k), onkeydown: (o) => { if (o.key === 'Enter' && o.target === o.currentTarget) void git(k); } },
+    : el('div', { className: 'satir', tabIndex: 0, title: k.tur === 'coin' ? '' : k.tur === 'grup' ? 'Grubu aç' : 'Canavarın sayfasına git', onclick: () => void git(k), onkeydown: (o) => { if (o.key === 'Enter' && o.target === o.currentTarget) void git(k); } },
       el('div', {}, `${new Date(k.zaman).toLocaleString('tr-TR')} · ${baslik(k)}${k.geriAlma ? ' (geri alma)' : ''} `,
         k.tur === 'zar' ? null : el('button', { onclick: async (o) => { // zar mekaniği kapalı: kaydı geri alınmaz (tabloya satır dönmesin)
           o.stopPropagation();
@@ -788,6 +818,7 @@ async function gecmisPenceresi(): Promise<void> {
             mesaj = `Geri alındı. ${k.tur === 'fiyat' || k.tur === 'satis' ? (r.uyari ?? FIYAT_UYGULA) : UYGULA}`;
             const sid = k.tur === 'grup' ? detay?.sid : k.sid || detay?.sid; // grup kaydındaki numara canavar numarası değildir
             if (sid) await sec(sid, true);
+            if (k.tur === 'coin') await coinOku();
             await gecmisPenceresi();
           } catch (e) { hataGoster(e); }
         } }, 'Geri al')),

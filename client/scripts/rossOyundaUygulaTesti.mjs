@@ -16,6 +16,7 @@ const grup = { ad: 'FP SETS', icerik: [B] };
 let yuvalar = Array.from({ length: 12 }, (_, i) => (i ? { no: 0, oran: 0 } : { no: A, oran: 200 }));
 const ganimet = (yol, p, govde) => {
   if (yol === 'liste') return [{ sid: 350, ad: 'Gavolt', seviye: 30, saha: [{ bolge: 1, ad: 'Moradon', adet: 10 }] }];
+  if (yol === 'coin') return { money: 200, sonraki: { 5: 215, 10: 230 } };
   if (yol === 'canavar') return { sid: 350, ad: 'Gavolt', seviye: 30, sIndex: 350, yuvalar: structuredClone(yuvalar), satir: 1, zarlar: [], paylasan: [], esyalar, gruplar: {}, grupAdlari: {}, gorunumEksik: [], fiyatlar: {} };
   if (yol === 'fiyatlar') return Object.fromEntries(p.get('nolar').split(',').map((n) => [n, { alis: 100, satis: 16, kural: '' }]));
   if (yol === 'ozel-gruplar') return [{ no: 20000, ad: grup.ad, adet: 1, kullanan: [] }];

@@ -18,7 +18,7 @@ export interface Yuva { no: number; oran: number }
 export interface Zar { sira: number; esik: number; oran: number; esyalar: number[] }
 export interface Esya { no: number; ad: string; simge: string; tur: number; arti: number; bilgi: string; uyari: string[] }
 /** tur 'zar': once/sonra canavarın bütün zar listesi. Tek zarlı dönemden kalan kayıtlarda tek nesne ya da null'dur (zarNormal). */
-export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar' | 'grup' | 'fiyat' | 'satis'; once: Yuva[] | Zar[] | Zar | Grup | number | SatisAlani | null; sonra: Yuva[] | Zar[] | Zar | Grup | number | SatisAlani | null; esya?: number; geriAlinan?: string; onceSatirlar?: Yuva[][] }
+export interface Kayit { no: string; zaman: string; sid: number; sIndex: number; ad: string; tur: 'dusus' | 'zar' | 'grup' | 'fiyat' | 'satis' | 'coin'; once: Yuva[] | Zar[] | Zar | Grup | number | SatisAlani | null; sonra: Yuva[] | Zar[] | Zar | Grup | number | SatisAlani | null; esya?: number; geriAlinan?: string; onceSatirlar?: Yuva[][] }
 // tur 'grup': sid = grup numarası, sIndex = 0, ad = grup adı; once = null grubun yeni açıldığını gösterir.
 // tur 'fiyat': esya = eşya numarası, once/sonra = alış fiyatı; sid/ad = fiyatın değiştirildiği canavar sayfası, sIndex = 0.
 // tur 'satis': 'fiyat' gibi; once/sonra = ITEM'ın [SellNpcType, SellNpcPrice] sütunlarının ham hâli (geri alma birebir olsun).
@@ -35,6 +35,7 @@ export function zarNormal(d: unknown): Zar[] {
 export const ayar = {
   gecmis: process.env.KE_GANIMET_GECMIS || path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'gecmis.jsonl'),
   grupAdlari: process.env.KE_GANIMET_GRUPLAR || path.join(DEPO_KOKU, 'ganimet-duzenlemeleri', 'grup-adlari.json'),
+  ini: process.env.KE_SUNUCU_INI || path.join(DEPO_KOKU, 'oyun-dosyalari', 'derleme', 'calistir', 'GameServer.ini'),
 };
 
 const hata = (kod: number, mesaj: string) => Object.assign(new Error(mesaj), { kod });
@@ -440,13 +441,41 @@ function zarYaz(sid: number, liste: Zar[]): void {
     COMMIT`);
 }
 
+// ---- Coin düşüşü (bütün oyun): GameServer.ini [BONUS] MONEY yüzde bonustur, çarpan = (100 + MONEY) / 100. Sunucu açılışta ve +res ile okur. ----
+export const COIN_AZAMI = 5000; // sunucu yaması coin-ayari ile aynı sınır
+export const coinSonraki = (money: number, yuzde: number) => Math.min(COIN_AZAMI, Math.round(((100 + money) * (100 + yuzde)) / 100 - 100));
+const MONEY_SATIRI = /(^\[BONUS\][^[]*?^MONEY=)(\d+)/m;
+function iniOku(): { metin: string; money: number } {
+  const metin = fs.readFileSync(ayar.ini, 'latin1'); // latin1: bayt bayt korunur
+  const m = MONEY_SATIRI.exec(metin);
+  if (!m) throw hata(500, `${ayar.ini}: [BONUS] altında MONEY satırı yok`);
+  return { metin, money: Number(m[2]) };
+}
+/** Yalnız MONEY'nin sayısını değiştirir (öbür satırlar ve satır sonları aynen kalır); önce yedek alır. */
+function coinYaz(money: number): void {
+  const { metin } = iniOku();
+  fs.copyFileSync(ayar.ini, `${ayar.ini}.coin-${new Date().toISOString().replace(/\D/g, '')}`);
+  fs.writeFileSync(ayar.ini, metin.replace(MONEY_SATIRI, (_, bas) => bas + money), 'latin1');
+}
+export function coin(): { money: number; sonraki: Record<number, number> } {
+  const { money } = iniOku();
+  return { money, sonraki: { 5: coinSonraki(money, 5), 10: coinSonraki(money, 10) } };
+}
+export function coinKaydet(yuzde: unknown, onceki: unknown): Kayit | null {
+  if (yuzde !== 5 && yuzde !== 10) throw hata(400, 'Artış yüzdesi 5 ya da 10 olmalı');
+  const { money } = iniOku();
+  if (money !== onceki) throw hata(409, BAYAT);
+  const sonra = coinSonraki(money, yuzde);
+  return sonra === money ? null : kaydet('coin', { sid: 0, sIndex: 0, ad: 'Bütün oyun' }, money, sonra);
+}
+
 /** Önce geçmişe yazar (eski değer kaybolmasın), sonra veritabanına; veritabanı hata verirse geçmiş satırı geri alınır. */
 function kaydet(tur: Kayit['tur'], c: { sid: number; sIndex: number; ad: string }, once: Kayit['once'], sonra: Kayit['sonra'], ek: { esya?: number; geriAlinan?: string; onceSatirlar?: Yuva[][]; geriYazilacak?: Yuva[][] } = {}): Kayit {
   const k: Kayit = { no: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, zaman: new Date().toISOString(), sid: c.sid, sIndex: c.sIndex, ad: c.ad, tur, once, sonra, ...(ek.esya ? { esya: ek.esya } : {}), ...(ek.geriAlinan ? { geriAlinan: ek.geriAlinan } : {}), ...(ek.onceSatirlar && ek.onceSatirlar.length > 1 ? { onceSatirlar: ek.onceSatirlar } : {}) };
   fs.mkdirSync(path.dirname(ayar.gecmis), { recursive: true });
   const boy = fs.existsSync(ayar.gecmis) ? fs.statSync(ayar.gecmis).size : 0;
   fs.appendFileSync(ayar.gecmis, JSON.stringify(k) + '\n', 'utf8');
-  try { if (tur === 'fiyat') fiyatYaz(ek.esya!, sonra as number); else if (tur === 'satis') satisYaz(ek.esya!, sonra as SatisAlani); else if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else if (tur === 'grup') grupYaz(c.sid, sonra as Grup | null); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
+  try { if (tur === 'coin') coinYaz(sonra as number); else if (tur === 'fiyat') fiyatYaz(ek.esya!, sonra as number); else if (tur === 'satis') satisYaz(ek.esya!, sonra as SatisAlani); else if (ek.geriYazilacak) satirlariYaz(c.sIndex, ek.geriYazilacak); else if (tur === 'zar') zarYaz(c.sid, zarNormal(sonra)); else if (tur === 'grup') grupYaz(c.sid, sonra as Grup | null); else dususYaz(c.sIndex, sonra as Yuva[] | null); } catch (e) { fs.truncateSync(ayar.gecmis, boy); throw e; }
   return k;
 }
 
@@ -481,7 +510,7 @@ export function gecmisOzet(adet = 1000) {
   const yuzde = (o: number) => `%${(o / 100).toLocaleString('tr-TR')}`;
   const grupYazi = (g: Grup | null) => (!g ? 'yok' : `"${g.ad}" (${g.icerik.length} girdi): ${[...new Set(g.icerik)].slice(0, 6).map((n) => k.get(n)?.ad ?? String(n)).join(', ')}`);
   const satisYazi = ([tur, fiyat]: SatisAlani) => (tur === 1 && fiyat ? `satış ${fiyat.toLocaleString('tr-TR')} Coin (sabit)` : 'satış otomatik');
-  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'fiyat' ? `alış ${Number(d).toLocaleString('tr-TR')} Coin` : tur === 'satis' ? satisYazi(d as SatisAlani) : tur === 'grup' ? grupYazi(d as Grup | null) : tur === 'zar'
+  const yazi = (tur: Kayit['tur'], d: Kayit['once']) => (tur === 'coin' ? `coin ${((100 + Number(d)) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} kat` : tur === 'fiyat' ? `alış ${Number(d).toLocaleString('tr-TR')} Coin` : tur === 'satis' ? satisYazi(d as SatisAlani) : tur === 'grup' ? grupYazi(d as Grup | null) : tur === 'zar'
     ? zarNormal(d).map((z) => `her ${z.esik}. kesim ${yuzde(z.oran)}: ${z.esyalar.filter(Boolean).map(ad).join(', ')}`).join(' | ') || 'yok'
     : !d ? 'yok' : (d as Yuva[]).filter((y) => y.no).map((y) => `${ad(y.no)} ${yuzde(y.oran)}`).join(', ') || 'boş');
   const { kayitlar, bozuk } = gecmisSatirlari<Kayit>(ayar.gecmis);
@@ -493,8 +522,13 @@ export function geriAl(no: unknown): Kayit {
   const k = gecmisOku().find((x) => x.no === no);
   if (!k) throw hata(404, 'Geçmiş kaydı bulunamadı');
   // Geçmiş dosyası elle ya da birleştirmeyle bozulmuş olabilir: oradan gelen numaralar da denetlenmeden SQL'e girmez.
-  tam(k.sid, k.tur === 'fiyat' || k.tur === 'satis' ? 0 : 1, k.tur === 'grup' ? GRUP_SINIRI - 1 : 32767, 'Geçmişteki numara');
+  tam(k.sid, k.tur === 'fiyat' || k.tur === 'satis' || k.tur === 'coin' ? 0 : 1, k.tur === 'grup' ? GRUP_SINIRI - 1 : 32767, 'Geçmişteki numara');
   tam(k.sIndex, 0, 2_147_483_647, 'Geçmişteki liste numarası');
+  if (k.tur === 'coin') {
+    const { money } = iniOku();
+    if (money !== k.sonra) throw hata(409, 'Bu kayıttan sonra coin ayarı yeniden değişmiş: önce daha yeni değişikliği geri alın.');
+    return kaydet('coin', k, money, tam(k.once, 0, COIN_AZAMI, 'Geçmişteki coin değeri'), { geriAlinan: k.no });
+  }
   if (k.tur === 'fiyat') {
     const esya = tam(k.esya, 1, 2_147_483_647, 'Geçmişteki eşya numarası'), simdikiFiyat = fiyatlar([esya])[esya]?.alis;
     if (simdikiFiyat === undefined || simdikiFiyat !== k.sonra) throw hata(409, 'Bu kayıttan sonra aynı eşyanın fiyatı yeniden değişmiş: önce daha yeni değişikliği geri alın.');

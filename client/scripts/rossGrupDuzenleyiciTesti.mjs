@@ -22,6 +22,7 @@ const canavarlar = { 350: yuvalar({ no: 140, oran: 2900 }), 351: yuvalar({ no: 1
 const fiyat = { [E1]: { alis: 100, satis: 16, kural: '' }, [E2]: { alis: 600, satis: 100, kural: '' } };
 const yanit = (yol, p, govde) => {
   if (yol === 'liste') return [{ sid: 350, ad: 'Gavolt', seviye: 30, saha: [{ bolge: 1, ad: 'Moradon', adet: 10 }] }];
+  if (yol === 'coin') return { money: 200, sonraki: { 5: 215, 10: 230 } };
   if (yol === 'fiyatlar') return Object.fromEntries(p.get('nolar').split(',').map((n) => [n, fiyat[n]]));
   if (yol === 'canavar') { const sid = Number(p.get('sid')); return { sid, ad: sid === 350 ? 'Gavolt' : 'Giant gavolt', seviye: 30, sIndex: sid, yuvalar: canavarlar[sid], satir: 1, zarlar: [], paylasan: [], esyalar: {}, gruplar: { 140: gruplar[140].icerik }, grupAdlari: { 140: gruplar[140].ad }, gorunumEksik: [], fiyatlar: {} }; }
   if (yol === 'dusus') { istekler.push([yol, govde]); canavarlar[govde.sid] = govde.yeni; return { kayit: {} }; }
