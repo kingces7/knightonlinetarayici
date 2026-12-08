@@ -47,6 +47,12 @@ export class PartiDurumu {
     return hepsi;
   }
 
+  /** Liderken öteki üyelerin adları (harita değiştirince yeniden bağlanılır, bunlar tekrar davet edilir); lider değilsek boş. */
+  geriCagrilacaklar(ben: PartiUyesi): string[] {
+    const l = this.liste(ben);
+    return l[0]?.id === ben.id ? l.slice(1).map((u) => u.ad) : [];
+  }
+
   /** Sunucudan gelen parti paketini uygular; yapılan değişikliği (mesaj için) döndürür. */
   uygula(p: PartiPaketi): PartiOlayi {
     const ben = this.benimId();

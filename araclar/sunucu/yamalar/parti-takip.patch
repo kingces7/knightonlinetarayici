@@ -1,0 +1,126 @@
+--- GameServer/PartyHandler.cpp.orig
++++ GameServer/PartyHandler.cpp
+@@ -35,10 +35,10 @@
+ 	return botlar.count(hesap) > 0;
+ }
+ 
+-// KE: olagan harita (etkinlik, hapis, zindan odasi degil): botlu parti haritalar arasi yalniz buralarda
+-bool CUser::isKeOlaganYer()
++// KE: olagan harita (etkinlik, hapis, zindan degil): botlu parti haritalar arasi yalniz buralarda
++static bool KeOlaganBolge(uint16 sZone)
+ {
+-	switch (GetZoneID())
++	switch (sZone)
+ 	{
+ 	case ZONE_CHAOS_DUNGEON:
+ 	case ZONE_PRISON:
+@@ -49,7 +49,12 @@
+ 	case ZONE_DRAKI_TOWER:
+ 		return false;
+ 	}
+-	return GetEventRoom() == 0;
++	return true;
++}
++
++bool CUser::isKeOlaganYer()
++{
++	return KeOlaganBolge(GetZoneID()) && GetEventRoom() == 0;
+ }
+ 
+ // KE: farkli haritadaki iki oyuncu parti olabilir mi (taraflardan biri bot olmali)
+@@ -74,6 +79,43 @@
+ 	m_bKePartiKoru = true;
+ 	ZoneChange(pUser->GetZoneID(), pUser->GetX() + myrand(-1, 1), pUser->GetZ() + myrand(-1, 1));
+ 	m_bKePartiKoru = false;
++
++	// Haritanin seviye/NP/ulus sarti tutmadiysa bot partide bekleyip yer kaplamaz, ayrilir
++	if (GetZoneID() != pUser->GetZoneID() && !isPartyLeader())
++		PartyNemberRemove(GetSocketID());
++}
++
++// KE: partideki oteki bot uyeler
++std::vector<CUser*> CUser::KePartiBotlari()
++{
++	std::vector<CUser*> botlar;
++	_PARTY_GROUP* pParty = isInParty() ? g_pMain->GetPartyPtr(GetPartyID()) : nullptr;
++	if (pParty == nullptr)
++		return botlar;
++
++	for (int i = 0; i < MAX_PARTY_USERS; i++)
++	{
++		CUser* pUser = g_pMain->GetUserPtr(pParty->uid[i]);
++		if (pUser != nullptr && pUser != this && pUser->isKeBot())
++			botlar.push_back(pUser);
++	}
++	return botlar;
++}
++
++// KE: partisinde bot olan oyuncu olagan bir haritaya gecerken partiden dusmez
++bool CUser::isKeBotluGecis(uint16 sNewZone, int16 eventroom)
++{
++	return eventroom <= 0 && KeOlaganBolge(sNewZone) && !KePartiBotlari().empty();
++}
++
++// KE: parti lideri oyuncu isinlaninca (harita, kamp gecidi, /town, dirilme) partisindeki botlar yanina gelir
++void CUser::KeBotlariCek()
++{
++	if (!isPartyLeader() || isKeBot())
++		return;
++
++	for (CUser* pBot : KePartiBotlari())
++		pBot->KeYaninaGit(GetName()); // olu/etkinlik/ayni parti kontrolleri orada
+ }
+ 
+ #pragma region void CUser::PartySystemProcess(Packet & pkt)
+--- GameServer/User.h.orig
++++ GameServer/User.h
+@@ -1770,6 +1770,9 @@
+ 	bool isKeOlaganYer();
+ 	bool isKeUzakParti(CUser* pTarget);
+ 	void KeYaninaGit(std::string strUserID);
++	std::vector<CUser*> KePartiBotlari();
++	bool isKeBotluGecis(uint16 sNewZone, int16 eventroom);
++	void KeBotlariCek();
+ 	void PartyInviteExpire();
+ 	void PartyInviteCancel();
+ 	void PartyLeaderPromote(uint16 GetLeaderID, _PARTY_GROUP* pmyparty = nullptr);
+--- GameServer/ZoneChangeWarpHandler.cpp.orig
++++ GameServer/ZoneChangeWarpHandler.cpp
+@@ -203,7 +203,8 @@
+ 
+ 	if (isInPKZone(sNewZone) || (isInPKZone() && !isInPKZone(sNewZone))) KA_ResetCheck(true);
+ 
+-	if (!m_bKePartiKoru) // KE: +keyanina ile giden bot partide kalir
++	// KE: +keyanina ile giden bot ve botlu partideki oyuncu partide kalir (liderlik de degismez)
++	if (!m_bKePartiKoru && !isKeBotluGecis(sNewZone, eventroom))
+ 	{
+ 		if (isInParty() && isPartyLeader()) {
+ 			auto* pParty = g_pMain->GetPartyPtr(GetPartyID());
+@@ -393,6 +394,8 @@
+ 		csw_sendwarflag();
+ 		csw_rank_register();
+ 	}
++
++	KeBotlariCek(); // KE: haritalar arasi gecis
+ 		
+ 	return true;
+ }
+@@ -503,6 +506,7 @@
+ 	NpcInOutForMe();
+ 	g_pMain->MerchantUserInOutForMe(this);
+ 	ResetWindows();
++	KeBotlariCek(); // KE: ayni haritada isinlanma (kamp gecidi, /town)
+ }
+ #pragma endregion
+ 
+--- GameServer/AttackHandler.cpp.orig
++++ GameServer/AttackHandler.cpp
+@@ -448,5 +448,7 @@
+ 		// have any national points.
+ 		if (GetLoyalty() == 0 && (GetMap()->isWarZone() || isInSpecialEventZone() || isInPKZone() || cindirella))
+ 			KickOutZoneUser();
++
++		KeBotlariCek(); // KE: sehirde dirilince botlar yanina gelir
+ 	}
+ }
+\ No newline at end of file

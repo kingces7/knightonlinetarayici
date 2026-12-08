@@ -105,3 +105,13 @@ test('WIZ_PARTY_HP: can adla güncellenir, tanınmayan ad bir şeyi bozmaz', () 
   d.uygula({ tur: 'adlaCan', ad: 'Uye2', enCokCan: 4270, can: 12 }); d.uygula({ tur: 'adlaCan', ad: 'Baskasi', enCokCan: 1, can: 1 });
   assert.deepEqual(d.liste(benKaydi(1, 'Lider')).map((u) => `${u.ad} ${u.can}/${u.enCokCan}`), ['Lider 100/100', 'Uye2 12/4270']);
 });
+
+test('geri çağrılacaklar: lidersek öteki üyeler, değilsek boş', () => {
+  const lider = new PartiDurumu(() => 1, () => benKaydi(1, 'Lider'));
+  assert.deepEqual(lider.geriCagrilacaklar(benKaydi(1, 'Lider')), []);
+  lider.uygula(insert(2, 'Bir')); lider.uygula(insert(3, 'Iki'));
+  assert.deepEqual(lider.geriCagrilacaklar(benKaydi(1, 'Lider')), ['Bir', 'Iki']);
+  const uyeyim = new PartiDurumu(() => 2, () => benKaydi(2, 'Ben'));
+  uyeyim.uygula(insert(1, 'Lider')); uyeyim.uygula(insert(2, 'Ben'));
+  assert.deepEqual(uyeyim.geriCagrilacaklar(benKaydi(2, 'Ben')), []);
+});

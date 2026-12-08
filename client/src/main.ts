@@ -310,6 +310,15 @@ async function basla(): Promise<void> {
     hud.mesaj(`Sent invitation to join the party to ${kime}.`, 'sistem');
     parti.davetGonderildi();
   };
+  const PARTI_GERI = 'ke-parti-geri';
+  /** Harita değiştirmeden önceki parti üyeleri: girince sırayla tekrar davet edilir (botlar 1-4 sn içinde cevaplar). */
+  const partiyiGeriCagir = (ben: string) => {
+    let k: { ad: string; uyeler: string[]; zaman: number } | null = null;
+    try { k = JSON.parse(sessionStorage.getItem(PARTI_GERI) ?? 'null'); sessionStorage.removeItem(PARTI_GERI); } catch { return; /* depolama kapalı */ }
+    if (!k || k.ad !== ben || Date.now() - k.zaman > 120_000) return;
+    const oturum = sunucuOturumu;
+    k.uyeler.forEach((ad, i) => setTimeout(() => { if (sunucuOturumu === oturum) partiDavetEt(ad); }, 3000 + i * 6000));
+  };
   /** Kendi klanım (giriş bilgisi; kurma, katılma, ayrılma ve görev paketleriyle güncellenir). */
   let klanim: { no: number; ad: string; derece: number; gorev: number } | null = null;
   /** Kendi ırkım, pelerinim ve boya rengi; kolluğun derecesi klanim'den. */
@@ -1651,6 +1660,9 @@ async function basla(): Promise<void> {
     hud.mesaj('Harita yükleniyor…', 'sistem');
     if (!yukleme) yukleme = new YuklemeEkrani(); yukleme.ilerle(0.04, 'In teleporting. Please wait'); // klasik yükleme ekranı hemen açılır; yeni sayfa kendi yüklemesini gösterir
     if (sunucuOturumu) { try { if (karakter) sessionStorage.setItem(SWAP_ANAHTARI, karakter); else if (!sessionStorage.getItem(SWAP_ANAHTARI)) sessionStorage.setItem(SWAP_ANAHTARI, oyuncu.ad); } catch { /* depolama kapalı: seçim ekranı açılır */ } } // yeni sayfa aynı karakterle doğrudan girer (karakter seçim ekranı çıkmaz)
+    // yeniden bağlanınca sunucu partiden düşürür: lidersek üyelerin adı saklanır (sunucu yalnız botlu partiyi geçişte korur)
+    const geri = sunucuOturumu && !karakter ? parti.geriCagrilacaklar(benKaydi()) : [];
+    if (geri.length) try { sessionStorage.setItem(PARTI_GERI, JSON.stringify({ ad: oyuncu.ad, uyeler: geri, zaman: Date.now() })); } catch { /* depolama kapalı: parti elle kurulur */ }
     const kapandi = sunucuOturumu?.kapat(); sunucuOturumu = null; hareketGonderici = null;
     void Promise.race([kapandi, new Promise((r) => setTimeout(r, gecikmeMs))]).then(() => { location.search = `?${q.toString()}`; });
   };
@@ -2309,6 +2321,7 @@ async function basla(): Promise<void> {
       girisSessizSonu = performance.now() + 5000; // biriken giriş paketleri akisaGec içinde işlenir: süre ondan önce başlar
       s.akisaGec((p) => dunya.paketIsle(p));
       mektupSayisiBekleniyor = true; mektupGonder(mektupSayisiIstegi()); // okunmamış mektup varsa zarf simgesi
+      partiyiGeriCagir(s.benim.ad);
       // Hareketi sunucuya bildir. Sunucu hız sınırı (User.cpp SpeedHackUser): haydut 9,0 m/sn, savaşçı/büyücü/rahip 6,7; sınır yalnız hız buff'ında (Sprint) dolar.
       hareketGonderici = new HareketGonderici((govde) => s.gonder(WIZ.HAREKET, govde), oyuncu.gm ? 400 : [2, 7, 8].includes(oyuncu.sinif % 100) ? 90 : 67); // GM: sunucu hız sınırı uygulamaz
       if (ozet.esyaEslesmeyen.length) hud.mesaj(`${ozet.esyaEslesmeyen.length} eşya henüz client eşya listesinde yok.`, 'sistem');

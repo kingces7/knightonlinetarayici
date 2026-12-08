@@ -212,3 +212,25 @@ test('beyin: botlar arası partide fark açılınca yüksek seviyeli ayrılır; 
   assert.equal(s.beyin.parti.partide, false);
   assert.ok(s.giden.some((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.CIKAR));
 });
+
+test('beyin: kullanıcı yeniden bağlanınca (harita değişimi) davetini kesin kabul eder; dirilince yanına döner', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.method(Math, 'random', () => 0.9); // %60 zarını aşar: normal davet reddedilirdi
+  const s = kur(t, kralSosyal());
+  const kralDaveti = new PaketYazici().u8(PARTI.DAVET_IZNI).u16(KULLANICI).yazi('Kral').baytlar();
+  const cevaplar = () => s.giden.filter((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.DAVET_IZNI).map((g) => g.govde[1]);
+  s.isle(WIZ.PARTI, kralDaveti); s.ilerlet(5000);
+  assert.deepEqual(cevaplar(), [0]);
+  s.isle(WIZ.PARTI, uye(BEN)); s.isle(WIZ.PARTI, uye(BASKA, 'BaskaBot')); s.isle(WIZ.PARTI, uye(KULLANICI, 'Kral'));
+  s.isle(WIZ.PARTI, cikti(KULLANICI)); // kullanıcı çıktı (sayfa yeniden yükleniyor)
+  assert.equal(s.beyin.parti.partide, false);
+  assert.equal(s.beyin.partiyeUygun, false, 'dönüşünü bekler, başka partiye alınmaz');
+  s.isle(WIZ.PARTI, kralDaveti); s.ilerlet(5000);
+  assert.deepEqual(cevaplar(), [0, 1]);
+  s.isle(WIZ.PARTI, uye(KULLANICI, 'Kral')); s.isle(WIZ.PARTI, uye(BEN));
+  s.ilerlet(3000);
+  s.isle(WIZ.ISINLA, new PaketYazici().u16(p10(s.bas.x)).u16(p10(s.bas.z)).baytlar());
+  const once = komutlar(s.giden).filter(([tur]) => tur === 7).length;
+  s.isle(WIZ.YENIDEN_DOGUS, new PaketYazici().u16(p10(s.bas.x)).u16(p10(s.bas.z)).u16(0).baytlar());
+  s.ilerlet(3000);
+  assert.deepEqual(komutlar(s.giden).filter(([tur]) => tur === 7).slice(once), [[7, '+keyanina Kral']]);
+});

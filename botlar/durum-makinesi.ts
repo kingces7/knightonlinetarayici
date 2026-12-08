@@ -118,6 +118,8 @@ export class BotBeyni {
   #panoZamani = Date.now() + rastgele(10_000, 60_000);
   #gidilecek: { ad: string; zaman: number; deneme: number } | null = null;
   #kullaniciyaGidildi = -1;
+  /** Az önce partisinden çıkan kullanıcı (harita değiştirince yeniden bağlanır): bu sürede boşta bekler, onun davetini kesin kabul eder. */
+  #donus: { ad: string; bitis: number } | null = null;
   readonly #liderBuff = new Map<number, number>(); // lidere attığım güçlendirme türü → bitiş
   sinif: number;
   // boş puanlar ve NPC işi
@@ -309,6 +311,8 @@ export class BotBeyni {
         this.#isinla(y.x, y.z);
         this.#olu = false; this.#dogusIstendi = 0; this.durum = 'idle';
         this.#beklemeBitis = Date.now() + rastgele(2000, 5000);
+        const k = this.#kullaniciUyesi(); // ölüyken kullanıcı harita ya da kamp değiştirmiş olabilir
+        if (k) this.yaninaGit(k[1].ad);
         break;
       }
       case WIZ.ISINLA: { const w = warpKonumu(p.govde); this.#gidilecek = null; this.#hedefBirak(); this.#noktaBirak(); this.#isinla(w.x, w.z); break; }
@@ -539,7 +543,8 @@ export class BotBeyni {
 
   // ------------------------------------------------------------------ parti ve av hakkı
   /** Yönetmen: botlar arası partiye alınabilir mi. */
-  get partiyeUygun(): boolean { return !this.#olu && !this.b.kapandi && !this.parti.mesgul && !this.#duraklar.length && this.#bekleyenBolge === null; }
+  get partiyeUygun(): boolean { return !this.#olu && !this.b.kapandi && !this.parti.mesgul && !this.#duraklar.length && this.#bekleyenBolge === null && !this.#donusBekliyor(); }
+  #donusBekliyor(): boolean { return !!this.#donus && Date.now() < this.#donus.bitis; }
   /** Kullanıcının partisinde mi (öteki botlar avına dokunmaz). */
   get izlenenAdi(): string | undefined { const i = this.parti.izlenen; return i >= 0 ? this.parti.uyeler.get(i)?.ad ?? this.oyuncular.get(i)?.ad : undefined; }
 
@@ -556,13 +561,16 @@ export class BotBeyni {
   #kullaniciUyesi() { return [...this.parti.uyeler].find(([id, u]) => id !== this.soketNo && !!this.#sosyal?.kullanici(u.ad)); }
 
   #partiPaketi(govde: Uint8Array): void {
-    const simdi = Date.now(), olay = this.parti.paket(govde, this.soketNo, simdi);
+    const simdi = Date.now(), kullanici = this.#kullaniciUyesi()?.[1].ad, olay = this.parti.paket(govde, this.soketNo, simdi);
     if (olay === 'davet') this.b.gonder(WIZ.KULLANICI_LISTESI, kimlikIstegi([this.parti.davet!.kimden])); // davet edenin seviyesi ve yeri
     else if (olay === 'katildi' || olay === 'devret') {
       if (olay === 'devret') this.b.gonder(WIZ.PARTI, liderDevretIstegi(this.parti.izlenen)); // kullanıcı lider olsun, başkalarını da çağırabilsin
       this.#hedefBirak(); this.#noktaBirak(); this.#duraklar = []; this.#bekleyenTakas = null; this.#yol = []; this.#yolHedefi = null; this.#beklemeBitis = 0; this.#liderBuff.clear();
-      this.sonOlay = 'partiye katıldı'; this.sonOlayZamani = simdi; console.log(`[parti] [${this.h.karakter}] partiye katıldı`);
-    } else if (olay === 'bitti') this.#partidenAyril(simdi);
+      this.#donus = null; this.sonOlay = 'partiye katıldı'; this.sonOlayZamani = simdi; console.log(`[parti] [${this.h.karakter}] partiye katıldı`);
+    } else if (olay === 'bitti') {
+      if (kullanici) this.#donus = { ad: kullanici, bitis: simdi + 120_000 };
+      this.#partidenAyril(simdi);
+    }
 
     // partide kullanıcı varsa: liderlik onun, peşinden gidilir, yanına ışınlanılır
     const k = this.parti.partide ? this.#kullaniciUyesi() : undefined;
@@ -587,7 +595,7 @@ export class BotBeyni {
   #partiZamani(simdi: number): void {
     const p = this.parti, d = p.davet;
     const uygun = !!d && (!!this.#sosyal?.kullanici(d.ad) || seviyeUygun([this.seviye, this.oyuncular.get(d.kimden)?.seviye ?? this.seviye]));
-    const kabul = p.cevap(simdi, this.#olu, uygun);
+    const kabul = p.cevap(simdi, this.#olu, uygun, d && d.ad === this.#donus?.ad && this.#donusBekliyor() ? 0 : undefined);
     if (kabul !== null) {
       this.b.gonder(WIZ.PARTI, partiDavetCevabi(kabul));
       console.log(`[parti] [${this.h.karakter}] daveti ${kabul ? 'kabul etti' : 'geri çevirdi'}`);
@@ -626,7 +634,7 @@ export class BotBeyni {
   #kullaniciyiDavetEt(simdi: number): void {
     const s = this.#sosyal, p = this.parti;
     const lider = p.kurucu && p.uyeler.size > 1 && p.uyeler.size < PARTI_SINIRI;
-    if (!s || this.#olu || p.davet || (!lider && (p.mesgul || this.#duraklar.length)) || simdi - this.#sonDavetBakisi < 10_000) return;
+    if (!s || this.#olu || p.davet || this.#donusBekliyor() || (!lider && (p.mesgul || this.#duraklar.length)) || simdi - this.#sonDavetBakisi < 10_000) return;
     this.#sonDavetBakisi = simdi;
     const seviyeler = [this.seviye, ...[...p.uyeler.values()].map((u) => u.seviye)];
     const adaylar = lider
