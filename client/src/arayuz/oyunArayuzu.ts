@@ -1438,10 +1438,15 @@ export class OyunArayuzu {
     for (let k = 0; k < 64; k++) { const y = (this.cubukSayfa * 8 + k) % 64; if (this.cubukBeceri[y] === null || this.cubukBeceri[y] === undefined) { this.cubugaKoy(no, y); return; } }
     this.b.mesaj('Skill çubuğu dolu.');
   }
-  /** Envanterde sağ tık: çubuğa konabilen eşya (iksir) açık sayfanın ilk boş yuvasına konur (aynısı birden çok yuvaya konabilir); yer yoksa sessizce hiçbir şey olmaz. Eşya çubuk eşyasıysa true (giyme denenmez). */
+  /** Çantadaki eşyanın çubuğa koyacağı numara: iksir, ya da sınıfın o eşyayı harcayan aynı adlı skill'i (Priest kitapları: Prayer of god's power / Cronos). */
+  private esyaBecerisi(e: { no: number; sunucuNo?: number; ad: string }): number | null {
+    const no = e.sunucuNo ?? e.no;
+    return this.b.iksir?.(no)?.beceri ?? this.sinifBecerileri.find((x) => x.tuketim === no && x.ad === e.ad)?.no ?? null;
+  }
+  /** Envanterde sağ tık: çubuğa konabilen eşya (iksir, Priest kitabı) açık sayfanın ilk boş yuvasına konur (aynısı birden çok yuvaya konabilir); yer yoksa sessizce hiçbir şey olmaz. Eşya çubuk eşyasıysa true (giyme denenmez). */
   private cubugaEsyaKoy(i: number): boolean {
-    const e = this.b.oyuncu.envanter[i], ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (!ik) return false;
-    for (let k = 0; k < 8; k++) { const y = this.cubukSayfa * 8 + k; if (this.cubukBeceri[y] == null) { this.cubugaKoy(ik.beceri, y); break; } }
+    const e = this.b.oyuncu.envanter[i], no = e ? this.esyaBecerisi(e) : null; if (no === null) return false;
+    for (let k = 0; k < 8; k++) { const y = this.cubukSayfa * 8 + k; if (this.cubukBeceri[y] == null) { this.cubugaKoy(no, y); break; } }
     return true;
   }
   /** Skill'in oyuncu iskeletindeki animasyon numarası (tablo iSelfAnimID1). */
@@ -1516,7 +1521,7 @@ export class OyunArayuzu {
     // Sayfa kodu = sınıf kodu × 10 (201 → 2010 temel, 205 → 2050 novice temel, 206 → 2060 master temel); ağaçlar +5, +6, +7, +8
     const taban = terfili ? sinif * 10 : ulus * 1000 + meslek * 10;
     const sirala = (l: Beceri[]) => l.sort((a, c) => a.seviye - c.seviye || a.no - c.no);
-    const temel = terfili ? sirala(this.tumBeceriler.filter((b) => b.sayfa === taban)) : this.tumBeceriler.filter((b) => b.sayfa === taban && b.seviye <= 30).slice(0, 8);
+    const temel = sirala(this.tumBeceriler.filter((b) => b.sayfa === taban)); // hepsi (pencere sayfalar): Priest'te 14 temel skill var
     // Kullanıcı kararı: Sprint bütün sınıfların temel skill'i. Büyücü/rahip sayfasında yok → ulusun Warrior Sprint'i (101002/201002; sunucu yaması herkes-sprint.patch)
     if (meslek >= 3) temel.unshift(...this.tumBeceriler.filter((b) => b.no === ulus * 100000 + 1002));
     this.sekmeBeceriler = [
@@ -2399,7 +2404,7 @@ export class OyunArayuzu {
         if (k.tur === 'cop' || k.tur === 'cubuk' || k.tur === 'usta' || !h) return;
         this.b.ipucuGizle();
         if (h.tur === 'usta') { const neden = k.tur === 'c' ? this.mastermind?.koy(h.i, this.b.oyuncu.envanter, k.i) : 'Yalnız çantadaki eşyalar konur.'; if (neden) this.b.mesaj(neden); return; } // görsel: eşya taşınmaz
-        if (h.tur === 'cubuk') { const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : null, ik = e ? this.b.iksir?.(e.sunucuNo ?? e.no) : null; if (ik) this.cubugaKoy(ik.beceri, this.cubukSayfa * 8 + h.i); else if (e) this.b.mesaj("Skill çubuğuna yalnız iksirler ve skill'ler konabilir."); return; }
+        if (h.tur === 'cubuk') { const e = k.tur === 'c' ? this.b.oyuncu.envanter[k.i] : null, no = e ? this.esyaBecerisi(e) : null; if (no !== null) this.cubugaKoy(no, this.cubukSayfa * 8 + h.i); else if (e) this.b.mesaj("Skill çubuğuna yalnız iksirler ve skill'ler konabilir."); return; }
         if (h.tur === 'cop') this.copaBirak(k); else this.b.esyaTasi(k, h);
       },
     });
