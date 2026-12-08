@@ -17,3 +17,9 @@ test('stat: Mage/Priest önce başlangıç silahının şartını doldurur, sonr
   assert.equal(siradakiStat(4, [60, 60, 60, 70, 50], 1), 4);
   assert.equal(siradakiStat(1, [65, 65, 60, 50, 50], 2), STAT_SIRASI[1][2]);
 });
+
+test('int yolundaki Priest puanı int\'e verir, str yolu str\'ye', () => {
+  const d = [60, 60, 60, 80, 50];
+  assert.deepEqual([0, 1, 2].map((n) => siradakiStat(4, d, n, 'int')), [4, 4, 2]);
+  assert.deepEqual([0, 1, 2].map((n) => siradakiStat(4, d, n)), [1, 1, 2]);
+});

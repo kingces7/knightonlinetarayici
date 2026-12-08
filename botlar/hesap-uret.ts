@@ -6,11 +6,12 @@
 // Kullanım (PowerShell'den; Git Bash'te sqlcmd bağlanamıyor):  node botlar/hesap-uret.ts
 //   Hesap dosyası zaten varsa yeni ad üretmez; yalnız eksik veritabanı satırlarını ekler (tekrar çalıştırmak güvenli).
 //   --ekle: dosyada ilk 50 varsa sonradan karar verilen 10 seviye 1 botu da üretip sonuna ekler (ikinci kez çalıştırmak yenisini üretmez).
+//   --priest: dosyada 60 bot varsa 20 Priest (ulus başına 5 int + 5 str) ekler.   --dosya: veritabanına yazmaz, yalnız dosyaları üretir.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { benzersizAd, benzersizHesap, sifreUret, type Rastgele } from './adlar.ts';
-import { EK_SINIF_ADEDI, dagilimPlani, kisilikUret, statDagit, type BotPlani } from './dagilim.ts';
+import { EK_SINIF_ADEDI, dagilimPlani, kisilikUret, priestPlani, statDagit, type BotPlani } from './dagilim.ts';
 import { HESAP_DOSYASI, KOK, hesaplariOku, hesaplariYaz, sqlCalistir, sqlMetin, type BotHesabi, type HesapDosyasi } from './ortak.ts';
 
 const gercekRastgele: Rastgele = () => crypto.randomInt(0, 0x7fffffff) / 0x7fffffff;
@@ -23,7 +24,8 @@ UNION SELECT LOWER(RTRIM(strUserID)) FROM USERDATA
 UNION SELECT LOWER(RTRIM(strUserID)) FROM USER_BOTS
 UNION SELECT LOWER(RTRIM(strUserID)) FROM USER_BOTS_1LV
 UNION SELECT LOWER(RTRIM(strAccountID)) FROM CURRENTUSER
-UNION SELECT LOWER(RTRIM(strCharID)) FROM CURRENTUSER;`);
+UNION SELECT LOWER(RTRIM(strCharID)) FROM CURRENTUSER
+UNION SELECT LOWER(RTRIM(strAd)) FROM GM_TANRI_ADLARI;`); // tanrı adlı karakter tetikleyiciyle GM olur
   return new Set(satirlar);
 }
 
@@ -38,7 +40,7 @@ function botUret(plan: BotPlani[], onceki: BotHesabi[]): BotHesabi[] {
     const hesap = benzersizHesap(r, karakter, dolu);
     return {
       id: `b${String(onceki.length + i + 1).padStart(2, '0')}`, hesap, sifre: sifreUret(16, (n) => crypto.randomInt(0, n)), karakter,
-      ulus: p.ulus, irk: p.irk, meslek: p.meslek, sinif: p.sinif, statlar: statDagit(p.meslek, r), kisilik: kisilikUret(r),
+      ulus: p.ulus, irk: p.irk, meslek: p.meslek, sinif: p.sinif, statlar: statDagit(p.meslek, r, p.yol), kisilik: kisilikUret(r), ...(p.yol ? { yol: p.yol } : {}),
     };
   });
 }
@@ -109,17 +111,20 @@ const vardi = fs.existsSync(HESAP_DOSYASI);
 const h: HesapDosyasi = vardi ? hesaplariOku() : { surum: 1, uretim: new Date().toISOString(), botlar: botUret(dagilimPlani(), []) };
 const ekle = process.argv.includes('--ekle') && h.botlar.length === dagilimPlani().length;
 if (ekle) h.botlar.push(...botUret(dagilimPlani(EK_SINIF_ADEDI), h.botlar));
-if (!vardi || ekle) { hesaplariYaz(h); console.log(`Yazıldı: ${HESAP_DOSYASI} (${h.botlar.length} bot; git dışı)`); }
+const priest = process.argv.includes('--priest') && h.botlar.length === dagilimPlani().length + dagilimPlani(EK_SINIF_ADEDI).length;
+if (priest) h.botlar.push(...botUret(priestPlani(), h.botlar));
+if (!vardi || ekle || priest) { hesaplariYaz(h); console.log(`Yazıldı: ${HESAP_DOSYASI} (${h.botlar.length} bot; git dışı)`); }
 else console.log(`Var olan hesap dosyası kullanılıyor: ${HESAP_DOSYASI}`);
-veritabaninaEkle(h);
+if (!process.argv.includes('--dosya')) veritabaninaEkle(h);
 function silmeYaz(dosya: string, botlar: BotHesabi[]): void {
   const yol = path.join(KOK, 'araclar', 'sunucu', dosya);
   fs.writeFileSync(yol, silmeBetigi({ ...h, botlar }, dosya), 'utf8');
   console.log(`Geri alma betiği (şifresiz): ${yol}`);
 }
 silmeYaz('botlar-hesap-sil.sql', h.botlar);
-const ilk = dagilimPlani().length;
-if (h.botlar.length > ilk) silmeYaz('botlar-ek-hesap-sil.sql', h.botlar.slice(ilk));
+const ilk = dagilimPlani().length, ikinci = ilk + dagilimPlani(EK_SINIF_ADEDI).length;
+if (h.botlar.length > ilk) silmeYaz('botlar-ek-hesap-sil.sql', h.botlar.slice(ilk, ikinci));
+if (h.botlar.length > ikinci) silmeYaz('botlar-priest-hesap-sil.sql', h.botlar.slice(ikinci));
 // sunucunun bot hesabı listesi (bot-partisi yaması; yalnız hesap adları): GameServer klasörüne kopyalanır
 fs.writeFileSync(path.join(KOK, 'araclar', 'sunucu', 'KE_BOTLAR.txt'), h.botlar.map((b) => `${b.hesap}\r\n`).join(''), 'utf8');
 const say = (f: (b: BotHesabi) => boolean) => h.botlar.filter(f).length;

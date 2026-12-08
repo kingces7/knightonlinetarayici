@@ -17,7 +17,7 @@ export interface EsyaBilgisi {
 export interface Urun { no: number; sayfa: number; sira: number }
 export interface Satici { bolge: number; sid: number; x: number; z: number; grup: number; urunler: Urun[] }
 export interface PazarVerisi { esyalar: Map<number, EsyaBilgisi>; saticilar: Satici[] }
-export interface Giyen { sinif: number; meslek: Meslek; seviye: number; str: number; sta: number; dex: number; int: number; cha: number }
+export interface Giyen { sinif: number; meslek: Meslek; yol?: 'int' | 'str'; seviye: number; str: number; sta: number; dex: number; int: number; cha: number }
 export type Yigin = { no: number; adet: number } | null;
 
 /** Giyili yuva numaraları (sunucu konumu). */
@@ -62,18 +62,19 @@ export function hedefYuvalar(e: EsyaBilgisi, meslek: Meslek): number[] {
 
 /** Sınıfın baskın statı ağır basar: [str, sta, dex, int, cha, can, mana] (Mage'in büyü gücü cha). */
 const AGIRLIK: Record<Meslek, readonly number[]> = { 1: [4, 2, 1, 0, 0, 0.2, 0], 2: [1, 2, 4, 0, 0, 0.2, 0], 3: [0, 2, 0, 2, 4, 0.2, 0.1], 4: [4, 2, 1, 1, 0, 0.2, 0.05] };
-export const puan = (e: EsyaBilgisi, meslek: Meslek): number =>
-  (e.yuva <= 4 && e.tur !== KALKAN ? e.vurus * 10 : e.savunma) + AGIRLIK[meslek].reduce((t, a, i) => t + a * (e.bonus?.[i] ?? 0), 0);
+const INT_PRIEST: readonly number[] = [1, 2, 0, 4, 0, 0.2, 0.2];
+export const puan = (e: EsyaBilgisi, meslek: Meslek, yol?: Giyen['yol']): number =>
+  (e.yuva <= 4 && e.tur !== KALKAN ? e.vurus * 10 : e.savunma) + (yol === 'int' ? INT_PRIEST : AGIRLIK[meslek]).reduce((t, a, i) => t + a * (e.bonus?.[i] ?? 0), 0);
 
 /** `e` bu yuvaya takılırsa kazanç (≤ 0: takma). İki elli silah sol el doluyken, kalkan iki elli silahla takılmaz. */
-function kazanc(e: EsyaBilgisi, yuva: number, ustunde: readonly Yigin[], esyalar: Map<number, EsyaBilgisi>, meslek: Meslek): number {
+function kazanc(e: EsyaBilgisi, yuva: number, ustunde: readonly Yigin[], esyalar: Map<number, EsyaBilgisi>, { meslek, yol }: Giyen): number {
   if (yuva === YUVA.SAG_EL && ikiElli(e) && ustunde[YUVA.SOL_EL]) return 0;
   if (yuva === YUVA.SOL_EL) { const sag = esyalar.get(ustunde[YUVA.SAG_EL]?.no ?? 0); if (sag && ikiElli(sag)) return 0; }
   const eski = ustunde[yuva];
-  if (!eski) return puan(e, meslek) + 1;
+  if (!eski) return puan(e, meslek, yol) + 1;
   const b = esyalar.get(eski.no);
-  if (b && yuva === YUVA.SAG_EL && !sinifSilahi(b, meslek)) return puan(e, meslek) + 1; // sınıfına uymayan silah boş el sayılır
-  return b ? puan(e, meslek) - puan(b, meslek) : 0; // tanımadığı eşyayı çıkarmaz
+  if (b && yuva === YUVA.SAG_EL && !sinifSilahi(b, meslek)) return puan(e, meslek, yol) + 1; // sınıfına uymayan silah boş el sayılır
+  return b ? puan(e, meslek, yol) - puan(b, meslek, yol) : 0; // tanımadığı eşyayı çıkarmaz
 }
 
 /** Çantadaki en kazançlı giyme: çanta yuvası → giyili yuva; daha iyisi yoksa null. */
@@ -82,7 +83,7 @@ export function kusanmaPlani(canta: readonly Yigin[], ustunde: readonly Yigin[],
   canta.forEach((y, i) => {
     const e = y && esyalar.get(y.no);
     if (!e || !giyebilir(e, g)) return;
-    for (const yuva of hedefYuvalar(e, g.meslek)) { const k = kazanc(e, yuva, ustunde, esyalar, g.meslek); if (k > enK) { enK = k; en = { canta: i, yuva, no: e.no }; } }
+    for (const yuva of hedefYuvalar(e, g.meslek)) { const k = kazanc(e, yuva, ustunde, esyalar, g); if (k > enK) { enK = k; en = { canta: i, yuva, no: e.no }; } }
   });
   return en;
 }
@@ -127,9 +128,9 @@ export function alinacak(
       if (e.fiyat > g.altin - (silahsiz && yuva === YUVA.SAG_EL ? 0 : 2000)) continue;
       const takili = ustunde[yuva] && esyalar.get(ustunde[yuva]!.no);
       const eski = takili && (yuva !== YUVA.SAG_EL || sinifSilahi(takili, g.meslek)) ? takili : null;
-      const k = kazanc(e, yuva, ustunde, esyalar, g.meslek);
+      const k = kazanc(e, yuva, ustunde, esyalar, g);
       // dolu yuva yalnız %20'den iyi eşya için değiştirilir (her seviye küçük farka para gitmesin)
-      if (k > enK && (!eski || puan(e, g.meslek) > puan(eski, g.meslek) * 1.2)) { enK = k; en = u; }
+      if (k > enK && (!eski || puan(e, g.meslek, g.yol) > puan(eski, g.meslek, g.yol) * 1.2)) { enK = k; en = u; }
     }
   }
   return en ? { urun: en, adet: 1, yuva: bos } : null;

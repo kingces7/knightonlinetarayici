@@ -39,9 +39,9 @@ export const TABAN_STAT: Record<Meslek, { str: number; sta: number; dex: number;
 };
 const BONUS_STATLAR: Record<Meslek, Array<'str' | 'sta' | 'dex' | 'int' | 'cha'>> = { 1: ['str', 'sta'], 2: ['dex', 'str'], 3: ['int', 'cha'], 4: ['int', 'sta'] };
 
-export function statDagit(meslek: Meslek, r: Rastgele): { str: number; sta: number; dex: number; int: number; cha: number } {
+export function statDagit(meslek: Meslek, r: Rastgele, yol?: BotHesabi['yol']): { str: number; sta: number; dex: number; int: number; cha: number } {
   const s = { ...TABAN_STAT[meslek] };
-  const [a, b] = BONUS_STATLAR[meslek];
+  const [a, b] = yol === 'str' ? ['str', 'sta'] as const : BONUS_STATLAR[meslek];
   const ilk = Math.round(r() * 10); // 0..10 puan ilk ana stata, kalanı ikinciye
   s[a] += ilk; s[b] += 10 - ilk;
   return s;
@@ -52,7 +52,7 @@ export function kisilikUret(r: Rastgele): Kisilik {
   return { cesaret: d(), merak: d(), sosyallik: d(), sabir: d(), acgozluluk: d() };
 }
 
-export interface BotPlani { ulus: Ulus; meslek: Meslek; irk: number; sinif: number; cinsiyet: Cinsiyet }
+export interface BotPlani { ulus: Ulus; meslek: Meslek; irk: number; sinif: number; cinsiyet: Cinsiyet; yol?: BotHesabi['yol'] }
 
 /** Sonradan eklenen 10 seviye 1 bot (2026-12-08, kullanıcı kararı): ulus başına Warrior 2, diğerleri 1. */
 export const EK_SINIF_ADEDI: Record<Meslek, number> = { 1: 2, 2: 1, 3: 1, 4: 1 };
@@ -72,3 +72,6 @@ export function dagilimPlani(adetler: Record<Meslek, number> = SINIF_ADEDI): Bot
   }
   return plan;
 }
+
+/** 20 yeni Priest (2026-12-08, kullanıcı kararı): ulus başına 5 int (büyü) + 5 str (saldırı). */
+export const priestPlani = (): BotPlani[] => dagilimPlani({ 1: 0, 2: 0, 3: 0, 4: 10 }).map((p, i) => ({ ...p, yol: i % 2 ? 'str' : 'int' }));

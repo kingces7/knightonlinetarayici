@@ -41,6 +41,8 @@ export interface BotHesabi {
   ulus: Ulus;
   irk: number;
   meslek: Meslek;
+  /** Priest yolu: büyü (int) ya da saldırı (str). Boşsa str. */
+  yol?: 'int' | 'str';
   /** Sunucu sınıf kodu (ulus × 100 + meslek). */
   sinif: number;
   statlar: { str: number; sta: number; dex: number; int: number; cha: number };

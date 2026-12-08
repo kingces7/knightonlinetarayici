@@ -739,7 +739,7 @@ export class BotBeyni<B extends BeyinBaglantisi = BotBaglantisi> {
   #puanHarca(simdi: number): void {
     if (simdi - this.#sonPuan < 300) return;
     if (this.#bosStat > 0) {
-      const no = siradakiStat(this.h.meslek, STAT_ANAHTARLARI.map((ad) => this.#statlar[ad]), this.#statSira++);
+      const no = siradakiStat(this.h.meslek, STAT_ANAHTARLARI.map((ad) => this.#statlar[ad]), this.#statSira++, this.h.yol);
       this.#bosStat--; this.#sonPuan = simdi;
       this.b.gonder(WIZ.STAT_DEGISTI, statArtirmaIstegi(no));
     } else if ((this.#skill[0] ?? 0) > 0 && terfiliMi(this.sinif)) {
@@ -762,7 +762,7 @@ export class BotBeyni<B extends BeyinBaglantisi = BotBaglantisi> {
   }
 
   #giyen(): Giyen {
-    return { sinif: this.sinif, meslek: this.h.meslek, seviye: this.seviye, ...this.#statlar };
+    return { sinif: this.sinif, meslek: this.h.meslek, yol: this.h.yol, seviye: this.seviye, ...this.#statlar };
   }
 
   /** Çantadaki daha iyi eşyayı giyer (saniyede en çok bir istek; sunucunun reddettiği bir daha denenmez). */

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adUygunMu, benzersizAd, benzersizHesap, hesapUygunMu, sifreUret, tohumluRastgele } from './adlar.ts';
-import { EK_SINIF_ADEDI, botSec, dagilimPlani, izinliIrklar, statDagit, TABAN_STAT } from './dagilim.ts';
+import { EK_SINIF_ADEDI, botSec, dagilimPlani, izinliIrklar, priestPlani, statDagit, TABAN_STAT } from './dagilim.ts';
 import { IRK_MESLEKLERI } from '../kopru/protokol/olustur.ts';
 import type { BotHesabi } from './ortak.ts';
 
@@ -65,4 +65,12 @@ test('az bot seçimi dağılımı korur: 1 → Karus Warrior, 8 → her ulus × 
   const b1 = botSec(botlar, 1); assert.equal(b1.length, 1); assert.equal(b1[0].ulus, 1); assert.equal(b1[0].meslek, 1);
   const b8 = botSec(botlar, 8); assert.equal(new Set(b8.map((b) => `${b.ulus}-${b.meslek}`)).size, 8);
   assert.equal(botSec(botlar, 50).length, 50); assert.equal(new Set(botSec(botlar, 50).map((b) => b.id)).size, 50);
+});
+
+test('20 Priest: ulus başına 5 int + 5 str; str yolunun bonus puanı str/sta', () => {
+  const p = priestPlani();
+  assert.equal(p.length, 20);
+  for (const ulus of [1, 2]) for (const yol of ['int', 'str']) assert.equal(p.filter((b) => b.ulus === ulus && b.meslek === 4 && b.yol === yol).length, 5);
+  const s = statDagit(4, () => 0.5, 'str'), i = statDagit(4, () => 0.5, 'int');
+  assert.ok(s.str === TABAN_STAT[4].str + 5 && s.int === TABAN_STAT[4].int && i.int === TABAN_STAT[4].int + 5 && i.str === TABAN_STAT[4].str);
 });

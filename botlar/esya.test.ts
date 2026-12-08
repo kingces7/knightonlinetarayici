@@ -59,4 +59,6 @@ test('örs malzemesi ve değerli eşya satılmaz; sınır aşılınca ucuz değe
 test('giyim puanı sınıfın baskın statını sayar', () => {
   const str = e(10, { yuva: 5, savunma: 20, bonus: [5, 0, 0, 0, 0, 0, 0] }), dex = e(11, { yuva: 5, savunma: 20, bonus: [0, 0, 5, 0, 0, 0, 0] });
   assert.ok(puan(str, 1) > puan(dex, 1) && puan(dex, 2) > puan(str, 2));
+  const int = e(12, { yuva: 5, savunma: 20, bonus: [0, 0, 0, 5, 0, 0, 0] });
+  assert.ok(puan(str, 4) > puan(int, 4) && puan(int, 4, 'int') > puan(str, 4, 'int'));
 });
