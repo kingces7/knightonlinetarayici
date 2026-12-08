@@ -2358,7 +2358,7 @@ async function basla(): Promise<void> {
       girisSessizSonu = performance.now() + 5000; // biriken giriş paketleri akisaGec içinde işlenir: süre ondan önce başlar
       // Hareket bildirimi. Sunucu hız sınırı (User.cpp SpeedHackUser): haydut 9,0 m/sn, savaşçı/büyücü/rahip 6,7; sınır yalnız hız buff'ında (Sprint) dolar. GM: sınır yok.
       const yeniGonderici = () => new HareketGonderici((govde) => s.gonder(WIZ.HAREKET, govde), oyuncu.gm ? 400 : [2, 7, 8].includes(oyuncu.sinif % 100) ? 90 : 67);
-      otopilot = otopilotAcikMi(hesap) ? new Otopilot(s, otopilotKancalari(yeniGonderici)) : null;
+      otopilot = otopilotAcikMi(hesap) && s.benim.ad.toLowerCase() !== YONETICI_ADI ? new Otopilot(s, otopilotKancalari(yeniGonderici)) : null; // "admin" karakteri otomatik oynamaz (kullanıcı isteği 2026-12-08)
       s.akisaGec((p) => { otopilot?.paket(p); dunya.paketIsle(p); });
       mektupSayisiBekleniyor = true; mektupGonder(mektupSayisiIstegi()); // okunmamış mektup varsa zarf simgesi
       partiyiGeriCagir(s.benim.ad);
