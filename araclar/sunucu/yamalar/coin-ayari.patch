@@ -1,0 +1,33 @@
+--- GameServer/GameServerDlg.h
++++ GameServer/GameServerDlg.h
+@@ -1268,7 +1268,8 @@
+ 	uint8 m_byKingWeatherEvent_Minute;
+ 
+ 	// XP/coin/NP events
+-	uint8 m_byExpEventAmount, m_byCoinEventAmount, m_byNPEventAmount, m_byDropEventAmount;
++	uint8 m_byExpEventAmount, m_byNPEventAmount, m_byDropEventAmount;
++	uint16 m_byCoinEventAmount; // KE: 255 ustu coin bonusu (Drop Editor "coinarttir"; ini [BONUS] MONEY, +res yeniden okur)
+ 
+ 	INLINE CLuaEngine * GetLuaEngine() { return &m_luaEngine; }
+ 
+--- GameServer/GMCommandsHandler.cpp
++++ GameServer/GMCommandsHandler.cpp
+@@ -668,7 +668,7 @@
+ 		return true;
+ 	}
+ 
+-	g_pMain->m_byCoinEventAmount = (uint8) atoi(vargs.front().c_str());
++	g_pMain->m_byCoinEventAmount = (uint16) std::max(0, std::min(atoi(vargs.front().c_str()), 5000)); // KE: uint16, 0-5000
+ 
+ 	bool clean = false;
+ 	if (g_pMain->m_byCoinEventAmount == 0) clean = true;
+--- GameServer/ChatHandler.cpp
++++ GameServer/ChatHandler.cpp
+@@ -1788,6 +1788,7 @@
+ 	LoadZarDususu();
+ 	LoadDegisimListesi();
+ 	LoadTakasAcik();
++	{ CIni ini(CONF_GAME_SERVER); m_byCoinEventAmount = (uint16) std::max(0, std::min(ini.GetInt("BONUS", "MONEY", m_byCoinEventAmount), 5000)); } // KE: Drop Editor "coinarttir" ini'ye yazar
+ 	HandleReloadMagicsCommand(vargs, args, description); // Skill Editor
+ 	return KeEsyaYenile(); // Item Editor ve Drop Editor fiyatlari
+ }
