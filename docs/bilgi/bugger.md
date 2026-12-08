@@ -580,3 +580,18 @@ Toplam C++ (cpp/h): Client 449 dosya; WarFare + N3Base ≈ **117 bin satır**, S
 2. Çözülmemiş formatlar için OPENKO `N3*.cpp` yükleyicilerinden okuyucu yazmak (`.n3cplug` kalan, `.n3fxplug`, `.n3scene`, `.n3camera`, `.n3light`, `.opdext/.evt`, `.tlt`); önce Myko dosyalarıyla uyumunu doğrulamak.
 3. Belgesiz 50 opcode'u yalnız Myko sunucu kaynağından çözmek (OpenKO'da karşılığı yok).
 4. `openko-v1299-masaustu` kopyasının silinip silinmeyeceği kullanıcıya sorulacak.
+
+## Devam noktası (2026-12-08): "bot upgrade" listesi
+
+Biten ve commit'li: 1) örs malzemesi ve değerli eşyayı saklama, stat'a göre giyim; 2) 20 Priest bot; 3) Inn Hostess (banka).
+
+**Adım 4 (örs + riskçi botlar): kod hazır, commit edilmedi.** Yama: `donusturulmus/rapor/bot-ors-yarim.patch` (dosyaların kopyası `donusturulmus/rapor/bot-ors-yarim/`; ikisi de git dışı, yalnız bu bilgisayarda). Uygulama: `git apply donusturulmus/rapor/bot-ors-yarim.patch`. Yamayla `tsc` temiz, 69/69 test.
+
+- Yaptığı: giyili eşyaya sırayla + yükseltme, silaha element, zırha baskın stat ya da can enchant'ı. Normal eşya +4, high class/unique +3; botların yaklaşık 5'te 1'i (addan sabit) normal eşyada +5 ya da +6 dener. Yüksek parşömen yalnız değerli eşyaya. Otopilotta kapalı.
+- Örs yalnız Moradon'da: kaledeki bot 45 dakikada bir kale kapısından gider (1.000 Coin), sonra kaleye döner (5.000 Coin). Kapının tam noktası haritada kapalı hücrede; 3 m yanına yürünür.
+- Canlıda denenen (ptah): Moradon'da yükseltme, element, enchant, geri giyme; kale → Moradon → örs → kale turu (Luferson). Canlıda denenmeyen: riskçi sınır (yalnız birim testi), yanma, El Morad kapısı (4003 / warp 211).
+- Kalan: yamayı uygula, test et, commit listesini müdüre ver, botlar yeniden başlayınca `[ors]` satırlarını izle. Yapılmadı: Trina, takı, Reduce.
+
+**Adım 5 (pazar), başlanmadı:** Moradon, aynı anda en çok 5 bot, 10–20 dakika, fiyat = NPC fiyatı × makul çarpan (+ seviyesiyle artar). Sunucunun pazar şartları önce okunacak. Takas isteği yollanmaz, kullanıcıyla ticaret yalnız pazardan.
+
+Test yedek tabloları (silinebilir): `USERDATA_YEDEK_20261208_ORS`, `USERDATA_YEDEK_20261208_BANKA`, `WAREHOUSE_YEDEK_20261208_BANKA`.
