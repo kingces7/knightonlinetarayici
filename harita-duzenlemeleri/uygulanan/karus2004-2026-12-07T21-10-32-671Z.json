@@ -1,0 +1,115 @@
+{
+  "harita": "karus2004",
+  "bolge": 1,
+  "yedekTablo": "K_NPCPOS1098_YEDEK_20261207211032",
+  "turYedekleri": [
+    "K_MONSTER_YEDEK_20261207211032"
+  ],
+  "uygulamaNo": 7,
+  "uygulanan": {
+    "npc": [],
+    "canavar": [
+      {
+        "islem": "degistir",
+        "sid": 452,
+        "x": 831,
+        "z": 1698,
+        "alan": 22,
+        "adet": 5,
+        "dogus": 25,
+        "kayit": 4,
+        "eski": {
+          "sid": 452,
+          "x": 831,
+          "z": 1698,
+          "alan": 15,
+          "adet": 5,
+          "dogus": 25
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 950,
+        "x": 736,
+        "z": 1709,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 34,
+        "eski": {
+          "sid": 950,
+          "x": 719,
+          "z": 1635,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 950,
+        "x": 755,
+        "z": 1654,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 36,
+        "eski": {
+          "sid": 950,
+          "x": 771,
+          "z": 1715,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 950,
+        "x": 817,
+        "z": 1583,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 39,
+        "eski": {
+          "sid": 950,
+          "x": 835,
+          "z": 1583,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 953,
+        "x": 824,
+        "z": 1628,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 43,
+        "eski": {
+          "sid": 953,
+          "x": 747,
+          "z": 1628,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      }
+    ],
+    "turler": [
+      {
+        "tur": "canavar",
+        "sid": 452,
+        "eski": {
+          "ad": "Stegodon",
+          "boyut": 100
+        },
+        "boyut": 133
+      }
+    ]
+  }
+}

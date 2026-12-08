@@ -1,0 +1,31 @@
+{
+  "harita": "karus2004",
+  "bolge": 1,
+  "yedekTablo": "K_NPCPOS1098_YEDEK_20261205225829",
+  "turYedekleri": [],
+  "uygulamaNo": 5,
+  "uygulanan": {
+    "npc": [],
+    "canavar": [
+      {
+        "islem": "degistir",
+        "sid": 501,
+        "x": 559,
+        "z": 1475,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 5,
+        "eski": {
+          "sid": 501,
+          "x": 569,
+          "z": 1454,
+          "alan": 10,
+          "adet": 5,
+          "dogus": 30
+        }
+      }
+    ],
+    "turler": []
+  }
+}

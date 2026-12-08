@@ -1,0 +1,223 @@
+{
+  "harita": "karus2004",
+  "bolge": 1,
+  "yedekTablo": "K_NPCPOS1098_YEDEK_20261205214657",
+  "turYedekleri": [],
+  "uygulamaNo": 4,
+  "uygulanan": {
+    "npc": [],
+    "canavar": [
+      {
+        "islem": "degistir",
+        "sid": 653,
+        "x": 314,
+        "z": 987,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 18,
+        "eski": {
+          "sid": 653,
+          "x": 323,
+          "z": 970,
+          "alan": 7,
+          "adet": 3,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 654,
+        "x": 196,
+        "z": 1006,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 22,
+        "eski": {
+          "sid": 654,
+          "x": 196,
+          "z": 1006,
+          "alan": 7,
+          "adet": 3,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 654,
+        "x": 292,
+        "z": 1030,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 24,
+        "eski": {
+          "sid": 654,
+          "x": 289,
+          "z": 1037,
+          "alan": 7,
+          "adet": 3,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 654,
+        "x": 353,
+        "z": 1033,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 25,
+        "eski": {
+          "sid": 654,
+          "x": 353,
+          "z": 1066,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 956,
+        "x": 302,
+        "z": 1301,
+        "alan": 10,
+        "adet": 1,
+        "dogus": 32000,
+        "kayit": 56,
+        "eski": {
+          "sid": 956,
+          "x": 259,
+          "z": 1388,
+          "alan": 10,
+          "adet": 1,
+          "dogus": 32000
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 1102,
+        "x": 1017,
+        "z": 1054,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 78,
+        "eski": {
+          "sid": 1102,
+          "x": 1017,
+          "z": 1054,
+          "alan": 10,
+          "adet": 5,
+          "dogus": 30
+        },
+        "yon": 122
+      },
+      {
+        "islem": "degistir",
+        "sid": 1152,
+        "x": 1062,
+        "z": 1061,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 87,
+        "eski": {
+          "sid": 1152,
+          "x": 1062,
+          "z": 1061,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        },
+        "yon": 296
+      },
+      {
+        "islem": "sil",
+        "sid": 1154,
+        "x": 1041,
+        "z": 1008,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 93,
+        "eski": {
+          "sid": 1154,
+          "x": 1041,
+          "z": 1008,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "sil",
+        "sid": 4651,
+        "x": 433,
+        "z": 1364,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 254,
+        "eski": {
+          "sid": 4651,
+          "x": 433,
+          "z": 1364,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "sil",
+        "sid": 4651,
+        "x": 464,
+        "z": 1332,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 255,
+        "eski": {
+          "sid": 4651,
+          "x": 464,
+          "z": 1332,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "ekle",
+        "sid": 1154,
+        "x": 1041,
+        "z": 1009,
+        "alan": 9,
+        "adet": 5,
+        "dogus": 30,
+        "yon": 53
+      },
+      {
+        "islem": "ekle",
+        "sid": 1163,
+        "x": 444,
+        "z": 1364,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      },
+      {
+        "islem": "ekle",
+        "sid": 1163,
+        "x": 471,
+        "z": 1334,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      }
+    ],
+    "turler": []
+  }
+}

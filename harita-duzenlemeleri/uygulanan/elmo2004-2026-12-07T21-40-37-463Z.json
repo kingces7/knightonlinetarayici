@@ -1,0 +1,76 @@
+{
+  "harita": "elmo2004",
+  "bolge": 2,
+  "yedekTablo": "K_NPCPOS1098_YEDEK_20261207214037",
+  "turYedekleri": [],
+  "uygulamaNo": 2,
+  "uygulanan": {
+    "npc": [],
+    "canavar": [
+      {
+        "islem": "degistir",
+        "sid": 900,
+        "x": 1284,
+        "z": 350,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 37,
+        "eski": {
+          "sid": 900,
+          "x": 1251,
+          "z": 445,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "degistir",
+        "sid": 900,
+        "x": 1333,
+        "z": 363,
+        "alan": 7,
+        "adet": 5,
+        "dogus": 30,
+        "kayit": 38,
+        "eski": {
+          "sid": 900,
+          "x": 1310,
+          "z": 378,
+          "alan": 7,
+          "adet": 5,
+          "dogus": 30
+        }
+      },
+      {
+        "islem": "ekle",
+        "sid": 505,
+        "x": 1363,
+        "z": 471,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      },
+      {
+        "islem": "ekle",
+        "sid": 510,
+        "x": 1353,
+        "z": 413,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      },
+      {
+        "islem": "ekle",
+        "sid": 510,
+        "x": 1301,
+        "z": 429,
+        "alan": 10,
+        "adet": 5,
+        "dogus": 30
+      }
+    ],
+    "turler": []
+  }
+}

@@ -1,19 +1,44 @@
 {
   "surum": 1,
   "harita": "karus2004",
+  "carpisma": {
+    "uygulamaNo": 2,
+    "ozet": "a556ff4568b028a316ef0386635429a722f692868de9555faaf1201342cb82f6",
+    "istemci": "9abc2725f65f6883620d023af0abeb20abb287b77fe620e1a0cf0980e2a3a966"
+  },
   "npcTaban": {
-    "sayi": 36,
-    "ozet": "d7848555"
+    "sayi": 33,
+    "ozet": "e5a02fcd"
   },
   "canavarTaban": {
-    "sayi": 276,
-    "ozet": "0a0a147a"
+    "sayi": 284,
+    "ozet": "6adaefb9"
   },
-  "uygulamaNo": 1,
-  "kokSayisi": 2365,
-  "kokOzeti": "12ee0889",
+  "uygulamaNo": 7,
+  "kokSayisi": 2366,
+  "kokOzeti": "2efe493a",
   "nesneler": {
-    "degisti": [],
+    "degisti": [
+      {
+        "id": "ek_0",
+        "konum": [
+          421,
+          14.48,
+          1671.7431553563904
+        ],
+        "donus": [
+          0,
+          -0.8479983040050881,
+          0,
+          0.52999894000318
+        ],
+        "olcek": [
+          1.1,
+          1.1,
+          1.1
+        ]
+      }
+    ],
     "silindi": [],
     "eklendi": []
   },
