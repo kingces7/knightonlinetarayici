@@ -30,7 +30,7 @@ test('davet adayı: aynı ulus, seviye farkı en çok 5, partide değil', () => 
 test('izlerken paket yollamaz; devralınca satmaz, giymez, puan harcamaz; geri verince durumu yazar', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: 9_000_000 });
   const d = Dunya.yukle(21), npc = d.enYakinYurunebilir(348, 295)!, bas = d.enYakinYurunebilir(345, 295)!;
-  const esya = (no: number, o: object) => [no, { no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, ek: 0, gecikme: 150, menzil: 8, dayanim: 5000, ...o }] as const;
+  const esya = (no: number, o: object) => [no, { no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, gecikme: 150, menzil: 8, dayanim: 5000, ...o }] as const;
   const ortam: OtopilotOrtami = {
     av: { noktalar: [], doluluk: () => 0, al: () => {}, birak: () => {} },
     pazar: { esyalar: new Map([esya(KILIC, {}), esya(COP, { tur: 97, yuva: 17, vurus: 0 }), esya(IKSIR, { tur: 97, yuva: 17, vurus: 0, fiyat: 70 })]),

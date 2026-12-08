@@ -3,12 +3,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BOT_KLASORU, dosyaYazAtomik, sqlCalistir, type Meslek } from './ortak.ts';
+import { ORS_PARSOMENLERI, ORS_TAKI_PARSOMENLERI, ORS_TAKI_TRINASI, ORS_TRINALARI } from '../kopru/protokol/yukseltme.ts';
 import { AV_BOLGELERI } from './av.ts';
 
 export interface EsyaBilgisi {
   no: number; tur: number; yuva: number; sinif: number; vurus: number; savunma: number;
   seviye: number; seviyeMax: number; str: number; sta: number; dex: number; int: number; cha: number;
-  fiyat: number; ek: number; // ek: takıların ve zırhın stat/can bonusu puanı
+  fiyat: number;
+  bonus?: readonly number[]; // eşyanın verdiği [str, sta, dex, int, cha, can, mana]
+  degerli?: boolean; // unique, high class ya da rebirth: satılmaz
   gecikme: number; menzil: number; dayanim: number; // saldırı paketi bunları ister (sunucu AttackHandler.cpp); dayanım azami
 }
 export interface Urun { no: number; sayfa: number; sira: number }
@@ -57,17 +60,20 @@ export function hedefYuvalar(e: EsyaBilgisi, meslek: Meslek): number[] {
   return harita[e.yuva] ?? [];
 }
 
-export const puan = (e: EsyaBilgisi): number => (e.yuva <= 4 && e.tur !== KALKAN ? e.vurus * 10 + e.ek : e.savunma + e.ek);
+/** Sınıfın baskın statı ağır basar: [str, sta, dex, int, cha, can, mana] (Mage'in büyü gücü cha). */
+const AGIRLIK: Record<Meslek, readonly number[]> = { 1: [4, 2, 1, 0, 0, 0.2, 0], 2: [1, 2, 4, 0, 0, 0.2, 0], 3: [0, 2, 0, 2, 4, 0.2, 0.1], 4: [4, 2, 1, 1, 0, 0.2, 0.05] };
+export const puan = (e: EsyaBilgisi, meslek: Meslek): number =>
+  (e.yuva <= 4 && e.tur !== KALKAN ? e.vurus * 10 : e.savunma) + AGIRLIK[meslek].reduce((t, a, i) => t + a * (e.bonus?.[i] ?? 0), 0);
 
 /** `e` bu yuvaya takılırsa kazanç (≤ 0: takma). İki elli silah sol el doluyken, kalkan iki elli silahla takılmaz. */
 function kazanc(e: EsyaBilgisi, yuva: number, ustunde: readonly Yigin[], esyalar: Map<number, EsyaBilgisi>, meslek: Meslek): number {
   if (yuva === YUVA.SAG_EL && ikiElli(e) && ustunde[YUVA.SOL_EL]) return 0;
   if (yuva === YUVA.SOL_EL) { const sag = esyalar.get(ustunde[YUVA.SAG_EL]?.no ?? 0); if (sag && ikiElli(sag)) return 0; }
   const eski = ustunde[yuva];
-  if (!eski) return puan(e) + 1;
+  if (!eski) return puan(e, meslek) + 1;
   const b = esyalar.get(eski.no);
-  if (b && yuva === YUVA.SAG_EL && !sinifSilahi(b, meslek)) return puan(e) + 1; // sınıfına uymayan silah boş el sayılır
-  return b ? puan(e) - puan(b) : 0; // tanımadığı eşyayı çıkarmaz
+  if (b && yuva === YUVA.SAG_EL && !sinifSilahi(b, meslek)) return puan(e, meslek) + 1; // sınıfına uymayan silah boş el sayılır
+  return b ? puan(e, meslek) - puan(b, meslek) : 0; // tanımadığı eşyayı çıkarmaz
 }
 
 /** Çantadaki en kazançlı giyme: çanta yuvası → giyili yuva; daha iyisi yoksa null. */
@@ -81,9 +87,16 @@ export function kusanmaPlani(canta: readonly Yigin[], ustunde: readonly Yigin[],
   return en;
 }
 
-/** Satılacak ilk çanta eşyası: iksir dışındaki her şey (daha iyisi önce giyilmiş olmalı). */
-export function satilacak(canta: readonly Yigin[], atla: ReadonlySet<number>): { yuva: number; no: number; adet: number } | null {
-  const i = canta.findIndex((y, i) => !!y && !IKSIR_NOLARI.has(y.no) && !atla.has(i));
+/** Örs malzemeleri: botlar biriktirir. */
+const ORS_MALZEMELERI = new Set<number>([...ORS_PARSOMENLERI, ...ORS_TAKI_PARSOMENLERI, ...ORS_TRINALARI, ORS_TAKI_TRINASI]);
+/** shortcut: banka gelene dek saklananlar çantada durur; bu yuvadan fazlası satılır ki ganimete yer kalsın. */
+export const SAKLAMA_SINIRI = 14;
+
+/** Satılacak ilk çanta eşyası: iksir ve saklananlar (önce örs malzemesi, sonra pahalıdan ucuza değerli eşya) dışındaki her şey; daha iyisi önce giyilmiş olmalı. */
+export function satilacak(canta: readonly Yigin[], atla: ReadonlySet<number>, esyalar: Map<number, EsyaBilgisi>): { yuva: number; no: number; adet: number } | null {
+  const onem = (no: number) => (ORS_MALZEMELERI.has(no) ? Infinity : esyalar.get(no)?.degerli ? esyalar.get(no)!.fiyat : -1);
+  const sakli = new Set(canta.flatMap((y, i) => (y && onem(y.no) >= 0 ? [{ i, o: onem(y.no) }] : [])).sort((a, b) => b.o - a.o).slice(0, SAKLAMA_SINIRI).map((x) => x.i));
+  const i = canta.findIndex((y, i) => !!y && !IKSIR_NOLARI.has(y.no) && !sakli.has(i) && !atla.has(i));
   return i < 0 ? null : { yuva: i, no: canta[i]!.no, adet: canta[i]!.adet };
 }
 
@@ -116,7 +129,7 @@ export function alinacak(
       const eski = takili && (yuva !== YUVA.SAG_EL || sinifSilahi(takili, g.meslek)) ? takili : null;
       const k = kazanc(e, yuva, ustunde, esyalar, g.meslek);
       // dolu yuva yalnız %20'den iyi eşya için değiştirilir (her seviye küçük farka para gitmesin)
-      if (k > enK && (!eski || puan(e) > puan(eski) * 1.2)) { enK = k; en = u; }
+      if (k > enK && (!eski || puan(e, g.meslek) > puan(eski, g.meslek) * 1.2)) { enK = k; en = u; }
     }
   }
   return en ? { urun: en, adet: 1, yuva: bos } : null;
@@ -128,9 +141,9 @@ const sayilar = (satirlar: string[]) => satirlar.map((s) => s.split('|').map(Num
 /** Eşya ve dükkân verisi: veritabanından okunur ve dosyaya saklanır; okunamazsa saklanan dosya, o da yoksa boş (botlar eşya işine girmez). */
 export function pazarVerisiOku(): PazarVerisi {
   try {
-    const esyalar = sayilar(sqlCalistir(`SET NOCOUNT ON; SELECT Num, Kind, Slot, Class, Damage, Ac, ReqLevel, ReqLevelMax, ReqStr, ReqSta, ReqDex, ReqIntel, ReqCha, BuyPrice, (StrB + StaB + DexB) * 2 + MaxHpB / 5, Delay, Range, Duration
+    const esyalar = sayilar(sqlCalistir(`SET NOCOUNT ON; SELECT Num, Kind, Slot, Class, Damage, Ac, ReqLevel, ReqLevelMax, ReqStr, ReqSta, ReqDex, ReqIntel, ReqCha, BuyPrice, Delay, Range, Duration, CASE WHEN ItemType IN (4, 11, 12) OR ItemClass IN (3, 4) THEN 1 ELSE 0 END, StrB, StaB, DexB, IntelB, ChaB, MaxHpB, MaxMpB
       FROM ITEM WHERE (Slot <= 14 AND Countable = 0) OR Num IN (${[...IKSIR_NOLARI].join(',')});`))
-      .map(([no, tur, yuva, sinif, vurus, savunma, seviye, seviyeMax, str, sta, dex, int, cha, fiyat, ek, gecikme, menzil, dayanim]) => ({ no, tur, yuva, sinif, vurus, savunma, seviye, seviyeMax, str, sta, dex, int, cha, fiyat, ek, gecikme, menzil, dayanim }));
+      .map(([no, tur, yuva, sinif, vurus, savunma, seviye, seviyeMax, str, sta, dex, int, cha, fiyat, gecikme, menzil, dayanim, degerli, ...bonus]) => ({ no, tur, yuva, sinif, vurus, savunma, seviye, seviyeMax, str, sta, dex, int, cha, fiyat, gecikme, menzil, dayanim, degerli: !!degerli, bonus }));
     const bolgeler = AV_BOLGELERI.join(',');
     // ActType >= 100: NPC satırı (canavar numaraları K_NPC ile çakışabiliyor); 999000 GM dükkânı
     const saticilar: Satici[] = sayilar(sqlCalistir(`SET NOCOUNT ON; SELECT p.ZoneID, p.NpcID, p.LeftX, p.TopZ, n.iSellingGroup FROM K_NPCPOS1098 p JOIN K_NPC n ON n.sSid = p.NpcID

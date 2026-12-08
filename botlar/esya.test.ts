@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { YUVA, alinacak, iksirSec, kusanmaPlani, satilacak, sinifUygun, type EsyaBilgisi, type Satici, type Yigin } from './esya.ts';
+import { YUVA, alinacak, iksirSec, kusanmaPlani, puan, satilacak, sinifUygun, SAKLAMA_SINIRI, type EsyaBilgisi, type Satici, type Yigin } from './esya.ts';
 import { priestSilahi } from '../client/src/oyun/silahKurali.ts';
 
-const e = (no: number, ozellik: Partial<EsyaBilgisi>): EsyaBilgisi => ({ no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, ek: 0, gecikme: 110, menzil: 10, dayanim: 5000, ...ozellik });
+const e = (no: number, ozellik: Partial<EsyaBilgisi>): EsyaBilgisi => ({ no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, gecikme: 110, menzil: 10, dayanim: 5000, ...ozellik });
 const KILIC = e(1, {}), IYI_KILIC = e(2, { vurus: 20, str: 70, fiyat: 5000 }), KALKAN = e(3, { tur: 60, yuva: 2, sinif: 0, vurus: 0, savunma: 40 });
 const BALTA = e(4, { tur: 32, yuva: 3, vurus: 30 }), HANCER = e(5, { tur: 11, sinif: 2, vurus: 50 }), GOGUS = e(6, { tur: 210, yuva: 5, vurus: 0, savunma: 20, fiyat: 1000 });
 const IKSIR = e(389010000, { yuva: 17, fiyat: 70 });
@@ -26,8 +26,8 @@ test('giyme: en kazançlı eşya, sınıf ve iki el kuralı', () => {
 });
 
 test('satış ve alış: iksir satılmaz; iksir sonra parası yeten eşya alınır', () => {
-  assert.deepEqual(satilacak(canta(389010000, 1), new Set()), { yuva: 1, no: 1, adet: 1 });
-  assert.equal(satilacak(canta(389010000, 1), new Set([1])), null);
+  assert.deepEqual(satilacak(canta(389010000, 1), new Set(), tablo), { yuva: 1, no: 1, adet: 1 });
+  assert.equal(satilacak(canta(389010000, 1), new Set([1]), tablo), null);
   assert.equal(iksirSec(60).no, 389010000); assert.equal(iksirSec(2000).no, 389013000);
   const s: Satici = { bolge: 21, sid: 1, x: 0, z: 0, grup: 253000, urunler: [{ no: 389010000, sayfa: 0, sira: 0 }] };
   assert.deepEqual(alinacak(s, canta(), ustunde({ [YUVA.SAG_EL]: 1 }), { ...g, altin: 1400, canMax: 60 }, tablo), { urun: s.urunler[0], adet: 10, yuva: 0 });
@@ -46,4 +46,17 @@ test('Priest warrior kılıç ve sopasını takar; balta, mızrak, kalkan, zırh
   for (const tur of [51, 52]) assert.ok(!priestSilahi(1, tur, 112), `mızrak (Raptor dahil) kapalı: ${tur}`);
   assert.ok(!priestSilahi(1, 60, 111) && !priestSilahi(1, 210, 111) && !priestSilahi(2, 21, 111));
   assert.ok(!priestSilahi(1, 22, 103) && !priestSilahi(1, 22, 107));
+});
+
+test('örs malzemesi ve değerli eşya satılmaz; sınır aşılınca ucuz değerli satılır', () => {
+  const t = new Map(tablo);
+  for (let n = 100; n < 100 + SAKLAMA_SINIRI + 1; n++) t.set(n, e(n, { degerli: true, fiyat: n }));
+  assert.equal(satilacak(canta(379016000, 700002000, 100), new Set(), t), null); // parşömen, Trina, değerli
+  const dolu = canta(...Array.from({ length: SAKLAMA_SINIRI + 1 }, (_, i) => 100 + i));
+  assert.deepEqual(satilacak(dolu, new Set(), t), { yuva: 0, no: 100, adet: 1 }); // en ucuzu gider
+});
+
+test('giyim puanı sınıfın baskın statını sayar', () => {
+  const str = e(10, { yuva: 5, savunma: 20, bonus: [5, 0, 0, 0, 0, 0, 0] }), dex = e(11, { yuva: 5, savunma: 20, bonus: [0, 0, 5, 0, 0, 0, 0] });
+  assert.ok(puan(str, 1) > puan(dex, 1) && puan(dex, 2) > puan(str, 2));
 });

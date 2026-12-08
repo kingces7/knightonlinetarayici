@@ -166,7 +166,7 @@ test('dükkân: çantadakini giyer, kalanı satar, iksir alır; savaşta iksir i
   t.mock.timers.enable({ apis: ['Date'], now: 5_000_000 });
   const d = Dunya.yukle(21), s = sahteBaglanti(), olaylar: string[] = [];
   const npc = d.enYakinYurunebilir(348, 295)!, bas = d.enYakinYurunebilir(345, 295)!;
-  const esya = (no: number, o: object) => [no, { no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, ek: 0, gecikme: 150, menzil: 8, dayanim: 5000, ...o }] as const;
+  const esya = (no: number, o: object) => [no, { no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, gecikme: 150, menzil: 8, dayanim: 5000, ...o }] as const;
   const pazar = {
     esyalar: new Map([esya(111, {}), esya(222, { tur: 97, yuva: 17, vurus: 0 }), esya(389010000, { tur: 97, yuva: 17, vurus: 0, fiyat: 70 })]),
     saticilar: [{ bolge: 21, sid: 13005, x: npc.x, z: npc.z, grup: 253000, urunler: [{ no: 389010000, sayfa: 0, sira: 0 }] }],

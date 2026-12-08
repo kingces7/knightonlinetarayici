@@ -948,7 +948,7 @@ export class BotBeyni<B extends BeyinBaglantisi = BotBaglantisi> {
           this.b.gonder(WIZ.ESYA_TAMIR, esyaTamirIstegi(1, t, npcId, no));
           return true;
         }
-        const sat = this.otopilot ? null : satilacak(this.#canta, satilmaz);
+        const sat = this.otopilot ? null : satilacak(this.#canta, satilmaz, p.esyalar);
         if (sat) {
           this.#bekleyenTakas = { tur: 'sat', yuva: sat.yuva, no: sat.no, adet: sat.adet, zaman: simdi, olmadi: () => satilmaz.add(sat.yuva) };
           this.b.gonder(WIZ.ESYA_ALIM_SATIM, satisIstegi(s.grup, npcId, [sat]));
