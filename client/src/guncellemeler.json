@@ -1,4 +1,5 @@
 [
+  { "tarih": "2026-12-08", "metin": "Bütün karakterlerin taşıma ağırlığı 500 artırıldı." },
   { "tarih": "2026-12-08", "metin": "Partindeki botlar artık seni takip ediyor." },
   { "tarih": "2026-12-08", "metin": "Seviye atlayınca EXP bar'ın %100'ü geçmesi fixlendi." },
   { "tarih": "2026-12-08", "metin": "Priest'ler warrior kılıç ve sopalarını kullanabiliyor." },
@@ -7,6 +8,5 @@
   { "tarih": "2026-12-08", "metin": "Skill ipuçlarına gerekli eşya bilgisi eklendi." },
   { "tarih": "2026-12-08", "metin": "Partideyken gelen parti davetleri artık gizleniyor." },
   { "tarih": "2026-12-08", "metin": "Sprint skill'inin bekleme süresi fixlendi." },
-  { "tarih": "2026-12-07", "metin": "Ganimet kutularının yerde kalma süresi fixlendi." },
-  { "tarih": "2026-12-07", "metin": "Oyundaki eşyalar 1298 sürümüne göre düzenlendi." }
+  { "tarih": "2026-12-07", "metin": "Ganimet kutularının yerde kalma süresi fixlendi." }
 ]
