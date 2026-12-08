@@ -9,30 +9,31 @@ import { PARTI } from '../kopru/protokol/parti.ts';
 import type { BenimBilgim } from '../kopru/protokol/paketler.ts';
 import type { BotBaglantisi } from './baglanti.ts';
 import { AvHakki, AV_HAKKI } from './av.ts';
-import { BotPartisi, DavetDefteri, kabulOlasiligi, takimSec, type Sosyal } from './parti.ts';
+import { BotPartisi, DavetDefteri, takimSec, toplanma, type Sosyal } from './parti.ts';
+import { PANO } from '../kopru/protokol/partiPanosu.ts';
 import { BotBeyni } from './durum-makinesi.ts';
 import { Dunya } from './dunya.ts';
 import { HARITA_KLASORU, type BotHesabi } from './ortak.ts';
 
 const BEN = 7, KULLANICI = 20, BASKA = 30;
 const davet = (kimden: number) => new PaketYazici().u8(PARTI.DAVET_IZNI).u16(kimden).yazi('Kullanici').baytlar();
-const uye = (id: number, can = 100) => new PaketYazici().u8(PARTI.EKLE).i16(id).u8(1).yazi('Uye').i16(100).i16(can).u8(10).u16(101).i16(50).i16(50).u8(1).baytlar();
+const uye = (id: number, ad = 'Uye', seviye = 1) => new PaketYazici().u8(PARTI.EKLE).i16(id).u8(1).yazi(ad).i16(100).i16(100).u8(seviye).u16(101).i16(50).i16(50).u8(1).baytlar();
 const cikti = (id: number) => new PaketYazici().u8(PARTI.CIKAR).i16(id).baytlar();
 
-test('parti: davete %50, parti kuran bot arkadaşa hep evet, ölüyken hayır', () => {
-  assert.equal(kabulOlasiligi(0), 0.5); assert.ok(kabulOlasiligi(20) < 0.2);
+test('parti: davete %60; seviye kuralı tutmuyorsa ya da ölüyken hayır', () => {
   const p = new BotPartisi();
   assert.equal(p.paket(davet(KULLANICI), BEN, 0), 'davet');
-  assert.equal(p.cevap(500, false, 0, 0), null); // hemen cevap vermez
-  assert.equal(p.cevap(5000, false, 0, 0.49), true);
-  p.sifirla(); p.paket(davet(KULLANICI), BEN, 0); assert.equal(p.cevap(5000, false, 0, 0.51), false);
-  p.sifirla(); p.paket(davet(KULLANICI), BEN, 0); assert.equal(p.cevap(5000, true, 0, 0), false);
-  p.sifirla(); p.bekle(KULLANICI); p.paket(davet(KULLANICI), BEN, 0); assert.equal(p.cevap(5000, false, 0, 0.99), true);
+  assert.equal(p.davet?.ad, 'Kullanici');
+  assert.equal(p.cevap(500, false, true, 0), null); // hemen cevap vermez
+  assert.equal(p.cevap(5000, false, true, 0.59), true);
+  p.sifirla(); p.paket(davet(KULLANICI), BEN, 0); assert.equal(p.cevap(5000, false, true, 0.61), false);
+  p.sifirla(); p.paket(davet(KULLANICI), BEN, 0); assert.equal(p.cevap(5000, false, false, 0), false);
+  p.sifirla(); p.paket(davet(KULLANICI), BEN, 0); assert.equal(p.cevap(5000, true, true, 0), false);
 });
 
 test('parti: katılınca davet edeni izler; o çıkınca biter. Kurduğu partiye kullanıcı gelince liderliği verir', () => {
   const p = new BotPartisi();
-  p.paket(davet(KULLANICI), BEN, 0); p.cevap(5000, false, 0, 0);
+  p.paket(davet(KULLANICI), BEN, 0); p.cevap(5000, false, true, 0);
   assert.equal(p.paket(uye(KULLANICI), BEN, 5100), 'katildi');
   p.paket(uye(BEN), BEN, 5100); p.paket(uye(BASKA), BEN, 5100);
   assert.equal(p.izlenen, KULLANICI); assert.ok(!p.kurucu);
@@ -58,12 +59,25 @@ test('davet sıklığı: aynı bot 3 dk\'da bir; iki botun arasında 30 sn', () 
   assert.ok(!d.uygun('a', 'Kral', 170_000)); assert.ok(d.uygun('a', 'Kral', 180_000));
 });
 
-test('takım seçimi: aynı bölge ve ulus, seviyesi ve yeri yakın, 2–5 kişi', () => {
-  const b = (ad: string, x: number, seviye = 10, bolge = 21, ulus = 1) => ({ ad, x, z: 0, seviye, bolge, ulus });
-  const l = [b('lider', 0), b('yakin', 10), b('uzak', 500), b('yuksek', 5, 30), b('baska', 5, 10, 1), b('dusman', 5, 10, 21, 2)];
-  assert.deepEqual(takimSec(l, () => 0)?.map((a) => a.ad), ['lider', 'yakin']);
-  assert.equal(takimSec([b('tek', 0)]), null);
-  assert.equal(takimSec([0, 1, 2, 3, 4, 5, 6].map((i) => b(`b${i}`, i)), () => 0.99)?.length, 5);
+test('takım seçimi: aynı ulus, haritanın neresinde olursa olsun, en yüksek-en düşük fark 5\'i geçmez, 2–5 kişi', () => {
+  const b = (ad: string, seviye: number, ulus = 1) => ({ ad, seviye, ulus });
+  assert.deepEqual(takimSec([b('lider', 10), b('ust', 15), b('alt', 6), b('uzak', 30), b('dusman', 10, 2)], () => 0)?.map((a) => a.ad), ['lider', 'alt']); // boy 2
+  // alt (6) girince üst (15) artık giremez: fark 9 olurdu
+  assert.deepEqual(takimSec([b('lider', 10), b('ust', 15), b('alt', 6), b('yakin', 11)], (() => { const z = [0, 0.99]; return () => z.shift()!; })())?.map((a) => a.ad), ['lider', 'yakin', 'alt']);
+  assert.equal(takimSec([b('tek', 10)]), null);
+  assert.equal(takimSec([b('a', 10), b('b', 16)], () => 0), null);
+  assert.equal(takimSec([0, 1, 2, 3, 4, 5, 6].map((i) => b(`b${i}`, 10)), () => 0.99)?.length, 5);
+});
+
+test('toplanma: iki kişide düşük seviyeli yükseğe; kalabalıkta azınlık çoğunluğa', () => {
+  const u = (ad: string, seviye: number, x: number, bolge = 21) => ({ ad, seviye, x, z: 0, bolge });
+  const sonuc = (...l: ReturnType<typeof u>[]) => { const t = toplanma(l); return t && [t.hedef.ad, ...t.gidecekler.map((a) => a.ad)]; };
+  assert.deepEqual(sonuc(u('dusuk', 10, 0), u('yuksek', 14, 500)), ['yuksek', 'dusuk']);
+  assert.deepEqual(sonuc(u('dusuk', 10, 0, 21), u('yuksek', 14, 0, 1)), ['yuksek', 'dusuk']); // aynı koordinat, başka harita
+  assert.equal(sonuc(u('a', 10, 0), u('b', 14, 20)), null); // zaten yan yana
+  assert.deepEqual(sonuc(u('a', 10, 0), u('b', 11, 10), u('c', 15, 900, 1)), ['b', 'c']); // çoğunluk (a, b) yerinde kalır
+  assert.deepEqual(sonuc(u('a', 10, 0), u('b', 11, 400), u('c', 15, 900)), ['c', 'a', 'b']);
+  assert.equal(sonuc(u('tek', 10, 0)), null);
 });
 
 test('av hakkı: başkasının canavarı ve kullanıcının av yeri', () => {
@@ -100,7 +114,7 @@ function kur(t: import('node:test').TestContext, sosyal?: Sosyal) {
   const oyuncu = (id: number, ad: string, k: { x: number; z: number }) => beyin.oyuncular.set(id, { ad, x: k.x, z: k.z, seviye: 1, ulus: 1, zaman: Date.now() });
   const ilerlet = (ms: number) => { for (let i = 0; i < ms / 125; i++) { t.mock.timers.tick(125); const o = beyin.oyuncular.get(KULLANICI); if (o) o.zaman = Date.now(); beyin.tik(); } };
   const saldirilar = () => giden.filter((g) => g.op === WIZ.SALDIRI).map((g) => { const o = new PaketOkuyucu(g.govde); o.u8(); o.u8(); return o.i16(); });
-  return { beyin, giden, bas, uzakta, oyuncu, ilerlet, saldirilar, isle: (op: number, govde: Uint8Array) => beyin.paketIsle({ opcode: op, govde }) };
+  return { beyin, giden, sosyal, bas, uzakta, oyuncu, ilerlet, saldirilar, isle: (op: number, govde: Uint8Array) => beyin.paketIsle({ opcode: op, govde }) };
 }
 
 test('beyin: davete cevap verir, davet edenin peşinden gider ve onun vurduğuna vurur', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
@@ -122,7 +136,7 @@ test('beyin: davete cevap verir, davet edenin peşinden gider ve onun vurduğuna
 });
 
 test('beyin: partide değilken kullanıcının vurduğu canavara ve yanındakine vurmaz', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
-  const sosyal: Sosyal = { kullanici: (ad) => ad === 'Kral', korunan: (ad) => ad === 'Kral', partideki: () => true, defter: new DavetDefteri() };
+  const sosyal: Sosyal = { kullanici: (ad) => ad === 'Kral', korunan: (ad) => ad === 'Kral', partideki: () => true, cevrimici: () => [], defter: new DavetDefteri() };
   const s = kur(t, sosyal), c = s.uzakta(10);
   s.oyuncu(KULLANICI, 'Kral', c);
   s.isle(WIZ.NPC_LISTESI, npc(5001, c.x, c.z));
@@ -135,7 +149,7 @@ test('beyin: partide değilken kullanıcının vurduğu canavara ve yanındakine
 test('beyin: yakındaki kullanıcıya davet yollar; partideyse yollamaz', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
   t.mock.method(Math, 'random', () => 0.1);
   let partide = true;
-  const sosyal: Sosyal = { kullanici: (ad) => ad === 'Kral', korunan: (ad) => ad === 'Kral', partideki: () => partide, defter: new DavetDefteri() };
+  const sosyal: Sosyal = { kullanici: (ad) => ad === 'Kral', korunan: (ad) => ad === 'Kral', partideki: () => partide, cevrimici: () => [], defter: new DavetDefteri() };
   const s = kur(t, sosyal);
   const davetler = () => s.giden.filter((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.OLUSTUR).length;
   const yanindaGec = (ms: number) => { for (let i = 0; i < ms / 1000; i++) { s.oyuncu(KULLANICI, 'Kral', { x: s.beyin.x + 3, z: s.beyin.z }); s.ilerlet(1000); } };
@@ -147,4 +161,54 @@ test('beyin: yakındaki kullanıcıya davet yollar; partideyse yollamaz', { skip
   yanindaGec(40_000); // cevapsız: geri çeker, 3 dk dolmadan yenisini yollamaz
   assert.ok(s.giden.some((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.SIL));
   assert.equal(davetler(), 1);
+});
+
+const komutlar = (giden: Array<{ op: number; govde: Uint8Array }>) => giden.filter((g) => g.op === WIZ.SOHBET).map((g) => { const o = new PaketOkuyucu(g.govde); return [o.u8(), o.yazi()]; });
+const kralSosyal = (cevrimici: ReturnType<Sosyal['cevrimici']> = []): Sosyal => ({ kullanici: (ad) => ad === 'Kral', korunan: (ad) => ad === 'Kral', partideki: () => false, cevrimici: () => cevrimici, defter: new DavetDefteri() });
+
+test('beyin: partisine kullanıcı gelince peşine düşer, "+keyanina" yollar ve ışınlanma paketiyle yer değiştirir', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.method(Math, 'random', () => 0.1);
+  const s = kur(t, kralSosyal());
+  s.isle(WIZ.PARTI, uye(BEN)); s.isle(WIZ.PARTI, uye(BASKA, 'BaskaBot')); // bot lider, bir bot üye
+  assert.equal(s.beyin.parti.kurucu, true);
+  s.isle(WIZ.PARTI, uye(KULLANICI, 'Kral'));
+  assert.equal(s.beyin.parti.izlenen, KULLANICI);
+  assert.equal(s.beyin.izlenenAdi, 'Kral');
+  assert.ok(s.giden.some((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.DEVRET), 'liderliği kullanıcıya verir');
+  s.ilerlet(3000);
+  assert.deepEqual(komutlar(s.giden), [[7, '+keyanina Kral']]);
+  const yeni = s.uzakta(30);
+  s.isle(WIZ.ISINLA, new PaketYazici().u16(p10(yeni.x)).u16(p10(yeni.z)).baytlar());
+  assert.ok(Math.hypot(s.beyin.x - yeni.x, s.beyin.z - yeni.z) < 0.2);
+  s.ilerlet(20_000);
+  assert.equal(komutlar(s.giden).length, 1, 'ışınlanınca yeniden istemez');
+});
+
+test('beyin: partisinde yer olan bot lider uzaktaki kullanıcıyı davet eder; seviye farkı 5\'ten büyükse etmez', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.method(Math, 'random', () => 0.1);
+  const s = kur(t, kralSosyal([{ ad: 'Kral', seviye: 20, ulus: 1 }]));
+  const davetler = () => s.giden.filter((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.EKLE).length;
+  s.isle(WIZ.PARTI, uye(BEN)); s.isle(WIZ.PARTI, uye(BASKA, 'BaskaBot'));
+  s.beyin.parti.bitis = Date.now() + 600_000;
+  s.ilerlet(11_000);
+  assert.equal(davetler(), 0);
+  const s2seviye = [{ ad: 'Kral', seviye: 6, ulus: 1 }];
+  s.beyin.parti.uyeler.get(BASKA)!.seviye = 1;
+  (s.sosyal as Sosyal).cevrimici = () => s2seviye;
+  s.ilerlet(11_000);
+  assert.equal(davetler(), 1);
+});
+
+test('beyin: botlar arası partide fark açılınca yüksek seviyeli ayrılır; boştaki bot parti arama listesine yazılır', { skip: !haritaVar && 'Moradon haritası yok' }, (t) => {
+  t.mock.method(Math, 'random', () => 0.1);
+  const s = kur(t, kralSosyal());
+  const pano = () => s.giden.filter((g) => g.op === WIZ.PARTI_PANOSU && g.govde[1] === PANO.KAYDOL).length;
+  s.ilerlet(20_000);
+  assert.equal(pano(), 1);
+  s.beyin.seviye = 20;
+  s.isle(WIZ.PARTI, uye(BEN, 'Deneme', 20)); s.isle(WIZ.PARTI, uye(BASKA, 'BaskaBot', 14));
+  s.beyin.parti.bitis = Date.now() + 600_000;
+  s.ilerlet(500);
+  assert.equal(s.beyin.parti.partide, false);
+  assert.ok(s.giden.some((g) => g.op === WIZ.PARTI && g.govde[0] === PARTI.CIKAR));
 });

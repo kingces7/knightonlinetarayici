@@ -12,7 +12,7 @@ import { becerileriOku } from './beceri.ts';
 import { BotBeyni, type OrtakHedefler } from './durum-makinesi.ts';
 import { Telemetri, type PanelSatiri } from './telemetri.ts';
 import { botSec } from './dagilim.ts';
-import { DavetDefteri, takimSec, type Sosyal } from './parti.ts';
+import { DavetDefteri, takimSec, toplanma, type Sosyal } from './parti.ts';
 import { BOT_KLASORU, DURDUR_DOSYASI, MESLEK_ADI, PID_DOSYASI, ULUS_ADI, bekle, hesaplariOku, hataYaz, saat, sqlCalistir, type BotHesabi } from './ortak.ts';
 
 function arguman(ad: string, varsayilan: number): number {
@@ -68,23 +68,47 @@ const beyinler = (): BotBeyni[] => yuvalar.flatMap((y) => (y.beyin ? [y.beyin] :
 // korunanlar: kullanıcı karakterleri ve onların partisindeki botlar (botlar tik başına çok sorar; saniyede bir hesaplanır)
 let korunanlar = new Set(kullaniciAdlari);
 setInterval(() => { korunanlar = new Set([...kullaniciAdlari, ...beyinler().filter((b) => kullaniciAdlari.has(b.izlenenAdi?.toLowerCase() ?? '')).map((b) => b.h.karakter.toLowerCase())]); }, 1000);
+// oyundaki kullanıcı karakterleri (partisinde yer olan botlar uzaktan davet yollar)
+let cevrimiciKullanicilar: Array<{ ad: string; seviye: number; ulus: number }> = [];
+function cevrimiciOku(): void {
+  try {
+    cevrimiciKullanicilar = sqlCalistir(`SET NOCOUNT ON; SELECT u.strUserID, u.Level, u.Nation FROM CURRENTUSER c JOIN USERDATA u ON u.strUserID = c.strCharID WHERE c.strAccountID IN (${KULLANICI_HESAPLARI});`)
+      .map((satir) => { const [ad, seviye, ulus] = satir.split('|'); return { ad: ad.trim(), seviye: Number(seviye), ulus: Number(ulus) }; });
+  } catch (e) { cevrimiciKullanicilar = []; hataYaz('cevrimici-kullanici', `[parti] oyundaki kullanıcılar okunamadı, uzaktan davet yok: ${(e as Error).message.slice(0, 200)}`); }
+}
+cevrimiciOku();
+setInterval(cevrimiciOku, 60_000);
 const sosyal: Sosyal = {
+  cevrimici: () => cevrimiciKullanicilar,
   kullanici: (ad) => kullaniciAdlari.has(ad.toLowerCase()),
   korunan: (ad) => korunanlar.has(ad.toLowerCase()),
   partideki: (ad) => beyinler().some((b) => b.izlenenAdi === ad),
   defter: new DavetDefteri(),
 };
-// botlar kendi aralarında parti kurar; her ulusta en çok üçte biri partide olsun (kullanıcı davet edecek boş bot bulsun)
+// botlar haritanın neresinde olurlarsa olsunlar kendi aralarında parti kurar; her ulusta en çok yarısı partide (kullanıcı davet edecek boş bot bulsun).
+// Davetler sırayla gider: partide henüz kimse yokken gelen "hayır" sunucuda partiyi siler, bekleyen öteki davetler boşa düşer.
+const DAVET_ARASI = 6000;
+/** Botların partisi kurulunca: azınlık çoğunluğun, düşük seviyeli yükseğin yanına ışınlanır. */
+function topla(lider: BotBeyni): void {
+  if (lider.b.kapandi || !lider.parti.kurucu) return;
+  const uyeler = [lider, ...beyinler().filter((b) => b.parti.izlenen === lider.soketNo)];
+  const t = toplanma(uyeler.map((b) => ({ b, bolge: b.dunya.bolge, seviye: b.seviye, x: b.x, z: b.z })));
+  if (!t) return;
+  for (const g of t.gidecekler) g.b.yaninaGit(t.hedef.b.h.karakter);
+  console.log(`[parti] ${t.gidecekler.map((g) => g.b.h.karakter).join(', ')} → ${t.hedef.b.h.karakter} yanına`);
+}
 setInterval(() => {
   const hepsi = beyinler();
-  const kalan = (ulus: number) => { const u = hepsi.filter((b) => b.h.ulus === ulus); return Math.floor(u.length / 3) - u.filter((b) => b.parti.partide).length; };
-  const takim = takimSec(hepsi.filter((b) => b.partiyeUygun && kalan(b.h.ulus) >= 2).map((b) => ({ b, bolge: b.dunya.bolge, ulus: b.h.ulus, seviye: b.seviye, x: b.x, z: b.z })));
+  const kalan = (ulus: number) => { const u = hepsi.filter((b) => b.h.ulus === ulus); return Math.floor(u.length / 2) - u.filter((b) => b.parti.partide).length; };
+  const takim = takimSec(hepsi.filter((b) => b.partiyeUygun && kalan(b.h.ulus) >= 2).map((b) => ({ b, ulus: b.h.ulus, seviye: b.seviye })));
   if (!takim) return;
   const [lider, ...uyeler] = takim.slice(0, kalan(takim[0].ulus)).map((a) => a.b);
-  for (const u of uyeler) u.parti.bekle(lider.soketNo);
-  lider.partiKur(uyeler.map((u) => ({ ad: u.h.karakter, soket: u.soketNo })));
+  uyeler.forEach((u, i) => setTimeout(() => {
+    if (u.partiyeUygun && !lider.b.kapandi && (lider.parti.kurucu || lider.partiyeUygun)) lider.partiDavet(u.h.karakter, u.soketNo);
+  }, i * DAVET_ARASI));
+  setTimeout(() => topla(lider), uyeler.length * DAVET_ARASI + 3000);
   console.log(`[parti] ${lider.h.karakter} parti kuruyor: ${uyeler.map((u) => u.h.karakter).join(', ')}`);
-}, 45_000);
+}, 20_000);
 
 let kapaniyor = false;
 

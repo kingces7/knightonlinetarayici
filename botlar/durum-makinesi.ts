@@ -10,7 +10,8 @@ import {
 import { GIRIS_CIKIS, kimlikIstegi, kullaniciGirisCikis, kullaniciBolgesi, kullaniciHareketi, kullaniciListesi, npcBolgesi, npcGirisCikis, npcHareket, npcListesi, type BenimBilgim, type KullaniciBilgisi, type NpcBilgisi } from '../kopru/protokol/paketler.ts';
 import { liderDevretIstegi, partiDavetCevabi, partiDavetiIstegi, partidenCikarIstegi, partiyiDagitIstegi } from '../kopru/protokol/parti.ts';
 import { SOHBET_TURU, sohbetIstegi } from '../kopru/protokol/sohbet.ts';
-import { BotPartisi, type Sosyal } from './parti.ts';
+import { BotPartisi, PARTI_SINIRI, PARTI_SURESI, seviyeUygun, type Sosyal } from './parti.ts';
+import { panoCikIstegi, panoKaydolIstegi } from '../kopru/protokol/partiPanosu.ts';
 import { ALTIN_NO, GANIMET_KODU, KUTU_OMRU_SN, KUTU_UZAMA_SN, almaCevabi, esyaAlmaIstegi, kutuAcmaIstegi, kutuIcerigi } from '../kopru/protokol/ganimet.ts';
 import { STAT_ANAHTARLARI, oturmaIstegi, statArtirmaIstegi, statCevabi } from '../kopru/protokol/karakter.ts';
 import { ESYA_YONU, dayanimDegisti, esyaAdediDegisti, esyaTamirCevabi, esyaTamirIstegi, esyaTasimaCevabi, esyaTasimaIstegi } from '../kopru/protokol/envanter.ts';
@@ -20,7 +21,7 @@ import { altinDegisti, sinifDegisti } from '../kopru/protokol/sinif.ts';
 import { skillPuaniIstegi } from '../kopru/protokol/skillPuani.ts';
 import { npcOlayiIstegi, secimCevabi, secimMesaji } from '../kopru/protokol/diyalog.ts';
 import { manaDegisti } from '../kopru/protokol/beceri.ts';
-import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, isinlanmaPaketi, kapiSecimiIstegi, nesneOlayiIstegi } from '../kopru/protokol/isinlanma.ts';
+import { BOLGE_DEGISIMI, bolgeDegisimiIstegi, bolgeIsinlanmasi, isinlanmaPaketi, kapiSecimiIstegi, nesneOlayiIstegi, warpKonumu } from '../kopru/protokol/isinlanma.ts';
 import type { Paket } from '../kopru/protokol/kanal.ts';
 import type { OlayBot } from '../araclar/performans/botlar-telemetri.ts';
 import type { BotBaglantisi } from './baglanti.ts';
@@ -47,6 +48,8 @@ const BECERI_ARASI = 1500, BUYU_UZAKLIGI = 20;
 const HIZ_BUFF = 6, HIZ_MESAFESI = 15;
 /** Av noktasına bu kadar yakınsa "oradadır" (m). */
 const AV_YARICAPI = 30;
+/** "+keyanina" bot komutu GM duyurusu türüyle gider: sunucu yaması yoksa oyuncu olmayan göndericiden sessizce atılır, kimse görmez. */
+const BOT_KOMUTU_TURU = 7;
 
 export type DurumAdi = 'giris' | 'idle' | 'yuruyus' | 'savas' | 'dinlenme' | 'ganimet' | 'oldu' | 'koptu';
 
@@ -110,6 +113,11 @@ export class BotBeyni {
   readonly #bilinmeyen = new Set<number>(); // adı sorulacak oyuncular
   #sonDavetBakisi = 0;
   #sosyal: Sosyal | undefined;
+  // parti arama panosu ve parti üyesinin yanına ışınlanma
+  #panoda = false;
+  #panoZamani = Date.now() + rastgele(10_000, 60_000);
+  #gidilecek: { ad: string; zaman: number; deneme: number } | null = null;
+  #kullaniciyaGidildi = -1;
   readonly #liderBuff = new Map<number, number>(); // lidere attığım güçlendirme türü → bitiş
   sinif: number;
   // boş puanlar ve NPC işi
@@ -265,6 +273,7 @@ export class BotBeyni {
         this.seviye = s.seviye; this.canMax = s.enCokCan; this.can = s.can; this.manaMax = s.enCokMana; this.mana = s.mana; this.deneyim = s.deneyim;
         this.#bosStat = s.bosPuan; this.#skill[0] = s.bosSkillPuani;
         if (s.seviye !== eski) { this.#olay('seviye', { seviye: s.seviye, onceki: eski }, `seviye ${s.seviye}`); console.log(`[${this.h.karakter}] seviye ${eski} → ${s.seviye}`); }
+        if (s.seviye !== eski && this.#panoda) { this.b.gonder(WIZ.PARTI_PANOSU, panoCikIstegi()); this.#panoda = false; } // listedeki seviye eskir: silip yeniden yazılır
         break;
       }
       case WIZ.ESYA_DUSTU: {
@@ -302,10 +311,12 @@ export class BotBeyni {
         this.#beklemeBitis = Date.now() + rastgele(2000, 5000);
         break;
       }
+      case WIZ.ISINLA: { const w = warpKonumu(p.govde); this.#gidilecek = null; this.#hedefBirak(); this.#noktaBirak(); this.#isinla(w.x, w.z); break; }
       case WIZ.BOLGE_DEGISIMI: {
         const alt = p.govde[0];
         if (alt === BOLGE_DEGISIMI.ISINLANMA) {
           const t = bolgeIsinlanmasi(p.govde); if (!t) break;
+          this.#gidilecek = null;
           if (t.bolge === this.dunya.bolge) { this.#isinla(t.x, t.z); break; }
           this.#bekleyenBolge = t.bolge; this.x = t.x; this.z = t.z;
           this.b.gonder(WIZ.BOLGE_DEGISIMI, bolgeDegisimiIstegi(BOLGE_DEGISIMI.YUKLENIYOR));
@@ -530,13 +541,19 @@ export class BotBeyni {
   /** Yönetmen: botlar arası partiye alınabilir mi. */
   get partiyeUygun(): boolean { return !this.#olu && !this.b.kapandi && !this.parti.mesgul && !this.#duraklar.length && this.#bekleyenBolge === null; }
   /** Kullanıcının partisinde mi (öteki botlar avına dokunmaz). */
-  get izlenenAdi(): string | undefined { return this.parti.izlenen >= 0 ? this.oyuncular.get(this.parti.izlenen)?.ad : undefined; }
+  get izlenenAdi(): string | undefined { const i = this.parti.izlenen; return i >= 0 ? this.parti.uyeler.get(i)?.ad ?? this.oyuncular.get(i)?.ad : undefined; }
 
-  /** Yönetmen: bot arkadaşlarını partiye çağırır; üyeler partiBekle ile haberlidir. */
-  partiKur(uyeler: ReadonlyArray<{ ad: string; soket: number }>): void {
-    this.parti.davetGonderildi(uyeler[0].soket, false, Date.now());
-    uyeler.forEach((u, i) => this.b.gonder(WIZ.PARTI, partiDavetiIstegi(u.ad, i > 0)));
+  /** Yönetmen: bot arkadaşını (haritanın neresinde olursa olsun) partiye çağırır. */
+  partiDavet(ad: string, soket: number): void {
+    const uyeVar = this.parti.uyeler.size > 0;
+    this.parti.davetGonderildi(soket, false, Date.now());
+    this.b.gonder(WIZ.PARTI, partiDavetiIstegi(ad, uyeVar));
   }
+
+  /** Parti üyesinin yanına ışınlanır (sunucu yaması: yalnız bot hesapları, yalnız kendi partisi). */
+  yaninaGit(ad: string): void { this.#gidilecek = { ad, zaman: Date.now() + rastgele(500, 2500), deneme: 0 }; }
+
+  #kullaniciUyesi() { return [...this.parti.uyeler].find(([id, u]) => id !== this.soketNo && !!this.#sosyal?.kullanici(u.ad)); }
 
   #partiPaketi(govde: Uint8Array): void {
     const simdi = Date.now(), olay = this.parti.paket(govde, this.soketNo, simdi);
@@ -546,31 +563,55 @@ export class BotBeyni {
       this.#hedefBirak(); this.#noktaBirak(); this.#duraklar = []; this.#bekleyenTakas = null; this.#yol = []; this.#yolHedefi = null; this.#beklemeBitis = 0; this.#liderBuff.clear();
       this.sonOlay = 'partiye katıldı'; this.sonOlayZamani = simdi; console.log(`[parti] [${this.h.karakter}] partiye katıldı`);
     } else if (olay === 'bitti') this.#partidenAyril(simdi);
+
+    // partide kullanıcı varsa: liderlik onun, peşinden gidilir, yanına ışınlanılır
+    const k = this.parti.partide ? this.#kullaniciUyesi() : undefined;
+    if (k && this.#kullaniciyaGidildi !== k[0]) {
+      this.#kullaniciyaGidildi = k[0];
+      if (this.parti.kurucu) this.b.gonder(WIZ.PARTI, liderDevretIstegi(k[0]));
+      this.parti.izlenen = k[0]; this.parti.kurucu = false; this.parti.bitis = simdi + rastgele(...PARTI_SURESI); // süre kullanıcıyla baştan başlar
+      this.yaninaGit(k[1].ad);
+    }
   }
 
   /** Partiden çıkar ve başka yere gider: yakındaki av noktaları 10 dk seçilmez. */
   #partidenAyril(simdi: number): void {
     this.b.gonder(WIZ.PARTI, partidenCikarIstegi(this.soketNo)); // sunucu zaten çıkardıysa yok sayar; kurucuda partiyi dağıtır
-    this.parti.sifirla();
+    this.parti.sifirla(); this.#gidilecek = null; this.#kullaniciyaGidildi = -1;
     this.#hedefBirak(); this.#noktaBirak(); this.#yol = []; this.#yolHedefi = null; this.#sonrakiPlan = simdi + 5000; this.#liderBuff.clear();
     for (const a of this.#av?.noktalar ?? []) if (a.bolge === this.dunya.bolge && Math.hypot(a.x - this.x, a.z - this.z) < 40) this.#atlanan.set(a, simdi + 600_000);
     this.sonOlay = 'partiden ayrıldı'; this.sonOlayZamani = simdi; console.log(`[parti] [${this.h.karakter}] partiden ayrıldı`);
   }
 
-  /** Her tik: davete cevap, süre dolunca ayrılma, kullanıcıya davet, bilinmeyen/uzaktaki oyuncuyu sorma. */
+  /** Her tik: davete cevap, süre dolunca ayrılma, ışınlanma isteği, parti arama panosu, kullanıcıya davet, uzaktaki oyuncuyu sorma. */
   #partiZamani(simdi: number): void {
-    const p = this.parti;
-    const davetci = p.davet?.kimden ?? -1;
-    const kabul = p.cevap(simdi, this.#olu, (this.oyuncular.get(davetci)?.seviye ?? this.seviye) - this.seviye);
+    const p = this.parti, d = p.davet;
+    const uygun = !!d && (!!this.#sosyal?.kullanici(d.ad) || seviyeUygun([this.seviye, this.oyuncular.get(d.kimden)?.seviye ?? this.seviye]));
+    const kabul = p.cevap(simdi, this.#olu, uygun);
     if (kabul !== null) {
       this.b.gonder(WIZ.PARTI, partiDavetCevabi(kabul));
       console.log(`[parti] [${this.h.karakter}] daveti ${kabul ? 'kabul etti' : 'geri çevirdi'}`);
     }
     if (p.yalnizKaldi(simdi)) { this.b.gonder(WIZ.PARTI, partiyiDagitIstegi()); p.sifirla(); } // davet cevapsız: geri çekilir
-    if (p.partide && simdi >= p.bitis) {
+    // botlar arası partide seviye farkı açılırsa en yüksek seviyeli ayrılır
+    const digerleri = [...p.uyeler].filter(([id]) => id !== this.soketNo).map(([, u]) => u.seviye);
+    const asildi = digerleri.length > 0 && !this.#kullaniciUyesi() && this.seviye >= Math.max(...digerleri) && !seviyeUygun([this.seviye, ...digerleri]);
+    if (p.partide && (simdi >= p.bitis || asildi)) {
       this.b.gonder(WIZ.SOHBET, sohbetIstegi(SOHBET_TURU.PARTI, 'Benim gitmem lazım, kolay gelsin.'));
       this.#partidenAyril(simdi);
     }
+
+    const g = this.#gidilecek;
+    if (g && p.partide && !this.#olu && simdi >= g.zaman) {
+      this.b.gonder(WIZ.SOHBET, sohbetIstegi(BOT_KOMUTU_TURU, `+keyanina ${g.ad}`));
+      g.zaman = simdi + 5000;
+      if (++g.deneme >= 3) this.#gidilecek = null;
+    }
+
+    // boştaki bot "Seeking Party" listesine yazılır (partiye girince sunucu siler)
+    if (p.partide) { this.#panoda = false; this.#panoZamani = simdi + 30_000; }
+    else if (!this.#panoda && this.partiyeUygun && simdi >= this.#panoZamani) { this.#panoda = true; this.b.gonder(WIZ.PARTI_PANOSU, panoKaydolIstegi('Parti arıyorum')); }
+
     this.#kullaniciyiDavetEt(simdi);
 
     if (simdi - this.#sonKonumSorgusu < 2000) return;
@@ -581,18 +622,23 @@ export class BotBeyni {
     this.b.gonder(WIZ.KULLANICI_LISTESI, kimlikIstegi([...sor]));
   }
 
-  /** Yakınındaki, seviyesi yakın kullanıcı karakterine arada parti daveti yollar. */
+  /** Kullanıcıya arada parti daveti: partisinde yer olan bot lider uzaktan, boştaki bot yalnız yanındakine yollar. */
   #kullaniciyiDavetEt(simdi: number): void {
-    const s = this.#sosyal;
-    if (!s || this.parti.mesgul || this.#olu || this.#duraklar.length || simdi - this.#sonDavetBakisi < 10_000) return;
+    const s = this.#sosyal, p = this.parti;
+    const lider = p.kurucu && p.uyeler.size > 1 && p.uyeler.size < PARTI_SINIRI;
+    if (!s || this.#olu || p.davet || (!lider && (p.mesgul || this.#duraklar.length)) || simdi - this.#sonDavetBakisi < 10_000) return;
     this.#sonDavetBakisi = simdi;
-    for (const [id, o] of this.oyuncular) {
-      if (!s.kullanici(o.ad) || s.partideki(o.ad) || Math.abs(o.seviye - this.seviye) > 8 || Math.hypot(o.x - this.x, o.z - this.z) > 20) continue;
-      if (o.ulus !== this.h.ulus && this.dunya.bolge !== KUNABARL.bolge) continue; // iki ulus yalnız Moradon'da parti olur
+    const seviyeler = [this.seviye, ...[...p.uyeler.values()].map((u) => u.seviye)];
+    const adaylar = lider
+      ? s.cevrimici().map((o) => ({ ...o, id: -1 }))
+      : [...this.oyuncular].filter(([, o]) => Math.hypot(o.x - this.x, o.z - this.z) <= 20).map(([id, o]) => ({ ...o, id }));
+    for (const o of adaylar) {
+      if (!s.kullanici(o.ad) || s.partideki(o.ad) || !seviyeUygun([...seviyeler, o.seviye])) continue;
+      if (o.ulus !== this.h.ulus && (lider || this.dunya.bolge !== KUNABARL.bolge)) continue; // iki ulus yalnız Moradon'da parti olur
       if (!s.defter.uygun(this.h.karakter, o.ad, simdi) || Math.random() >= 0.15) continue;
       s.defter.yollandi(this.h.karakter, o.ad, simdi);
-      this.parti.davetGonderildi(id, true, simdi);
-      this.b.gonder(WIZ.PARTI, partiDavetiIstegi(o.ad, false));
+      if (!lider) p.davetGonderildi(o.id, true, simdi);
+      this.b.gonder(WIZ.PARTI, partiDavetiIstegi(o.ad, lider));
       return;
     }
   }

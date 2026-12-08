@@ -1,0 +1,161 @@
+--- GameServer/PartyHandler.cpp.orig
++++ GameServer/PartyHandler.cpp
+@@ -1,5 +1,7 @@
+ #include "stdafx.h"
+ #include "../shared/KOSocketMgr.h"
++#include <fstream>
++#include <set>
+ using namespace std;
+ 
+ #define PARTY_INVITE_TIMEOUT 60 // sn: cevaplanmayan parti daveti bu sureden sonra yeni davette temizlenir
+@@ -17,6 +19,63 @@
+ 10. You cannot invite this player to a party. Invitee does not have required item
+ */
+ 
++// KE: bot hesaplari KE_BOTLAR.txt'den (her satirda bir hesap adi). Dosya yoksa bot yok sayilir; degisiklik sunucu yeniden acilinca okunur.
++bool CUser::isKeBot()
++{
++	static const std::set<std::string> botlar = [] {
++		std::set<std::string> liste;
++		std::ifstream dosya("KE_BOTLAR.txt");
++		std::string ad;
++		while (dosya >> ad) { STRTOUPPER(ad); liste.insert(ad); }
++		printf("KE_BOTLAR.txt: %d bot hesabi\n", int(liste.size()));
++		return liste;
++	}();
++	std::string hesap = GetAccountName();
++	STRTOUPPER(hesap);
++	return botlar.count(hesap) > 0;
++}
++
++// KE: olagan harita (etkinlik, hapis, zindan odasi degil): botlu parti haritalar arasi yalniz buralarda
++bool CUser::isKeOlaganYer()
++{
++	switch (GetZoneID())
++	{
++	case ZONE_CHAOS_DUNGEON:
++	case ZONE_PRISON:
++	case ZONE_DUNGEON_DEFENCE:
++	case ZONE_BORDER_DEFENSE_WAR:
++	case ZONE_JURAID_MOUNTAIN:
++	case ZONE_FORGOTTEN_TEMPLE:
++	case ZONE_DRAKI_TOWER:
++		return false;
++	}
++	return GetEventRoom() == 0;
++}
++
++// KE: farkli haritadaki iki oyuncu parti olabilir mi (taraflardan biri bot olmali)
++bool CUser::isKeUzakParti(CUser* pTarget)
++{
++	return pTarget != nullptr && (isKeBot() || pTarget->isKeBot()) && isKeOlaganYer() && pTarget->isKeOlaganYer();
++}
++
++// KE: "+keyanina <ad>" (yalniz botlar): kendi partisindeki oyuncunun yanina gider, harita degisse de partide kalir.
++// Gonderen ya da hedef oluyse veya olagan haritada degilse hicbir sey yapilmaz (bot sonra yeniden dener).
++// Haritanin seviye/ulus sarti ZoneChange icinde yine uygulanir.
++void CUser::KeYaninaGit(std::string strUserID)
++{
++	if (!isKeBot() || !isInParty() || isDead() || !isKeOlaganYer())
++		return;
++
++	CUser* pUser = g_pMain->GetUserPtr(strUserID, NameType::TYPE_CHARACTER);
++	if (pUser == nullptr || pUser == this || !pUser->isInGame() || pUser->isDead()
++		|| !pUser->isInParty() || !isInSameParty(pUser) || !pUser->isKeOlaganYer())
++		return;
++
++	m_bKePartiKoru = true;
++	ZoneChange(pUser->GetZoneID(), pUser->GetX() + myrand(-1, 1), pUser->GetZ() + myrand(-1, 1));
++	m_bKePartiKoru = false;
++}
++
+ #pragma region void CUser::PartySystemProcess(Packet & pkt)
+ void CUser::PartySystemProcess(Packet& pkt)
+ {
+@@ -96,7 +155,7 @@
+ 		return;
+ 	}
+ 
+-	if (GetZoneID() != pUser->GetZoneID()) {
++	if (GetZoneID() != pUser->GetZoneID() && !isKeUzakParti(pUser)) {
+ 		party << uint8(PARTY_INSERT) << int16(-5);
+ 		Send(&party);
+ 		return;
+@@ -252,7 +311,7 @@
+ 		return;
+ 	}
+ 
+-	if (GetZoneID() != pUser->GetZoneID())
++	if (GetZoneID() != pUser->GetZoneID() && !isKeUzakParti(pUser))
+ 	{
+ 		party << uint8(PARTY_INSERT) << int16(-5);
+ 		Send(&party);
+@@ -390,7 +449,7 @@
+ 		return;
+ 	}
+ 
+-	if (pLeader->GetZoneID() != GetZoneID()
++	if ((pLeader->GetZoneID() != GetZoneID() && !isKeUzakParti(pLeader))
+ 		|| GetPartyMemberAmount(pParty) == MAX_PARTY_USERS) {
+ 		DoNotAcceptJoiningTheParty();
+ 		return;
+--- GameServer/ZoneChangeWarpHandler.cpp.orig
++++ GameServer/ZoneChangeWarpHandler.cpp
+@@ -203,12 +203,15 @@
+ 
+ 	if (isInPKZone(sNewZone) || (isInPKZone() && !isInPKZone(sNewZone))) KA_ResetCheck(true);
+ 
+-	if (isInParty() && isPartyLeader()) {
+-		auto* pParty = g_pMain->GetPartyPtr(GetPartyID());
+-		if (pParty != nullptr) PartyLeaderPromote(pParty->uid[1]);
+-	}
++	if (!m_bKePartiKoru) // KE: +keyanina ile giden bot partide kalir
++	{
++		if (isInParty() && isPartyLeader()) {
++			auto* pParty = g_pMain->GetPartyPtr(GetPartyID());
++			if (pParty != nullptr) PartyLeaderPromote(pParty->uid[1]);
++		}
+ 
+-	PartyNemberRemove(GetSocketID());
++		PartyNemberRemove(GetSocketID());
++	}
+ 
+ 	if (hasRival())
+ 		RemoveRival();
+--- GameServer/ChatHandler.cpp.orig
++++ GameServer/ChatHandler.cpp
+@@ -280,6 +280,7 @@
+ 		size_t okuma = pkt.rpos(); std::string komut; pkt >> komut; pkt.rpos(okuma);
+ 		if (komut == "+statsifirla") { AllPointChange(true); g_pMain->SendHelpDescription(this, "Stat points were reset."); return; }
+ 		if (komut == "+skillsifirla") { AllSkillPointChange(true); g_pMain->SendHelpDescription(this, "Skill points were reset."); return; }
++		if (komut.compare(0, 10, "+keyanina ") == 0) { KeYaninaGit(komut.substr(10)); return; } // yalniz botlar (PartyHandler.cpp)
+ 	}
+ 
+ 	bool isAnnouncement = false;
+--- GameServer/User.h.orig
++++ GameServer/User.h
+@@ -1764,6 +1764,12 @@
+ 
+ 	void PartySystemProcess(Packet & pkt);
+ 	void PartyisDelete();
++	// KE: botlu parti (PartyHandler.cpp)
++	bool m_bKePartiKoru = false;
++	bool isKeBot();
++	bool isKeOlaganYer();
++	bool isKeUzakParti(CUser* pTarget);
++	void KeYaninaGit(std::string strUserID);
+ 	void PartyInviteExpire();
+ 	void PartyInviteCancel();
+ 	void PartyLeaderPromote(uint16 GetLeaderID, _PARTY_GROUP* pmyparty = nullptr);
+--- GameServer/Unit.cpp.orig
++++ GameServer/Unit.cpp
+@@ -125,7 +125,8 @@
+ // Range MUST be squared already.
+ bool Unit::isInRange(Unit * pTarget, float fSquaredRange)
+ {
+-	return (GetDistance(pTarget) <= fSquaredRange);
++	float fMesafe = GetDistance(pTarget); // farkli harita -FLT_MAX doner: menzilde sayilmasin (botlu parti haritalar arasi olabilir)
++	return (fMesafe >= 0 && fMesafe <= fSquaredRange);
+ }
+ 
+ bool Unit::isInRange3D(float fx, float fz, float fy, float fSquaredRange)

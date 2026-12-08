@@ -120,6 +120,8 @@ function silmeYaz(dosya: string, botlar: BotHesabi[]): void {
 silmeYaz('botlar-hesap-sil.sql', h.botlar);
 const ilk = dagilimPlani().length;
 if (h.botlar.length > ilk) silmeYaz('botlar-ek-hesap-sil.sql', h.botlar.slice(ilk));
+// sunucunun bot hesabı listesi (bot-partisi yaması; yalnız hesap adları): GameServer klasörüne kopyalanır
+fs.writeFileSync(path.join(KOK, 'araclar', 'sunucu', 'KE_BOTLAR.txt'), h.botlar.map((b) => `${b.hesap}\r\n`).join(''), 'utf8');
 const say = (f: (b: BotHesabi) => boolean) => h.botlar.filter(f).length;
 console.log(`Dağılım: Karus ${say((b) => b.ulus === 1)}, El Morad ${say((b) => b.ulus === 2)}; ` +
   [1, 2].map((u) => [1, 2, 3, 4].map((m) => say((b) => b.ulus === u && b.meslek === m)).join('/')).join(' | ') + ' (W/R/M/P)');
