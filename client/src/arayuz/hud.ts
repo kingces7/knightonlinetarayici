@@ -120,7 +120,7 @@ export class Hud {
     this.cubuk(this.durum.querySelector('.can')!, o.can, o.enCok);
     this.cubuk(this.durum.querySelector('.mana')!, o.mana, o.enCokMana);
     const g = o.azamiDeneyimSunucu ?? gerekenDeneyim(o.seviye);
-    this.cubuk(this.durum.querySelector('.exp')!, o.deneyim, g, `EXP ${((o.deneyim / g) * 100).toFixed(1)}%`);
+    this.cubuk(this.durum.querySelector('.exp')!, o.deneyim, g, `EXP ${(Math.floor((o.deneyim / g) * 10000) / 100).toFixed(2)}%`);
     if (hedef && !hedef.olu) {
       this.hedef.classList.remove('gizli');
       this.hedef.querySelector('.ad')!.textContent = `${hedef.tur.ad}  (Lv ${hedef.tur.seviye})`;

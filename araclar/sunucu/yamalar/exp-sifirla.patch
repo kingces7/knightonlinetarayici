@@ -1,0 +1,11 @@
+--- GameServer/UserLevelExperienceSystem.cpp
++++ GameServer/UserLevelExperienceSystem.cpp
+@@ -121,7 +121,7 @@
+ 	{
+ 		if (GetLevel() < g_pMain->m_byMaxLevel) {
+ 			// Reset our XP, level us up.
+-			m_iExp -= m_iMaxExp;
++			m_iExp = 0; // KE: seviye atlayinca deneyim sifirdan baslar, artan atilir (kullanici karari 2026-12-08; eskiden artan kalir ve cubuk %100 ustune cikardi)
+ 			LevelChange(++m_bLevel);
+ 			return;
+ 		}

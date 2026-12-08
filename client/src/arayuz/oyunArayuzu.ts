@@ -2509,7 +2509,7 @@ export class OyunArayuzu {
     this.yumusakCubuk('progress_msp', o.mana / o.enCokMana, dt);
     const g = o.azamiDeneyimSunucu ?? gerekenDeneyim(o.seviye);
     h.metin('text_Nick', o.ad);
-    h.ilerleme('progress_exp', o.deneyim / g); h.metin('Text_ExpP', `${((o.deneyim / g) * 100).toFixed(1)}%`);
+    h.ilerleme('progress_exp', o.deneyim / g); h.metin('Text_ExpP', `${(Math.floor((o.deneyim / g) * 10000) / 100).toFixed(2)}%`);
     h.metin('text_Level', `Level ${o.seviye}`);
     h.metin('text_cordinate', `${o.konum.x.toFixed(0)}, ${o.konum.y.toFixed(0)}`);
     if (this.minimapCiz && this.genel.acik('re_minimap')) this.minimapCiz();
