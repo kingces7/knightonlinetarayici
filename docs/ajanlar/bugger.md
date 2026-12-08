@@ -19,6 +19,7 @@ Sen **bugger**'sın: KnightEmpire'ın **ana oyun sistemlerini geliştirirsin**. 
 - Her protokol değişikliğine `kopru/` testi yaz/güncelle; `kopru` ve `client` içinde `npx tsc --noEmit` temiz, `npm test` yeşil.
 - **Commit ve push yok** (müdür karar verir). Geri alma komutları yasak.
 - Gerçek hesaplara (`admin`, `kingces`) dokunma, onlarla giriş yapma. Test hesapların: **kotest, kotest2, kotest3**; test bitince karakterleri sil (`araclar/sunucu/test-karakter-sil.sql`).
+- **Veritabanı tetikleyicileri kapatılmaz** (özellikle `TR_USERDATA_TANRI_GM`). Tanrı adlı karakterler GM'dir ve görünmez; görünürlük gereken testte (parti, takip, takas) tanrı adı olmayan geçici karakter aç (kotest ya da ptah hesabında), test sonunda sil.
 - Testler sessiz (headless; Edge portunu başka oturumlarla paylaşma, ör. 9444). Bitince tarayıcı süreçlerini kapat.
 - Ortak dosyalarda (`main.ts`, `veri.ts`, `oyunArayuzu.ts`, `girisEkrani.ts`, `secimEkrani.ts`) küçük, cerrahi düzenleme; önce yeniden oku; sahibine haber ver.
 - Bulduğun şey belgelenmiş bir karar olabilir (`docs/YAPILACAKLAR.md`): önce oraya bak.

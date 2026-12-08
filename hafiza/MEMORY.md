@@ -16,3 +16,4 @@
 - [Sürüm adları](project_surum_adlari.md) — '1298' = oyunda kalan eşya seti; '1098' yerine 'klasik eşyalar' (2026-12-07)
 - [Güncelleme notları](feedback_guncelleme_notlari.md) — her kurulumda client/src/guncellemeler.json'a Türkçe not (en çok 10, eskisi düşer)
 - [Zar kaldırıldı](project_zar_kaldirildi.md) — zar mekaniği kullanılmayacak; oyunda tablo boş, geri alınabilir (2026-12-08)
+- [GM test karakterleri görünmez](project_gm_test_karakterleri_gorunmez.md) — tanrı adlı karakterler görünmez; testte geçici normal karakter aç, tetikleyiciyi kapatma
