@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { YUVA, alinacak, iksirSec, kusanmaPlani, satilacak, sinifUygun, type EsyaBilgisi, type Satici, type Yigin } from './esya.ts';
+import { priestSilahi } from '../client/src/oyun/silahKurali.ts';
 
 const e = (no: number, ozellik: Partial<EsyaBilgisi>): EsyaBilgisi => ({ no, tur: 21, yuva: 0, sinif: 1, vurus: 5, savunma: 0, seviye: 0, seviyeMax: 83, str: 0, sta: 0, dex: 0, int: 0, cha: 0, fiyat: 100, ek: 0, gecikme: 110, menzil: 10, dayanim: 5000, ...ozellik });
 const KILIC = e(1, {}), IYI_KILIC = e(2, { vurus: 20, str: 70, fiyat: 5000 }), KALKAN = e(3, { tur: 60, yuva: 2, sinif: 0, vurus: 0, savunma: 40 });
@@ -37,4 +38,12 @@ test('satış ve alış: iksir satılmaz; iksir sonra parası yeten eşya alın�
   assert.equal(alinacak(silahci, canta(), ustunde({ [YUVA.SAG_EL]: 1 }), { ...g, altin: 8000, canMax: 60 }, tablo)?.urun.no, 2);
   assert.equal(alinacak(silahci, canta(), ustunde({ [YUVA.SAG_EL]: 2 }), { ...g, altin: 3500, canMax: 60 }, tablo)?.urun.no, 6);
   assert.equal(alinacak(silahci, canta(), ustunde(), { ...g, altin: 1900, canMax: 60 }, tablo), null); // 2.000 iksir payı
+});
+
+test('Priest warrior kılıç ve sopasını takar; balta, mızrak, kalkan, zırh ve öteki sınıflar hariç', () => {
+  for (const tur of [21, 22, 41, 42]) assert.ok(priestSilahi(1, tur, 104) && priestSilahi(1, tur, 212), `açık olmalı: ${tur}`);
+  for (const tur of [31, 32]) assert.ok(!priestSilahi(1, tur, 112), `balta kapalı: ${tur}`);
+  for (const tur of [51, 52]) assert.ok(!priestSilahi(1, tur, 112), `mızrak (Raptor dahil) kapalı: ${tur}`);
+  assert.ok(!priestSilahi(1, 60, 111) && !priestSilahi(1, 210, 111) && !priestSilahi(2, 21, 111));
+  assert.ok(!priestSilahi(1, 22, 103) && !priestSilahi(1, 22, 107));
 });

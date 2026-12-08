@@ -3,6 +3,7 @@
 //       gereken seviye/güç/dayanıklılık/çeviklik/zekâ/büyü gücü (yetmeyen kırmızı) → Item Grade (yeşil) → fiyat. Ağırlık ve zırh/silah açıklaması gösterilmez.
 import { aciklamaIsle, aciklamaIngilizce, FLASH_ETKISI, FLASH_ORTAK } from './esyaAciklama';
 import { vergiliTutar } from '../../../kopru/protokol/magaza.ts';
+import { priestSilahi } from '../oyun/silahKurali';
 import { bolgeVergisi, esyaBuyuluMu, esyaDegeriUygula, satisFiyati, esyaEkAlanlari, esyaNadirMi, esyaUniqueMi, esyaUretimMi, esyaYukseltmeMi, type EsyaTanimi } from '../oyun/veri';
 
 export interface OyuncuOzeti { altin?: number; seviye: number; sinif: number; irk: number; stat: { str: number; sta: number; dex: number; int: number; cha: number } }
@@ -67,7 +68,7 @@ export function esyaBilgisiOlustur(e: EsyaTanimi, o: OyuncuOzeti | null, satin: 
   if (e.irk) kok.appendChild(satir(IRK_YAZISI[e.irk] ?? 'Unconfirmed race', o && o.irk !== e.irk ? KIRMIZI : AKSA, true));
   if (e.sinif) {
     const taban = o ? o.sinif % 100 : 0;
-    kok.appendChild(satir(MESLEK_YAZISI[e.sinif - 1] ?? 'Unconfirmed Specialty', o && !(MESLEK_TABAN[e.sinif] ?? [e.sinif]).includes(taban) ? KIRMIZI : AKSA, true));
+    kok.appendChild(satir(MESLEK_YAZISI[e.sinif - 1] ?? 'Unconfirmed Specialty', o && !(MESLEK_TABAN[e.sinif] ?? [e.sinif]).includes(taban) && !priestSilahi(e.sinif, e.tip, o.sinif) ? KIRMIZI : AKSA, true));
   }
   if (e.hasar) kok.appendChild(satir(`Attack Power : ${e.hasar}`));
   if (e.tur === 'silah' && e.gecikme) {

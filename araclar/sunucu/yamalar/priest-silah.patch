@@ -1,0 +1,28 @@
+--- GameServer/ItemHandler.cpp.orig
++++ GameServer/ItemHandler.cpp
+@@ -580,6 +580,14 @@
+ 
+ #pragma endregion
+ 
++// KE: Priest'in takabildigi warrior silahi: kilic ve sopa; balta ve mizrak (Raptor dahil) yok. Istemcideki karsiligi client/src/oyun/silahKurali.ts
++static bool KePriestSilahi(const _ITEM_TABLE& pTable)
++{
++	return (pTable.m_bClass == 1 || pTable.m_bClass == 5 || pTable.m_bClass == 6)
++		&& (pTable.m_bKind == WEAPON_KIND_1H_SWORD || pTable.m_bKind == WEAPON_KIND_2H_SWORD
++			|| pTable.m_bKind == WEAPON_KIND_1H_CLUP || pTable.m_bKind == WEAPON_KIND_2H_CLUP);
++}
++
+ #pragma region CUser::ItemClassAvailable(_ITEM_TABLE *pTable)
+ /**
+ * @brief	Checks whether the item is designated for this class.
+@@ -592,6 +600,10 @@
+ 	if (pTable.isnull())
+ 		return false;
+ 
++	// KE: Priest warrior silahi takabilir (seviye/stat sarti ItemEquipAvailable'da aynen)
++	if (isPriest() && KePriestSilahi(pTable))
++		return true;
++
+ 	uint8	m_bItemClass = pTable.m_bClass;
+ 	if (m_bItemClass > 0)
+ 	{

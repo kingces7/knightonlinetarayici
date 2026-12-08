@@ -10,6 +10,7 @@ import { Kar } from './dunya/kar';
 import { duzenlemeYukle } from './duzenleyici/duzenleme';
 import { TakipKamerasi } from './dunya/kamera';
 import { animBilgisiYukle, pelerinBilgisiYukle, silahBilgisiYukle } from './dunya/karakter';
+import { priestSilahi } from './oyun/silahKurali';
 import { KRAL_PELERINLERI, klansizPelerin } from './dunya/pelerinDoku';
 import { Hud } from './arayuz/hud';
 import { OyunArayuzu } from './arayuz/oyunArayuzu';
@@ -1111,7 +1112,7 @@ async function basla(): Promise<void> {
     const e = esyaDegeriUygula(esya), taban = oyuncu.sinif % 100;
     const MESLEK: Record<number, number[]> = { 1: [1, 5, 6], 2: [2, 7, 8], 3: [3, 9, 10], 4: [4, 11, 12], 5: [5, 6], 6: [6], 7: [7, 8], 8: [8], 9: [9, 10], 10: [10], 11: [11, 12], 12: [12] };
     if (e.sinif && e.sinif >= 13 && e.sinif <= 15) return 'You cannot equip this item because of your class.'; // sunucu 13-15'i yalnız Kurian sınıflarına verir
-    if (e.sinif && e.sinif <= 12 && !(MESLEK[e.sinif] ?? [e.sinif]).includes(taban)) return 'You cannot equip this item because of your class.';
+    if (e.sinif && e.sinif <= 12 && !(MESLEK[e.sinif] ?? [e.sinif]).includes(taban) && !priestSilahi(e.sinif, e.tip, oyuncu.sinif)) return 'You cannot equip this item because of your class.';
     if (e.gerekSeviye && oyuncu.seviye < e.gerekSeviye) return 'You cannot equip this item because your level is too low';
     const s = oyuncu.stat, gerek: [number | undefined, number, string][] = [[e.gerekGuc, s.str, 'You cannot equip this item because you don\'t have enough Strength stat points.'], [e.gerekSta, s.sta, 'You cannot equip this item because you don\'t have enough Health stat points.'], [e.gerekCev, s.dex, 'You cannot equip this item because you don\'t have enough Dexterity stat point'], [e.gerekZeka, s.int, 'You cannot equip this item because you don\'t have enough Intelligence stat point'], [e.gerekBuyu, s.cha, 'You cannot equip this item because you don\'t have enough Magic Power stat point']];
     for (const [g, mevcut, ileti] of gerek) if (g && mevcut < g) return ileti;
