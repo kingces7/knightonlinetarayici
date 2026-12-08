@@ -1,4 +1,6 @@
 [
+  { "tarih": "2026-12-08", "metin": "Priest'ler warrior kılıç ve sopalarını kullanabiliyor." },
+  { "tarih": "2026-12-08", "metin": "Botlar uzaktan parti kurup partisinin yanına ışınlanıyor." },
   { "tarih": "2026-12-08", "metin": "Artılı silahların elde görünmemesi fixlendi." },
   { "tarih": "2026-12-08", "metin": "Skill ipuçlarına gerekli eşya bilgisi eklendi." },
   { "tarih": "2026-12-08", "metin": "Partideyken gelen parti davetleri artık gizleniyor." },
@@ -6,7 +8,5 @@
   { "tarih": "2026-12-07", "metin": "Ganimet kutularının yerde kalma süresi fixlendi." },
   { "tarih": "2026-12-07", "metin": "Oyundaki eşyalar 1298 sürümüne göre düzenlendi." },
   { "tarih": "2026-12-07", "metin": "Power Up Store açıldı." },
-  { "tarih": "2026-12-07", "metin": "Power Up Store ekipmanları takasa açıldı." },
-  { "tarih": "2026-12-07", "metin": "Bazı eşyalar takasa açıldı." },
-  { "tarih": "2026-12-07", "metin": "Yükseltme ücretleri fixlendi." }
+  { "tarih": "2026-12-07", "metin": "Power Up Store ekipmanları takasa açıldı." }
 ]
