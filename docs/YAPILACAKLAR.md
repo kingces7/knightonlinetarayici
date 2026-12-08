@@ -998,9 +998,11 @@ Analiz: `docs/raporlar/2026-11-21-savas-dengesi-analizi.md`.
 - [x] **10. Büyük haritaların parça parça yüklenmesi (newfreezone_b 45 MB tek dosya) (bold).** Ölçüldü (2026-12-05): bu bilgisayarda 4,2 sn (indirme 0,7 sn, nesne işleme 0,8 sn); sorun yalnız gerçek ağdaki indirme. Parça parça yükleme YAPILMADI (kazancı yok). Yerine oyuncu sürümü sunucusu br/gzip + ETag: ilk açılışta ağdan 57,6 MB (≈87 yerine), ikinci açılışta 0 MB. `nesneler.glb`nin 45 MB'ının 38'i PNG doku: kalan kazanç yalnız aşağıdaki kayıplı sıkıştırmada (bu haritada ≈12 MB; kayıpsız WebP PNG'den büyük çıktı).
 
 ## Bot gelişimi ve otomatik oynama (kullanıcı isteği 2026-12-08, bugger)
-- [ ] Arka sekmede otomatik oynama (otopilot): yalnız kullanıcı hesapları; satış/giyim/puan kapalı, haritada kalır, parti botlar gibi. Plan onaylı, yazılıyor.
+- [x] Arka sekmede otomatik oynama (otopilot): yalnız kullanıcı hesapları; satış/giyim/puan kapalı, haritada kalır, parti botlar gibi. Kuruldu 2026-12-08 (78d7323). Denenmedi: 15 dk'dan uzun arkada kalan sekme.
+- [ ] GM karakter sunucuda görünmez: kullanıcının "admin" karakteri parti lideriyse otomatik karakter onu göremez ve izleyemez (bugger bulgusu 2026-12-08).
+- [ ] GM karakter sohbete "+gm" yazınca "Disconnected from server" ile oyundan düşüyor (bugger bulgusu 2026-12-08).
 - [ ] Botlar stat artıran, giyebildikleri en iyi eşyayı giysin (baskın stata göre).
-- [ ] Botlar upgrade parşömeni biriktirip eşya yükseltsin.
+- [ ] Botlar upgrade parşömeni biriktirip eşya yükseltsin (kullanıcı: normal eşya en çok +4, high class/unique +3).
 - [ ] Botlar bonus (enchant) parşömeni bassın (zırha STR gibi); önce oyunda hangi parşömenler var, bulunacak.
 - [ ] Botlar Inn Hostess (banka) kullansın; değerli eşyayı (unique, high class) bankada saklasın.
 - [ ] Botlar pazar kurup ihtiyaç dışı ekipmanı dengeli fiyatla satsın.
