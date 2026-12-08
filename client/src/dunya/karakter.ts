@@ -170,7 +170,8 @@ export class KarakterModeli {
     const eski = this.plugler.get(yuva);
     if (eski?.no === no) return;
     if (eski) { eski.kemik.remove(eski.nesne); this.plugler.delete(yuva); }
-    const model = silahModelNo(no); // Item Editor kopyası kaynağının modelini kullanır
+    let model = silahModelNo(no); // Item Editor kopyası kaynağının modelini kullanır
+    if (!silahBilgisi[String(model)]) model -= model % 1000; // artılı eşya (ör. 126010006 = +6) temel eşyanın modelini kullanır; silah.json yalnız temel numaraları içerir
     const bilgi = no ? silahBilgisi[String(model)] : undefined;
     if (!bilgi) return;
     // Orijinal (PlayerBase::PlugSet): bağlanacak eklem eşyanın dosyasındaki değil, ELİN yuvasına göre looks tablosundan gelir: sağ el ucu (RH), sol el ucu (LH), kalkan = sol kol (LH2).
